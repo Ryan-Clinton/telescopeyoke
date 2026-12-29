@@ -1,4 +1,5 @@
 """ekoscapture.py's sequence file and its stop, without KStars."""
+import contextlib
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -51,21 +52,30 @@ def test_idle_between_two_jobs_is_not_the_end(monkeypatch):
 
 
 class Ekos:
-    """Takes what it is asked for at once; `stops`: rounds it aborts after one frame."""
+    """Takes what it is asked for at once; `stops`: rounds it aborts after one frame, having `said`
+    (a focus ended it, lines from Focus, Focus was told to stop); `silent`: how many rounds no frame comes in."""
 
-    def __init__(self, monkeypatch, folder, stops=()):
+    def __init__(self, monkeypatch, folder, stops=(), said=(0, 0, 0), silent=0):
         self.folder, self.stops, self.asked, self.state = folder, stops, [], ekoscapture.IDLE
+        self.silent, says = silent, iter([(0, 0, 0), said])
+        monkeypatch.setattr(ekoscapture, "ends_said", lambda heard: next(says, (0, 0, 0)))
+        monkeypatch.setattr(ekoscapture, "focus_heard", contextlib.nullcontext)
+        monkeypatch.setattr(ekoscapture, "stop", lambda: setattr(self, "state", ekoscapture.ABORTED))
         monkeypatch.setattr(ekoscapture, "load", self.load)
         monkeypatch.setattr(ekoscapture, "start", lambda: None)
         monkeypatch.setattr(ekoscapture, "until", lambda *args: True)
         monkeypatch.setattr(ekoscapture, "status", lambda: self.state)
         monkeypatch.setattr(ekoscapture, "call", lambda *args: "(0,)")
+        monkeypatch.setattr(ekoscapture, "log_text", str)
         monkeypatch.setattr(ekoscapture.time, "sleep", lambda s: None)
         monkeypatch.setattr(ekoscapture, "whole", lambda path: ({"FILTER": path.name[0]}, None))
 
     def load(self, path):
         jobs = [(j.findtext("Filter"), int(j.findtext("Count"))) for j in ET.parse(path).findall("Job")]
         self.asked.append(jobs)
+        if len(self.asked) <= self.silent:
+            self.state = ekoscapture.CAPTURING
+            return
         stopped = len(self.asked) in self.stops
         for band, count in jobs:
             for _ in range(1 if stopped else count):
@@ -76,22 +86,105 @@ class Ekos:
 WANTED = [{"filter": "L", "exposure": 1, "accepted": 3}, {"filter": "R", "exposure": 1, "accepted": 2}]
 
 
+def quietly(folder, judge=lambda *args: True, **more):
+    return ekoscapture.take(WANTED, folder, judge, say=lambda line: None, **more)
+
+
 def test_only_what_was_turned_down_is_asked_for_again(monkeypatch, tmp_path):
     ekos = Ekos(monkeypatch, tmp_path / "f")
-    got = ekoscapture.take(WANTED, tmp_path / "f", lambda path, *read: path.name != "L001.fits", say=lambda line: None)
-    assert ekos.asked == [[("L", 3), ("R", 2)], [("L", 1)]] and got == {"L": 3, "R": 2}
+    got = quietly(tmp_path / "f", lambda path, *read: path.name != "L001.fits")
+    assert ekos.asked == [[("L", 3), ("R", 2)], [("L", 1)]] and got == ({"L": 3, "R": 2}, "done")
 
 
-def test_a_sequence_that_was_aborted_stays_so_unless_told_to_go_on(monkeypatch, tmp_path):
-    ekos = Ekos(monkeypatch, tmp_path / "a", stops=(1,))
-    ekoscapture.take(WANTED, tmp_path / "a", lambda *args: True, say=lambda line: None)
-    assert len(ekos.asked) == 1
-    ekos = Ekos(monkeypatch, tmp_path / "b", stops=(1,))
-    got = ekoscapture.take(WANTED, tmp_path / "b", lambda *args: True, go_on=lambda: True, say=lambda line: None)
-    assert ekos.asked[1:] == [[("L", 2), ("R", 1)]] and got == {"L": 3, "R": 2}
+def test_a_stop_in_ekos_wins_over_a_caller_that_would_go_on(monkeypatch, tmp_path):
+    asked = []
+    for name, said in (("exposing", (0, 0, 0)), ("focusing", (1, 5, 1)), ("Focus unheard", (1, 0, 0))):
+        ekos = Ekos(monkeypatch, tmp_path / name, stops=(1,), said=said)
+        assert quietly(tmp_path / name, go_on=lambda: asked.append(1) or True)[1] == "stopped"
+        assert len(ekos.asked) == 1 and not asked
+
+
+def test_a_focus_that_failed_goes_on_only_if_the_caller_says_so(monkeypatch, tmp_path):
+    ekos = Ekos(monkeypatch, tmp_path / "a", stops=(1,), said=(1, 5, 0))
+    assert quietly(tmp_path / "a")[1] == "focus failed" and len(ekos.asked) == 1
+    ekos = Ekos(monkeypatch, tmp_path / "b", stops=(1,), said=(1, 5, 0))
+    assert quietly(tmp_path / "b", go_on=lambda: True) == ({"L": 3, "R": 2}, "done")
+    assert ekos.asked[1:] == [[("L", 2), ("R", 1)]]
+
+
+def test_our_own_stop_is_asked_before_every_start(monkeypatch, tmp_path):
+    ekos = Ekos(monkeypatch, tmp_path / "a")
+    assert quietly(tmp_path / "a", stopped=lambda: True)[1] == "stopped" and not ekos.asked
+    told = []                           # said while the caller waits for the sky to clear
+    ekos = Ekos(monkeypatch, tmp_path / "b", stops=(1,), said=(1, 5, 0))
+    got = quietly(tmp_path / "b", go_on=lambda: told.append(1) or True, stopped=lambda: bool(told))
+    assert got[1] == "stopped" and len(ekos.asked) == 1
+
+
+def test_a_camera_that_sends_nothing_is_asked_again_and_not_for_ever(monkeypatch, tmp_path):
+    ekos = Ekos(monkeypatch, tmp_path / "a", silent=1)
+    assert quietly(tmp_path / "a", quiet=-9) == ({"L": 3, "R": 2}, "done") and len(ekos.asked) == 2
+    ekos = Ekos(monkeypatch, tmp_path / "b", silent=9)
+    with pytest.raises(TimeoutError):
+        quietly(tmp_path / "b", quiet=-9)
+    assert len(ekos.asked) == ekoscapture.STALLS + 1
+
+
+def test_a_camera_still_away_when_asked_again_is_asked_once_more(monkeypatch, tmp_path):
+    ekos, tries = Ekos(monkeypatch, tmp_path / "f"), []
+
+    def until(test, timeout, what, every=0.3):
+        tries.append(what)
+        if len(tries) == 1:
+            raise TimeoutError(what)
+    monkeypatch.setattr(ekoscapture, "until", until)
+    monkeypatch.setattr(ekos, "folder", tmp_path / "nothing-comes")
+    (tmp_path / "nothing-comes").mkdir()
+    real = ekos.load
+    monkeypatch.setattr(ekoscapture, "load", lambda path: (setattr(ekos, "folder", tmp_path / "f") if tries else None, real(path)))
+    assert quietly(tmp_path / "f") == ({"L": 3, "R": 2}, "done") and len(ekos.asked) == 2
+
+
+def opened(monkeypatch, tmp_path, **more):
+    import camerainfo
+    monkeypatch.setattr(camerainfo, "identify", lambda header, **kw: None)
+    folder = tmp_path / "ekos"
+    monkeypatch.setattr(ekoscapture.ekos, "call", lambda *args: "(<'CCD Simulator'>,)")
+    return Ekos(monkeypatch, folder, **more), ekoscapture.EkosCamera(gain=5, folder=folder)
+
+
+def test_ekos_is_asked_for_one_frame_unless_a_run_wants_more_and_pause_leaves_none(monkeypatch, tmp_path):
+    ekos, cam = opened(monkeypatch, tmp_path)
+    assert cam.name == "CCD Simulator"
+    with cam:
+        cam.frame(1)
+        cam.frame(1)
+        assert [jobs[0][1] for jobs in ekos.asked] == [1, 1]
+        cam.ahead(5)
+        cam.frame(1)
+        cam.frame(1)                    # the second comes from the same sequence
+        assert [jobs[0][1] for jobs in ekos.asked] == [1, 1, 5]
+        cam.pause()                     # the mount is about to move: nothing from before it is given out after it
+        assert not ekoscapture.frames(cam.folder)
+        cam.frame(1)
+        assert len(ekos.asked) == 4
+    assert not cam.folder.exists()
+
+
+def test_a_stop_in_ekos_is_not_a_camera_error_and_a_silent_camera_is(monkeypatch, tmp_path):
+    from indi import IndiError
+    ekos, cam = opened(monkeypatch, tmp_path, stops=(1,))
+    cam.ahead(5)
+    cam.frame(1)
+    with pytest.raises(ekoscapture.StoppedInEkos):
+        cam.frame(1)
+    ekos, cam = opened(monkeypatch, tmp_path, silent=1)
+    cam.SLOW = -9
+    with pytest.raises(IndiError):
+        cam.frame(1)
 
 
 def test_frames_nobody_keeps_are_not_asked_for_for_ever(monkeypatch, tmp_path):
     ekos = Ekos(monkeypatch, tmp_path / "f")
-    assert ekoscapture.take(WANTED, tmp_path / "f", lambda *args: False, say=lambda line: None) == {"L": 0, "R": 0}
+    assert quietly(tmp_path / "f", lambda *args: False) == ({"L": 0, "R": 0}, "too many turned down")
     assert len(ekos.asked) == ekoscapture.ROUNDS

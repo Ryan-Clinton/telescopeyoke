@@ -255,7 +255,7 @@ Reporting a dip is a person's.
 
 `darktest.py [--plan]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). However it ends the sensor is left cold, so more temperatures are just another run.
 
-`indicam.py look | bench [--dry-run] | replug` is the bench check of the cooled camera kept by INDI's driver (cap on,
+`indicam.py look | bench [--ekos] [--dry-run] | replug` is the bench check of the cooled camera kept by INDI's driver (cap on,
 about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera` running and no keeper. That
 service watches the cooler for as long as a camera is on it, whoever is using it, and shuts it off if the sensor runs away
 or stops being read; with a fault kept nothing connects the camera or sets a temperature through INDI until
@@ -307,7 +307,8 @@ and keeps them (`cache/indi-connect.json`); a cooler on, or a sensor falling, an
 `bench` does the same on the 183M indoors, cap on, the INDI service running. Neither moves anything.
 `ekoscapture.py night` is a pretend night with Ekos the only one to ask for a picture (about 8 minutes): two targets, two filters, cloud, dithers through
 a PHD2 of its own, a refocus, a stop, darks, bias and flats, the park. `--part frames`, `moves` or `calibration` runs one part (3 to 5 minutes);
-the parts can run side by side. It can reach no real device.
+the parts can run side by side. By themselves only: `stops` (every way of stopping), `dropout` (the camera gone and back), `shoot` (`shoot.py` on Ekos's
+frames) and `steady` (the long cold hold's frames, short). It can reach no real device.
 
 `ekosscheduler.py write [FOLDER]` writes the queued imaging steps of our schedule as Ekos's own schedule and sequence files, and says which steps stay
 ours and why; nothing is given to Ekos. `ekosscheduler.py sim --part science`, `cloud` or `faults` runs a pretend night by Ekos's Scheduler (10 to 20

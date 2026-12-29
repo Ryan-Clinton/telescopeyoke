@@ -1,4 +1,5 @@
 """indicam.py's cooling and its reading of the frames, on a pretend driver."""
+import numpy as np
 import pytest
 
 import indicam
@@ -422,3 +423,47 @@ def test_the_first_seconds_connected_are_watched(monkeypatch, fall, stays):
             indicam.uncooled(clock=lambda: d.t)
     kept = indicam.records.read(indicam.CONNECT_FILE, empty=None)
     assert bool(let_go) is not stays and kept["seen"] and kept["cooler_at_connect"] == {"COOLER_ON": "On"}
+
+
+@pytest.mark.parametrize("falls, came", [(0.5, 3), (4.0, 1)])
+def test_ekos_takes_the_hold_and_a_fast_fall_ends_it(monkeypatch, tmp_path, falls, came):
+    import argparse
+
+    import ekos
+    import ekoscapture
+    calls, kept = [], {"frames": []}
+    monkeypatch.setattr(ekos, "start", lambda: calls.append("start"))
+    monkeypatch.setattr(ekos, "stop", lambda: calls.append("stop"))
+    monkeypatch.setattr(indicam, "watched", lambda *a: 1.0)
+    monkeypatch.setattr(indicam, "power", lambda *a: 50)
+
+    class Cold(Driver):
+        def get(self, device, name, element=None):
+            return {"CCD_COOLER": {"COOLER_ON": "On"}, "CONNECTION": "On", "CCD_TEMP_RAMP": {}}.get(name, "-5.0")
+
+    class Watch:
+        seen = [(0, -5.0)]
+
+        def __call__(self):
+            pass
+
+    def steady(folder, seconds, count, gain, offset, meanwhile):
+        for n in range(3):              # three of the four asked for
+            Watch.seen = [(0, -5.0), (30, -5.0 - (falls if n else 0))]
+            meanwhile()
+            (tmp_path / f"{n}.fits").touch()
+            yield tmp_path / f"{n}.fits", {"EXPTIME": 60.0}, np.zeros((16, 16)), 1000.0 + 61 * n
+    monkeypatch.setattr(ekoscapture, "steady", steady)
+    args = argparse.Namespace(exposure=60, gain=800, offset=50)
+    job = argparse.Namespace(expect=lambda *a: None, reading=lambda *a: None)
+
+    def hold():
+        indicam.ekos_hold(Cold(1), CAM, args, 4, tmp_path / "x.json", Watch(), lambda line: None, lambda: None, kept, job)
+    if falls > indicam.FASTEST:
+        with pytest.raises(interface.Refusal):
+            hold()
+        assert "ekos" not in kept
+    else:
+        hold()
+        assert kept["ekos"]["connected_after"] and len(kept["frames"]) == 4 and "error" in kept["frames"][-1]
+    assert calls == ["start", "stop"] and sum("error" not in row for row in kept["frames"]) == came

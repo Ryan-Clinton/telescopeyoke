@@ -6,6 +6,7 @@ keeper.py (docs/roadmap.md, "Handing work to established software")?
     ./ty indicam bench --dry-run  what the bench check would do, and how long
     ./ty indicam bench            cap on: cool by the driver's own ramp, hold it cold for hours of
                                   frames, open and close Ekos part way, warm up slowly
+    ./ty indicam bench --ekos     the same, every frame of the hold taken by Ekos Capture
     ./ty indicam handover         the keeper cold: the camera given to INDI and Ekos at the same
                                   temperature and taken back, no focus run (docs/camera-session.md)
     ./ty indicam replug           afterwards, warm: the USB lead out and in, and what comes back
@@ -555,6 +556,58 @@ def frame(client, cam, seconds, guard=None, keep=None):
             "shape": list(data.shape), "level": round(float(np.median(data[::8, ::8])), 1), "header": header}
 
 
+def ekos_rows(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: None, sensor=lambda: None, keep=()):
+    """The figures frame() gives, of `count` frames taken by Ekos one straight after another. Their files are
+    deleted as they are read, but for those numbered in `keep`. One that does not come is the last."""
+    import ekoscapture
+    before, n = time.time(), 0
+    try:
+        for path, header, pixels, came in ekoscapture.steady(folder, seconds, count, gain, offset, meanwhile):
+            n += 1
+            if n not in keep:
+                path.unlink()
+            yield {"at": came, "asked": before if n > 1 else None, "took_s": round(came - before, 2), "sensor_c": sensor(), "shape": list(pixels.shape),
+                   "level": round(float(np.median(pixels[::8, ::8])), 1),
+                   "header": {k: v for k, v in dict(header).items() if isinstance(v, (str, int, float, bool))}}
+            before = came
+        problem = f"Ekos stopped after {n} of {count}" if n < count else None
+    except TimeoutError as late:
+        problem = str(late)
+    if problem:
+        yield {"at": time.time(), "error": problem}
+
+
+def ekos_hold(client, cam, args, total, path, guard, say, keep, kept, job):
+    """The hold's frames all asked of Ekos, none by us, the cooler left alone: guarded as ours are, and
+    ended if the sensor falls faster than FASTEST. Then the camera as Ekos leaves it."""
+    import ekos
+
+    def meanwhile():
+        client.pump(0.5)
+        guard()
+        fell = max((c for _, c in guard.seen), default=0) - guard.seen[-1][1] if guard.seen else 0
+        if fell > FASTEST:
+            client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the sensor fell {fell:.1f} °C in a minute with Ekos taking the frames")
+
+    def opened():
+        ekos.start()
+        for n, row in enumerate(ekos_rows(path.with_suffix("") / "ekos", args.exposure, total, args.gain, args.offset, meanwhile,
+                                          lambda: temperature(client, cam), (1, total // 2, total)), 1):
+            kept["frames"].append(row)
+            keep()
+            said = f"Ekos's frame {n} of {total}: " + (row.get("error") or f"{row['took_s']} s, sensor {row['sensor_c']:.1f} °C, "
+                                                      f"level {row['level']}")
+            say(said)
+            job.reading(said)
+            job.expect(args.exposure + 120, said)
+    job.expect(400, "Ekos opened on the cold camera")
+    kept["ekos"] = ekos_visit(client, cam, say, guard, opened)
+    # A frame never asked for is one that did not arrive.
+    kept["frames"] += [{"at": time.time(), "error": "not taken"}] * (total - len(kept["frames"]))
+    keep()
+
+
 def controls(client, cam, gain, offset):
     """Gain, black level and raw frames, as a run sets them."""
     if client.get(cam, "CCD_AUTO_EXPOSURE"):
@@ -572,14 +625,17 @@ def controls(client, cam, gain, offset):
     client.set(cam, "UPLOAD_MODE", UPLOAD_CLIENT="On")
 
 
-def ekos_visit(client, cam, say, guard=None):
+def ekos_visit(client, cam, say, guard=None, opened=None):
     """Ekos opened on the camera and closed again, with no focus run: is it
     still connected and cold for us? The service's watch guards it while this
     waits for Ekos; then ours again."""
     import ekos
     before, began, problem = temperature(client, cam), time.monotonic(), None
     try:
-        ekos.start()
+        (opened or ekos.start)()
+    except interface.Refusal:           # the guard's: Ekos is closed, and the check ends
+        ekos.stop()
+        raise
     except (Exception, SystemExit) as error:      # noqa: BLE001 - reported; the check goes on
         problem = str(error)
     up = round(time.monotonic() - began)
@@ -700,7 +756,9 @@ def bench(args):
             kept["ramp_held"] = cool(job, f"cooling to {args.target:g} °C at {SLOPE:g} °C a minute")
             keep()
             total = round(args.hold * 60 / args.exposure)
-            for n in range(1, total + 1):
+            if args.ekos:
+                ekos_hold(client, cam, args, total, path, guard, say, keep, kept, job)
+            for n in range(1, 1 if args.ekos else total + 1):
                 job.expect(args.exposure + 90, f"frame {n} of {total}")
                 row = frame(client, cam, args.exposure, guard,
                             path.with_suffix("") / f"frame-{n}.fits" if n in (1, total // 2, total) else None)
@@ -891,13 +949,14 @@ def main():
     ap.add_argument("--wait", type=float, default=5, help="replug: minutes to wait for the lead; handover: with Ekos open")
     ap.add_argument("--settle", type=float, default=0, help="bench: start the cooler half a degree below the sensor and "
                     "hold it there this many seconds before the ramp")
+    ap.add_argument("--ekos", action="store_true", help="bench: every frame of the hold asked of Ekos Capture, none by us")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     if args.target < TEC_LOWEST:
         ap.error(f"never below {TEC_LOWEST:g} °C")
     if args.dry_run:
         print(f"Cap on. Cool to {args.target:g} °C at {SLOPE:g} °C a minute, {args.hold:g} min of {args.exposure:g} s "
-              f"frames at gain {args.gain}, offset {args.offset}, Ekos opened and closed half way, then a slow "
+              f"frames at gain {args.gain}, offset {args.offset}, {'all taken by Ekos' if args.ekos else 'Ekos opened and closed half way'}, then a slow "
               f"warm-up: about {(args.hold + 60) / 60:.1f} h. Nothing moves; three frames are kept.")
     elif args.command == "look":
         look()

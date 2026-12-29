@@ -11,11 +11,14 @@ stopped, gone on with, and its files read. Nothing here asks a camera for a fram
                             service running (./ty myfp2 serve --camera): four
                             short frames, warm, the cooler left off
 
-Not used by a night's imaging yet.
+`EkosCamera` gives Ekos's files to whatever opens the camera (`backend = "ekos"` under
+[camera]). Not used by a night's imaging yet.
 """
 import argparse
+import contextlib
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -30,6 +33,7 @@ FACE = "org.kde.kstars.Ekos.Capture"
 # Ekos::CaptureState (kstars/ekos/ekos.h, 3.8.6).
 IDLE, CAPTURING, SUSPENDED, ABORTED, COMPLETE = 0, 2, 5, 6, 19
 STOPPED = (IDLE, ABORTED, COMPLETE)
+CAMERA, WHEEL_L, WHEEL_R = "CCD Simulator", "Luminance", "Red"
 
 
 def sequence(jobs, folder, refocus=0):
@@ -175,6 +179,7 @@ def sim():
 # --- a pretend night: what the night's imaging needs of Ekos, on simulators ---
 
 PARTS = ("frames", "moves", "calibration")
+ALONE = ("stops", "dropout", "shoot", "steady")     # by themselves only: they are about going wrong, not a night
 
 
 def night_home(part=None):
@@ -182,8 +187,9 @@ def night_home(part=None):
     return config.DATA / "cache" / f"ekosnight-sim{'-' + part if part else ''}"
 
 
-CAMERA, WHEEL_L, WHEEL_R = "CCD Simulator", "Luminance", "Red"
+
 GUIDING, FOCUSED = 12, 1                # Ekos::GuideState, Ekos::FocusState
+STALLS = 2                              # times running a camera that sends nothing is asked again
 ROUNDS = 4                              # times more frames are asked for before a target is given up
 
 
@@ -215,15 +221,52 @@ class Judge:
         return good
 
 
-def take(wanted, folder, judge, seen=lambda path, good: None, refocus=0, go_on=lambda: False, say=print, quiet=240):
-    """Frames asked of Ekos until `wanted` ({"filter", "exposure", "accepted", ...}) are accepted: each
-    finished file judged, and as many more asked for as were turned down. {filter: accepted}.
+@contextlib.contextmanager
+def focus_heard(folder):
+    """A file of what Ekos's Focus says meanwhile: it has no log to be asked for, only a signal for each line."""
+    heard = folder.parent / f"{folder.name}.focus"
+    with open(heard, "w", encoding="utf-8") as out:
+        ear = subprocess.Popen(["gdbus", "monitor", "--session", "-d", "org.kde.kstars", "-o", "/KStars/Ekos/Focus"],
+                               stdout=out, stderr=subprocess.DEVNULL)
+        try:
+            yield heard
+        finally:
+            ear.terminate()
+            ear.wait()
 
-    A sequence that was aborted stays so unless `go_on` says otherwise: a person's stop and Ekos's own
-    (a refocus that found no stars, under cloud, ends it: 29 December 2026) look the same from here."""
+
+def ends_said(heard):
+    """(times Capture said a focus ended it, lines heard from Focus, times Focus said it was told to stop)."""
+    lines = [line for line in heard.read_text(errors="replace").splitlines() if ".newLog " in line]
+    return log_text().count("Autofocus failed"), len(lines), sum("Autofocus aborted" in line for line in lines)
+
+
+def ended_by_focus(before, now):
+    """Whether Ekos's own refocus failed and ended the sequence, or a person did. Ekos calls both "aborted", but
+    Capture says when it was a focus, and Focus says "Autofocus aborted" only when told to stop (by its own button,
+    or Capture's while it focused), never when it failed. The words are Ekos's English; anything else, Focus
+    not heard at all included, is a person's stop."""
+    return now[0] > before[0] and now[1] > before[1] and now[2] == before[2]
+
+
+def take(wanted, folder, judge, seen=lambda path, good: None, refocus=0, go_on=lambda: False, stopped=lambda: False,
+         say=print, quiet=240):
+    """Frames asked of Ekos until `wanted` ({"filter", "exposure", "accepted", ...}) are accepted: each finished
+    file judged, and as many more asked for as were turned down. ({filter: accepted}, why it ended).
+
+    A stop comes before anything that would go on: `stopped` (ours) is asked before every start and all
+    through, and a sequence stopped in Ekos stays stopped. `go_on` is asked only when Ekos's own refocus
+    failed (no stars, under cloud: 29 December 2026). A camera that sends nothing for `quiet` seconds is
+    asked again, STALLS times: one gone and back can leave Ekos waiting for a frame that never comes."""
     folder.mkdir(parents=True, exist_ok=True)
+    with focus_heard(folder) as heard:
+        return _take(wanted, folder, judge, seen, refocus, go_on, stopped, say, quiet, heard)
+
+
+def _take(wanted, folder, judge, seen, refocus, go_on, stopped, say, quiet, heard):
     quiet += max(job["exposure"] for job in wanted)
     judged, good = set(), {job["filter"]: 0 for job in wanted}
+    stalls = 0
 
     def look():
         for path in frames(folder):
@@ -238,30 +281,185 @@ def take(wanted, folder, judge, seen=lambda path, good: None, refocus=0, go_on=l
         short = [dict(job, count=job["accepted"] - good[job["filter"]])
                  for job in wanted if good[job["filter"]] < job["accepted"]]
         if not short:
-            break
+            return good, "done"
+        if stopped():
+            return good, "stopped"
         say(f"  asked of Ekos{', more' if n else ''}: " + ", ".join(
             f"{job['count']} x {job['exposure']:g} s {job['filter']}" for job in short))
         asked = folder.parent / f"{folder.name}.esq"
         asked.write_text(sequence(short, folder, refocus))
         load(asked)
+        before = ends_said(heard)
         start()
-        until(lambda: status() not in STOPPED, 30, "the sequence to begin")
-        last, had = time.monotonic(), len(judged)
+        last, had, stalled = time.monotonic(), len(judged), False
+        try:
+            until(lambda: status() not in STOPPED, 30, "the sequence to begin")
+        except TimeoutError:            # the camera still away: asked again, as one that sends nothing is
+            stalls, stalled = stalls + 1, True
+            if stalls > STALLS:
+                raise
+            say("  Ekos did not begin: asked again")
+            continue
         while not ended():
+            if stopped():
+                stop()
+                break
             look()
             if len(judged) > had:
-                last, had = time.monotonic(), len(judged)
-            if time.monotonic() - last > quiet:
+                last, had, stalls = time.monotonic(), len(judged), 0
+            if time.monotonic() - last > quiet and not ended():
+                stalls, stalled = stalls + 1, True
                 stop()
-                raise TimeoutError(f"no frame from Ekos in {quiet} s: {log_text()[:400]}")
+                if stalls > STALLS:
+                    raise TimeoutError(f"no frame from Ekos in {quiet:g} s, {stalls} times: {log_text()[:400]}")
+                say(f"  no frame in {quiet:g} s: stopped, and asked again")
+                break
             time.sleep(0.3)
         time.sleep(1)
         look()
-        if status() == ABORTED:
-            say("  the sequence was aborted")
+        if stopped():
+            return good, "stopped"
+        if status() == ABORTED and not stalled:
+            if not ended_by_focus(before, ends_said(heard)):
+                say("  stopped in Ekos: it stays stopped")
+                return good, "stopped"
+            say("  Ekos's focus failed, which ended the sequence")
             if not go_on():
-                break
-    return good
+                return good, "focus failed"
+    look()
+    return good, "done" if all(good[job["filter"]] >= job["accepted"] for job in wanted) else "too many turned down"
+
+
+def steady(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: None, late=90, light="Light"):
+    """`count` frames asked of Ekos at once, each given as it is finished: (path, header, pixels, when it came).
+    `meanwhile` is called all through, and what it raises stops the sequence. Ends early at a stop in Ekos;
+    TimeoutError when none comes `late` seconds past its exposure. It never touches the cooler."""
+    folder.mkdir(parents=True, exist_ok=True)
+    asked = folder.parent / f"{folder.name}.esq"
+    asked.write_text(sequence([{"exposure": seconds, "count": count, "gain": gain, "offset": offset, "type": light}], folder))
+    load(asked)
+    start()
+    given, last = set(), time.monotonic()
+    try:
+        until(lambda: status() not in STOPPED, 30, "the sequence to begin")
+        while len(given) < count:
+            meanwhile()
+            over = ended()              # asked before the look, so that a frame that came with the end is seen
+            new = [(path, read) for path in frames(folder) if path not in given and (read := whole(path))]
+            for path, (header, pixels) in new:
+                given.add(path)
+                last = time.monotonic()
+                yield path, header, pixels, time.time()
+            if over and not new:
+                return
+            if time.monotonic() - last > seconds + late:
+                raise TimeoutError(f"no frame from Ekos in {seconds + late:g} s: {log_text()[:300]}")
+            time.sleep(0.3)
+    finally:
+        if status() not in STOPPED:
+            stop()
+
+
+class StoppedInEkos(Exception):
+    """A person stopped the sequence in Ekos: the run ends, and nothing starts it again."""
+
+
+class EkosCamera:
+    """camera.py's frames, taken by Ekos (`backend = "ekos"`). A frame is Ekos's finished file, read and then
+    deleted, as the caller keeps its own. One is asked for at a time, so nothing exposes between two calls and
+    the mount may be moved; a run asks for one straight after another (`ahead`), and calls `pause` before
+    anything moves. Its errors are the INDI camera's, so a run opens it again as it does a jammed one."""
+    SLOW = 60                           # seconds past the exposure without a frame before that is an error
+
+    def __init__(self, gain=300, folder=None):
+        from interface import Refusal
+        self.gain, self.binning, self.refuses_binning = gain, 1, True
+        self.many, self.asked, self.left = 1, None, 0
+        self.folder = Path(folder or os.environ.get("TY_EKOS_FRAMES") or config.DATA / "cache" / "ekos-frames" / str(os.getpid()))
+        try:
+            said = ekos.call(PATH, "org.freedesktop.DBus.Properties.Get", FACE, "camera")
+            self.name = said.strip("(<'\">,) \n")
+            busy = status() not in STOPPED
+        except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as problem:
+            raise Refusal("CAMERA_NOT_CONNECTED", f"Ekos does not answer: {str(problem)[:200]}") from None
+        if not self.name:
+            raise Refusal("CAMERA_NOT_CONNECTED", "Ekos has no camera.")
+        if busy:
+            raise Refusal("CAMERA_BUSY", "Ekos is taking a sequence already.")
+        shutil.rmtree(self.folder, ignore_errors=True)
+        self.folder.mkdir(parents=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def close(self):
+        self.pause()
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def use(self, profile):
+        return self.binning
+
+    def ahead(self, count):
+        """How many frames the caller means to take, so that Ekos need not wait to be asked for each."""
+        self.many = max(1, count)
+
+    def pause(self):
+        """Nothing exposing from here until the next frame() asks."""
+        if self.asked is not None:
+            self.asked = None
+            if status() not in STOPPED:
+                stop()
+        for path in frames(self.folder):    # finished meanwhile: from before the move that is coming
+            path.unlink()
+
+    def frame(self, seconds):
+        from camerainfo import identify
+        from indi import IndiError
+        try:
+            if self.asked != (seconds, self.gain):
+                self.pause()
+                self._ask(seconds)
+            data, header = self._next(seconds)
+        except (RuntimeError, TimeoutError, OSError, ValueError, subprocess.SubprocessError) as problem:
+            self.asked = None
+            try:
+                stop()                  # what Ekos would still send is not this frame
+            except (RuntimeError, TimeoutError, OSError, ValueError, subprocess.SubprocessError):
+                pass
+            raise IndiError(str(problem)) from None
+        identify(header, model=self.name)
+        return data, header
+
+    def _ask(self, seconds):
+        job = {"exposure": seconds, "count": self.many, "gain": self.gain, "offset": config.hardware()["camera"].get("offset")}
+        asked = self.folder.with_suffix(".esq")
+        asked.write_text(sequence([job], self.folder))
+        load(asked)
+        asked.unlink()
+        start()
+        until(lambda: status() not in STOPPED or frames(self.folder), 30, "the exposure to begin")
+        self.asked, self.left = (seconds, self.gain), self.many
+
+    def _next(self, seconds):
+        end = time.monotonic() + seconds + self.SLOW
+        while True:
+            over = ended()              # asked before the look, so that a frame that came with the end is seen
+            for path in frames(self.folder):
+                if read := whole(path):
+                    path.unlink()
+                    self.left -= 1
+                    if not self.left:
+                        self.asked = None
+                    return read[1], read[0]
+            if over and status() == ABORTED:
+                self.asked = None
+                raise StoppedInEkos("stopped in Ekos")
+            if time.monotonic() > end:
+                raise TimeoutError(f"no frame from Ekos in {seconds + self.SLOW:g} s: {log_text()[:300]}")
+            time.sleep(0.1)
 
 
 def night(part=None, say=print):
@@ -283,7 +481,7 @@ def night(part=None, say=print):
 
     made = guider = None
     try:
-        if part != "calibration":       # an instance each: its display is everybody's
+        if part not in ("calibration", *ALONE):     # an instance each: its display is everybody's
             guider, _ = phd2._hidden_phd2(phd2.SIM_INSTANCE + (part == "moves"), phd2.SIM_PROFILE, f"phd2-night-{part or 'all'}")
         made = ekospolar.Simulated(say, home=home)
         sky = made.indi                 # the pretend sky and mount; never a picture
@@ -352,8 +550,8 @@ def night(part=None, say=print):
         if "frames" in parts:
             already = (home / "kstars.log").read_text(errors="replace")
             wanted = {WHEEL_L: 8, WHEEL_R: 5}
-            got = take([{"filter": band, "exposure": 4, "accepted": n, "dither": 2} for band, n in wanted.items()],
-                       home / "night" / "first", judge, cloud, refocus=1, go_on=lambda: True, say=say)
+            got, why = take([{"filter": band, "exposure": 4, "accepted": n, "dither": 2} for band, n in wanted.items()],
+                            home / "night" / "first", judge, cloud, refocus=1, go_on=lambda: True, say=say)
             step("two filters, each with the frames asked for accepted", got == wanted, got)
             step("frames under cloud turned down and taken again", len(turned_down) >= 3, f"{len(turned_down)} turned down")
             said = (home / "kstars.log").read_text(errors="replace")[len(already):]
@@ -375,7 +573,7 @@ def night(part=None, say=print):
             ask("Guide", "abort")
             there("second target", sidereal - 2, 40)
             guide()
-            got = take([{"filter": WHEEL_L, "exposure": 4, "accepted": 4, "dither": 2}], second, Judge(), say=say)
+            got, why = take([{"filter": WHEEL_L, "exposure": 4, "accepted": 4, "dither": 2}], second, Judge(), say=say)
             step("the second target has its frames", got == {WHEEL_L: 4}, got)
             ask("Guide", "abort")
         if "calibration" in parts:
@@ -383,7 +581,11 @@ def night(part=None, say=print):
                 {"type": "Dark", "exposure": 4, "count": 3}, {"type": "Bias", "exposure": 0.1, "count": 3},
                 {"type": "Flat", "exposure": 1, "count": 3, "filter": WHEEL_L}])
             step("darks, bias and flats, with no window asking about a shutter", got == {"Dark": 3, "Bias": 3, "Flat": 3}, got)
-        if part != "frames":
+        if part in ALONE:
+            there("a target", sidereal - 1, 50)
+            step("focused by Ekos", focus() == FOCUSED)
+            {"stops": stops, "dropout": dropout, "shoot": shoot, "steady": held}[part](home / "night", sky, clear, step, say)
+        elif part != "frames":
             ask("Mount", "park")
             sky.wait(lambda: sky.get(ekospolar.MOUNT, "TELESCOPE_PARK", "PARK") == "On"
                      and sky.props[(ekospolar.MOUNT, "TELESCOPE_PARK")]["state"] == "Ok", 180, "the park")
@@ -400,6 +602,146 @@ def night(part=None, say=print):
         if guider:
             phd2._end(guider)
     return wrong
+
+
+def stops(folder, sky, clear, step, say):
+    """Every way of stopping, against a caller that always wants to go on."""
+    import threading
+    job = [{"filter": WHEEL_L, "exposure": 4, "accepted": 40}]
+
+    def when(test, act):
+        """`act` by itself once `test`, as a person at Ekos's window would."""
+        def wait():
+            until(test, 240, "the moment to stop", 0.2)
+            time.sleep(1)
+            act()
+        threading.Thread(target=wait, daemon=True).start()
+
+    def stays(what, name, refocus=0, **more):
+        got, why = take(job, folder / name, Judge(), refocus=refocus, go_on=lambda: True, say=say, **more)
+        had = len(frames(folder / name))
+        time.sleep(12)
+        step(what, why == "stopped" and status() in STOPPED and len(frames(folder / name)) == had, f"{had} frames, then {why}")
+
+    def focusing():
+        return status() not in STOPPED and "PROGRESS" in focus_state()
+
+    def focus_state():
+        said = ekos.call("/KStars/Ekos/Focus", "org.kde.kstars.Ekos.Focus.status", "Primary")
+        return "PROGRESS" if "5" in "".join(c for c in said if c.isdigit()) else said
+
+    when(lambda: status() == CAPTURING and len(frames(folder / "button")) >= 2, lambda: call("toggleSequence"))
+    stays("Ekos's own Stop, in mid exposure: it stays stopped", "button")
+    when(focusing, lambda: call("toggleSequence"))
+    stays("Ekos's own Stop, during a refocus: it stays stopped", "refocus", refocus=1)
+    when(focusing, lambda: ekos.call("/KStars/Ekos/Focus", "org.kde.kstars.Ekos.Focus.abort", "Primary"))
+    stays("the Focus page's Stop, during a refocus: it stays stopped", "focus", refocus=1)
+    stays("our own stop: it stays stopped", "ours", stopped=lambda: len(frames(folder / "ours")) >= 2)
+
+    asked = []
+
+    def lifts():
+        asked.append(1)
+        sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=clear)
+        return True
+
+    def cloud(path, good):
+        if not asked:
+            sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=4)
+    got, why = take([dict(job[0], accepted=6)], folder / "cloud", lambda *a: bool(asked), cloud, refocus=1, go_on=lifts, say=say)
+    step("a refocus that fails under cloud: asked whether to go on, and it does", len(asked) == 1 and why == "done", f"{got}, {why}")
+
+
+def dropout(folder, sky, clear, step, say):
+    """The camera gone in mid exposure: for half a minute, and for longer than we wait before asking again."""
+    import threading
+    for seconds in (30, 95):
+        gone, lines = [], []
+
+        def away():
+            sky.set(CAMERA, "CONNECTION", DISCONNECT="On")
+            say("            the camera has gone")
+            time.sleep(seconds)
+            sky.set(CAMERA, "CONNECTION", CONNECT="On")
+            say("            the camera is back")
+
+        def drop(path, good):
+            if not gone:                # beside the watch, which goes on looking
+                gone.append(threading.Thread(target=away, daemon=True))
+                gone[0].start()
+
+        def told(line):
+            lines.append(line)
+            say(line)
+        got, why = take([{"filter": WHEEL_L, "exposure": 8, "accepted": 5}], folder / f"away-{seconds}", lambda *a: True, drop,
+                        say=told, quiet=50)
+        gone[0].join()
+        again = sum("asked again" in line for line in lines)
+        step(f"a camera gone for {seconds} s and back: all its frames in the end", why == "done" and (again or seconds == 30),
+             f"{got}, asked again {again} times")
+
+
+def shoot(folder, sky, clear, step, say):
+    """`ty shoot` itself, its frames Ekos's: to its count, then stopped at Ekos's window, then the camera gone."""
+    import json
+    log = folder.parent / "shoot.log"
+
+    def run(name, count, meanwhile=lambda: None):
+        """One run in the demo's own data, never this rig's: (its frames' log, what it said, its exit)."""
+        kept = config.ROOT / "demo" / "frames" / name
+        shutil.rmtree(kept, ignore_errors=True)
+        with open(log, "w", encoding="utf-8") as out:
+            going = subprocess.Popen([sys.executable, str(config.SRC / "shoot.py"), name, "--exposure", "4", "--gain", "300",
+                                      "--frames", str(count), "--no-recentre", "--no-restack", "--no-refocus", "--no-live"],
+                                     stdout=out, stderr=subprocess.STDOUT, env=dict(os.environ, TY_DEMO="1", TY_DEMO_CAMERA="ekos",
+                                                                                        TY_EKOS_FRAMES=str(folder / "ekos")))
+            try:
+                until(lambda: going.poll() is not None or log.read_text(errors="replace").count("ACCEPT") >= 2, 240,
+                      "shoot.py's first frames")
+                meanwhile()
+                going.wait(300)
+            finally:
+                if going.poll() is None:
+                    going.terminate()
+        rows, text = sorted(kept.glob("*/frames.json")), log.read_text(errors="replace")
+        say("\n".join("            | " + line for line in text.splitlines()[-14:]))
+        return json.loads(rows[-1].read_text()) if rows else [], text, going.returncode
+
+    rows, text, code = run("EKOS-COUNT", 8)
+    good = sum(row["accepted"] for row in rows)
+    step("shoot.py takes its eight frames through Ekos", code == 0 and len(rows) == 8 and good >= 7, f"{good} accepted, exit {code}")
+
+    rows, text, code = run("EKOS-STOP", 60, lambda: call("toggleSequence"))
+    step("stopped at Ekos's window, shoot.py ends and starts nothing", 2 <= len(rows) < 12 and "stopped in Ekos" in text
+         and "opening it again" not in text and status() in STOPPED, f"{len(rows)} taken, exit {code}")
+
+    def gone():
+        sky.set(CAMERA, "CONNECTION", DISCONNECT="On")
+        time.sleep(30)
+        sky.set(CAMERA, "CONNECTION", CONNECT="On")
+    rows, text, code = run("EKOS-DROP", 7, gone)
+    step("the camera gone for half a minute: shoot.py opens it again and finishes", code == 0 and len(rows) == 7
+         and "opening it again" in text, f"{len(rows)} taken, exit {code}")
+
+
+def held(folder, sky, clear, step, say):
+    """The long cold hold of `indicam.py bench --ekos`, short and with no cooler: its frames, and its two early ends."""
+    import indicam
+    rows = list(indicam.ekos_rows(folder / "hold", 3, 12))
+    step("twelve frames asked for at once, each with its figures", len(rows) == 12 and not any("error" in row for row in rows)
+         and all(abs(row["header"]["EXPTIME"] - 3) < 0.01 for row in rows), rows[-1].get("error") or f"levels {[row['level'] for row in rows]}")
+    began = [indicam.gaps(row["header"], 3, None, None, asked=row["asked"]) for row in rows]
+    step("each began when the one before had come", not any("DATE-OBS" in gap for gaps in began for gap in gaps), rows[1]["header"].get("DATE-OBS"))
+
+    def trips():
+        if len(frames(folder / "guard")) >= 2:
+            raise RuntimeError("the guard's word")
+    try:
+        list(indicam.ekos_rows(folder / "guard", 3, 12, meanwhile=trips))
+        why = "nothing was raised"
+    except RuntimeError as problem:
+        why = str(problem)
+    step("what the guard raises ends it, and Ekos is stopped", why == "the guard's word" and status() in STOPPED, why)
 
 
 def calibration(folder, jobs):
@@ -429,8 +771,19 @@ def prepare_night(site, home, instance):
     # The simulators keep their settings: one night's cloud, never lifted, was over the whole of the next (29 December 2026).
     shutil.rmtree(home / ".indi", ignore_errors=True)
     ekospolar.prepare(site, home)
+    # PHD2 is named in the profile: Ekos takes its guider from there at each start, over what kstarsrc says. With "internal"
+    # there it pauses PHD2 for every download, and a dither sent to a paused PHD2 never settles (29 December 2026).
+    base, own = (at / inside / "data/kstars/userdb.sqlite" for at in (ekospolar.HOME, home))
+    if not own.exists():
+        if not base.exists():
+            sys.exit("the pretend KStars has no profile yet: ./ty ekoscapture sim makes it, then this again")
+        shutil.copyfile(base, own)
+    with contextlib.closing(sqlite3.connect(own)) as db, db:
+        if not db.execute("update profile set guidertype=1, guiderhost='localhost', guiderport=? where name='Simulators'",
+                          (4399 + instance,)).rowcount:
+            sys.exit(f"no Simulators profile in {own}")
     with open(home / inside / "config/kstarsrc", "a", encoding="utf-8") as settings:
-        settings.write(f"\n[Guide]\nPHD2Port={4399 + instance}\nDitherEnabled=true\nDitherPixels=2\nDitherThreshold=2\nDitherTimeout=120\n"
+        settings.write(f"\n[Guide]\nDitherEnabled=true\nDitherPixels=2\nDitherThreshold=2\nDitherTimeout=120\n"
                        # Without it Ekos asks in a window nobody can see whether the camera has a shutter, before a dark.
                        f"\n[DarkLibrary]\nshutterlessCCDs={CAMERA}\n")
 
@@ -481,7 +834,7 @@ def main():
     parser.add_argument("--exposure", type=float, default=10)
     parser.add_argument("--gain", type=int, default=800)
     parser.add_argument("--offset", type=int, default=50)
-    parser.add_argument("--part", choices=PARTS, help="night: this part alone; the parts can run side by side")
+    parser.add_argument("--part", choices=PARTS + ALONE, help="night: this part alone; the parts can run side by side")
     args = parser.parse_args()
     if args.command != "bench" and os.environ.get("TY_POLAR_SEALED") != "1":
         import ekospolar

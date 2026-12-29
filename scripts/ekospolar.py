@@ -17,6 +17,7 @@ can be reached from it. No mount, no camera. The real mount: ekosmount.py.
 """
 import argparse
 import base64
+import contextlib
 import ctypes
 import hashlib
 import json
@@ -282,6 +283,27 @@ def on_the_bus():
     return said.strip() == "(true,)"
 
 
+def started(pid):
+    """When this process began, or None once it is gone: a number used again is another process."""
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return None
+    return None if state[0] == "Z" else state[19]
+
+
+def below(pid):
+    """[(pid, when it began)] of this process and all it started."""
+    parent = {}
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        with contextlib.suppress(OSError, IndexError):
+            parent[int(stat.parent.name)] = int(stat.read_text().rsplit(")", 1)[1].split()[1])
+    found = [pid]
+    for one in found:
+        found += [child for child, its in parent.items() if its == one]
+    return [(one, began) for one in found if (began := started(one))]
+
+
 class Kstars:
     """KStars started by `command`, its Ekos on `profile`, signed in to a Live."""
 
@@ -307,12 +329,20 @@ class Kstars:
             raise
 
     def close(self):
-        if on_the_bus():
-            call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
+        ours = below(self.kstars.pid)   # before the first of them goes: the wrapper's end leaves KStars and its servers
         try:
-            self.kstars.wait(15)
+            if on_the_bus():
+                call("/KStars", "org.kde.KMainWindow.activateAction", "quit")
+                self.kstars.wait(15)
         except subprocess.TimeoutExpired:
-            self.kstars.terminate()
+            pass
+        for how in (signal.SIGTERM, signal.SIGKILL):
+            ours = [(pid, began) for pid, began in ours if started(pid) == began]
+            for pid, _ in ours:
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(pid, how)
+            if ours:
+                time.sleep(3)
 
     def _until(self, test, timeout, what):
         end = time.monotonic() + timeout
@@ -331,6 +361,10 @@ class Simulated(Kstars):
         import indi
         if os.environ.get("TY_POLAR_SEALED") != "1" or Path(os.environ["HOME"]) != home:
             sys.exit("only inside its own network: ./ty ekospolar sim")
+        # Stopped as a job, only the seal round us ends: told of it, whoever made this closes it on the way out
+        # (29 December 2026: two stopped runs left their KStars and servers).
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+        ctypes.CDLL(None).prctl(1, signal.SIGTERM)
         # No sound: its alerts came out of the laptop at night (29 December 2026).
         super().__init__(command or ["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", "--nosocket=pulseaudio", "--nodevice=all",
                                      f"--filesystem={home}", APP],

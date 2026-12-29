@@ -2,6 +2,7 @@
 import json
 import socket
 import threading
+import time
 
 import pytest
 
@@ -78,3 +79,13 @@ def test_the_last_runs_log_is_kept(tmp_path):
     kept = sorted(tmp_path.glob("kstars-*.log"))
     assert len(kept) == 10 and kept[-1].read_text() == "tonight" and not (tmp_path / "kstars.log").exists()
     ekospolar.keep_log(tmp_path)        # nothing to keep: no fault
+
+
+def test_what_a_wrapper_started_is_found_and_told_from_a_number_used_again():
+    import subprocess
+    shell = subprocess.Popen(["sh", "-c", "sleep 1 & wait"])
+    time.sleep(0.3)
+    found = ekospolar.below(shell.pid)
+    assert len(found) == 2 and found[0][0] == shell.pid and all(ekospolar.started(pid) == began for pid, began in found)
+    shell.wait()
+    assert all(ekospolar.started(pid) is None for pid, _ in found)
