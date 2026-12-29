@@ -55,7 +55,8 @@ KSTARSRC = Path.home() / (".var/app/org.kde.kstars/config" if FLATPAK else ".con
 KEEP_DRIVERS = {"neverLoadConfig": "true", "loadConfigOnConnection": "false", "loadDefaultConfig": "false"}
 # Let into our folder for this run: the Flatpak otherwise sees only Documents, Pictures and
 # Videos, and Ekos writes its frames where ekoscapture.py says.
-KSTARS = (["flatpak", "run", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={config.DATA}", "org.kde.kstars"]
+# No documents portal: nothing is opened through a file window, and with that service gone Flatpak starts nothing (29 December 2026).
+KSTARS = (["flatpak", "run", "--no-documents-portal", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={config.DATA}", "org.kde.kstars"]
           if FLATPAK else ["kstars"])
 APP = "org.kde.kstars"
 INDI_PORT = 7625
