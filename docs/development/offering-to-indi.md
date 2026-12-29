@@ -168,7 +168,9 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   **Two hours cold, on `2a5cde2`: not a pass, by one frame** (08:10 to 11:08, `20261229-081021`). -5 °C in 29 minutes, at most 2.1 °C in a minute; 120 of 120 frames of 60 s, none late.
   The first read -5.6 °C, 0.1 outside the limit, as our bench began it while the sensor was still falling (it now waits for two steady minutes); the other 119 read -5.3 to -4.9 °C. Ekos opened and
   closed half way left the camera connected and its cooler on; the sensor read -4.4 °C just after, 0.6 from its target, and -5.1 °C by the end of the next frame. Warmed in 27 minutes, cooler off.
-  Still owed: Ekos taking the pictures (C8 in [the outstanding tests](ekos-sky-test.md)).
+  **Ekos taking the pictures for two hours, on `2a5cde2`** (12:41 to 15:38, `20261229-124103`): 120 of 120 frames of 60 s, none late, gain and offset right in every header; the sensor -5.4 to -4.9 °C with them,
+  -5.6 °C at the coldest between them; -5 °C in 26 minutes, at most 2.1 °C in a minute; still connected and cold when Ekos stopped, warmed in 26 minutes, cooler off. The bench's only marks against it are
+  READSPD and SET-TEMP, which INDI does not write. Once, indoors. Still owed: the camera lost while cold (C9 in [the outstanding tests](ekos-sky-test.md)), and the go to offer it.
 - **A camera unplugged** (found by reading, 29 December). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
   there before our changes (the restarting of the cooler is ours): it read memory it had already freed (AddressSanitizer, on the fake camera), and the removed device lived on until the next look, its timer telling properties already deleted and sending the
   closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling
