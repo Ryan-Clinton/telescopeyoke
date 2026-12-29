@@ -139,7 +139,8 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   code is not touched. Found again, the camera is not connected: INDI leaves that to the client.
   **Our own candidates up to `263c71f` could not have shown it**: their INDI library was built without udev, so it stopped looking after a minute. Built with it now, and `candidate-ramp.sh` refuses one without.
 - **It goes for its own 10 °C each time it is opened, not only after a power cut** (07:46, `cache/indicam/handcold-20261229-073752.json`): our own software was holding it at 0 °C, let it go, and the driver found
-  it at 10 °C with its cooler on and the sensor at 1.9 °C. Seen once. Given 0 °C, it was at most 3.5 °C and back at 0 in about 40 s, and held -0.3 to -0.4 °C.
+  it at 10 °C with its cooler on and the sensor at 1.9 °C. Given 0 °C, it was at most 3.5 °C and back at 0 in about 40 s, and held -0.3 to -0.4 °C. The same again on `2a5cde2` at 07:57
+  (`handcold-20261229-075501.json`), and `altair.py`, taking it back at -0.6 °C, read a target of 10 °C as well (`cache/jobs/20261229-075937-keeper-0e36ad`).
   So `263c71f` was wrong to start a cooler again when the sensor was within 3 °C of its target: between 7 and 13 °C it would have started one nobody asked for (it does on the fake camera, at 9 °C). Taken
   out in `2a5cde2`, version 2.13: off at every opening until a temperature is asked for. 32 checks on the fake camera; how the cooler starts and ramps is not changed.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
