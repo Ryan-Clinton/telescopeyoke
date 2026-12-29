@@ -124,6 +124,16 @@ def test_every_frame_is_judged_on_all_that_chooses_its_masters(monkeypatch):
     assert len(asked) == 3
 
 
+def test_another_programs_name_for_a_camera_is_not_taken_for_one_needing_no_masters(monkeypatch):
+    import interface
+    import pytest
+    import stacking
+    heads = {"a/1": {"INSTRUME": "Altair AA183MPROTEC", "EXPTIME": 60.0, "GAIN": 800.0}}
+    monkeypatch.setattr(stacking.fits, "getheader", lambda path, ext=0: heads[path])
+    with pytest.raises(interface.Refusal, match="a camera with no profile here"):
+        stacking.require_frames(["a/1"], "Photometry")
+
+
 def test_another_programs_frame_must_say_how_it_was_read(monkeypatch):
     import interface
     import pytest

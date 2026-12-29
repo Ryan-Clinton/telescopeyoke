@@ -109,7 +109,7 @@ yet found anything new.
   a target of -5 °C and a limit of 0.5 °C, begun while the sensor was still falling, and the other 119 read -5.3 to -4.9 °C. Ekos, opened and closed half way,
   left the camera connected and cold, the sensor reading -4.4 °C just after. Once; Ekos did not take the frames.
 - **29 December: Ekos took the pictures for two hours on the cold camera.** All 120 frames of 60 s arrived with the right gain and offset, the sensor at -5.4 to
-  -4.9 °C with each (-5.6 °C at the coldest between them), and it stayed connected and warmed gently. Once, indoors; a night on the sky is not shown.
+  -4.9 °C with each (-5.6 °C at the coldest between them), and it stayed connected and warmed gently. The frames do not say their readout speed or set temperature, which darks are matched by. Once, indoors; a night on the sky is not shown.
 - **29 December: unplugged while warm, the camera is found again.** Once by a USB power cut, once by the lead pulled by hand: INDI found it by itself, and
   once connected by us its cooler stayed off and it gave a frame. Its gain has to be set again. A loss while cold or in the middle of a frame is not shown.
 - **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).

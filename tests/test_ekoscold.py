@@ -1,5 +1,6 @@
 """ekoscold.py's losses and its judging, without KStars or a camera."""
 import sqlite3
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -22,6 +23,9 @@ class Rig:
 
     def connected(self):
         return self.on
+
+    def speed(self):
+        return 3
 
     def disconnect(self):
         self.on = False
@@ -77,9 +81,12 @@ def test_a_camera_that_never_comes_back_ends_the_run():
 
 
 def test_a_warm_frame_is_turned_down():
-    judge = ec.judging(Rig(True), lambda line: None, {})("first")
-    path = SimpleNamespace(name="a.fits")
+    bits = {}
+    judge = ec.judging(Rig(True), lambda line: None, bits)("first")
+    path = Path("first/a.fits")
     assert [judge(path, header, None) for header in ({"CCD-TEMP": -4.6}, {"CCD-TEMP": 3}, {})] == [True, False, False]
+    judge(path, {"BITPIX": 16, "GAIN": 800, "OFFSET": 50, "XBINNING": 1, "DATE-OBS": "then"}, None)
+    assert bits == {path: (16, 800, 50, 1, "then", 3)}
 
 
 def test_the_fastest_change_leaves_out_the_time_away():

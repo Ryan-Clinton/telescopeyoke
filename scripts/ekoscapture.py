@@ -36,18 +36,20 @@ CAMERA, WHEEL_L, WHEEL_R = "CCD Simulator", "Luminance", "Red"
 
 def sequence(jobs, folder, refocus=0):
     """An Ekos sequence file's text. A job: {"exposure", "count", "type" (Light), "filter",
-    "gain", "offset", "dither" (frames between dithers)}. The frames go straight into `folder`,
+    "gain", "offset", "speed" (readout), "dither" (frames between dithers)}. The frames go straight into `folder`,
     numbered on from those already there; `count` is how many to take now, whatever is there.
     `refocus`: Ekos focuses again after this many minutes.
 
     It never holds a temperature: Ekos would set the cooler itself, past the slow
     cooling and the -5 °C floor (indicam.py)."""
     def one(job):
-        controls = {"CCD_CONTROLS": {"Gain": job.get("gain")}, "CCD_OFFSET": {"OFFSET": job.get("offset")}}
+        # Sent by Ekos before the job's frames, so a camera that was lost and came back with its driver's own is set again.
+        controls = {"CCD_CONTROLS": {"Gain": job.get("gain"), "Speed": job.get("speed")}, "CCD_OFFSET": {"OFFSET": job.get("offset")}}
+        controls = {name: {k: v for k, v in items.items() if v is not None} for name, items in controls.items()}
         properties = "".join(f"<PropertyVector name={quoteattr(name)}>"
                              + "".join(f"<OneElement name={quoteattr(k)}>{v:g}</OneElement>" for k, v in items.items())
                              + "</PropertyVector>"
-                             for name, items in controls.items() if None not in items.values())
+                             for name, items in controls.items() if items)
         wheel = f"<Filter>{escape(job['filter'])}</Filter>" if job.get("filter") else ""
         return (f"<Job><Exposure>{job['exposure']:g}</Exposure><Encoding>FITS</Encoding>"
                 f"<Binning><X>1</X><Y>1</Y></Binning><Frame><X>0</X><Y>0</Y><W>0</W><H>0</H></Frame>{wheel}"
@@ -332,18 +334,18 @@ def _take(wanted, folder, judge, seen, refocus, go_on, stopped, say, quiet, hear
     return good, "done" if all(good[job["filter"]] >= job["accepted"] for job in wanted) else "too many turned down"
 
 
-def steady(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: None, late=90, light="Light"):
+def steady(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: None, late=90, light="Light", speed=None):
     """`count` frames asked of Ekos at once, each given as it is finished: (path, header, pixels, when it came).
     `meanwhile` is called all through, and what it raises stops the sequence. Ends early at a stop in Ekos;
     TimeoutError when none comes `late` seconds past its exposure. It never touches the cooler."""
     with ekos.alone():
-        yield from _steady(folder, seconds, count, gain, offset, meanwhile, late, light)
+        yield from _steady(folder, seconds, count, gain, offset, meanwhile, late, light, speed)
 
 
-def _steady(folder, seconds, count, gain, offset, meanwhile, late, light):
+def _steady(folder, seconds, count, gain, offset, meanwhile, late, light, speed):
     folder.mkdir(parents=True, exist_ok=True)
     asked = folder.parent / f"{folder.name}.esq"
-    asked.write_text(sequence([{"exposure": seconds, "count": count, "gain": gain, "offset": offset, "type": light}], folder))
+    asked.write_text(sequence([{"exposure": seconds, "count": count, "gain": gain, "offset": offset, "speed": speed, "type": light}], folder))
     load(asked)
     start()
     given, last = set(), time.monotonic()
@@ -452,7 +454,8 @@ class EkosCamera:
         return data, header
 
     def _ask(self, seconds):
-        job = {"exposure": seconds, "count": self.many, "gain": self.gain, "offset": config.hardware()["camera"].get("offset")}
+        camera = config.hardware()["camera"]
+        job = {"exposure": seconds, "count": self.many, "gain": self.gain, "offset": camera.get("offset"), "speed": camera.get("readout_speed")}
         asked = self.folder.with_suffix(".esq")
         asked.write_text(sequence([job], self.folder))
         load(asked)

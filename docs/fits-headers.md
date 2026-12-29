@@ -40,7 +40,8 @@ working copies of the stacks keep the stacks' headers.
 1. Timing: DATE-OBS is the camera's trigger, not the exposure's start (altair.py); the lag is unmeasured.
    Write DATE-END and MJD-OBS, mark the start an estimate, and measure the lag (and the clock's NTP state)
    before transit timings are claimed to better than a second or so.
-2. Calibration matching: darks match EXPTIME, GAIN, OFFSET, XBINNING, READSPD, SET-TEMP. Add TY_LNOIS
+2. Calibration matching: darks match EXPTIME, GAIN, OFFSET, XBINNING, READSPD, SET-TEMP. INDI's frames have neither of the last two,
+   so they match no dark and science refuses them; the cards are to come from INDI ([the plan](roadmap.md#handing-work-to-established-software)). Add TY_LNOIS
    (absent = off, as every frame so far) and TY_BITS when either can change.
 3. TELESCOP: carries the camera. Move to the telescope with an optical-train card, old flats mapped
    only where their light path is known.

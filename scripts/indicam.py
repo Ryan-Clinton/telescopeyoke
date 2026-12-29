@@ -512,13 +512,13 @@ def settle(client, cam, seconds, note, clock=time.monotonic, guard=None):
         raise interface.Refusal("CAMERA_NOT_CONNECTED", "the cooler did not go on for the first small step")
 
 
-def gaps(header, seconds, gain, offset, sensor=None, asked=None):
+def gaps(header, seconds, gain, offset, sensor=None, asked=None, speed=None, target=None):
     """What a frame's header lacks, or has wrong, of what altair.py writes and
     the darks and the timing rest on: against the sensor's own reading and the
     time it was asked for, where those are given."""
     out = []
     for name, value in (("EXPTIME", seconds), ("GAIN", gain), ("OFFSET", offset), ("CCD-TEMP", None),
-                        ("DATE-OBS", None), ("XBINNING", 1), ("READSPD", None), ("SET-TEMP", None)):
+                        ("DATE-OBS", None), ("XBINNING", 1), ("READSPD", speed), ("SET-TEMP", target)):
         if header.get(name) is None:
             out.append(f"no {name}")
         elif value is not None and abs(float(header[name]) - value) > 0.01 * max(value, 1):
@@ -564,7 +564,7 @@ def verdict(kept):
     return out
 
 
-def judge(rows, seconds, gain, offset):
+def judge(rows, seconds, gain, offset, speed=None, target=None):
     """What the frames show: counts and the widest figures."""
     got = [r for r in rows if "error" not in r]
     late = [r["took_s"] - seconds for r in got]
@@ -573,7 +573,9 @@ def judge(rows, seconds, gain, offset):
             "sensor_c": [min(r["sensor_c"] for r in got), max(r["sensor_c"] for r in got)] if got else None,
             "level_adu": [min(r["level"] for r in got), max(r["level"] for r in got)] if got else None,
             "header_gaps": sorted({g for r in got for g in gaps(r["header"], seconds, gain, offset, r["sensor_c"],
-                                                                r.get("asked"))})}
+                                                                r.get("asked"), speed, target)}
+                                  | {f"the driver says readout speed {r.get('speed')}, not {speed}" for r in got
+                                     if speed is not None and r.get("speed") != speed})}
 
 
 def frame(client, cam, seconds, guard=None, keep=None):
@@ -592,20 +594,23 @@ def frame(client, cam, seconds, guard=None, keep=None):
         data, header = hdul[0].data, dict(hdul[0].header)
     header = {k: v for k, v in header.items() if isinstance(v, (str, int, float, bool))}
     return {"at": time.time(), "asked": asked, "took_s": round(took, 2), "sensor_c": temperature(client, cam),
+            "speed": readout_speed(client, cam),
             "shape": list(data.shape), "level": round(float(np.median(data[::8, ::8])), 1), "header": header}
 
 
-def ekos_rows(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: None, sensor=lambda: None, keep=()):
+def ekos_rows(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: None, sensor=lambda: None, keep=(),
+              speed=None, says_speed=lambda: None):
     """The figures frame() gives, of `count` frames taken by Ekos one straight after another. Their files are
     deleted as they are read, but for those numbered in `keep`. One that does not come is the last."""
     import ekoscapture
     before, n = time.time(), 0
     try:
-        for path, header, pixels, came in ekoscapture.steady(folder, seconds, count, gain, offset, meanwhile):
+        for path, header, pixels, came in ekoscapture.steady(folder, seconds, count, gain, offset, meanwhile, speed=speed):
             n += 1
             if n not in keep:
                 path.unlink()
-            yield {"at": came, "asked": before if n > 1 else None, "took_s": round(came - before, 2), "sensor_c": sensor(), "shape": list(pixels.shape),
+            yield {"at": came, "asked": before if n > 1 else None, "took_s": round(came - before, 2), "sensor_c": sensor(), "speed": says_speed(),
+                   "shape": list(pixels.shape),
                    "level": round(float(np.median(pixels[::8, ::8])), 1),
                    "header": {k: v for k, v in dict(header).items() if isinstance(v, (str, int, float, bool))}}
             before = came
@@ -632,7 +637,8 @@ def ekos_hold(client, cam, args, total, path, guard, say, keep, kept, job):
     def opened():
         ekos.start()
         for n, row in enumerate(ekos_rows(path.with_suffix("") / "ekos", args.exposure, total, args.gain, args.offset, meanwhile,
-                                          lambda: temperature(client, cam), (1, total // 2, total)), 1):
+                                          lambda: temperature(client, cam), (1, total // 2, total),
+                                          args.speed, lambda: readout_speed(client, cam)), 1):
             kept["frames"].append(row)
             keep()
             said = f"Ekos's frame {n} of {total}: " + (row.get("error") or f"{row['took_s']} s, sensor {row['sensor_c']:.1f} °C, "
@@ -647,8 +653,14 @@ def ekos_hold(client, cam, args, total, path, guard, say, keep, kept, job):
     keep()
 
 
-def controls(client, cam, gain, offset):
-    """Gain, black level and raw frames, as a run sets them."""
+def readout_speed(client, cam):
+    """The readout speed INDI's driver says it is using, or None: darks are matched by it."""
+    said = client.get(cam, "CCD_CONTROLS", "Speed")
+    return None if said is None else int(float(said))
+
+
+def controls(client, cam, gain, offset, speed=None):
+    """Gain, black level, readout speed where one is given, and raw frames, as a run sets them."""
     if client.get(cam, "CCD_AUTO_EXPOSURE"):
         client.set(cam, "CCD_AUTO_EXPOSURE", TC_AUTO_EXPOSURE_OFF="On")     # the driver starts with it on
     if "Gain" in (client.get(cam, "CCD_CONTROLS") or {}):
@@ -657,6 +669,8 @@ def controls(client, cam, gain, offset):
         client.set(cam, "CCD_GAIN", GAIN=gain)
     if client.get(cam, "CCD_OFFSET"):
         client.set(cam, "CCD_OFFSET", OFFSET=offset)
+    if speed is not None and readout_speed(client, cam) is not None:
+        client.set(cam, "CCD_CONTROLS", Speed=speed)
     formats = client.get(cam, "CCD_CAPTURE_FORMAT") or {}
     raw = next((f for f in formats if "RAW" in f.upper() or "MONO_16" in f.upper()), None)
     if raw:
@@ -768,7 +782,7 @@ def _bench(args):
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")
     guard = Guard(client, cam)
     say = clocked
-    kept = {"camera": cam, "exposure_s": args.exposure, "gain": args.gain, "offset": args.offset,
+    kept = {"camera": cam, "exposure_s": args.exposure, "gain": args.gain, "offset": args.offset, "speed": args.speed,
             "target_c": args.target, "settle_s": args.settle, "cooler_at_connect": cooler, "frames": [], "cooling": []}
 
     def keep():
@@ -793,7 +807,7 @@ def _bench(args):
     with activity.job("indicam bench", steps=["cooling", "frames and Ekos", "warming"]) as job:
         start = kept["start_c"] = temperature(client, cam)
         try:
-            controls(client, cam, args.gain, args.offset)
+            controls(client, cam, args.gain, args.offset, args.speed)
             first = frame(client, cam, 1.0, guard)
             if "error" in first:
                 raise interface.Refusal("CAMERA_NOT_CONNECTED", f"no first frame: {first['error']}")
@@ -826,7 +840,7 @@ def _bench(args):
                             or kept["ekos"]["cooler_after"].get("COOLER_ON") != "On"):
                         say("Ekos left the camera disconnected or its cooler off: the check ends here")
                         break
-            kept["summary"] = judge(kept["frames"], args.exposure, args.gain, args.offset)
+            kept["summary"] = judge(kept["frames"], args.exposure, args.gain, args.offset, args.speed, args.target)
             say(f"frames: {kept['summary']}")
         finally:
             kept["driver_said_before_warming"] = client.messages[-80:]     # each set point sent: the warm-up's own push these out
@@ -1074,6 +1088,7 @@ def main():
     ap.add_argument("--exposure", type=float, default=60)
     ap.add_argument("--gain", type=int, default=800)
     ap.add_argument("--offset", type=int, default=50)
+    ap.add_argument("--speed", type=int, default=3, help="readout speed: the 183M's darks are at 3")
     ap.add_argument("--target", type=float, default=TEC_LOWEST)
     ap.add_argument("--wait", type=float, default=5, help="replug: minutes to wait for the lead; handover: with Ekos open")
     ap.add_argument("--settle", type=float, default=0, help="bench: start the cooler half a degree below the sensor and "

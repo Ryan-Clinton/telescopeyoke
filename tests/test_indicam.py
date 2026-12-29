@@ -175,6 +175,15 @@ def test_a_header_is_checked_against_the_sensor_and_the_clock():
     assert {"CCD-TEMP is not the sensor's temperature", "DATE-OBS cannot be read", "no XBINNING", "no READSPD"} <= set(said)
 
 
+def test_a_readout_speed_or_target_that_is_not_the_one_asked_is_named():
+    card = {"EXPTIME": 60.0, "GAIN": 800, "OFFSET": 50, "CCD-TEMP": -5.0, "DATE-OBS": "2026-12-29T14:00:00", "XBINNING": 1,
+            "READSPD": 0, "SET-TEMP": -5.0}
+    row = {"took_s": 60.5, "sensor_c": -5.0, "level": 50, "header": card, "speed": 0}
+    assert indicam.judge([row], 60, 800, 50, 3, 0.0)["header_gaps"] \
+        == ["READSPD says 0, not 3", "SET-TEMP says -5.0, not 0", "the driver says readout speed 0, not 3"]
+    assert indicam.judge([row], 60, 800, 50, 0, -5.0)["header_gaps"] == []
+
+
 def test_a_fall_straight_to_the_target_is_no_ramp():
     d = Driver(rate=60.0)           # 5 °C in 5 s
     d.now = d.goal = 0.0
@@ -479,14 +488,14 @@ def test_ekos_takes_the_hold_and_a_fast_fall_ends_it(monkeypatch, tmp_path, fall
         def __call__(self):
             pass
 
-    def steady(folder, seconds, count, gain, offset, meanwhile):
+    def steady(folder, seconds, count, gain, offset, meanwhile, speed=None):
         for n in range(3):              # three of the four asked for
             Watch.seen = [(0, -5.0), (30, -5.0 - (falls if n else 0))]
             meanwhile()
             (tmp_path / f"{n}.fits").touch()
             yield tmp_path / f"{n}.fits", {"EXPTIME": 60.0}, np.zeros((16, 16)), 1000.0 + 61 * n
     monkeypatch.setattr(ekoscapture, "steady", steady)
-    args = argparse.Namespace(exposure=60, gain=800, offset=50)
+    args = argparse.Namespace(exposure=60, gain=800, offset=50, speed=3)
     job = argparse.Namespace(expect=lambda *a: None, reading=lambda *a: None)
 
     def hold():

@@ -756,7 +756,7 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
   From 19.6 °C to -5 °C in 26 min, at most 2.1 °C in a minute. 120 of 120 frames of 60 s arrived from Ekos Capture, none late, each with gain 800 and offset 50 in
   its header and no light (level 47 to 50). The sensor read -5.4 to -4.9 °C with the frames; the watch between them read -5.6 °C at the coldest, and -4.4 °C came just after
   Ekos closed. The camera was still connected with its cooler on; warmed to 18.6 °C in 26 min, cooler off. The bench prints NOT PASSED for two headers INDI does
-  not write (READSPD, SET-TEMP) and nothing else. Record: `cache/indicam/20261229-124103.json`. Not shown: a night on the sky, the camera lost while cold, or another camera.
+  not write (READSPD, SET-TEMP) and nothing else; darks are matched by both, so these frames could not be used for science as they are, and the readout speed they were taken at was not recorded. Record: `cache/indicam/20261229-124103.json`. Not shown: a night on the sky, the camera lost while cold, or another camera.
 - **29 December 2026, the camera unplugged while warm, on INDI's mended driver (`2a5cde2`):** once by a USB power cut at the hub (08:08), once
   by the lead pulled and put back by hand (11:15). Each time INDI let the camera go and found it again by itself (10.5 s and 16 s later),
   not connected; connected by our command, its cooler was off at 0% for 13 readings and it gave a frame. After the lead its gain was the driver's

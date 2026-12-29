@@ -516,6 +516,12 @@ def require_frames(paths, purpose):
         if key in seen:
             continue
         seen.add(key)
+        known = {config.camera_name(), config.LEGACY_CAMERA, *config.hardware().get("cameras", {})}
+        if not ours and camera_from(head) not in known:
+            # A file straight from Ekos calls the 183m "Altair AA183MPROTEC": taken for a camera whose darks need not match (29 December 2026).
+            import interface
+            raise interface.Refusal("CALIBRATION_MISSING", f"{purpose} refused: {Path(path).name} is from a camera with no profile here "
+                                    f"({camera_from(head)}), so which masters it needs is not known.")
         used = require(Calibration(float(head.get("EXPTIME", 0)), int(float(head.get("GAIN", 0))), head), purpose)
         if getattr(used, "unstated", None) and not ours:
             # Another program's frame (INDI's) that does not say how the sensor

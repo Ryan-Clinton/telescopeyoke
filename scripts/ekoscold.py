@@ -154,6 +154,9 @@ class Rig:
         said = self.client.get(self.cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE")
         return None if said is None else float(said)
 
+    def speed(self):
+        return indicam.readout_speed(self.client, self.cam)
+
     def note(self, *_):
         self.kept.append((round(time.time(), 1), self.connected(), self.sensor(), indicam.power(self.client, self.cam)))
 
@@ -284,11 +287,13 @@ class Losses:
 
 
 def judging(rig, say, bits):
-    """A frame is good when the sensor was at its target: with the cap on there is nothing else to judge. `bits`: each file's depth, gain
-    and offset: a camera connected again comes back with its driver's own (29 December 2026: gain 100 where 800 was asked)."""
+    """A frame is good when the sensor was at its target: with the cap on there is nothing else to judge. `bits`: each file's depth, gain,
+    offset, binning, start and the readout speed INDI says as it is judged: a camera connected again comes back with its driver's
+    own (29 December 2026: gain 100 where 800 was asked)."""
     def of(name):
         def judge(path, header, pixels):
-            at, bits[path.name] = header.get("CCD-TEMP"), tuple(header.get(key) for key in ("BITPIX", "GAIN", "OFFSET"))
+            at, bits[path] = header.get("CCD-TEMP"), (
+                *(header.get(key) for key in ("BITPIX", "GAIN", "OFFSET", "XBINNING", "DATE-OBS")), rig.speed())
             good = at is not None and abs(float(at) - rig.target) <= COLD_C
             say(f"  {name}: {path.name}, {header.get('FILTER')}, sensor {at} °C{'' if good else ': turned down'}")
             return good
@@ -309,7 +314,7 @@ def order(word, folder):
 def part(kind, rig, folder, bands, args, check):
     """One KStars and its list."""
     def frames(counts):
-        return [{"filter": band, "exposure": args.exposure, "count": n, "gain": args.gain, "offset": args.offset} for band, n in counts]
+        return [{"filter": band, "exposure": args.exposure, "count": n, "gain": args.gain, "offset": args.offset, "speed": args.speed} for band, n in counts]
     # Close to the pole, so up at any hour; no step but the frames.
     first, second, third = ({"name": name, "ra": 38, "dec": 89, "steps": [], "frames": frames(counts)} for name, counts in
                             (("first", [(bands[0], 6), (bands[1], 3)]), ("second", [(bands[0], 4)]), ("third", [(bands[0], 4)])))
@@ -342,11 +347,16 @@ def part(kind, rig, folder, bands, args, check):
     check(f"{kind}: night.json and the files agree", agrees(night))
     if kind == "installed":         # a list of its own: the other can be over by the time the camera is cold again
         stopped(rig, lambda jobs: session(jobs, folder / "stop"), third, folder / "stop", args, check)
-    check(f"{kind}: every frame in 16 bits, after the losses too", {b for b, _, _ in bits.values()} == {16},
-          sorted({str(b) for b, _, _ in bits.values()}))
+    check(f"{kind}: every frame in 16 bits, after the losses too", {b[0] for b in bits.values()} == {16},
+          sorted({str(b[0]) for b in bits.values()}))
+    check(f"{kind}: every frame unbinned, and no two of one exposure",
+          {b[3] for b in bits.values()} == {1} and len({b[4] for b in bits.values()}) == len(bits), f"{len(bits)} frames")
+    check(f"{kind}: every file on disk was looked at", set(bits) == set(ekoscapture.frames(folder)))
     if args.command == "bench":     # the pretend camera has no such controls: its frames say 90, whatever is asked
         check(f"{kind}: every frame at the gain and offset asked, after the losses too",
-              {(g, o) for _, g, o in bits.values()} == {(args.gain, args.offset)}, sorted({f"{g} and {o}" for _, g, o in bits.values()}))
+              {b[1:3] for b in bits.values()} == {(args.gain, args.offset)}, sorted({f"{b[1]} and {b[2]}" for b in bits.values()}))
+        check(f"{kind}: the readout speed asked, after the losses too", {b[5] for b in bits.values()} == {args.speed},
+              sorted({str(b[5]) for b in bits.values()}))
 
 
 def stopped(rig, session, target, folder, args, check):
@@ -406,7 +416,7 @@ def run(rig, home, bands, args, say):
     try:
         rig.name_filters(bands)
         prepare(home, rig.names["camera"], rig.cam, rig.names["wheel"])
-        indicam.controls(rig.client, rig.cam, args.gain, args.offset)
+        indicam.controls(rig.client, rig.cam, args.gain, args.offset, args.speed)
         first = indicam.frame(rig.client, rig.cam, 1.0, rig.guard)
         if "error" in first:
             raise Refusal("CAMERA_NOT_CONNECTED", f"no first frame: {first['error']}")
@@ -507,6 +517,7 @@ def main():
     parser.add_argument("--exposure", type=float, help="seconds a frame (bench 30, sim 4)")
     parser.add_argument("--gain", type=int, default=800)
     parser.add_argument("--offset", type=int, default=50)
+    parser.add_argument("--speed", type=int, default=3, help="readout speed: the 183M's darks are at 3")
     parser.add_argument("--target", type=float, help=f"°C (bench {altair.TEC_LOWEST:g}, sim -2)")
     parser.add_argument("--longest", type=float, default=4, help="hours one list may take before it is given up")
     parser.add_argument("--dry-run", action="store_true")

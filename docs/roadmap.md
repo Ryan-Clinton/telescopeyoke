@@ -39,7 +39,8 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    its target before it is switched on is written in INDI's own driver, and passes on a fake camera (29 December 2026,
    [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). On the camera that night it was not enough: two starts of three still fell too fast, and the other stuck at -0.9 °C. With the cooler switched on at the sensor's temperature, and INDI's ramp stepping from its last target, it went gently to -5 °C, once. The finished version also stops the cooling the camera
    starts by itself after a power cut: three starts of three were gentle, down to -5 °C and back (29 December). Two hours cold, with Ekos opened and closed half way, came next: every frame arrived, but the first was 0.1 °C outside the limit, so it is not a pass.
-   The camera's USB lead, pulled and put back by hand while warm, passed. Then Ekos itself took the pictures for two hours: all 120 arrived, each within 0.4 °C of -5 °C.
+   The camera's USB lead, pulled and put back by hand while warm, passed. Then Ekos itself took the pictures for two hours: all 120 arrived, the sensor within 0.4 °C of -5 °C
+   at each, though 0.6 °C out at times between and just after them. Not a full pass: the frames do not say their readout speed or set temperature, which darks are matched by ("What the frames say", below).
    Next is Ekos's Scheduler with the camera lost part way (C9 in [the outstanding tests](development/ekos-sky-test.md)), then a night.
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
@@ -148,7 +149,12 @@ before they go:
   a card INDI does not write is never filled in with a guess. Compared on 20 December 2026, one
   60 s frame at gain 800, offset 50 beside the -5 °C master dark: the same shape, way up and
   unscaled 12-bit levels (mean 49.42 against 49.28), hot pixels in the same places. INDI writes
-  no offset, readout speed or set temperature. Not settled: the whole level sat 3 ADU lower in
+  no offset, readout speed or set temperature. By 29 December (driver 2.13) it writes the offset, still not the other two, and it names the camera and the
+  light path its own way (`Altair AA183MPROTEC`, not `183m`; Ekos's own train, not ours), so no master of ours is found for a file straight from Ekos. Science would have taken it for a camera that needs none; since 29 December
+  `stacking.require_frames` refuses another program's file from a camera with no profile here.
+  `EkosCamera` puts our two names on the frames it takes; the Scheduler's files have nothing put on them. The two missing cards are to come from INDI, which knows
+  them at each exposure and after a camera is lost: both in the Altair driver, not written yet. The readout
+  speed was not recorded in the two-hour runs of 29 December; since then Ekos sets it with the gain in every job given one (`ekoscapture.sequence`) and the bench checks what the driver says, not yet tried on the camera. Not settled: the whole level sat 3 ADU lower in
   one cold frame of 60 and in two of four warm ones, and whether the native driver does the same
   has not been looked at. Until gain, offset, readout speed, level, read noise (from pairs), dark current
   and hot and row patterns are shown the same at one sensor temperature, science refuses INDI's

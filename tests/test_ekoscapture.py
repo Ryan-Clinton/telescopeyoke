@@ -19,6 +19,12 @@ def test_a_sequence_never_steers_the_cooler_and_keeps_its_settings():
     assert second.find("Filter") is None and not list(second.iter("PropertyVector"))
 
 
+def test_the_readout_speed_goes_with_the_gain_and_either_alone():
+    text = ekoscapture.sequence([{"exposure": 1, "count": 1, "gain": 800, "speed": 3}, {"exposure": 1, "count": 1, "speed": 0}], "/a")
+    assert [[(e.get("name"), e.text) for e in job.iter("OneElement")] for job in ET.fromstring(text).findall("Job")] \
+        == [[("Gain", "800"), ("Speed", "3")], [("Speed", "0")]]
+
+
 def test_stop_aborts_and_a_suspended_sequence_is_not_stopped(monkeypatch):
     asked = []
     monkeypatch.setattr(ekoscapture, "call", lambda method, *args: asked.append(method))
