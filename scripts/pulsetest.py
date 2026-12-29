@@ -5,7 +5,8 @@
     ./ty pulsetest --check                  what a real one needs, looked at; nothing moves
     ./ty pulsetest --fault                  THE MOUNT MOVES: the driver without the mend, which should run on after the stop
     ./ty pulsetest                          THE MOUNT MOVES: the mended driver, which should not
-    ./ty pulsetest --track-off [--fault]    THE MOUNT MOVES: the same, with tracking turned off during the pulse in place of a stop
+    ./ty pulsetest --track-off [--fault]    THE MOUNT MOVES: the same, with tracking turned off during the pulse in place of a stop;
+                                            then two west pulses, the second before the first has ended, and a stop
 
 From home, twice: tracking, a guide pulse of 1.5 s, the driver's own stop sent during it, ten seconds of counts. A west pulse first, then
 a north one. Then parked. In the driver without the mend the pulse's timer goes on after the stop, and starts RA again when it ends. The
@@ -50,6 +51,9 @@ class Pulse(hometest.Test):
         "hello": "Listen to the R A motor. This is part two of two, with the mended driver. It is the same test. "
                  "When you hear the words tracking off, the motor should go quiet, and stay quiet.",
         "stop": "Tracking off.",
+        "two": "Test three, two west guide pulses, the second before the first has ended, and then a stop. The R A motor starts tracking again. Quiet, please.",
+        "stop two": "Stop.",
+        "ran on two": "The mount was told to stop, but its counts show that the R A motor is still running. That is the fault. I am stopping it properly now.",
         "ran on": "Tracking was turned off, but the mount's counts show that the R A motor is still running. That is the fault. I am stopping it properly now.",
         "done": "That is the end of the whole test. The mount is parked at home. You can go."}
     off_old = {
@@ -61,25 +65,27 @@ class Pulse(hometest.Test):
     def ready(self):
         return [w for w in super().ready() if "no button" not in w]
 
-    def pulse(self, key, name, way, other):
+    def pulse(self, key, name, way, other, twice=False):
+        off = self.track_off and not twice
         self.aloud(key)
         self.track(True)
         a, b = self.counts(1), self.counts(3)               # long enough for an ear to know the sound
         self.step(f"Tracking before the {key} pulse", a[0] != b[0], f"{a} {b}")
         self.m.may_move()
-        self.c.set(D, name, **{way: PULSE_MS, other: 0})
-        self.c.pump(0.4)
+        for _ in range(1 + twice):
+            self.c.set(D, name, **{way: PULSE_MS, other: 0})
+            self.c.pump(0.4)
         busy = self.c.props[(D, name)]["state"]
-        if self.track_off:
+        if off:
             self.c.set(D, "TELESCOPE_TRACK_STATE", TRACK_OFF="On")
         else:
             self.c.set(D, "TELESCOPE_ABORT_MOTION", ABORT="On")
-        self.step(f"{'Tracking turned off' if self.track_off else 'Stop sent'} during the {key} pulse", busy == "Busy", busy)
-        self.aloud("stop")                                  # as it is sent; the motors slow to a stop while it is said
+        self.step(f"{'Tracking turned off' if off else 'Stop sent'} during the {key} pulse", busy == "Busy", busy)
+        self.aloud("stop two" if twice else "stop")                                  # as it is sent; the motors slow to a stop while it is said
         seen = [self.counts(1) for _ in range(WATCH)]
         moved = [max(x) - min(x) for x in zip(*seen)]
         said = self.c.get(D, "TELESCOPE_TRACK_STATE", "TRACK_ON")
-        self.aloud("ran on" if moved[0] > CREEP else "stayed" if moved == [0, 0] else "failed")     # by the counts, whichever driver it is
+        self.aloud(("ran on two" if twice else "ran on") if moved[0] > CREEP else "stayed" if moved == [0, 0] else "failed")     # by the counts, whichever driver it is
         self.m.stop()
         detail = f"RA {moved[0]} and Dec {moved[1]} counts in {WATCH} s, tracking said to be {said}: {seen}"
         if self.fault and key == "north":       # only RA's own pulses have the timer that starts it again
@@ -94,6 +100,8 @@ class Pulse(hometest.Test):
         self.parked(False)
         self.pulse("west", "TELESCOPE_TIMED_GUIDE_WE", "TIMED_GUIDE_W", "TIMED_GUIDE_E")
         self.pulse("north", "TELESCOPE_TIMED_GUIDE_NS", "TIMED_GUIDE_N", "TIMED_GUIDE_S")
+        if self.track_off:
+            self.pulse("two", "TELESCOPE_TIMED_GUIDE_WE", "TIMED_GUIDE_W", "TIMED_GUIDE_E", twice=True)
         self.parked(True)
         at = self.counts(1)
         self.step("Parked at home", self.near(at, self.home), str(at))

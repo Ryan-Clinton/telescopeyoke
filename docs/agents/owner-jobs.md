@@ -116,7 +116,7 @@ repository without the owner's word.
 **[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.
 
 Before True home is sent: the request's [square brackets] filled from A2, A3 and S7.
-Two small fixes to INDI's EQMod found beside it were sent on 28 December 2026 and merged on the 29th ([1455](https://github.com/indilib/indi-3rdparty/pull/1455), [1456](https://github.com/indilib/indi-3rdparty/pull/1456); [offering to INDI](../development/offering-to-indi.md)). A third, `end-guide-pulses`, waits for C4b on the mount and the owner's go.
+Two small fixes to INDI's EQMod found beside it were sent on 28 December 2026 and merged on the 29th ([1455](https://github.com/indilib/indi-3rdparty/pull/1455), [1456](https://github.com/indilib/indi-3rdparty/pull/1456); [offering to INDI](../development/offering-to-indi.md)). Two more, `end-guide-pulses` and `tracking-while-parking`, wait for the mount (C4b for the first) and the owner's go.
 
 With the owner: the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
 and of the emails to the developers (`~/ryanclinton.uk/notes/2026-12-26/`), to read.

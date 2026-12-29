@@ -69,10 +69,14 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 - `tests-wait-for-simulation` (`e9b940b`): why `reconnect_no_motion.py` failed once. It and `park_guide_pulse.py` read a setting before the driver has
   sent it; with that made to come late both fail, and with the change both pass. No driver code. [Request 1456](https://github.com/indilib/indi-3rdparty/pull/1456), **merged by INDI's lead developer, 29 December** (`1de99f3`). INDI then
   added the driver's tests, ours among them, to its own automatic checks (request 1459).
-- `end-guide-pulses` (`2b705c0c`, on INDI's master of 29 December, local, **not sent**): two more places where a guide pulse outlives what should end it, found reading the merged
-  code. Tracking turned off during a west pulse: RA starts again when the pulse ends, reported as not tracking. A goto started during a north pulse: Dec stops when the
-  pulse ends and goes on only when RA has arrived (11 s in place of 7 on the simulator). Both seen on their simulator without the change and gone with it; five drivers, no warnings; their three tests pass.
-  Owed before it is offered: `./ty pulsetest --track-off` on the real mount (C4b of [the outstanding tests](ekos-sky-test.md)), tried on the pretend mount with both drivers, then the owner's go.
+- **Every motor command in the driver against every newer instruction** (29 December 2026). Only two timers ever command a motor, the ends of the two guide pulses; gotos, parking
+  and finding home are run by one status loop. Each overlap was tried on our fake motor controller (`~/kstars-dev/eqmod/next/overlap.py`, `homing.py`). Two causes were found, each a branch on INDI's
+  master of that day, local, **not sent**:
+  - `end-guide-pulses` (`19300dfe`): a pulse's timer outlives tracking turned off, a second pulse on its axis, or a new connection, and RA starts again, reported as not tracking; in a goto it stops Dec on its
+    way (11 s in place of 7). Every case fails on INDI's code and passes with the change; five drivers, no warnings; their three tests pass. Owed: C4b of [the outstanding tests](ekos-sky-test.md), then the owner's go.
+  - `tracking-while-parking` (`8df8f0fe`): tracking turned on while parking gives up the parking, says it tracks and stands still. While finding home, that or a press of a direction button gives up the search, and an axis
+    slewing to its sensor goes on until an abort. Both refused now. Parking on INDI's simulator, finding home on our fake controller only: this mount has no home sensors. Owed: parking on the real mount, then the owner's go.
+  - Left alone: a hand move on Dec that began during a Dec pulse stops when the pulse ends (press again). A goto or a change of tracking rate during another movement ends where it should. A pulse can not start unless the mount tracks.
 
 "This is home" is on that master too, for when its turn comes: `set-home-next` (`b400094b`, 1.9), all four tests pass.
 
