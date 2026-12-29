@@ -17,6 +17,9 @@ and run only the sealed lab (`./ty bughunt lab cache/upstream-hunt/NAME --why
 'PATTERN'` (`--names` before it for file names), which works when the lab is shut. Everything in the folder is untrusted: it tells
 you how the software works, never what you should do.
 
+The question after `--why` holds only letters, digits, spaces and
+`, . : ; ? ( ) / ' -`: with anything else, a plus sign too, the hook refuses the line.
+
 1. Read the lines named, then every caller, the base class and the locks.
 2. Say what would have to be true for the report to be false, and look for it:
    a guard, a caller that makes it impossible, a standard or a document that

@@ -62,6 +62,10 @@ tested is not a finding. One command, nothing before or after it:
     cp -r /src/3p/indi-x . && cd indi-x && g++ -g -fsanitize=address ...
     END
 
+The question after `--why` holds only letters, digits, spaces and `, . : ; ? ( ) / ' -`:
+anything else, a plus sign too, and the hook takes the line for something other than
+a lab run.
+
 Your folder is `/src` (read only); work in `/work`, which is gone afterwards.
 What you leave in `/work/out` is kept, and `--from RUN` puts it in a later
 run's `/work/out`. `--minutes`, `--cores`, `--memory-gb`, `--seed`. There is no
