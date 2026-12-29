@@ -160,6 +160,10 @@ KStars and from the other pieces (`~/kstars-dev/sky`).
 2. **Capture that waits for the stars**: a light frame that lost its stars does not count towards the job, so the job goes on until it has the good frames it was asked for. What the source (`34915ba`) says it has to
    deal with: a frame is counted before its stars are (`updateCompletedCaptureCountersAction`, then `updateImageMetadataAction`), and the scheduler counts the files on the disk, so a clouded frame that is
    kept needs a place or a name the scheduler does not count. It must also end: with a limit, after which the job goes on as today.
+   **Written and passed on the simulators**, 29 December (branch `capture-needs-stars`, `12efe8b8a`, on top of the first piece, whose star count it uses): the stars are counted before the frame is saved; a frame
+   below the same half is kept in a folder `without_stars` beside the others, and does not count for the job or for the scheduler; after 2 hours without stars frames count again. Off by default, and without effect
+   with fast exposure, where the driver has been told the number of frames. Its test in Ekos's windows found that KStars makes an empty file to try a name, which the scheduler would have counted; the folder is
+   now chosen before that. Not tried: both options on together, a job run by the scheduler, a real sky.
 3. **An outside camera's word**: a reading that says clearing, clear or clouded, which can prepare a scheduler that is idle or waiting. Ekos's scheduler already waits out bad weather and resumes when it is good
    (KStars 07a1f4a), but through a shutdown that parks the mount. What it cannot do is prepare before the weather is good, and wait for cloud without parking.
 
