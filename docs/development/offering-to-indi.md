@@ -103,10 +103,13 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   had jumped from 14.0 to 14.9 °C and then fell 2.7 °C within the minute. So the start is mended, on one start, and the ramp is not; it did not reach -5 °C and is not a pass.
   **The ramp is INDI's own, not the driver's** (`libs/indibase/indiccd.cpp`, `checkTemperatureTarget`, the same in INDI's source of 28 December): each step is the sensor's reading
   less the slope. This camera's reading jumps up about 1 °C every minute or so, with `altair.py` as well, so the steps came out uneven (15.1, 14.4, 12.9 °C). `altair.py` steps from its last target.
-  Being written: each step from the last one given, and never more than two beyond the sensor.
+  **Written**: each step from the last one given, and never more than two beyond the sensor (INDI core `7f2af4d`, on `ramp-from-last-step`; 6 tests). The real driver on the fake camera,
+  its reading made to jump, sent 19.0, 18.9 and 16.4 °C before the change and 19, 18 and 17 after it. The first cold start with it on the real camera began at 03:01; its result is not in this page yet.
   Why the first start stuck at -0.9 °C is not known. A sensor that settles one step above its target would be given that same target for ever by this ramp, which would do it;
   or the cooler was at its limit. The runs now keep the cooler's power and every target sent, which tells the two apart.
-- **A false 0.0 °C as it connects**, seen by our own watch on 29 December, its cause not shown yet: a target asked for at that moment would start the ramp from 0 °C.
+- **Two things told wrongly as it connects**, on the real camera (`cache/indicam/first-readings-20261229.txt`): 0 °C for about a second, which the library gives as the camera opens and the driver
+  published as a reading; and the cooler's switch as ON, which was written in the driver and never asked of the camera. Both mended in `e2e79fd`, version 2.10, on `toupbase-true-at-connect`
+  (18 checks on the fake camera; 3 of them fail without it). Not yet on the real camera.
 - **What caused the plunges of 20 December** is likely, not shown: the cooler chasing 10 °C. The old driver is not run cold to find out.
 - **Seen and left**: the cooler's own switch turned on with no temperature asked for still starts towards what the camera holds.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate.sh` for the build the telescope runs, `candidate-9ccbca3/`, with `BUILD.txt`.
