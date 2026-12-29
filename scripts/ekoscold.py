@@ -140,6 +140,7 @@ class Kstars:
 
 class Rig:
     """The camera on our INDI server, watched and cooled by us, whoever asks for its frames."""
+    cards = True        # its frames say their readout speed and set temperature: the Altair driver from 2.14 on
 
     def __init__(self, names, target, say, stop_driver=None):
         self.names, self.target, self.say, self.kept = names, target, say, []
@@ -217,6 +218,7 @@ class Rig:
 class PretendRig(Rig):
     """INDI's pretend camera. A power cut takes the device away from INDI and brings it back unconnected, its cooler off, as the real
     driver does (2.12)."""
+    cards = False
 
     def fifo(self):
         return Path(os.environ["HOME"]) / "indi.fifo"         # the seal's own home
@@ -287,15 +289,18 @@ class Losses:
 
 
 def judging(rig, say, bits):
-    """A frame is good when the sensor was at its target: with the cap on there is nothing else to judge. `bits`: each file's depth, gain,
-    offset, binning, start and the readout speed INDI says as it is judged: a camera connected again comes back with its driver's
-    own (29 December 2026: gain 100 where 800 was asked)."""
+    """A frame is good when the sensor was at its target and set to it (a frame begun in the ramp's last step matches no dark): with the
+    cap on there is nothing else to judge. `bits`: each file's depth, gain, offset, binning, start, the readout speed INDI says as it is
+    judged and the one the file says: a camera connected again comes back with its driver's own (29 December 2026: gain 100 where 800
+    was asked)."""
     def of(name):
         def judge(path, header, pixels):
             at, bits[path] = header.get("CCD-TEMP"), (
-                *(header.get(key) for key in ("BITPIX", "GAIN", "OFFSET", "XBINNING", "DATE-OBS")), rig.speed())
-            good = at is not None and abs(float(at) - rig.target) <= COLD_C
-            say(f"  {name}: {path.name}, {header.get('FILTER')}, sensor {at} °C{'' if good else ': turned down'}")
+                *(header.get(key) for key in ("BITPIX", "GAIN", "OFFSET", "XBINNING", "DATE-OBS")), rig.speed(), header.get("READSPD"))
+            aim = header.get("SET-TEMP")
+            good = (at is not None and abs(float(at) - rig.target) <= COLD_C
+                    and (not rig.cards or aim is not None and abs(float(aim) - rig.target) < 0.05))
+            say(f"  {name}: {path.name}, {header.get('FILTER')}, sensor {at} °C{f', set to {aim}' if rig.cards else ''}{'' if good else ': turned down'}")
             return good
         return judge
     return of
@@ -355,8 +360,8 @@ def part(kind, rig, folder, bands, args, check):
     if args.command == "bench":     # the pretend camera has no such controls: its frames say 90, whatever is asked
         check(f"{kind}: every frame at the gain and offset asked, after the losses too",
               {b[1:3] for b in bits.values()} == {(args.gain, args.offset)}, sorted({f"{b[1]} and {b[2]}" for b in bits.values()}))
-        check(f"{kind}: the readout speed asked, after the losses too", {b[5] for b in bits.values()} == {args.speed},
-              sorted({str(b[5]) for b in bits.values()}))
+        check(f"{kind}: the readout speed asked, by the driver and by every file, after the losses too",
+              {b[5:] for b in bits.values()} == {(args.speed, args.speed)}, sorted({f"{b[5]} and {b[6]}" for b in bits.values()}))
 
 
 def stopped(rig, session, target, folder, args, check):
@@ -420,6 +425,9 @@ def run(rig, home, bands, args, say):
         first = indicam.frame(rig.client, rig.cam, 1.0, rig.guard)
         if "error" in first:
             raise Refusal("CAMERA_NOT_CONNECTED", f"no first frame: {first['error']}")
+        if rig.cards and "READSPD" not in first["header"]:
+            raise Refusal("CAMERA_NOT_CONNECTED", "this camera driver's frames do not say their readout speed, so no dark can be matched "
+                                                  "to them: it needs the Altair driver 2.14 (docs/development/offering-to-indi.md)")
         if first["level"] > 0.2 * indicam.WHITE:
             raise Refusal("INVALID_REQUEST", "that frame is bright: this needs the cap on")
         for kind in args.kstars:

@@ -175,7 +175,7 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   closed half way left the camera connected and its cooler on; the sensor read -4.4 °C just after, 0.6 from its target, and -5.1 °C by the end of the next frame. Warmed in 27 minutes, cooler off.
   **Ekos taking the pictures for two hours, on `2a5cde2`** (12:41 to 15:38, `20261229-124103`): 120 of 120 frames of 60 s, none late, gain and offset right in every header; the sensor -5.4 to -4.9 °C with them,
   -5.6 °C at the coldest between them; -5 °C in 26 minutes, at most 2.1 °C in a minute; still connected and cold when Ekos stopped, warmed in 26 minutes, cooler off. The bench's only marks against it are
-  READSPD and SET-TEMP, which INDI does not write and our darks are matched by: writing them is a change of its own in this driver, beside GAIN and OFFSET, begun apart from the version tried here. Once, indoors. Still owed: the camera lost while cold (C9 in [the outstanding tests](ekos-sky-test.md)), and the go to offer it.
+  READSPD and SET-TEMP, which INDI does not write and our darks are matched by: writing them is [a change of its own](#two-settings-missing-from-the-frames). Once, indoors. Still owed: the camera lost while cold (C9 in [the outstanding tests](ekos-sky-test.md)), and the go to offer it.
 - **A camera unplugged** (found by reading, 29 December). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
   there before our changes (the restarting of the cooler is ours): it read memory it had already freed (AddressSanitizer, on the fake camera), and the removed device lived on until the next look, its timer telling properties already deleted and sending the
   closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling
@@ -194,3 +194,20 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-2a5cde2-core-7f2af4d/`, with `BUILD.txt`.
+
+## Two settings missing from the frames
+
+`7425e60`, version 2.14, on `toupbase-headers` (29 December 2026), on top of the cooler's changes; the same Altair driver. To read: `toupbase-headers` in the private review repository (`a9027c8`). **Nothing offered.**
+
+- **What is missing**: the readout speed and the cooler's set temperature are in the driver's control panel and not in the FITS header. Darks are matched by both; `CCD-TEMP`
+  says where the sensor was, not where it was held. INDI's drivers write neither anywhere in the source we have.
+- **Now**: `READSPD` and `SET-TEMP`, both asked of the camera as the frame is written, not taken from what a client last asked. A setting that cannot be read is left out. `SET-TEMP` is
+  there only while the cooler is on, as this camera says 10 °C when nobody has set it. During INDI's ramp it is the step the camera was given, so a frame begun before the ramp has ended matches no dark, as it should not.
+- **Why in the driver and not Ekos or INDI's core**: INDI lets a client add any header (`FITS_HEADER`), but that is the client's word: it goes on being written after the setting has changed.
+  Core knows the last temperature asked for, not whether the cooler is on. Nothing was found in Ekos that writes either.
+- **Does it belong upstream**: likely. INDI took the same kind of change to this driver in August 2026, for the same reason (Conversion Gain,
+  [#1381](https://github.com/indilib/indi-3rdparty/pull/1381)). It would be a request of its own. The two do not rest on the cooler's changes, but the test does (its fake camera is theirs), so it is rebased when one of them goes.
+  `SET-TEMP` is the name other programs use; `READSPD` is ours, so the name is theirs to choose, and ours to follow.
+- **Tested**: a frame taken on the fake camera and its header read: the cooler off, both set, a target the camera refused, a speed that cannot be read, the cooler off again. All the driver's earlier
+  checks still pass, and all 11 brands compile. **Not tried on a real camera**: C9 in [the outstanding tests](ekos-sky-test.md) does it. Before it is offered: that, and the owner's go.
+- Rebuild: `~/kstars-dev/toupbase-build/candidate-headers.sh`, from `~/kstars-dev/toupbase-headers`; the build is `candidate-7425e60-core-7f2af4d/`.

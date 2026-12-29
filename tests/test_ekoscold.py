@@ -10,7 +10,7 @@ import ekosscheduler as es
 
 
 class Rig:
-    target = -5
+    target, cards = -5, False
 
     def __init__(self, says_gone):
         self.on, self.says_gone, self.did = True, says_gone, []
@@ -86,7 +86,14 @@ def test_a_warm_frame_is_turned_down():
     path = Path("first/a.fits")
     assert [judge(path, header, None) for header in ({"CCD-TEMP": -4.6}, {"CCD-TEMP": 3}, {})] == [True, False, False]
     judge(path, {"BITPIX": 16, "GAIN": 800, "OFFSET": 50, "XBINNING": 1, "DATE-OBS": "then"}, None)
-    assert bits == {path: (16, 800, 50, 1, "then", 3)}
+    assert bits == {path: (16, 800, 50, 1, "then", 3, None)}
+
+
+def test_a_frame_that_matches_no_dark_is_turned_down():
+    rig, path = Rig(True), Path("a.fits")
+    rig.cards = True
+    judge = ec.judging(rig, lambda line: None, {})("first")
+    assert [judge(path, {"CCD-TEMP": -4.6, **card}, None) for card in ({"SET-TEMP": -5.0}, {"SET-TEMP": -4.5}, {})] == [True, False, False]
 
 
 def test_the_fastest_change_leaves_out_the_time_away():

@@ -152,8 +152,9 @@ before they go:
   no offset, readout speed or set temperature. By 29 December (driver 2.13) it writes the offset, still not the other two, and it names the camera and the
   light path its own way (`Altair AA183MPROTEC`, not `183m`; Ekos's own train, not ours), so no master of ours is found for a file straight from Ekos. Science would have taken it for a camera that needs none; since 29 December
   `stacking.require_frames` refuses another program's file from a camera with no profile here.
-  `EkosCamera` puts our two names on the frames it takes; the Scheduler's files have nothing put on them. The two missing cards are to come from INDI, which knows
-  them at each exposure and after a camera is lost: both in the Altair driver, not written yet. The readout
+  `EkosCamera` puts our two names on the frames it takes; the Scheduler's files have nothing put on them. The two missing cards come from
+  INDI's Altair driver, which asks the camera itself for both as each frame is written, so they are right after a camera is lost too: version 2.14, passed on the
+  fake camera on 29 December, to be shown on the real one by C9 ([what it is](development/offering-to-indi.md#two-settings-missing-from-the-frames)). The readout
   speed was not recorded in the two-hour runs of 29 December; since then Ekos sets it with the gain in every job given one (`ekoscapture.sequence`) and the bench checks what the driver says, not yet tried on the camera. Not settled: the whole level sat 3 ADU lower in
   one cold frame of 60 and in two of four warm ones, and whether the native driver does the same
   has not been looked at. Until gain, offset, readout speed, level, read noise (from pairs), dark current
