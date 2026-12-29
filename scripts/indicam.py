@@ -655,7 +655,7 @@ def bench(args):
         job.expect(3600, words)
         began = time.monotonic()
         go(client, cam, args.target, say,
-                  lambda t: kept["cooling"].append((round(time.monotonic() - began), t)), guard=guard)
+                  lambda t: kept["cooling"].append((round(time.monotonic() - began), t, power(client, cam))), guard=guard)
         say(f"at {args.target:g} °C after {(time.monotonic() - began) / 60:.0f} min, by the driver's ramp")
         return True
 
@@ -696,6 +696,8 @@ def bench(args):
             kept["summary"] = judge(kept["frames"], args.exposure, args.gain, args.offset)
             say(f"frames: {kept['summary']}")
         finally:
+            kept["driver_said_before_warming"] = client.messages[-80:]     # each set point sent: the warm-up's own push these out
+            keep()
             try:
                 job.expect(2800, "warming slowly")
                 kept["warming"] = warm(client, cam, start, say, ramped=kept.get("ramp_held", False), guard=guard)
