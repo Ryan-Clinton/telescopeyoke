@@ -196,17 +196,23 @@ def test_a_cooler_on_by_itself_as_it_opens_is_stopped_first():
         def get_Option(self, o):
             return {1: self.on, 2: self.held, 3: 20 * self.on, 4: 61}[o]
 
-    def opened(held, now, stops=True):
+    def opened(held, now, stops=True, rests=None):
         cam = camera()
-        cam.handle, cam.temperature = Running(held, stops), lambda: now
+        said = iter(now) if isinstance(now, list) else None
+        cam.handle, cam.temperature = Running(held, stops), lambda: now if said is None else next(said)
         for name, number in (("TECTARGET", 2), ("TEC_VOLTAGE", 3), ("TEC_VOLTAGE_MAX", 4)):
             setattr(cam.lib, f"ALTAIRCAM_OPTION_{name}", number)
-        cam._stop_chasing(sleep=lambda s: None)
+        cam._stop_chasing(sleep=lambda s: rests.append(s) if rests is not None else None)
         return cam.handle.options
 
     assert opened(100, 21.0) == [(1, 0)]
-    assert opened(100, 0.0) == [(1, 0)]             # the false 0.0 as it opens
+    rests = []
+    for says, rested in (([0.0, 0.0, 21.0, 21.0], True), ([0.0, 0.0, -0.3, -0.3], False), ([0.0] * 40, False)):
+        rests.clear()
+        assert opened(100, says, rests=rests) == [(1, 0)]       # the 0.0 as it opens, false or true
+        assert (altair.COOLER_REST_S in rests) == rested
     assert opened(-50, -4.6) == []                  # handed over cold, at its target: left on
+    assert opened(100, -0.4) == []                  # handed over cold, the camera back at its own 10 °C: left on
     with pytest.raises(altair.CameraError, match="does not stop"):
         opened(100, 21.0, stops=False)
 

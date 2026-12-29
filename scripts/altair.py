@@ -629,15 +629,21 @@ class AltairCamera:
         by itself and far from the target it holds. After a power cut the 183M
         runs for its own 10 °C from the moment it is opened: 29 December 2026,
         21 % within two seconds, and a target given while it ran did not stop
-        the fall (21.2 to 13.2 °C with the set point at 20.3). A cooler at its
-        target, as in a camera handed over cold, is left on."""
+        the fall (21.2 to 13.2 °C with the set point at 20.3). Only a sensor
+        warmer than the held target can plunge: one handed over cold is left
+        on, whatever is held, as the camera goes back to its own 10 °C each
+        time it is opened (the same day: rested there, a sensor at -0.4 °C
+        was at 8.9 before the cooler was on again)."""
         on, held = (getattr(self.lib, f"ALTAIRCAM_OPTION_{name}", None) for name in ("TEC", "TECTARGET"))
         if on is None or held is None or not self.handle.get_Option(on):
             return
+        warmest = self.handle.get_Option(held) / 10 + RAMP_LEAD_C
         now = self.temperature()
-        if now and abs(now - self.handle.get_Option(held) / 10) <= RAMP_LEAD_C:    # 0.0 may be false as it opens
+        if now and now <= warmest:      # a 0.0 may be false as it opens
             return
         self.handle.put_Option(on, 0)
+        if not now and (now := self._true_temperature(sleep)) is not None and now <= warmest:
+            return                      # cold after all: no rest, on again at once
         sleep(COOLER_REST_S)
         power = self.tec_power()
         if power and power[0]:
