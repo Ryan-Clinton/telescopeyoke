@@ -80,6 +80,18 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 "This is home" is on that master too, for when its turn comes: `set-home-next` (`b400094b`, 1.9), all four tests pass.
 
+## The Inbuilt alignment plugin
+
+INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`b210b5918`) in `~/kstars-dev/indi-core/indi`, on their master
+`a08ee542`. **Not sent: the owner's go.** The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
+repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
+
+- **What was wrong**: choosing the Inbuilt plugin gave it neither the mount's type nor the sync points, as every other plugin gets. In the installed EQMod's own simulation, with its Align Method on
+  Alignment Subsystem (not the default), no sync and a change from Nearest to Inbuilt, a goto turned RA 33.6° and Dec 29.1° the wrong way where 9.0° and 10.0° were due; at 33° S, 129.9° and 209.1°.
+  After one or three syncs the target was not a number, and EQMod refused it. The eight turns first reported were the Skywatcher Alt-Az driver on a fake mount, not EQMod.
+- **The change**: the same two calls. Five new tests, all failing without it, four with either call alone; with it all nine pass, and so do the plugin and telescope simulator tests.
+- **Left**: the real mount (C10 of [the outstanding tests](ekos-sky-test.md)), for our own film; INDI does not ask for it. Request 2599, still open, adds tests at the same place.
+
 ## The Altair driver: the cooler
 
 `indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their
