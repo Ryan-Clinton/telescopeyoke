@@ -133,10 +133,12 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   the 2.5 °C in a minute at which our guard stops it; this camera's reading also jumps by up to about 1 °C, so part of it may be the reading.
   **So three starts of three were gentle**, none more than about 1.5 °C below its set point (the limit was 2), the set points 1.0 °C apart until the last few degrees. Still owed: Ekos opened on the cold
   camera, two hours cold, and Ekos taking the pictures (C6 to C8 in [the outstanding tests](ekos-sky-test.md)). One camera, one night, indoors.
-- **A camera unplugged** (found by reading, 29 December; not tried on the real camera). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
+- **A camera unplugged** (found by reading, 29 December). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
   there before our changes (the restarting of the cooler is ours): it read memory it had already freed (AddressSanitizer, on the fake camera), and the removed device lived on until the next look, its timer telling properties already deleted and sending the
   closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling
   code is not touched. Found again, the camera is not connected: INDI leaves that to the client.
+  **On the real camera**, 08:08, warm, once, on `2a5cde2`, its USB power cut at the hub (`cache/indicam/replug-20261229-080848.json`): gone from INDI, found again by itself 10.5 s later under the same name, the
+  driver never restarted; connected by us, its cooler off at 0% for 15 s, then a frame. Not shown: the lead pulled by hand, or a loss while cold or in the middle of a frame.
   **Our own candidates up to `263c71f` could not have shown it**: their INDI library was built without udev, so it stopped looking after a minute. Built with it now, and `candidate-ramp.sh` refuses one without.
 - **It goes for its own 10 °C each time it is opened, not only after a power cut** (07:46, `cache/indicam/handcold-20261229-073752.json`): our own software was holding it at 0 °C, let it go, and the driver found
   it at 10 °C with its cooler on and the sensor at 1.9 °C. Given 0 °C, it was at most 3.5 °C and back at 0 in about 40 s, and held -0.3 to -0.4 °C. The same again on `2a5cde2` at 07:57
