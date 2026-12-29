@@ -338,6 +338,11 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
+- **The seal hides the real filter wheel** (found 29 December 2026, with the kit out; needs code and no observing going, as its check
+  takes 20 seconds). `/dev/hidraw*` (SxFilterWh, open to every user) can be reached from a pretend run. Add it to the `for lead in`
+  loop of `ekospolar.INSIDE`, and to the leads `ekossim.py`'s attack looks for; `./ty ekossim seal` passes; then take it out of
+  [safety](safety.md). Until then no pretend run opens a wheel through `sxwheel.py`.
+
 - **`schedule.busy()` does not know `ekosmount.py`** (found 28 December 2026, while it held the mount): its list of programs
   (`IMAGING`) lacks it, and the night's end, storage and backups ask it. Have it ask `mount.owner()` first, as
   `bughunt.telescope()` does. Needs: no observing going on, as it changes when a night is ended.
