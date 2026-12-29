@@ -384,7 +384,7 @@ def lab(args, script):
     folder = RUNS / name
     folder.mkdir(parents=True)
     (folder / "script.sh").write_text(script, encoding="utf-8")
-    limits = {"seconds": args.minutes * 60, "memory": args.memory_gb * GB, "cores": args.cores, "disk": args.disk_gb * GB}
+    limits = {"seconds": args.minutes * 60, "memory": args.memory_gb * GB, "cores": args.cores, "disk": int(args.disk_gb * GB)}
     record = {"run": name, "why": args.why, "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
               "tree": tree.relative_to(HUNT.resolve()).as_posix(), "commits": commits(tree), "tree_sha": fingerprint(tree),
               "script_sha": file_sha(folder / "script.sh"), "from": args.came_from, "seed": args.seed, "limits": limits,
