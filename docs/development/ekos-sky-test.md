@@ -250,9 +250,10 @@ left the same (7 of 8, in cloud); run 3, put out by -0.50°, found -0.50° and -
 Dec 0.05° ± 0.02° after run 1 (16 of 16) and RA 0.06° ± 0.03°, Dec -0.02° ± 0.02° after run 2 (14 of 16), so RA is over the 0.05° both times, by about the same.
 Worked out again from the same readings: `findhome`'s own RA depends on which of its places are used, 0.07° from all sixteen and 0.13° from those within 3 h of the meridian, and home in RA is
 traded against the polar error in the fit. Fitted together, True Home's four check places (Dec 40°) and `findhome`'s (Dec 50°) give RA 0.04° and Dec 0.04° after run 1, 0.03° and -0.03° after run 2.
-So the difference is not shown to be True Home's, and the ± does not cover what the five errors leave out (a tube that bends, for one, which is not measured). **The limit stays as it is. To settle it:**
-`./ty mount findhome --dec 40 --hours -4 -3 -2 -1 1 2 3 4`, at True Home's own places, straight after a run: agreeing there, the declination makes the difference; not agreeing, one of the two programs is wrong.
-Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
+**It is slack in Dec** (found the same evening from the saved readings, by the EQMod session, and checked another way): both programs take the Dec error off the next aim, so
+Dec creeps back from place to place (50.34° to 50.23° in run 1's `findhome`) and the tube follows late. The hour angle readings alone, which Dec slack hardly touches, put RA home at 0.02° ± 0.01° after
+both runs, scattered by 0.009°. The limit stays as it is, and these are readings worked out afterwards, so neither run is counted. `findhome` at True Home's own places would settle nothing, as both share the fault:
+each has to come to every place from the same side in Dec, and S7's runs are done after that. Each run starts from home, and `findhome` ends on the sky: `./ty mount home` between them.
 
 **28 December 2026, S7 so far, none counted.** Run 1 (04:44): home set, its own check lost to cloud; `findhome` after it, all eight places, left -0.01° ± 0.04° RA and
 -0.02° ± 0.03° Dec, so RA's margin is just over what is allowed. Run 2 twice void: at 05:22 True Home was started from its window while `--put-out` was moving the mount (it refused, home untouched);
