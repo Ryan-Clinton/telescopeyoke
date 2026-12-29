@@ -116,6 +116,11 @@ def frames(folder):
 
 def trial(folder, job, say=print, watch=lambda: None):
     """The sequence run, stopped part way, left, gone on with; then its files. [what went wrong]."""
+    with ekos.alone():
+        return _trial(folder, job, say, watch)
+
+
+def _trial(folder, job, say, watch):
     from astropy.io import fits
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
@@ -256,7 +261,7 @@ def take(wanted, folder, judge, seen=lambda path, good: None, refocus=0, go_on=l
     failed (no stars, under cloud: 29 December 2026). A camera that sends nothing for `quiet` seconds is
     asked again, STALLS times: one gone and back can leave Ekos waiting for a frame that never comes."""
     folder.mkdir(parents=True, exist_ok=True)
-    with focus_heard(folder) as heard:
+    with ekos.alone(), focus_heard(folder) as heard:
         return _take(wanted, folder, judge, seen, refocus, go_on, stopped, say, quiet, heard)
 
 
@@ -331,6 +336,11 @@ def steady(folder, seconds, count, gain=None, offset=None, meanwhile=lambda: Non
     """`count` frames asked of Ekos at once, each given as it is finished: (path, header, pixels, when it came).
     `meanwhile` is called all through, and what it raises stops the sequence. Ends early at a stop in Ekos;
     TimeoutError when none comes `late` seconds past its exposure. It never touches the cooler."""
+    with ekos.alone():
+        yield from _steady(folder, seconds, count, gain, offset, meanwhile, late, light)
+
+
+def _steady(folder, seconds, count, gain, offset, meanwhile, late, light):
     folder.mkdir(parents=True, exist_ok=True)
     asked = folder.parent / f"{folder.name}.esq"
     asked.write_text(sequence([{"exposure": seconds, "count": count, "gain": gain, "offset": offset, "type": light}], folder))
@@ -365,7 +375,8 @@ class EkosCamera:
     """camera.py's frames, taken by Ekos (`backend = "ekos"`). A frame is Ekos's finished file, read and then
     deleted, as the caller keeps its own. One is asked for at a time, so nothing exposes between two calls and
     the mount may be moved; a run asks for one straight after another (`ahead`), and calls `pause` before
-    anything moves. Its errors are the INDI camera's, so a run opens it again as it does a jammed one."""
+    anything moves. Its errors are the INDI camera's, so a run opens it again as it does a jammed one.
+    Ekos is this command's alone from before it is asked whether it is idle until close()."""
     SLOW = 60                           # seconds past the exposure without a frame before that is an error
 
     def __init__(self, gain=300, folder=None):
@@ -373,6 +384,14 @@ class EkosCamera:
         self.gain, self.binning, self.refuses_binning = gain, 1, True
         self.many, self.asked, self.left = 1, None, 0
         self.folder = Path(folder or os.environ.get("TY_EKOS_FRAMES") or config.DATA / "cache" / "ekos-frames" / str(os.getpid()))
+        self.alone = ekos.only_one()
+        try:
+            self._open(Refusal)
+        except BaseException:
+            self.alone.release()
+            raise
+
+    def _open(self, Refusal):
         try:
             self.name = ekos.get("Capture", "camera")
             busy = status() not in STOPPED
@@ -392,8 +411,11 @@ class EkosCamera:
         self.close()
 
     def close(self):
-        self.pause()
-        shutil.rmtree(self.folder, ignore_errors=True)
+        try:
+            self.pause()
+            shutil.rmtree(self.folder, ignore_errors=True)
+        finally:
+            self.alone.release()
 
     def use(self, profile):
         return self.binning
@@ -786,6 +808,11 @@ def prepare_night(site, home, instance):
 
 def bench(args):
     """The 183M warm, its cooler off before and after."""
+    with ekos.alone():          # before the camera is touched, not only once KStars is opened
+        return _bench(args)
+
+
+def _bench(args):
     import indicam
     import interface
     import keeper

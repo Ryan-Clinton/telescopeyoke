@@ -141,14 +141,17 @@ Polar alignment is the one thing not on D-Bus in KStars, so `ekospolar.Live` ans
 **What holds for every one of them:**
 - A closed KStars is never opened by asking it something. D-Bus starts the installed one for a call to its name, so
   calls go to the address of the one that is open (`ekos.Absent` when none is).
-- One command has the real Ekos at a time (`cache/ekos/ekos.lock`, the camera's own kind of lock, gone with the command
-  however it ends). Another is refused, told who has it, and can neither take that KStars for its own nor close it.
+- One command has the real Ekos at a time (`ekos.only_one`: `cache/ekos/ekos.lock`, the camera's own kind of lock, gone with the
+  command however it ends). Another is refused, told who has it, and can neither take that KStars for its own nor close it.
+  Whatever asks for pictures holds it too, from before it asks whether Ekos is idle (`EkosCamera`, `take`, `steady`, `trial`,
+  the Scheduler's `submit` and `run`), and both bench checks from before they touch the camera. A stop takes no hold.
+- Only a KStars known to be ours is asked to quit or ended: `kstars.pid` keeps its session's processes with when each began and
+  which start of the computer it was, so a file left behind names nobody.
 - A stop comes before going on. `./ty ekos stop` closes it whoever has it, and a focus then ends at once with the focuser's
   place unknown; a sequence stopped in Ekos stays stopped (`ekoscapture.take`); a night stopped stays so, in every session,
   until `clear` ([Scheduler](roadmap.md#ekos-scheduler-on-simulators)).
-- A pretend run has a network, D-Bus, home and processes of its own (`ekospolar.sealed`). Ekos ends every `indiserver` it can
-  see as it starts a profile, the real camera's with it (29 December 2026, twice, as it
-  cooled): a trial KStars is Flatpak's or runs in that seal, never the installed one beside a camera in use.
+- A pretend run reaches nothing real, or does not start (`ekospolar.sealed`; [safety](agents/safety.md)). Its record and lock
+  are in its own home, so it neither waits for the real Ekos nor holds it up.
 - What the KStars that is open cannot do is said (`ekos.Unsupported`), as is a profile it has not got.
 - Nothing here sets the cooler, and none of the mount's limits have moved: see the open question above.
 
@@ -398,6 +401,7 @@ a missed one fails only when that line runs.
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; `EkosCamera` gives its frames to `camera.py` (`backend = "ekos"`). Shown on simulators, not in a night's run |
 | [`ekoscold.py`](../scripts/ekoscold.py) | The Scheduler's list run on the cooled camera indoors, the camera lost and cooled again; its trial, not a night's work |
 | [`ekosscheduler.py`](../scripts/ekosscheduler.py) | A night's targets given to Ekos's own Scheduler, its frames judged by us, the plan changed as it runs; being tried on simulators, not in a night's run |
+| [`ekossim.py`](../scripts/ekossim.py) | Tries the seal round pretend runs on throwaway programs, and `ekos.py`'s own session on simulators |
 | [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on the real mount since 26 December 2026, through `ekosmount.py` |
 | [`bigwindows.py`](../scripts/bigwindows.py) | Ekos and the Bolt Guide opened full size (used by `ekosmount.py`) |
 | [`ekoshome.py`](../scripts/ekoshome.py) | True home in our KStars: run, judged and kept (used by `ekosmount.py`) |

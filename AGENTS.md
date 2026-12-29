@@ -172,6 +172,12 @@ a motor's creep rate. `mount.py stop` is always allowed.
    frames and evidence may be shared or put
    on GitHub as working records when they ask (as a release when a file is over
    100 MB); anything for outside readers goes on ryanclinton.uk ("Public home").
+6. **A pretend run reaches nothing real** (29 December 2026: a pretend KStars ended
+   the real camera's INDI server twice as it cooled). Whatever starts KStars, Ekos, an
+   INDI server or a D-Bus of its own for a trial goes through `ekospolar.sealed`, which
+   refuses to start unless it is apart from everything outside; never a bare `kstars`,
+   `indiserver` or `dbus-run-session` beside the kit. After a change to it,
+   `./ty ekossim seal` passes before anything else is run in it.
 
 ## Design principles
 

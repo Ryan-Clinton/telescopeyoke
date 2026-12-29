@@ -272,6 +272,10 @@ class Night:
 
     def submit(self):
         """The night as it now stands, given to Ekos: stopped, loaded, started. Whether there was anything to give."""
+        with ekos.alone():
+            return self._submit()
+
+    def _submit(self):
         if self.stopped():
             return False
         if status() not in (IDLE, ABORTED):
@@ -378,7 +382,12 @@ class Night:
         return self.submit()
 
     def run(self, meanwhile=lambda night: None, every=0.5, timeout=None):
-        """Until every target has its good frames or its time is over. {target: {filter and exposure: good}}."""
+        """Until every target has its good frames or its time is over. {target: {filter and exposure: good}}.
+        Ekos is this command's alone throughout; `stop` is another's and takes no hold, so it always gets through."""
+        with ekos.alone():
+            return self._run(meanwhile, every, timeout)
+
+    def _run(self, meanwhile, every, timeout):
         end = time.monotonic() + timeout if timeout else None
         more = self.submit()
         while more:

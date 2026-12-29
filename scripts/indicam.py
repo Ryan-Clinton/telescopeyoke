@@ -745,6 +745,12 @@ def clocked(line, form="%H:%M"):
 
 
 def bench(args):
+    import ekos
+    with ekos.alone():          # Ekos is opened part way: had by another, this ends before the camera is touched
+        return _bench(args)
+
+
+def _bench(args):
     import keeper
     if keeper.running():
         raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")

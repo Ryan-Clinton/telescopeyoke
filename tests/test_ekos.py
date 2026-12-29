@@ -1,7 +1,9 @@
 """ekos.py follows Ekos's D-Bus signals to a final state within its time even
 when D-Bus goes silent, and a run that does not complete puts the focuser back
 where it began, or leaves its position unknown."""
+import json
 import os
+import time
 
 import pytest
 
@@ -298,18 +300,62 @@ def test_kstars_is_told_never_to_load_a_drivers_saved_settings(tmp_path):
     assert "[Ekos]\nneverLoadConfig=true" in (tmp_path / "new" / "kstarsrc").read_text()
 
 
-def test_ekos_is_stopped_then_kstars_asked_to_quit_then_ended(monkeypatch, tmp_path):
-    asked = []
-    (tmp_path / "kstars.pid").write_text("1")
-    monkeypatch.setattr(ekos, "FLATPAK", True)
+def recorded(monkeypatch, tmp_path, bus_is_ours=True):
+    """A program standing in for our KStars, recorded as start() does; what is asked of the bus."""
+    import subprocess
+    asked, program = [], subprocess.Popen(["sleep", "60"], start_new_session=True)
+    time.sleep(0.3)
     monkeypatch.setattr(ekos, "here", lambda: tmp_path)
-    monkeypatch.setattr(ekos, "running", lambda: not any(m[0] == "killed" for m in asked))
+    monkeypatch.setattr(ekos, "answers", lambda known: bus_is_ours)
+    monkeypatch.setattr(ekos, "running", lambda: False)
     monkeypatch.setattr(ekos, "call", lambda path, method, *a, **k: asked.append((method, *a)) or "(<0>,)")
-    monkeypatch.setattr(ekos.os, "killpg", lambda group, how: asked.append(("killed", group)))
-    monkeypatch.setattr(ekos.time, "sleep", lambda s: None)
+    ekos.keep_ours(program.pid)
+    return asked, program
+
+
+def test_ekos_is_stopped_then_kstars_asked_to_quit_then_ended(monkeypatch, tmp_path):
+    asked, program = recorded(monkeypatch, tmp_path)
+    known = ekos.ours()
+    assert [pid for pid, _ in known] == [program.pid]
+    monkeypatch.setattr(ekos.time, "monotonic", lambda clock=iter(range(0, 10**6, 6)): next(clock))   # no 10 s waits
     ekos.stop()
-    assert [m[0].split(".")[-1] for m in asked] == ["stop", "Get", "activateAction", "killed"]
-    assert asked[-1] == ("killed", 1)
+    assert [m[0].split(".")[-1] for m in asked] == ["stop", "Get", "activateAction"]
+    assert program.wait(5) == -15 and not any(ekos.started(pid) == began for pid, began in known)
+    assert not (tmp_path / "kstars.pid").exists()
+
+
+def test_flatpaks_go_between_is_ours_though_no_child_of_what_was_started(monkeypatch, tmp_path):
+    """29 December 2026, on the simulators: the KStars on the bus is known by xdg-dbus-proxy, whose parent had gone."""
+    import subprocess
+    monkeypatch.setattr(ekos, "here", lambda: tmp_path)
+    program = subprocess.Popen(["sh", "-c", "(sleep 2 &) ; exec sleep 1"], start_new_session=True)
+    time.sleep(0.3)
+    ekos.keep_ours(program.pid)
+    assert len(ekos.ours()) == 2
+    program.wait()
+    assert len(ekos.ours()) == 1        # what was started has gone, and what it left is still known
+
+
+def test_a_kstars_on_the_bus_that_is_not_ours_is_not_asked_to_quit(monkeypatch, tmp_path):
+    asked, program = recorded(monkeypatch, tmp_path, bus_is_ours=False)
+    monkeypatch.setattr(ekos.time, "monotonic", lambda clock=iter(range(0, 10**6, 6)): next(clock))
+    ekos.stop()
+    assert asked == [] and program.wait(5) == -15
+
+
+def test_a_number_used_again_an_older_file_and_another_start_of_the_computer_are_nobody_of_ours(monkeypatch, tmp_path):
+    """The number in a file left behind may be anybody's by now, and the KStars that is open a person's own."""
+    asked, program = recorded(monkeypatch, tmp_path)
+    monkeypatch.setattr(ekos, "running", lambda: True)
+    kept = json.loads((tmp_path / "kstars.pid").read_text())
+    for left in (json.dumps({**kept, "ours": [[program.pid, "1"]]}), str(program.pid), json.dumps({**kept, "boot": "before"}), "", "{"):
+        (tmp_path / "kstars.pid").write_text(left)
+        assert ekos.ours() == []
+        with pytest.raises(SystemExit, match="not started by this command"):
+            ekos.stop(anyone=True)
+        assert program.poll() is None and asked == []
+    program.kill()
+    program.wait()
 
 
 def test_what_ekos_says_is_on_the_status_page_and_goes_when_it_ends(monkeypatch, tmp_path):

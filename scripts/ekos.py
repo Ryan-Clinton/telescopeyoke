@@ -29,7 +29,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 import activity  # noqa: E402
@@ -44,8 +44,8 @@ PROFILE = "TY focus"
 # and its D-Bus open to outside callers (the 3.7 snap had neither). The distro's
 # 3.6.2 is the fallback, chosen by `[focuser] ekos = "system"` in config.toml.
 # 3.8's calls name the optical train.
-FLATPAK = (config.hardware().get("focuser", {}).get("ekos", "flatpak") == "flatpak"
-           and (Path.home() / ".local/share/flatpak/app/org.kde.kstars").exists())
+FLATPAK = (config.hardware().get("focuser", {}).get("ekos", "flatpak") == "flatpak"     # a sealed run's home hides it, not its folder
+           and (Path(os.environ.get("FLATPAK_USER_DIR") or Path.home() / ".local/share/flatpak") / "app/org.kde.kstars").exists())
 USERDB = Path.home() / (".var/app/org.kde.kstars/data" if FLATPAK else ".local/share") / "kstars/userdb.sqlite"
 TRAIN = ("Primary",) if FLATPAK else ()
 KSTARSRC = Path.home() / (".var/app/org.kde.kstars/config" if FLATPAK else ".config") / "kstarsrc"
@@ -102,7 +102,9 @@ COMPLETE, FAILED, ABORTED, WAITING = 1, 2, 3, 4
 
 
 def here():
-    return config.DATA / "cache" / "ekos"
+    """This KStars's own record and lock. A sealed run's KStars is another one, so its are in its own home: a pretend night
+    neither waits for the real Ekos nor holds it up."""
+    return Path.home() / "ekos" if os.environ.get("TY_POLAR_SEALED") == "1" else config.DATA / "cache" / "ekos"
 
 
 # --- Ekos over D-Bus --------------------------------------------------------
@@ -330,6 +332,70 @@ def only_one():
     return cameralock.CameraLock(here() / "ekos.lock", what="Ekos")
 
 
+@contextmanager
+def alone():
+    """Ekos this command's alone for the block, on top of any hold it has already: for whatever asks Capture or the
+    Scheduler to take pictures. That Ekos was idle when asked says nothing of who else has just seen the same."""
+    held = only_one()
+    try:
+        yield
+    finally:
+        held.release()
+
+
+def started(pid):
+    """When this process began, or None once it is gone: a number used again is another process."""
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return None
+    return None if state[0] == "Z" else state[19]
+
+
+def boot():
+    """This start of the computer: process numbers and their times begin again at the next."""
+    return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+
+
+def of_session(leader):
+    """[(pid, when it began)] of the session `leader` began. Flatpak's go-between to the bus is no child of the KStars it
+    speaks for, but it is of the same session."""
+    found = []
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        with suppress(OSError, IndexError):
+            if int(stat.read_text().rsplit(")", 1)[1].split()[3]) == leader and (began := started(int(stat.parent.name))):
+                found.append((int(stat.parent.name), began))
+    return found
+
+
+def keep_ours(leader):
+    """Which processes start() has made, by number and start: a number alone may be anybody's by the time it is read."""
+    (here() / "kstars.pid").write_text(json.dumps({"boot": boot(), "session": leader, "ours": of_session(leader)}))
+
+
+def ours():
+    """[(pid, when it began)] of the KStars start() opened and all that goes with it, those still running. Empty for a file
+    left behind, or an older one with a number alone: none of what is open is then known to be ours."""
+    try:
+        kept = json.loads((here() / "kstars.pid").read_text())
+        # A session's number is nobody else's while one of it is left, so one known by its start vouches for the rest.
+        if kept["boot"] == boot() and any(started(pid) == began for pid, began in kept["ours"]):
+            return of_session(kept["session"])
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return []
+
+
+def answers(known):
+    """Whether the KStars on the bus is one of these processes, so that asking it to quit asks no other."""
+    try:
+        pid = value(_gdbus("-d", "org.freedesktop.DBus", "-o", "/org/freedesktop/DBus",
+                           "-m", "org.freedesktop.DBus.GetConnectionUnixProcessID", owner(), timeout=20))
+    except EkosError:
+        return False
+    return (pid, started(pid)) in known
+
+
 def stop(anyone=False):
     """KStars closed, if start() opened it. Another command's is left alone, unless `anyone`: a person's own stop."""
     global SESSION
@@ -344,25 +410,20 @@ def stop(anyone=False):
 
 
 def _stop():
-    pid_file = here() / "kstars.pid"
-    if pid_file.exists():
-        # The Flatpak's KStars outlives a signal to `flatpak run`: ask it to quit.
-        if FLATPAK:
-            close_ekos()
-        ours = int(pid_file.read_text())
-        pid_file.unlink()
-        # Asked first, then ended: a window nobody can see offscreen (Ekos's "Does it have a
-        # shutter?") holds KStars open for good. Only the group start() made, never another KStars.
-        for ask in (None, signal.SIGTERM, signal.SIGKILL):
-            if ask:
-                try:
-                    os.killpg(ours, ask)
-                except ProcessLookupError:
-                    pass
-            for _ in range(20):
-                if not running():
-                    return
-                time.sleep(0.5)
+    known = ours()
+    if known and answers(known):
+        close_ekos()        # the Flatpak's KStars outlives a signal to `flatpak run`: it is asked to quit
+    # Asked first, then ended: a window nobody can see offscreen (Ekos's "Does it have a shutter?") holds KStars
+    # open for good. Only what start() made, each known by when it began, never another KStars.
+    for how in (None, signal.SIGTERM, signal.SIGKILL):
+        known = [(pid, began) for pid, began in known if started(pid) == began]
+        for pid, _ in known if how else ():
+            with suppress(ProcessLookupError):
+                os.kill(pid, how)
+        end = time.monotonic() + 10
+        while time.monotonic() < end and any(started(pid) == began for pid, began in known):
+            time.sleep(0.5)
+    (here() / "kstars.pid").unlink(missing_ok=True)
     if running():
         sys.exit("KStars is open and was not started by this command: close it first")
 
@@ -374,7 +435,7 @@ def start():
     global SESSION
     SESSION = SESSION or only_one()     # before one that is up is taken for ours
     kept = here() / "settings.json"
-    if (here() / "kstars.pid").exists() and running() and kept.exists() and json.loads(kept.read_text()) == SETTINGS:
+    if ours() and kept.exists() and json.loads(kept.read_text()) == SETTINGS:
         try:
             if focus_call("canAutoFocus") is True:
                 return              # ours, up, with these settings: no restart
@@ -389,9 +450,10 @@ def start():
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     kstars = subprocess.Popen(KSTARS, stdout=out, stderr=out, start_new_session=True, env=env,
                               cwd=here())       # its crash reporter keeps a folder where it starts
-    (here() / "kstars.pid").write_text(str(kstars.pid))
+    keep_ours(kstars.pid)
     try:
         open_ekos(kstars)
+        keep_ours(kstars.pid)           # with all that its wrapper has started by now
         connect(PROFILE)
     except (EkosError, TimeoutError) as why:
         sys.exit(str(why))
@@ -653,7 +715,7 @@ def _with_camera(say, run):
                          "which would start it")
         return result
     # Before the camera changes hands, never after (26 December 2026: found once INDI had it, it cost the cooling).
-    if running() and not (here() / "kstars.pid").exists():
+    if running() and not ours():
         result["why"] = "KStars is open and was not started by this command: close it first; the camera was left alone"
         return result
     cold = kept and driver_name() == str(NEWER)

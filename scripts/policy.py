@@ -129,6 +129,7 @@ COMMANDS = {
     "ekosscheduler.py": ("local_write", {"stop": "hardware"}, {}),   # stop: ends an exposure; sim: simulators; write, clear: files only
     "simulator.py": ("local_write", {}, {}),     # sky: the demo's pretend sky (refused outside the demo)
     "ekospolar.py": ("local_write", {}, {}),     # Ekos's polar alignment on simulators, in a network of its own
+    "ekossim.py": ("local_write", {}, {}),       # whether a pretend run can touch anything real, and ekos.py on simulators
     "bigwindows.py": ("read_only", {}, {}),     # no command: fills the screen with Ekos's windows
     "ekoshome.py": ("read_only", {}, {}),       # no command: True home, run by ekosmount.py
     "kstarswindow.py": ("read_only", {}, {}),   # no command: presses the buttons of a pretend run's KStars

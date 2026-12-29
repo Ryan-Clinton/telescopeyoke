@@ -64,20 +64,21 @@ def sim_home(kinds):
 
 # --- KStars -------------------------------------------------------------------
 
-def set_profile(book, label, camera, wheel):
-    """The profile in KStars's database (KStars closed): the camera, the wheel, no mount and no focuser."""
+def set_profile(book, label, camera, wheel, name=PROFILE, focuser="--"):
+    """The profile in KStars's database (KStars closed): the camera, the wheel (or "--"), no mount, and no focuser unless named."""
     with contextlib.closing(sqlite3.connect(book)) as db, db:
-        for (old,) in db.execute("select id from profile where name=?", (PROFILE,)).fetchall():
+        for (old,) in db.execute("select id from profile where name=?", (name,)).fetchall():
             db.execute("delete from opticaltrainsettings where opticaltrain in (select id from opticaltrains where profile=?)", (old,))
             for table, column in (("driver", "profile"), ("opticaltrains", "profile"), ("profilesettings", "profile"), ("profile", "id")):
                 db.execute(f"delete from {table} where {column}=?", (old,))
         profile = db.execute("insert into profile (name, host, port, autoconnect, guidertype, indihub, portselector, driversource) "
-                             "values (?, 'localhost', ?, 1, 0, 0, 0, 'system')", (PROFILE, indicam.PORT)).lastrowid
-        for name, role in ((label, "CCD"), (wheel, "Filter")):
-            db.execute("insert into driver (label, role, profile) values (?, ?, ?)", (name, role, profile))
+                             "values (?, 'localhost', ?, 1, 0, 0, 0, 'system')", (name, indicam.PORT)).lastrowid
+        for device, role in ((label, "CCD"), (wheel, "Filter"), (focuser, "Focuser")):
+            if device != "--":
+                db.execute("insert into driver (label, role, profile) values (?, ?, ?)", (device, role, profile))
         train = db.execute("insert into opticaltrains (profile, name, mount, dustcap, lightbox, scope, reducer, rotator, focuser, "
                            "filterwheel, camera, guider) values (?, 'Primary', '--', '--', '--', 'Sample Guide 300@F/6.0', 1.0, '--', "
-                           "'--', ?, ?, '--')", (profile, wheel, camera)).lastrowid
+                           "?, ?, ?, '--')", (profile, focuser, wheel, camera)).lastrowid
         db.execute("insert into profilesettings (profile, settings) values (?, ?)",
                    (profile, json.dumps({str(n): train for n in range(7)}).encode()))
 

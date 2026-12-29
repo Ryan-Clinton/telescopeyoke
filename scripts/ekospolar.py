@@ -23,7 +23,6 @@ import hashlib
 import json
 import math
 import os
-import shlex
 import shutil
 import signal
 import socketserver
@@ -243,8 +242,33 @@ def prepare(site, home=HOME):
         f"EkosLiveOnlineServer={here}\n")
 
 
+SPACES = ("pid", "net", "mnt")
+UNSEALED = 97                   # the seal's answer when it is not one: nothing has been started
+# Run first inside, as the seal's process 1. Nothing starts unless its processes, network and mounts are apart from those
+# named in $1. Then what would still reach outside by its path is put out of sight, for this seal alone: the desktop's
+# runtime folder (its D-Bus, systemd and document service), and the USB devices.
+INSIDE = """
+for space in pid net mnt; do
+    case " $1 " in *" $(readlink /proc/self/ns/$space) "*) echo "NOT SEALED ($space): nothing was started" >&2; exit 97;; esac
+done
+[ $$ = 1 ] || { echo "NOT SEALED (process $$): nothing was started" >&2; exit 97; }
+set -e
+if [ -d "$XDG_RUNTIME_DIR" ]; then mount -t tmpfs -o mode=700 tmpfs "$XDG_RUNTIME_DIR"; fi
+if [ -d /dev/bus/usb ]; then mount -t tmpfs tmpfs /dev/bus/usb; fi
+for lead in /dev/ttyUSB* /dev/ttyACM*; do if [ -e "$lead" ]; then mount --bind /dev/null "$lead"; fi; done
+ip link set lo up
+bus=$2; shift 2
+exec dbus-run-session --dbus-daemon="$bus" -- "$@"
+"""
+
+
+def spaces():
+    return " ".join(os.readlink(f"/proc/self/ns/{space}") for space in SPACES)
+
+
 def sealed(argv, script=Path(__file__).resolve(), home=HOME):
-    """This command (or `script`) again, with a network of its own (loopback only), its own processes, D-Bus and home.
+    """This command (or `script`) again, where it can reach nothing real: its own network (loopback only), processes,
+    mounts, D-Bus and home, no USB device; refused where that cannot be had (UNSEALED). `./ty ekossim seal` tries it.
 
     Its own processes, as Ekos runs `pkill indiserver` when it starts a profile and finds one: a KStars that was not Flatpak's,
     sealed in all but that, ended the real camera's server twice as it cooled (29 December 2026)."""
@@ -255,12 +279,14 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
     home.mkdir(parents=True, exist_ok=True)
     bus.write_text('#!/bin/sh\nexec setpriv --pdeathsig KILL dbus-daemon "$@"\n')
     bus.chmod(0o755)
-    inside = f'ip link set lo up && exec dbus-run-session --dbus-daemon={shlex.quote(str(bus))} -- "$@"'
+    if (os.environ.get("TY_SIM_WINDOW") or "--window" in argv) and Path(key := os.environ.get("XAUTHORITY", "")).is_file():
+        shutil.copyfile(key, home / "display-key")          # to be shown on the desktop; its own is in the folder put out of sight
+        env["XAUTHORITY"] = str(home / "display-key")
     # A job is stopped by a signal to this process alone: PR_SET_PDEATHSIG takes the seal with it, and
     # what is inside sets the same to close its KStars and servers (they outlived every stop until 26 December 2026).
     libc = ctypes.CDLL(None)
-    return subprocess.run(["unshare", "-rn", "--pid", "--fork", "--mount-proc", "--kill-child", "sh", "-c", inside, "sh", sys.executable,
-                           str(script), *argv], env=env, preexec_fn=lambda: libc.prctl(1, signal.SIGKILL)).returncode
+    return subprocess.run(["unshare", "-rn", "--pid", "--fork", "--mount-proc", "--kill-child", "sh", "-c", INSIDE, "sh", spaces(), str(bus),
+                           sys.executable, str(script), *argv], env=env, preexec_fn=lambda: libc.prctl(1, signal.SIGKILL)).returncode
 
 
 def keep_log(home, most=10):
@@ -273,15 +299,6 @@ def keep_log(home, most=10):
         old.unlink()
 
 
-def started(pid):
-    """When this process began, or None once it is gone: a number used again is another process."""
-    try:
-        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
-    except (OSError, IndexError):
-        return None
-    return None if state[0] == "Z" else state[19]
-
-
 def below(pid):
     """[(pid, when it began)] of this process and all it started."""
     parent = {}
@@ -291,7 +308,7 @@ def below(pid):
     found = [pid]
     for one in found:
         found += [child for child, its in parent.items() if its == one]
-    return [(one, began) for one in found if (began := started(one))]
+    return [(one, began) for one in found if (began := ekos.started(one))]
 
 
 class Kstars:
@@ -321,7 +338,7 @@ class Kstars:
         with contextlib.suppress(subprocess.TimeoutExpired):
             self.kstars.wait(15)
         for how in (signal.SIGTERM, signal.SIGKILL):
-            ours = [(pid, began) for pid, began in ours if started(pid) == began]
+            ours = [(pid, began) for pid, began in ours if ekos.started(pid) == began]
             for pid, _ in ours:
                 with contextlib.suppress(ProcessLookupError):
                     os.kill(pid, how)

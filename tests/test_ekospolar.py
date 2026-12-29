@@ -86,9 +86,9 @@ def test_what_a_wrapper_started_is_found_and_told_from_a_number_used_again():
     shell = subprocess.Popen(["sh", "-c", "sleep 1 & wait"])
     time.sleep(0.3)
     found = ekospolar.below(shell.pid)
-    assert len(found) == 2 and found[0][0] == shell.pid and all(ekospolar.started(pid) == began for pid, began in found)
+    assert len(found) == 2 and found[0][0] == shell.pid and all(ekospolar.ekos.started(pid) == began for pid, began in found)
     shell.wait()
-    assert all(ekospolar.started(pid) is None for pid, _ in found)
+    assert all(ekospolar.ekos.started(pid) is None for pid, _ in found)
 
 
 def test_a_kstars_that_is_not_ours_is_never_asked_to_quit(monkeypatch):
@@ -113,3 +113,27 @@ def test_the_seal_has_its_own_processes(monkeypatch, tmp_path):
     ekospolar.sealed([], home=tmp_path)
     before_the_shell = asked[0][:asked[0].index("sh")]
     assert {"-rn", "--pid", "--fork", "--mount-proc", "--kill-child"} <= set(before_the_shell)
+
+
+@pytest.mark.parametrize("argv, shown", [(["--window"], True), ([], False)])
+def test_only_a_run_shown_on_the_desktop_has_the_key_to_its_screen(monkeypatch, tmp_path, argv, shown):
+    """The key is in the desktop's runtime folder, which the seal hides."""
+    import types
+    env = {}
+    monkeypatch.setattr(ekospolar.subprocess, "run", lambda command, **k: env.update(k["env"]) or types.SimpleNamespace(returncode=0))
+    monkeypatch.delenv("TY_SIM_WINDOW", raising=False)
+    (tmp_path / "key").write_text("k")
+    monkeypatch.setenv("XAUTHORITY", str(tmp_path / "key"))
+    ekospolar.sealed(argv, home=tmp_path / "home")
+    assert (tmp_path / "home/display-key").exists() == shown
+    assert env["XAUTHORITY"] == str(tmp_path / ("home/display-key" if shown else "key"))
+
+
+@pytest.mark.parametrize("shared", range(3))
+def test_a_seal_that_is_none_starts_nothing(shared, tmp_path):
+    """`./ty ekossim seal` tries a whole one; no seal can be made inside the tests' own."""
+    import subprocess
+    tried = subprocess.run(["sh", "-c", ekospolar.INSIDE, "sh", ekospolar.spaces().split()[shared], "none", "touch", str(tmp_path / "started")],
+                           capture_output=True, text=True)
+    assert tried.returncode == ekospolar.UNSEALED and f"NOT SEALED ({ekospolar.SPACES[shared]})" in tried.stderr
+    assert not (tmp_path / "started").exists()

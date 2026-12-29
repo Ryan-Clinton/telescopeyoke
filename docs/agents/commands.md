@@ -324,6 +324,8 @@ the KStars in use and twice on the one we changed, cooled again each time, warme
 service up with the camera and no keeper. `ekoscold.py sim` is the same on simulators (about 10 minutes a KStars; alone, each can run beside the other).
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
+`ekossim.py seal` tries whether a pretend run can end or reach anything outside it (20 seconds, throwaway programs, no KStars); `ekossim.py focus`
+runs the real session's own code, a whole autofocus with it, on simulators (about 2 minutes). Neither uses a real device.
 `ekospolar.py sim [--west 24 --low 15]` tries Ekos's polar alignment on simulators (about 2 minutes;
 it fetches 85 MB of star indexes the first time). It moves nothing and can reach no real device.
 

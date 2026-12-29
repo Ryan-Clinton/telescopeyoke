@@ -36,6 +36,15 @@ tracking with no command running, PHD2's pulses or another INDI client
 the mount whoever moved it. Rule 1 is a convention: nothing in the code can tell a person's
 request from an agent's own idea when both run the same command.
 
+**A pretend run cannot reach the real kit.** Several sessions work on one computer, often with the camera cold, and Ekos ends
+every `indiserver` it can see as it starts a profile. `ekospolar.sealed` gives a pretend run its own processes, network, mounts,
+D-Bus and home, and hides the desktop's runtime folder and the USB and serial devices; it checks that first, from inside, and
+starts nothing if any of it is shared. `./ty ekossim seal` tries it: throwaway programs and servers outside are attacked from
+inside by name, number, group and address, and the seal is ended in three ways. With no seal the same attack gets through, so a
+pass means something. What it does not cover: a serial lead plugged in while a seal is up; the disk, which is shared (a pretend
+run keeps to its own home by its own code); the computer's load; and a KStars somebody starts without it, which only rule 6 of
+`AGENTS.md` forbids.
+
 **Weather is advice, not protection.** `clouds.py` and `rain.py` choose
 when to observe and warn the house (`alert.py`); nothing here closes a
 roof or covers a telescope. A telescope left out unattended needs its own

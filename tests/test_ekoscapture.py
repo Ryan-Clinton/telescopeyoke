@@ -188,3 +188,41 @@ def test_frames_nobody_keeps_are_not_asked_for_for_ever(monkeypatch, tmp_path):
     ekos = Ekos(monkeypatch, tmp_path / "f")
     assert quietly(tmp_path / "f", lambda *args: False) == ({"L": 0, "R": 0}, "too many turned down")
     assert len(ekos.asked) == ekoscapture.ROUNDS
+
+
+def test_two_runs_that_both_find_ekos_idle_do_not_both_have_it(monkeypatch, tmp_path):
+    """Idle when asked says nothing of who else has just asked: the hold is taken first, and goes with the camera."""
+    import subprocess
+    import sys
+    from interface import Refusal
+    asked = []
+    monkeypatch.setattr(ekoscapture.ekos, "here", lambda: tmp_path)
+    monkeypatch.setattr(ekoscapture.ekos, "call", lambda *a, **k: asked.append(a) or "(<'CCD Simulator'>,)")
+    monkeypatch.setattr(ekoscapture, "status", lambda: ekoscapture.STOPPED[0] if isinstance(ekoscapture.STOPPED, tuple) else min(ekoscapture.STOPPED))
+    hold = (f"import sys; sys.path.insert(0, {str(ekoscapture.config.SRC)!r}); import cameralock; from pathlib import Path; "
+            f"lock = cameralock.CameraLock(Path({str(tmp_path / 'ekos.lock')!r}), what='Ekos'); print('has it', flush=True); sys.stdin.read()")
+    with subprocess.Popen([sys.executable, "-c", hold], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as other:
+        assert other.stdout.readline() == "has it\n"
+        for begin in (lambda: ekoscapture.EkosCamera(folder=tmp_path / "f"), lambda: ekoscapture.take([], tmp_path / "f", None),
+                      lambda: next(ekoscapture.steady(tmp_path / "f", 1, 1)), lambda: ekoscapture.trial(tmp_path / "f", {})):
+            with pytest.raises(Refusal, match="Ekos is in use by"):
+                begin()
+        assert asked == []
+        other.kill()
+    cam = ekoscapture.EkosCamera(folder=tmp_path / "f")
+    assert (tmp_path / "ekos.lock").read_text()
+    cam.close()
+    assert not (tmp_path / "ekos.lock").read_text()
+
+
+def test_the_bench_has_ekos_before_it_touches_the_camera(monkeypatch, tmp_path):
+    import indicam
+    from interface import Refusal
+
+    def had():
+        raise Refusal("CAMERA_BUSY", "Ekos is in use by process 1")
+    monkeypatch.setattr(ekoscapture.ekos, "only_one", had)
+    monkeypatch.setattr(indicam, "open_camera", lambda *a: pytest.fail("the camera was opened"))
+    for bench in (ekoscapture.bench, indicam.bench):
+        with pytest.raises(Refusal, match="Ekos is in use"):
+            bench(None)
