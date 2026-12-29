@@ -158,13 +158,16 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   **Two hours cold, on `2a5cde2`: not a pass, by one frame** (08:10 to 11:08, `20261229-081021`). -5 °C in 29 minutes, at most 2.1 °C in a minute; 120 of 120 frames of 60 s, none late.
   The first read -5.6 °C, 0.1 outside the limit, as our bench began it while the sensor was still falling (it now waits for two steady minutes); the other 119 read -5.3 to -4.9 °C. Ekos opened and
   closed half way left the camera connected and its cooler on; the sensor read -4.4 °C just after, 0.6 from its target, and -5.1 °C by the end of the next frame. Warmed in 27 minutes, cooler off.
-  Still owed: the USB lead pulled by hand, and Ekos taking the pictures (C7 and C8 in [the outstanding tests](ekos-sky-test.md)).
+  Still owed: Ekos taking the pictures (C8 in [the outstanding tests](ekos-sky-test.md)).
 - **A camera unplugged** (found by reading, 29 December). INDI's hot plug manager removes the device and finds it again; two faults in the driver as it goes, both
   there before our changes (the restarting of the cooler is ours): it read memory it had already freed (AddressSanitizer, on the fake camera), and the removed device lived on until the next look, its timer telling properties already deleted and sending the
   closed camera a target and its cooler. Mended in `5544c18`, version 2.12, on `toupbase-camera-unplugged`: 28 checks on the fake camera, one failing on `263c71f` both times; all 11 brands compile. The cooling
   code is not touched. Found again, the camera is not connected: INDI leaves that to the client.
   **On the real camera**, 08:08, warm, once, on `2a5cde2`, its USB power cut at the hub (`cache/indicam/replug-20261229-080848.json`): gone from INDI, found again by itself 10.5 s later under the same name, the
-  driver never restarted; connected by us, its cooler off at 0% for 15 s, then a frame. Not shown: the lead pulled by hand, or a loss while cold or in the middle of a frame.
+  driver never restarted; connected by us, its cooler off at 0% for 15 s, then a frame.
+  **The lead itself, pulled and put back by hand**, 11:15, warm, once, the same build (`replug-20261229-111541.json`): gone, found again by itself 16 s later (the time it was out included), not connected; connected
+  by us, its cooler off at 0% for 13 readings, then a frame. That frame's gain was the driver's own 100, not the 800 set before: a client has to set the camera up again as well as connect it.
+  Not shown: a loss while cold or in the middle of a frame.
   **Our own candidates up to `263c71f` could not have shown it**: their INDI library was built without udev, so it stopped looking after a minute. Built with it now, and `candidate-ramp.sh` refuses one without.
 - **It goes for its own 10 °C each time it is opened, not only after a power cut** (07:46, `cache/indicam/handcold-20261229-073752.json`): our own software was holding it at 0 °C, let it go, and the driver found
   it at 10 °C with its cooler on and the sensor at 1.9 °C. Given 0 °C, it was at most 3.5 °C and back at 0 in about 40 s, and held -0.3 to -0.4 °C. The same again on `2a5cde2` at 07:57

@@ -752,6 +752,10 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 
   Records: `cache/indicam/handcold-20261229-073752.json`, `-075501`. `altair.py` now rests only a sensor warmer than the target the camera holds.
   Once each. A sensor that reads exactly 0.0 as the driver opens it was not met.
+- **29 December 2026, the camera unplugged while warm, on INDI's mended driver (`2a5cde2`):** once by a USB power cut at the hub (08:08), once
+  by the lead pulled and put back by hand (11:15). Each time INDI let the camera go and found it again by itself (10.5 s and 16 s later),
+  not connected; connected by our command, its cooler was off at 0% for 13 readings and it gave a frame. After the lead its gain was the driver's
+  100, not the 800 set before. Records: `cache/indicam/replug-20261229-080848.json`, `-111541`. Not shown: a loss while cold or in the middle of a frame.
 - **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:
