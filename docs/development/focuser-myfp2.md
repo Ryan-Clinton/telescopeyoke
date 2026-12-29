@@ -124,6 +124,12 @@ speed and its own backlash off; `status` reads it back. `./ty focuser flash` put
   resets or unplugs it within 10 s of a move.
 - The thermistor stays wired and unread: temperature refocusing has no reading, so
   refocus.py's size trigger does the work until a DS18B20 is fitted.
+- A DS18B20 (ordered 29 December 2026; the code is ready, not yet tried with a probe): red to 5V,
+  black to GND, yellow to D2, 4.7 kΩ between D2 and 5V (on most adapter boards already), the metal
+  end taped to the tube. Then `temperature_probe = true` under `[focuser]` in config.toml,
+  `./ty myfp2 flash`, `setup`, and `status` says `temperature probe found: 1`. `setup` syncs the
+  count to 20000, so a star focus follows. Without a probe found the firmware says 20.0 for ever,
+  which is never taken as a reading. The firmware's own temperature compensation stays off.
 
 Before and after: `flash` keeps our kept count beside the build and forgets it, since once
 myFP2 has turned the motor it says nothing of where the drawtube is (after `./ty focuser flash`

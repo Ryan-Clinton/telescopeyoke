@@ -939,7 +939,8 @@ def main(argv=None):
         finally:
             focuser.close()
         if degrees is None:
-            sys.exit("No temperature: the thermistor reads as off or shorted. Check A0, GND and A5.")
+            sys.exit("No temperature: our firmware's thermistor (A0, GND and A5) reads as off or shorted, or "
+                     "myFocuserPro2 has no DS18B20 (./ty myfp2 status says whether it found one).")
         print(f"{degrees:.1f} °C")
         return
     if args.command == "vref":

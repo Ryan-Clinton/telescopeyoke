@@ -110,7 +110,9 @@ library runs on it as on the laptop. Not yet tried with any device.
   back: an Intel AX200, never a CNVi card (9560, AX201, AX211).
 - 29 December 2026: the owner sent the dead MT7921 USB dongle (0e8d:7961; used on
   the laptop from 5 December, gone from USB for good at 02:38 on the 13th) back for
-  a refund. A replacement for this computer is being chosen; it is still not at the scope.
+  a refund. An Intel AX210 card kit (two aerials) is ordered in its place, due 9 January 2027,
+  the aerials to go on a printed plate in the VGA opening (the owner's choice; the plate:
+  thingiverse.com/thing:6443378). Test it indoors on the booster and the router first.
 - 25 November 2026: a friend got the owner a 65 W adapter, a case and an
   extra RAM stick for it; not yet fitted.
 

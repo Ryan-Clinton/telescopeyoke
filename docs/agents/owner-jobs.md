@@ -33,6 +33,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### Ekos focusing
 
+- **The focuser's DS18B20 temperature probe** (ordered 29 December 2026, due about 5 January; needs the owner's hands to
+  wire it to the Nano's D2, 5V and GND, then a star focus): the code is in, the steps are in
+  [the myFocuserPro2 page](../development/focuser-myfp2.md) under "Approved, and ready for the bench".
 - From the 21 December false focus ([review](../nights/2026-12-21/setup-review.md#1-the-false-focus-a-b-d)),
   daylight, code: (1) why Ekos's R2 limit (0.8) let that flat curve pass (its log of the 16:55 run is overwritten; the
   next false pass keeps cache/ekos/kstars.log). Done 21 December (f6e1193c, 30bca43b): a check frame after every Ekos

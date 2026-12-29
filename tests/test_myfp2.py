@@ -154,3 +154,24 @@ def test_a_move_below_what_the_driver_reports_is_refused():
     with pytest.raises(ValueError, match="below what the driver reports"):
         f.move(1)
     assert f.client.sent == []
+
+
+@pytest.mark.parametrize("fitted, said, taken", [
+    (True, "7.44", 7.44), (True, "20.00", None), (True, None, None), (True, "-127", None), (False, "7.44", None)])
+def test_the_temperature_is_only_a_fitted_probes(monkeypatch, fitted, said, taken):
+    monkeypatch.setattr(myfp2.config, "hardware", lambda: {"focuser": {"temperature_probe": fitted}})
+
+    class Client:
+        def pump(self, s):
+            pass
+
+        def get(self, *names):
+            assert names == (myfp2.DEVICE, "FOCUS_TEMPERATURE", "TEMPERATURE")
+            return said
+    assert myfp2.IndiFocuser(Client(), -3.125).temperature() == taken
+
+
+def test_the_probe_is_turned_on_in_the_checked_firmware_only():
+    assert myfp2.with_probe("a\n//#define TEMPERATURE_PROBE 1\nb\n") == "a\n#define TEMPERATURE_PROBE 1\nb\n"
+    with pytest.raises(SystemExit):
+        myfp2.with_probe("nothing here\n")

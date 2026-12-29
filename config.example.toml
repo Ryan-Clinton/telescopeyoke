@@ -173,7 +173,8 @@ travel = 512
 # myFocuserPro2 through INDI (./ty myfp2 serve): backend = "indi", and
 # indi_scale, its counts to one half-step (-3.125 on the owner's rig). Ekos
 # focuses with KDE's KStars Flatpak when installed; ekos = "system" picks the
-# distro's KStars instead.
+# distro's KStars instead. temperature_probe = true once a DS18B20 is wired to
+# the Nano's D2, before ./ty myfp2 flash (docs/development/focuser-myfp2.md).
 
 [filterwheel]
 # Another maker's wheel through its ASCOM driver (alpaca.py; ./ty alpaca find

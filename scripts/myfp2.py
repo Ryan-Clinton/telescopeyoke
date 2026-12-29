@@ -35,6 +35,8 @@ LIBRARIES = ("Bounce2", "OneWire", "TimerOne", "myDallasTemperature", "myEEPROM"
              "NewLiquidCrystal", "myHalfStepper")
 PINS = {"DRV8825DIR": 10, "DRV8825STEP": 9}     # ours; theirs are 3 and 4 (ENABLE is 8 in both)
 BAUD = 9600
+PROBE_LINE = "//#define TEMPERATURE_PROBE 1"
+NO_PROBE_C = 20.0       # what the firmware says for ever when it found no probe as it started
 
 # Our proven speed: 20 ms a half-step of the old count, 6.4 ms a microstep at
 # 1/64. Its step mode set to 1 (D5-D7 drive nothing on our carrier) makes the
@@ -79,8 +81,21 @@ def fetch():
     return source
 
 
+def has_probe():
+    """Whether a DS18B20 is wired to D2 ([focuser] temperature_probe)."""
+    return bool(config.hardware().get("focuser", {}).get("temperature_probe"))
+
+
+def with_probe(text):
+    """The firmware's config.h with its DS18B20 option on."""
+    if text.splitlines().count(PROBE_LINE) != 1:
+        sys.exit("TEMPERATURE_PROBE is not there once in config.h: not the build that was checked")
+    return text.replace(PROBE_LINE, PROBE_LINE[2:])
+
+
 def build():
-    """The published build with our two pins, compiled; its folder."""
+    """The published build with our two pins, and its temperature probe where
+    one is fitted, compiled; its folder."""
     source = fetch()
     sketch = here() / "sketch" / VARIANT
     if sketch.exists():
@@ -94,6 +109,9 @@ def build():
             sys.exit(f"{name} is not defined once in {boards}: not the build that was checked")
         text = text.replace(lines[0], f"#define {name} {pin}  // TelescopeYoke: our carrier's wiring")
     boards.write_text(text, encoding="latin-1")
+    if has_probe():
+        options = sketch / "config.h"
+        options.write_text(with_probe(options.read_text(encoding="latin-1")), encoding="latin-1")
     libraries = here() / "arduino" / "libraries"
     libraries.mkdir(parents=True, exist_ok=True)
     for name in LIBRARIES:
@@ -163,7 +181,8 @@ def status(port=None):
     try:
         for name, number in (("firmware", 3), ("position", 0), ("moving", 1), ("step mode", 29),
                              ("speed", 43), ("step delay us", 55), ("coil power", 11), ("reverse", 13),
-                             ("backlash in", 74), ("backlash out", 76), ("max step", 8)):
+                             ("backlash in", 74), ("backlash out", 76), ("max step", 8),
+                             ("temperature probe found", 25), ("temperature", 6)):
             print(f"{name}: {link.ask(number)}")
     finally:
         link.close()
@@ -384,7 +403,17 @@ class IndiFocuser:
         pass
 
     def temperature(self):
-        return None             # no sensor: refocusing goes by the stars' size
+        """The DS18B20's °C, or None: no probe said to be fitted (refocusing
+        then goes by the stars' size), or the firmware's own stand-in for one
+        it did not find."""
+        if not has_probe():
+            return None
+        self.client.pump(0.6)
+        try:
+            degrees = float(self.client.get(DEVICE, "FOCUS_TEMPERATURE", "TEMPERATURE"))
+        except (TypeError, ValueError):
+            return None
+        return None if degrees == NO_PROBE_C or not -40 < degrees < 80 else degrees
 
     def close(self):
         self.client.close()
