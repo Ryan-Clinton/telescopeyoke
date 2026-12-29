@@ -114,12 +114,16 @@ class Parking(Pulse):
     opening = ["TRACKING TURNED ON WHILE PARKING", "Asked to track on its way home, the mount has to park all the same."]
     proved = ["✓ Tracking turned on while parking: refused, and the mount parked at home"]
     words = {
-        "hello": "This is a test of parking. Both axes turn three degrees away from home. Then the mount parks, and on the way it is told to track.",
         "park": "Parking now.",
         "given up": "The mount says it is tracking, but its counts stand still, and it never finished parking. That is the fault. I am parking it properly now.",
         "went on": "The mount refused to track, and has parked at home.",
-        "done": "That is the end of the test. The mount is parked at home.",
         "failed": "That did not go as it should. The mount is being stopped. The test is over."}
+    words = {**words, "hello": "This is part two of two, with the mended driver. It is the same test. The telescope turns three degrees away from home on both axes. "
+                               "Then it parks, and on the way it is told to track. It should refuse, and finish parking.",
+             "done": "That is the end of the whole test. The mount is parked at home."}
+    old = {"hello": "This is a test of parking, on a Sky-Watcher E Q 3 mount. This is part one of two, with INDI's E Q Mod driver as it is now. "
+                    "The telescope turns three degrees away from home on both axes. Then it parks, and on the way it is told to track.",
+           "done": "Part one is done, and the mount is parked at home. I am changing to the mended driver. Part two starts in about a minute."}
 
     def run(self):
         self.aloud("hello")
@@ -160,7 +164,7 @@ def main(argv):
         argv.remove("--parking")
     if "--fault" in argv:
         Pulse.fault = True
-        Pulse.words = {**Pulse.words, **Pulse.old}      # Parking has words of its own
+        Pulse.words, Parking.words = {**Pulse.words, **Pulse.old}, {**Parking.words, **Parking.old}
         argv.remove("--fault")
     if "--track-off" in argv:
         Pulse.track_off = True
