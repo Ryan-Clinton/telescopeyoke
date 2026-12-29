@@ -1,6 +1,6 @@
 # Outstanding tests: what needs stars and what doesn't
 
-Every test still owed on the five KStars and INDI pieces, and on the software updated on 27 December 2026. What each piece is and has
+Every test still owed on the KStars and INDI pieces, and on the software updated on 27 December 2026. What each piece is and has
 shown so far: [bolt-guide.md](bolt-guide.md). A result goes in that page's table the same day, with its figures, pass or not, and the
 test comes off this list.
 
@@ -13,6 +13,7 @@ test comes off this list.
 | Drift | A1 | S4b (alone, as it is to be sent), S4, and S6 beside it |
 | Learned bolts | A1, A1b on the bolts alone, A3, B2 | S4, S3, S6, then S3b and S3c on later nights |
 | A refocus waits for the stars | A4, A5, A6 | S9 |
+| INDI's Altair driver, the cooler | C6, then C7 ([what it is](offering-to-indi.md#the-altair-driver-the-cooler)); its tests on a fake camera passed 29 December (A7) | none |
 | The updated software | none | S0, S8 |
 
 **Spoken is offered on its own, so it is tested on its own**: every Spoken test here runs in the build that has nothing else of ours
@@ -36,6 +37,7 @@ True home and the night itself run in `ours`, all five together; what is offered
 | A4 | **A refocus waits for the stars: its rules**, `KSTARS_DEV=~/kstars-dev/sky ./ty kstarsdev test` of `test_starcountmonitor`, `test_camerastate` and `test_cameraprocess` (branch `refocus-wait-for-stars`, nothing else of ours) | no failure. Among them: cloud that thickens bit by bit never becomes the usual sky; each target, filter and exposure has its own reference; a count that failed is not a frame without stars; the wait's limit is not begun again by a cloudy frame; a focus problem is refocused at the limit |
 | A5 | **The threshold on Ekos's own count**: its star search, run on our kept frames of a night with cloud, both ways it can count (the middle quarter of the picture, which is its default, and the whole) | the frames whose starlight had gone are found, and clear ones are not |
 | A6 | **The whole of it in Ekos's windows, on the simulators**: a sequence with a refocus every few minutes, the CCD Simulator's faintest star made brighter part way (its cloud), then put back. Again without putting it back. Again with the option off. With it, KStars's own capture tests and the full suite | the refocus waits, says so, and goes with the first frame that has its stars; at the limit it goes without them; with the option off nothing differs from KStars as it is |
+| A7 | **INDI's Altair driver on a fake camera**: the cooler given its target before it is switched on, and a failed reading not taken for 0 °C (`ctest --test-dir ~/kstars-dev/toupbase-build/test`, the real driver with the maker's library answered by ours) | nine checks of nine, no warnings, and all eleven brands that share the code compile | **Done 29 December**, at `43534ce`. INDI's own driver fails four of the first six. It says nothing of a real camera: that is C6 |
 
 **A2, part by part.** The pretend mount's home is 3.2° and 2.4° out, its tube 0.5° out of square, its polar axis off the pole. Its site is
 where it is midnight now, so it runs at any hour.
@@ -83,6 +85,8 @@ own. The telescope runs `6ee08b9` for them meanwhile.
 | C3 | **Owed, twice**: at the next setup before anything relies on home, as S7's last run was broken off with home set half a degree out on purpose (switched on at home, `./ty mount status`, then the whole `findhome`), and again when S7 is done. It is for the mount's own good and holds no request back. **Everything as it should be for the night**: step 12 of that table | the counts read home with the tube at home, the park position is home, no syncs or alignment points |
 | C4 | **Passed, by the counts and by the sound of the motor, 28 December, 18:13 to 19:09** ("Passed already"). **Stopped during a guide pulse**, by `./ty pulsetest --fault` on `6ee08b9`, then `./ty pulsetest` on `candidate-abort-b34d130`, put in `config.toml` (`eqmod_driver`) for that test alone | without the mend the RA count runs on after the stop; with it both counts stand still. The owner saw or heard it: recorded at the motor by their phone |
 | C5 | **Owed, once: the driver as it is sent.** When the commit to be sent is settled (on INDI's newest master, with the version number that is next then), its build goes on the telescope and `./ty hometest` is run: C2's steps 2 to 6, about 3 minutes, no stars, the owner watching. INDI wants the very version tried, and theirs will have moved on | first, on the computer: all five drivers build with no warnings, `set_home.py` and INDI's own tests pass, and the files that talk to the mount are those of `6ee08b9` (`git diff` empty). Then 13 checks of 13, and the mount did not move at Set |
+| C6 | **Owed: INDI's Altair driver, three cold starts on the 183M**, build `candidate-43534ce`, indoors with the cap on and the camera free, each after its USB power is cut: `./ty indicam bench --hold 3`, about 1.1 h a start. Step by step in [the owner's jobs](../agents/owner-jobs.md#by-day-with-the-kit-indoors-or-out). No hands and no mount; it waits for S7 and any science that needs the camera | the bench check passes, and no start goes more than 2 °C below its set point (ours: 1.2 and 0.8). Then one start of KStars's own driver, to compare: by its source it should plunge |
+| C7 | **Owed, after C6: the same build cold for two hours**, `./ty indicam bench` (about 3 hours), Ekos opened and closed half way; then `./ty indicam replug`, warm, which needs the owner's hand on the camera's USB lead | the bench check says PASSED; the camera comes back by itself after the lead. With C6, INDI can hold the camera all session, the first step of [the move to Ekos](../roadmap.md#handing-work-to-established-software) |
 
 ## Needs stars
 
@@ -102,7 +106,7 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 | S3 | **For another night (the owner, 28 December).** **Learned bolts**, going straight on in the same run as S4. Learn my mount, then half turns, left-right first (never learned yet) with **Dials** ticked and the printed dials; then up-down with **Dials** unticked, as those bolts have none. The number the dial really stopped at is what is entered. Then its turns by amount until it says both are good, and the bolts tightened | the bolts | The command judges it by Ekos's figures: both pairs learned in this run, each way; on each pair a turn by amount moved the mount by what the guide said, within a quarter, slack allowed for; at the end, after tightening, within 3' in all. Then S6 at once |
 | S3b | **What it learned, used again**: the next night the mount is set up, its ordinary polar alignment, `./ty ekosmount bolts` in the same build | the bolts | It has the mount and what it learned without being told, asks for no learning, and ends within 3' |
 | S3c | **Learned a second time**, on another night, `--learn --fresh`, from wherever the mount then is | the bolts | Both pairs again within a quarter of the first time. More than that is looked into before the software is blamed |
-| S7 | **Begun 28 December, none counted yet** ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none; the owner starts and watches the first, in the window of the branch offered | as written there |
+| S7 | **Begun 28 December, none counted yet** ("Passed already" says where it stands). **True home**, four runs, each followed by `findhome`: "S7, run by run" below | none | as written there |
 | S8 | **Closed 28 December: all passed but the guiding figures** ("Passed already"), which are not repeated (the owner): the same knocks came as often with the older driver, and this change has no guiding code. **A real session** on the new software, about 30 minutes of the night's own work: GoTo, one sync, tracking, 15 minutes guided by PHD2 from apt (2.6.14, tried on its simulator only), park, connect again. Step 13 of C2's table | none | The figures in that step: each has its own limit |
 | S9 | **A refocus waits for the stars**, on a night of broken cloud: Ekos's own Capture taking the pictures (our `shoot.py` does not go through it), a refocus every 15 minutes, the option on. Needs A4 to A6 first. It takes the camera from the night's work, so it is for cloud too broken to image through | none | A refocus that falls due in cloud waits and is done when the stars are back, with the sequence never aborted for it; in clear sky none waits. The star counts and what the security camera saw are kept beside it |
 
@@ -112,14 +116,14 @@ every night, up to focus. S4 and S3 in the bolts' (`KSTARS_APP=~/kstars-dev/app-
 
 | Run | Command | It passes when |
 |---|---|---|
-| 1, as found | `KSTARS_APP=~/kstars-dev/app-home-next ./ty ekosmount home --window`: the owner presses True Home and Start, and watches it to the end. KStars takes no feature its maintainer has not tried, so this one is theirs. The others need nobody | "Done", parked, and `findhome` as below |
+| 1, as found | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --when-clear`: waits for stars, then starts by itself. The owner has already started it from its window twice, so none of the four needs them | "Done", parked, and `findhome` as below |
 | 2 | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --put-out 0.5 0.5` | also: before setting, it found the put-out within 0.1° on each axis |
 | 3 | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --put-out -0.5 -0.5` | the same |
 | 4, measure only | `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
-- **Which KStars.** Run 1 is on `app-home-next`, the branch to be sent, by its window: it has no other way in. Runs 2 to 4 are by command, which only
-  `ours` has, so they are on `app-next`. Since 28 December's rain all four runs start again, so they are done on the branch as it is now, **`e0cbff5`**, which goes back to the
-  places a cloud hid; `ours` has the same True home files from `cb5d5e8` on (compared). **Both are ready** (28 December): `app-home-next` is `e0cbff5` and `app-next` is `ours` at `cb5d5e8`, and both have passed their pretend runs; `app`, which the telescope runs, is left alone. The `ours` of 27 December (`e8de776`) has the older True home: good for putting home right, not for these runs.
+- **Which KStars.** All four runs are by command, on `app-next`: `ours` at **`2267648`**, built 28 December, 23:37, with the True home of the branch to be
+  sent (`c46f5b6`). `app-home-next` is an older build of that branch, from before it waited for cloud, and is not used for these runs; nor is the `ours` of
+  27 December (`e8de776`). How it came to this is in the notes that follow. `app`, which the telescope runs, is left alone.
 - **28 December, 22:00, the first try under the sky, on `e0cbff5`: ended by a fault of its own**, home as it was. Three places measured (hour angle
   -4, -3 and -2 h: out by -2.11/-2.23/-2.25° and 7.83/7.81/7.82°, where `findhome` had said -2.58 and 7.98), then cloud hid the other five. On the way back
   to them it said "The mount did not answer in time". The mount had: `tick()` counts what the last place took, slew and solve, until the next
@@ -193,6 +197,8 @@ to send it, with its manual page. Its guiding figures stand as they are: over ou
 **True home is ready to offer** when A2 and A3 have passed on the commit to be sent, S7's four runs on that commit or one whose True Home files are the
 same (`git diff` empty), the driver's change is accepted by INDI or its maintainers have agreed to it, its figures are in the request, and the owner has
 said to send it.
+
+**The Altair driver's cooler is ready to offer** when C6 has passed on the commit to be sent, its figures are in the request, and the owner has said to send it.
 
 A piece that passed is ready to offer in the order recommended on 27 December: Spoken, Drift, True home, Learned bolts to KStars, and the driver to INDI on its own track, as soon as it is ready, since True home waits for it. Each goes on the owner's word. The next need not wait until the last is accepted, only until its first answers are in and dealt with. One
 that failed goes back to the pretend sky with its log.
