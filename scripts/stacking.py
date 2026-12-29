@@ -1052,11 +1052,13 @@ def centre_square(lum):
     """The middle of the frame reduced to its stars only. The sensor's own
     fixed pattern and dust shadows sit still from frame to frame, and would
     otherwise fool the line-up into finding no movement at all."""
-    y, x = (lum.shape[0] - REGISTER) // 2, (lum.shape[1] - REGISTER) // 2
+    y, x = (max(0, (side - REGISTER) // 2) for side in lum.shape)
     square = ndimage.gaussian_filter(lum[y:y + REGISTER, x:x + REGISTER], 1.5)
     square = square - ndimage.uniform_filter(square, 64)
     noise = 1.4826 * np.median(np.abs(square))
-    return np.clip(square - 5 * noise, 0, None)
+    square = np.clip(square - 5 * noise, 0, None)
+    # A small sensor's whole frame can be less than the square: the rest is left empty.
+    return np.pad(square, [(0, REGISTER - side) for side in square.shape])
 
 
 def offset(reference, square):
