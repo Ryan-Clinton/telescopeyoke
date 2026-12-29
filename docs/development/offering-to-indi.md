@@ -92,7 +92,7 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 ## The Inbuilt alignment plugin
 
-INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`95a4eed54`) in `~/kstars-dev/indi-core/indi`, on their master
+INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`a0ab1b2a9`) in `~/kstars-dev/indi-core/indi`, on their master
 `a08ee542`. **Not sent: the owner's go**, through `./ty offer` (`indi-inbuilt-plugin`, begun). The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
 repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
 
