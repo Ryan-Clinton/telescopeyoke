@@ -6,7 +6,7 @@
 
 **Shown: the camera starts its cooler again with the power it had when it was switched off.** Switched off cold and started warm, it
 cools at the old power, whatever target it is given, and lets that power go only slowly. It is not making for its own 10 °C. **Software can bring the power down**, and the start after that is gentle.
-Cutting the USB power neither clears it nor, it appears, stops a running cooler. C9 is held until INDI's driver acts on this and has been tried on the camera with as much power kept as C9 leaves, about 30% (2.18 passed with 11%: below).
+Cutting the USB power neither clears it nor, it appears, stops a running cooler. INDI's driver, as mended here, lets it go first: shown on the camera with 31% kept (2.19, below).
 
 ## The test's result, 30 December, 11:11 to 11:36
 
@@ -33,8 +33,8 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
   is not shown to be safe: C9 leaves about 30%.
 - **2.19 does not wait at nothing** (30 December, after that): once power shows, its target comes nearer by steps, 20 to 2 °C above, so the cooler goes on giving a little, and what will not go in 10 minutes ends as an error, the cooler off. On a fake camera that holds what it keeps while it gives nothing,
   2.18 failed from 5% kept up, and 2.19 started gently at 5 to 30% ([the figures](offering-to-indi.md#a-temperature-asked-for-as-it-connects)). **Not yet on the real camera.**
-- **Next: the same with about 30% kept, on driver 2.19** (`./ty indicam memory --cure --kept 30`, about 45 min, down to about -5 °C). 2.19 brings its target nearer by steps and starts nothing with power left. Fake and pretend cameras only: a driver with no cure is
-  shut off about 5 °C down there. Not run on the camera.
+- **The plunge of last night, on driver 2.19, did not come: 30 December, 14:21 to 14:52, once** (`./ty indicam memory --cure --kept 30`, [readings](../nights/2026-12-30/cooler-cure-2.19.json)). Switched off at 31.1% and about 0 °C, left three minutes, asked for 21.6 °C with the sensor at 22.6: the cooler started
+  at 31.1%, let it go in spells as the target came nearer, and settled in 202 s. The sensor went no lower than 20.0 °C; at 00:12, with 32.8% kept and driver 2.14's start, it went to 10.3. 2.19 starts nothing with power left: after 10 minutes it is an error, cooler off (by reading, not run).
 - One run of each start, at 10% power and a small way below the room. That a big plunge is prevented the same way from 30% was shown once, by the start as found.
 
 ## What the records show

@@ -114,7 +114,7 @@ yet found anything new.
   once connected by us its cooler stayed off and it gave a frame. Its gain has to be set again. A loss while cold or in the middle of a frame is not shown.
 - **30 December 2026, the cause shown: the camera keeps its old cooling power.** Tested on the 183M, 11:11 to 11:36, indoors, driver 2.16. Eleven hours after a plunge its cooler started at 18 to 21% with the target 10 °C above the sensor; brought down by
   software first, the next start was at 0%; switched off for a minute at 11.5% it started at 9.8%, and after a USB power cut at 11.5%. So the 10 °C, the 30 s rest and the USB power cut above are beside the point. The cut did not stop the running cooler either,
-  by the sensor's temperature. Once each: [the evidence and the test](development/cooler-plunge.md). The keeper (8% kept) and our INDI driver 2.18 (11% kept) now let the power go before they cool a warm sensor: once each on the camera that afternoon, never more than 0.3 °C below the set point. Not shown: with 30% kept.
+  by the sensor's temperature. Once each: [the evidence and the test](development/cooler-plunge.md). The keeper (8% kept, never below its set point) and our INDI driver 2.19 (31% kept, at most 1.6 °C below; 2.18 with 11%, 0.3 °C) now let the power go before they cool a warm sensor: once each on the camera that afternoon. Not shown: the keeper with as much kept.
 - **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).
 
 ## A GoTo that finds its own way: M27, 3 October 2026
