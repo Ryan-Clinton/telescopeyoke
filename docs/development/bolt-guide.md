@@ -4,7 +4,7 @@
 
 A record of 25 and 26 December 2026: two additions to Ekos (the observatory part of KStars), made in a private copy, meant to be
 offered to its developers. The spoken numbers were offered on 28 December 2026, on the owner's word ([request 1935](https://invent.kde.org/education/kstars/-/merge_requests/1935)); **the bolt
-guide and True home have not been**. Where every piece stands: [the README's table](../../README.md#kstars-and-indi).
+guide and True home have not been**. The bolt guide is on hold since 30 December, until the night's work has moved to Ekos: [where it stands, and how to take it up](learned-bolts-handover.md). Where every piece stands: [the README's table](../../README.md#kstars-and-indi).
 
 ## What they are
 

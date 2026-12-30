@@ -183,6 +183,7 @@ Work on other people's free software. Each page opens with its own status.
 | [SkyCam spec](skycam-spec.md) | plan | The security camera as the sign that the sky is clearing: readiness, monitoring, telling cloud from faults, and resuming. |
 | [Security camera cloud map compared](development/skycam-comparison.md) | record | `skycam.py`, indi-allsky and AllClear on the same pictures: why the map stays, and what it has yet to show. |
 | [The bolt guide and True home](development/bolt-guide.md) | record | Two additions to our own copy of Ekos: which polar bolt to turn, said aloud, and the mount's home found and set. What the real mount showed. |
+| [Learned bolts: on hold](development/learned-bolts-handover.md) | current | Which polar bolt to turn, waiting until the night's work has moved to Ekos: where the code is, what is shown, what is still to do, what the diagrams are to be, the plan on the mount. |
 | [Qualification, 22 December 2026](development/qualification-2026-12-22.md) | record | The software checked gate by gate; still going on. |
 | [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |
 | [Windows camera test results](records/WINDOWS-RESULTS.md) | record | 31 October 2026, with [Altair's diagnosis](records/altaircapture-diagnose-2026-10-31.txt). |

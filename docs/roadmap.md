@@ -377,6 +377,15 @@ Not planned: ASCOM's Windows-only COM interface (Alpaca reaches the same drivers
 projects (NINA, KStars/Ekos) do those well; this one stays small, readable,
 and aimed at ordinary SynScan gear.
 
+## On hold: Learned bolts
+
+The owner, 30 December 2026: the move above is the priority, and Learned bolts (which polar bolt to turn, and how far, learned from the mount)
+waits until it is complete, step 5 included. It is written, passes its tests and is not sent. [Its handover](development/learned-bolts-handover.md)
+has the code, the results, what is still to do, what the diagrams are to be, and the plan on the mount.
+
+What is not on hold with it, as each stands alone ([where each is](development/offering-to-kstars.md#where-each-piece-stands)): Spoken, which is with KStars for review; Drift; True home; and two
+faults of KStars's own, mended and tested, waiting for the owner's word to send (the southern triangle and the correction's timeout).
+
 ## Who borrows the camera
 
 From the code, 29 December 2026: every script that opens the imaging camera itself. (`gearcam.py` was listed here by mistake: its camera is the
@@ -484,7 +493,7 @@ connect); an end it says nothing about is taken as a person's. Capture stopped a
 | A start more than 500 s past drops the target for good | ours: a passed start is written "as soon as possible" |
 | Waiting without parking, as a choice of its own rather than a long lead time | KStars, if the lead time proves not enough on the real mount |
 | Why a sequence ended: a refocus that failed and a person's stop are both "aborted", told apart here by Ekos's English log | KStars: a reason with Capture's status. Not written yet |
-| Polar alignment asked for over D-Bus; it is only in the remote app's protocol | KStars, once the bolt guide's requests are answered |
+| Polar alignment asked for over D-Bus; it is only in the remote app's protocol | KStars. It no longer waits for the bolt guide, which is [on hold](#on-hold-learned-bolts) until this move is done |
 | Connecting a camera again that was lost while the Scheduler runs: it asks INDI to connect devices only as it starts | KStars: written and tried on simulators, offered once C9 has passed on it; until it is in the KStars we run, our watch for a target with no frame coming, which starts it again |
 
 **Before it runs a real night**: the camera held by INDI all session (order, 1); every mount limit shown held, as Ekos does not pass through

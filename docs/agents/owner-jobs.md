@@ -132,7 +132,9 @@ repository without the owner's word.
 Before True home is sent: the request's [square brackets] filled from A2, A3 and S7.
 Two small fixes to INDI's EQMod found beside it were sent on 28 December 2026 and merged on the 29th ([1455](https://github.com/indilib/indi-3rdparty/pull/1455), [1456](https://github.com/indilib/indi-3rdparty/pull/1456); [offering to INDI](../development/offering-to-indi.md)). One more, `overlapping-guide-pulses`, is tested on the mount (C4b, C4d); nobody was beside C4d (the owner had offered to be, with the camera, and was told there was no need), so it was repeated at 16:31 with them beside it; they heard both runs. Sent on 29 December ([1460](https://github.com/indilib/indi-3rdparty/pull/1460)): watch for INDI's answer, and raise its version to 1.10 if 1458 goes in first. The one about parking is dropped, as INDI's own core has it. A report about finding home (`find-home-interrupted`) also waits for the owner's go.
 
-With the owner: the diagrams drawn again (they dislike the old ones; their drawing code is in the KStars clones at tag `before-20261227b/bolt-guide-only`); the drafts of the page
+**Learned bolts is on hold** (the owner, 30 December 2026) until the move to Ekos is complete, its diagrams and its nights on the mount with it: [the handover](../development/learned-bolts-handover.md).
+
+With the owner: the drafts of the page
 and of the emails to the developers (`~/ryanclinton.uk/notes/2026-12-26/`), to read.
 
 ### The filter science: built on 21 November, still to prove on the sky
