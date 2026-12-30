@@ -672,38 +672,48 @@ class AltairCamera:
         on = self.lib.ALTAIRCAM_OPTION_TEC
         if self.tec_power() is None:        # a camera that never says its power: started as before
             return
-        began, most, stages, done = clock(), 0.0, list(LET_GO_ABOVE_C), False
+        began, most, stages, now, level = clock(), 0.0, list(LET_GO_ABOVE_C), start, start
+
+        def say(line):
+            print(f"camera: {line}", file=sys.stderr, flush=True)
+
+        def aim():
+            self._set_point(min(now + stages[0], 35.0))
+            return now
         try:
-            while not done:
-                self._set_point(min(start + stages[0], 35.0))
+            while stages:
+                aimed, level = aim(), max(level, now)      # each dip from the same level: they do not add up
                 self.handle.put_Option(on, 1)
-                idle = clock()
-                while True:
+                idle, high = clock(), 0.0
+                while stages and now >= level - LET_GO_DIP_C:
+                    if clock() - began > LET_GO_LIMIT_S:
+                        raise CameraError(f"the cooler's kept power was not let go in {LET_GO_LIMIT_S / 60:.0f} min")
                     sleep(0.5)
                     now, power = self.temperature(), self.tec_power()
                     if now is None or power is None:
                         raise CameraError("the cooler's kept power could not be let go: its temperature or power is not read")
-                    most = max(most, power[0])
+                    if now < start - RUNAWAY_BELOW_C:
+                        raise CameraError(f"the sensor fell to {now:.1f} °C as the cooler's kept power was let go")
+                    most, high = max(most, power[0]), max(high, power[0])
                     if power[0] > 0.15:
                         idle = clock()
                     if clock() - idle >= LET_GO_IDLE_S:
                         stages.pop(0)
-                        if done := not stages:
-                            break
-                        self._set_point(min(start + stages[0], 35.0))
                         idle = clock()
-                    if now < start - LET_GO_DIP_C or clock() - began > LET_GO_LIMIT_S:
-                        break
-                self.handle.put_Option(on, 0)
-                rest = clock()
-                while not done and ((now := self.temperature()) is None or now < start - 0.5) and clock() - rest < 60:
-                    sleep(0.5)
-                if not done and clock() - began > LET_GO_LIMIT_S:
-                    raise CameraError(f"the cooler's kept power was not let go in {LET_GO_LIMIT_S / 60:.0f} min")
+                        aimed = aim() if stages else now
+                    elif now > aimed + 0.5:     # it warms a degree or two by being open: the target stays above it
+                        aimed = aim()
+                if stages:
+                    self.handle.put_Option(on, 0)
+                    say(f"letting the cooler's kept power go: {high:g} V, the sensor at {now:.1f} °C")
+                    rest = clock()
+                    while clock() - rest < 60 and ((now := self.temperature()) is None or now < level - 0.5):
+                        sleep(0.5)
+                    now = level if now is None else now
         finally:
             self.handle.put_Option(on, 0)
-        if most > 0.15:
-            print(f"camera: the cooler had kept {most:g} V from its last cooling: let go first", file=sys.stderr, flush=True)
+        say(f"no power kept from the last cooling (at most {most:g} V seen, now none)" if most <= 0.15 else
+            f"the power kept from the last cooling is let go: {most:g} V at most, {clock() - began:.0f} s")
         self._set_point(self._true_temperature(sleep))
 
     def _true_temperature(self, sleep=time.sleep):

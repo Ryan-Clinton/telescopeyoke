@@ -256,7 +256,8 @@ class Remembers:
             self.volts = min(6.1, max(0.0, 0.052 * error + self.sum)) if self.on else 0.0
             if 0 < self.volts < 6.1:
                 self.sum += 0.0022 * error * 0.1
-            self.now += (self.room - 14 * self.volts - self.now) * 0.1 / 18
+            warmed = 2.5 * min(1.0, self.t / 120)       # by being open: 24 to 26 °C in four minutes that morning
+            self.now += (self.room + warmed - 14 * self.volts - self.now) * 0.1 / 18
             self.coldest = min(self.coldest, self.now)
 
     def put_Temperature(self, v):
