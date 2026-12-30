@@ -41,7 +41,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    starts by itself after a power cut: three starts of three were gentle, down to -5 °C and back (29 December). Two hours cold, with Ekos opened and closed half way, came next: every frame arrived, but the first was 0.1 °C outside the limit, so it is not a pass.
    The camera's USB lead, pulled and put back by hand while warm, passed. Then Ekos itself took the pictures for two hours: all 120 arrived, the sensor within 0.4 °C of -5 °C
    at each, though 0.6 °C out at times between and just after them. Not a full pass: the frames did not say their readout speed or set temperature, which darks are matched by ("What the frames say", below). The driver writes both from version 2.14, and the first real frames have them; every frame of a full run is C9's to show.
-   Next is Ekos's Scheduler with the camera lost part way (C9 in [the outstanding tests](development/ekos-sky-test.md)), then a night.
+   Ekos's Scheduler with the camera lost part way passed on 30 December (C9 in [the outstanding tests](development/ekos-sky-test.md)). Next is a whole evening indoors (C12), then a night.
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
 3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night
@@ -161,7 +161,7 @@ before they go:
   `stacking.require_frames` refuses another program's file from a camera with no profile here.
   `EkosCamera` puts our two names on the frames it takes; the Scheduler's files have nothing put on them. The two missing cards come from
   INDI's Altair driver, which asks the camera itself for both as each frame is written, so they are right after a camera is lost too: version 2.14, passed on the
-  fake camera on 29 December, right on two frames of the real one on 30 December, the rest to be shown by C9 on version 2.19 ([what it is](development/offering-to-indi.md#two-settings-missing-from-the-frames)). The readout
+  fake camera on 29 December, right on two frames of the real one on 30 December, and on all 17 good frames of C9 on version 2.23 ([what it is](development/offering-to-indi.md#two-settings-missing-from-the-frames)). The readout
   speed was not recorded in the two-hour runs of 29 December; since then Ekos sets it with the gain in every job given one (`ekoscapture.sequence`) and the bench checks what the driver says, not yet tried on the camera. Not settled: the whole level sat 3 ADU lower in
   one cold frame of 60 and in two of four warm ones, and whether the native driver does the same
   has not been looked at. Until gain, offset, readout speed, level, read noise (from pairs), dark current
