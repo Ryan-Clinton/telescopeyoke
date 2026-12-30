@@ -331,10 +331,6 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
-- **The seal's check with the filter wheel plugged in** (hidden from pretend runs since 30 December 2026, when the wheel was not on
-  USB, so the check had no `/dev/hidraw*` to look for). Once, when the wheel is plugged in and nothing is observing: `./ty ekossim seal`
-  (20 seconds) passes.
-
 - **`schedule.busy()` does not know `ekosmount.py`** (found 28 December 2026, while it held the mount): its list of programs
   (`IMAGING`) lacks it, and the night's end, storage and backups ask it. Have it ask `mount.owner()` first, as
   `bughunt.telescope()` does. Needs: no observing going on, as it changes when a night is ended.
