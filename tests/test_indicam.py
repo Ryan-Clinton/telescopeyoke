@@ -820,7 +820,7 @@ BACK = [
 
 
 @pytest.mark.parametrize("falls, held", [
-    (BACK + [(320, 14.5)], True),
+    (BACK + [(301, 15.9), (320, 14.5), (400, 10.0)], True),
     ([(0, 22.6), (45, 19.9), (105, 19.0), (165, 18.0)], True),              # C9's start, 30 December 2026, at 3 % power
     ([(0, 21.0), (15, 16.0)], False),                                       # that night's plunge
     ([(n * 30, 15.0) for n in range(12)] + [(400, -5.0)], False),           # going nowhere, still told
