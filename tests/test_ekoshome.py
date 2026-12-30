@@ -62,12 +62,17 @@ def run(monkeypatch, tmp_path):
     """True home with KStars's words given: what is kept, what is forgotten and what KStars is asked."""
     import indi
     import mount
-    kept, forgotten, told = {}, [], []
+    kept, forgotten, told, closed = {}, [], [], []
     monkeypatch.setattr(mount, "plan_survey", lambda *a, **k: ([-4, -3, -2, -1, 1, 2, 3, 4], []))
     monkeypatch.setattr(mount, "HOME_FILE", tmp_path / "none.json")
     monkeypatch.setattr(mount, "forget_pointing", lambda: forgotten.append(1))
-    monkeypatch.setattr(indi, "Indi", lambda **k: SimpleNamespace(wait_for=lambda *a: None, close=lambda: None))
-    monkeypatch.setattr(ekoshome, "mount_now", lambda client: {"counts": (1, 2), "park": [5.0, 6.0]})
+    monkeypatch.setattr(indi, "Indi", lambda **k: SimpleNamespace(wait_for=lambda *a: None, close=lambda: closed.append(1)))
+
+    def mount_now(client):
+        if closed:
+            raise OSError(9, "Bad file descriptor")         # the real one, 29 December 2026
+        return {"counts": (1, 2), "park": [5.0, 6.0]}
+    monkeypatch.setattr(ekoshome, "mount_now", mount_now)
     monkeypatch.setattr(ekoshome, "tested", lambda: {"kstars": "one", "driver": "two"})
     monkeypatch.setattr(ekosmount, "keep", lambda path, result: kept.update({path.parent.name: dict(result)}))
     monkeypatch.setattr(ekoshome.time, "sleep", lambda s: None)

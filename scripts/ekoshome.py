@@ -288,8 +288,8 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         if last and not over:
             over.append(last)
 
-    def kept():
-        good = all(abs(a - b) < 2 for a, b in zip(mount_now(client)["park"], result["before"]["park"]))
+    def kept(now):
+        good = bool(now) and all(abs(a - b) < 2 for a, b in zip(now["park"], result["before"]["park"]))
         say(f"  {'ok  ' if good else 'FAIL'} the park position is as it was before")
         return good
 
@@ -306,7 +306,7 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                     cut = follow(session, scope, 1, seen, lambda: bool(over))
                 ended = bool(over) and over[0].startswith(starts) and words in over[0] and not home_moved(result["said"])
                 say(f"  {'ok  ' if ended else 'FAIL'} {what} ends it, with home as it was")
-                ended = kept() and ended
+                ended = kept(mount_now(client)) and ended
                 runs.picture(name)
                 result.setdefault("broken_off", []).append(result.pop("said"))
                 result["said"] = []
@@ -389,7 +389,7 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
         scope.stop()
         return False
     if args.measure:
-        return kept() and result["passed"]
+        return kept(result["after"]) and result["passed"]       # read before the link was closed
     if pretend:
         say(f"  {'ok  ' if result['passed'] else 'FAIL'} home left within {LEFT_SIM}° on both axes")
     return result["passed"]
