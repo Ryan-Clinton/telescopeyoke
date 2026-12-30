@@ -4,6 +4,8 @@
   ./ty ekoscold sim                 the same run on INDI's pretend camera and wheel, in a network of its own
   ./ty ekoscold bench --dry-run     what the run on the real camera would do, and how long
   ./ty ekoscold bench               on the 183M and the filter wheel, after C7 and C8
+  ./ty ekoscold starts --times 3    the cooler started again and again as a night starts it, each second kept; --exposing: while it
+                                    takes pictures. A few minutes each, never far below the room (cooler-plunge.md)
   ./ty ekoscold look FOLDER         a run's pictures opened again: whole, no two alike, and the good ones after each loss
 
 The camera is cooled once, by INDI's own ramp (indicam.py), and a list with two filters is run twice:
@@ -544,6 +546,76 @@ def fresh(maker, say, cycle=None):
         client.close()
 
 
+START_LIMIT_S = 300.0       # a start that has given no target by then has not cooled: the driver's own limit is 600
+RAMP_SEEN_S = 75.0          # and watched this long after it, over one step of the ramp
+
+
+def one_start(rig, exposing=0, clock=time.monotonic):
+    """The camera connected and its target asked for at once, as Ekos does, then every half second kept until its ramp has been
+    seen or START_LIMIT_S is up. The driver gives the target once the kept power is gone, and says so."""
+    client, cam, began, rows, said = rig.client, rig.cam, clock(), [], []
+    heard, given = len(client.messages), None
+    client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=indicam.SLOPE, RAMP_THRESHOLD=0.2)
+    indicam.aim(client, cam, rig.target)
+    while clock() - began < (START_LIMIT_S if given is None else given + RAMP_SEEN_S):
+        exposure = client.props.get((cam, "CCD_EXPOSURE")) or {}
+        if exposing and exposure.get("state") != "Busy":
+            client.set(cam, "CCD_EXPOSURE", CCD_EXPOSURE_VALUE=exposing)
+        client.pump(0.5)
+        rig.guard()
+        at = round(clock() - began, 1)
+        for line in indicam.told(client, heard):
+            said.append((at, line))
+            rig.say(f"  {at:.0f} s, driver: {line}")
+            if given is None and "Set CCD temperature to" in line:
+                given = at
+        heard = len(client.messages)
+        rows.append((at, rig.sensor(), (client.props.get((cam, "CCD_TEMPERATURE")) or {}).get("state"),
+                     client.get(cam, "CCD_COOLER", "COOLER_ON"), indicam.power(client, cam)))
+    if exposing:
+        client.set(cam, "CCD_ABORT_EXPOSURE", ABORT="On")
+    known = [(at, now) for at, now, *_ in rows if now is not None]
+    fall = max((was - now for n, (at, now) in enumerate(known) for then, was in known[:n] if at - then <= 60), default=0.0)
+    return {"exposing_s": exposing, "given_after_s": given, "first_c": known[0][1] if known else None,
+            "lowest_c": min((now for _, now in known), default=None), "fastest_fall_c_min": round(fall, 1),
+            "cooled": given is not None and rows[-1][2:4] == ("Busy", "On"), "driver_said": said, "rows": rows}
+
+
+def starts(args):
+    """Start after start on the real camera, its USB power cut before each. [what went wrong]."""
+    import activity
+    import keeper
+    if keeper.running() or ekos.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera: close it first")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    out, kept, wrong = here() / (time.strftime("%Y%m%d-%H%M%S") + "-starts"), [], []
+    mine = ekos.only_one()
+    try:
+        with activity.job("ekoscold starts", steps=[f"start {n}" for n in range(1, args.times + 1)]) as job:
+            def say(line):
+                indicam.clocked(line)
+                job.reading(str(line))
+            for n in range(1, args.times + 1):
+                fresh(REAL["camera"], say)
+                rig = Rig(REAL, args.target, say)
+                try:
+                    if not indicam.watched():
+                        raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
+                    got = one_start(rig, args.exposure if args.exposing else 0)
+                finally:
+                    rig.warm()
+                    rig.client.close()
+                kept.append({"driver": rig.client.get(rig.cam, "DRIVER_INFO", "DRIVER_VERSION"), **got})
+                records.write(out / "record.json", {"camera": rig.cam, "target_c": args.target, "starts": kept}, stamp=True)
+                good = got["cooled"] and got["fastest_fall_c_min"] <= indicam.FASTEST_AT_START
+                say(f"{'ok  ' if good else 'FAIL'} start {n}, driver {kept[-1]['driver']}: from {got['first_c']} °C, target given after "
+                    f"{got['given_after_s']} s, lowest {got['lowest_c']} °C, at most {got['fastest_fall_c_min']} °C in a minute")
+                wrong += [] if good else [f"start {n}"]
+    finally:
+        mine.release()
+    return wrong
+
+
 def bench(args):
     import activity
     import keeper
@@ -605,7 +677,9 @@ def sim(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bench", "sim", "look"])
+    parser.add_argument("command", choices=["bench", "sim", "look", "starts"])
+    parser.add_argument("--times", type=int, default=3, help="starts: how many")
+    parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
     parser.add_argument("folder", type=Path, nargs="?", help="look: the run's folder in cache/ekoscold")
     parser.add_argument("--kstars", choices=KINDS, action="append", help="this KStars alone (default: both, one after the other)")
     parser.add_argument("--changed", type=Path, default=Path(os.environ.get("KSTARS_APP") or kstarsdev.HOME / "app-reconnect"),
@@ -632,6 +706,10 @@ def main():
         parser.error(f"never below {altair.TEC_LOWEST:g} °C")
     if "changed" in args.kstars and not (args.changed / "files").exists():
         parser.error(f"no changed KStars in {args.changed}: ./ty kstarsdev install puts one there, or --kstars installed")
+    if args.dry_run and args.command == "starts":
+        print(f"{args.times} starts of the cooler, its USB power cut before each: asked for {args.target:g} °C at {indicam.SLOPE:g} °C a minute, "
+              f"stopped {RAMP_SEEN_S:g} s after the target is given or at {START_LIMIT_S:g} s, then warmed. Nothing turns.")
+        return
     if args.dry_run:
         print(f"Cap on. Cool to {args.target:g} °C at {indicam.SLOPE:g} °C a minute. KStars {', then '.join(args.kstars)}: 9 and 4 good frames "
               f"of {args.exposure:g} s each in two filters, the camera lost twice in each and cooled again. Then a slow warm-up. "
@@ -642,7 +720,7 @@ def main():
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), sim_home(args.kstars)))
     kstarsdev.APP = args.changed
     try:
-        wrong = sim(args) if pretend else bench(args)
+        wrong = sim(args) if pretend else starts(args) if args.command == "starts" else bench(args)
     except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError, indi.IndiError) as why:
         sys.exit(f"FAILED: {getattr(why, 'message', why)}")
     print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)

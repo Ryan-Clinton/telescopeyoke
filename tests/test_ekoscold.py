@@ -178,3 +178,29 @@ def test_the_good_pictures_after_each_loss_are_counted(tmp_path):
     judged["two.fits"][1] = False
     (tmp_path / "installed" / "night.json").write_text(json.dumps({"judged": {"first": judged}}))
     assert ec.look(tmp_path, said.append) == ["no good picture after the loss of 00:01:00"]
+
+
+@pytest.mark.parametrize("gives, cooled", [(20, True), (None, False)])
+def test_a_start_that_gives_no_target_has_not_cooled(monkeypatch, gives, cooled):
+    clock, key = [0.0], ("cam", "CCD_TEMPERATURE")
+
+    class Client:
+        messages, props, exposed = [], {key: {"state": "Busy"}}, 0
+
+        def set(self, cam, name, **values):
+            self.exposed += name == "CCD_EXPOSURE"
+
+        def pump(self, seconds):
+            clock[0] += seconds
+            if clock[0] == gives:
+                self.messages.append("[INFO] Set CCD temperature to 23.0C")
+
+        def get(self, cam, name, element=None):
+            return {"COOLER_ON": "On" if gives else "Off", "COOLER_POWER": "3"}.get(element)
+    client = Client()
+    monkeypatch.setattr(ec.indicam, "aim", lambda *a: None)
+    rig = SimpleNamespace(client=client, cam="cam", target=-5, say=lambda line: None, guard=lambda: None,
+                          sensor=lambda: 24.0 - (clock[0] - gives) / 60 if gives and clock[0] > gives else 24.0)
+    got = ec.one_start(rig, exposing=30, clock=lambda: clock[0])
+    assert (got["cooled"], got["given_after_s"], got["first_c"]) == (cooled, gives, 24.0) and client.exposed
+    assert clock[0] == (95 if gives else 300) and got["fastest_fall_c_min"] == (1.0 if gives else 0.0)

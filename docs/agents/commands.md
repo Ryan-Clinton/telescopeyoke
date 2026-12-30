@@ -330,6 +330,7 @@ the KStars in use and twice on the one we changed, cooled again each time, warme
 `--dry-run` says what it would do. It cools the camera, cuts its USB power and turns the wheel; no mount or focuser is in its profile. It needs the INDI
 service up with the camera and no keeper. `ekoscold.py sim` is the same on simulators (about 10 minutes a KStars; alone, each can run beside the other).
 `ekoscold.py look FOLDER` opens the good pictures of a run that has ended (whole, not blank, no two alike) and counts them after each loss; it only reads.
+`ekoscold.py starts` starts the cooler `--times` times as a night does, the USB power cut before each, and keeps every half second; `--exposing` takes pictures meanwhile. Hardware: the camera only.
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
 `ekossim.py seal` tries whether a pretend run can end or reach anything outside it (20 seconds, throwaway programs, no KStars); `ekossim.py focus`
