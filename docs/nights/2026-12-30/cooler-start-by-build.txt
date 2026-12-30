@@ -129,3 +129,37 @@ first connection. 'NOT COOLED': no target below the sensor given in 250 s. Kept 
 21.0 s   cooler 0
 600.0 s ('Alert', ['COOLER_OFF'], '0') sensor [22.0]
 600.5 s ('Idle', ['COOLER_OFF'], '0') sensor [22.0]
+
+== 2.23
+ 22.0 C, 0.0 V kept, unplugged and back first: given 21.0 at 22.0 after 10 s; lowest 22.0; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 22.0 C, 0.0 V kept, unplugged and back first: given 21.0 at 22.0 after 10 s; lowest 22.0; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 22.0 C, 0.0 V kept: given 21.0 at 22.0 after 11 s; lowest 22.0; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 22.0 C, 0.0 V kept: given 21.0 at 22.0 after 11 s; lowest 22.0; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 23.7 C, 0.0 V kept, unplugged and back first: given 21.9 at 22.9 after 10 s; lowest 22.9; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 23.7 C, 0.0 V kept: given 21.9 at 22.9 after 11 s; lowest 22.9; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 23.7 C, 0.1 V kept: given 21.9 at 22.9 after 11 s; lowest 22.9; now Busy, cooler ['COOLER_ON'], 0 switches off
+ 23.7 C, 0.3 V kept, unplugged and back first: given 20.4 at 21.4 after 75 s; lowest 21.4; now Busy, cooler ['COOLER_ON'], 1 switches off
+ 23.7 C, 0.3 V kept: given 20.4 at 21.4 after 76 s; lowest 21.4; now Busy, cooler ['COOLER_ON'], 1 switches off
+ 26.0 C, 0.0 V kept: given 21.0 at 22.0 after 69 s; lowest 22.0; now Busy, cooler ['COOLER_ON'], 1 switches off
+ 26.0 C, 0.3 V kept: given 20.4 at 21.4 after 70 s; lowest 21.4; now Busy, cooler ['COOLER_ON'], 1 switches off
+ 26.0 C, 1.8 V kept: given 20.0 at 21.0 after 242 s; lowest 20.2; now Busy, cooler ['COOLER_ON'], 5 switches off
+
+Readings that jump by up to 1.9 C from one second to the next, twice each ('None': no target given in 420 s):
+== 2.22
+     readings that jump, from 22 C, 0% kept: about 22.0 C, 21.0 C given after 57 s
+     readings that jump, from 22 C, 0% kept: about 22.0 C, 21.0 C given after 69 s
+     readings that jump, from 22 C, 30% kept: about 21.2 C, 20.2 C given after 159 s
+     readings that jump, from 22 C, 30% kept: about 21.2 C, 20.8 C given after 172 s
+     readings that jump, from 26 C, 30% kept: about 22.0 C, None C given after 420 s
+     readings that jump, from 26 C, 5% kept: about 22.0 C, None C given after 420 s
+     readings that jump, from 26 C, 30% kept: about 22.0 C, None C given after 420 s
+     readings that jump, from 26 C, 5% kept: about 22.0 C, None C given after 420 s
+== 2.23
+     readings that jump, from 22 C, 0% kept: about 22.0 C, 21.0 C given after 11 s
+     readings that jump, from 22 C, 0% kept: about 22.0 C, 21.0 C given after 11 s
+     readings that jump, from 26 C, 5% kept: about 21.4 C, 20.4 C given after 72 s
+     readings that jump, from 26 C, 5% kept: about 21.4 C, 20.4 C given after 72 s
+     readings that jump, from 22 C, 30% kept: about 20.9 C, 20.0 C given after 150 s
+     readings that jump, from 22 C, 30% kept: about 20.9 C, 19.9 C given after 151 s
+     readings that jump, from 26 C, 30% kept: about 20.9 C, 19.9 C given after 182 s
+     readings that jump, from 26 C, 30% kept: about 21.0 C, 20.0 C given after 182 s
