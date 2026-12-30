@@ -57,6 +57,10 @@ COOL_POLL_S = 5.0
 COOLER_REST_S = 30.0   # a cooler already running by itself is left off this long before ours starts it
 POWER_GONE_S = 15.0    # the cooler drawing nothing this long, with the air warmer than its target: no 12 V
 POWER_SETTLE_S = 60.0  # ...judged only once the cooler has been on this long (19 November 2026)
+LET_GO_ABOVE_C = 10.0  # the target this far above a warm sensor while the cooler's kept power is let go
+LET_GO_DIP_C = 1.5     # each spell of that ended this far down
+LET_GO_IDLE_S = 8.0    # this long at nothing: let go (the camera takes 2 to 3 s to show its power)
+LET_GO_LIMIT_S = 900.0
 RUNAWAY_BELOW_C = 5.0  # the sensor this far below the set point twice running: a runaway (19 November 2026)
 RUNAWAY_POWER = 0.5    # ...with the cooler at this share of its power or more
 NO_POWER_MARGIN_C = 1.0  # the sensor this far above its set point before nothing drawn counts (3 December 2026)
@@ -598,8 +602,12 @@ class AltairCamera:
         # the model's default once its power has been cut) and may chase that
         # first. 20 December 2026: the first start after a power cut fell
         # 11 °C in a minute; the next, after a warm-up, did not.
-        self._stop_chasing()
-        self._preset(self._true_temperature())
+        cold = self._stop_chasing()
+        self._preset(start := self._true_temperature())
+        # Cold and at tonight's target: handed over, its power the right one.
+        # Colder than the camera's own 10 °C may only be a winter night.
+        if option is not None and not (cold and start <= degrees + RAMP_LEAD_C):
+            self._let_power_go(start)
         if option is not None:
             handle.put_Option(option, 1)
         self.cooler_on_at = clock()
@@ -633,23 +641,65 @@ class AltairCamera:
         warmer than the held target can plunge: one handed over cold is left
         on, whatever is held, as the camera goes back to its own 10 °C each
         time it is opened (the same day: rested there, a sensor at -0.4 °C
-        was at 8.9 before the cooler was on again)."""
+        was at 8.9 before the cooler was on again). True for one of those."""
         on, held = (getattr(self.lib, f"ALTAIRCAM_OPTION_{name}", None) for name in ("TEC", "TECTARGET"))
         if on is None or held is None or not self.handle.get_Option(on):
             return
         warmest = self.handle.get_Option(held) / 10 + RAMP_LEAD_C
         now = self.temperature()
         if now and now <= warmest:      # a 0.0 may be false as it opens
-            return
+            return True
         self.handle.put_Option(on, 0)
         if not now and (now := self._true_temperature(sleep)) is not None and now <= warmest:
-            return                      # cold after all: no rest, on again at once
+            return True                 # cold after all: no rest, on again at once
         sleep(COOLER_REST_S)
         power = self.tec_power()
         if power and power[0]:
             raise CameraError(f"the cooler was already on as the camera opened and does not stop: it draws {power[0]:g} V "
                               f"{COOLER_REST_S:.0f} s after it was turned off")
         print("camera: the cooler was already on by itself as the camera opened: turned off first", file=sys.stderr, flush=True)
+
+    def _let_power_go(self, start, sleep=time.sleep, clock=time.monotonic):
+        """The power the camera kept from its last cooling brought to nothing
+        before a warm sensor is cooled. Switched off cold, it starts again at
+        its old power whatever its target, and neither time nor a USB power
+        cut clears that (shown 30 December 2026,
+        docs/development/cooler-plunge.md); run with the target above the
+        sensor it lets go in under a minute, here in spells of LET_GO_DIP_C.
+        A start with none kept takes LET_GO_IDLE_S. Raises, the cooler off,
+        where a figure is missing or it does not let go."""
+        on = self.lib.ALTAIRCAM_OPTION_TEC
+        if self.tec_power() is None:        # a camera that never says its power: started as before
+            return
+        began, most, done = clock(), 0.0, False
+        try:
+            while not done:
+                self._set_point(min(start + LET_GO_ABOVE_C, 35.0))
+                self.handle.put_Option(on, 1)
+                idle = clock()
+                while True:
+                    sleep(0.5)
+                    now, power = self.temperature(), self.tec_power()
+                    if now is None or power is None:
+                        raise CameraError("the cooler's kept power could not be let go: its temperature or power is not read")
+                    most = max(most, power[0])
+                    if power[0] > 0.15:
+                        idle = clock()
+                    if done := clock() - idle >= LET_GO_IDLE_S:
+                        break
+                    if now < start - LET_GO_DIP_C or clock() - began > LET_GO_LIMIT_S:
+                        break
+                self.handle.put_Option(on, 0)
+                rest = clock()
+                while not done and ((now := self.temperature()) is None or now < start - 0.5) and clock() - rest < 60:
+                    sleep(0.5)
+                if not done and clock() - began > LET_GO_LIMIT_S:
+                    raise CameraError(f"the cooler's kept power was not let go in {LET_GO_LIMIT_S / 60:.0f} min")
+        finally:
+            self.handle.put_Option(on, 0)
+        if most > 0.15:
+            print(f"camera: the cooler had kept {most:g} V from its last cooling: let go first", file=sys.stderr, flush=True)
+        self._set_point(self._true_temperature(sleep))
 
     def _true_temperature(self, sleep=time.sleep):
         """The sensor's temperature once the camera says a real one: as it opens
@@ -767,10 +817,9 @@ class AltairCamera:
 
     def _reset_controller(self):
         """After a runaway, or a target changed by itself: close the camera
-        and cut its USB power at the hub for a few seconds, which resets its
-        own controller. 19 November 2026: a runaway survived ten minutes
-        closed and cleared only when the camera's USB power was cut; since
-        24 November the SV241 lets the laptop do that. Where nothing can cut
+        and cut its USB power at the hub for a few seconds, which has it back
+        on USB afresh. It does not clear the power the cooler keeps (30
+        December 2026): _let_power_go does, at the next start. Where nothing can cut
         the power (the camera on a laptop socket), said, and the fault stands
         as before. Returns words for the error."""
         if host.WINDOWS:
@@ -781,7 +830,7 @@ class AltairCamera:
             done = usbpower.cycle(say=lambda line: print(f"camera: {line}", file=sys.stderr, flush=True))
         except Exception as problem:                # a help: the fault is latched whatever happens here
             return f"; its USB power could not be cut ({problem})"
-        return ("; its USB power was cut and given back, which resets its controller"
+        return ("; its USB power was cut and given back, which does not clear the power its cooler keeps: the next start lets that go first"
                 + ("" if done.get("back") else " (it has not come back on USB)"))
 
     def ramp(self, clock=time.monotonic):

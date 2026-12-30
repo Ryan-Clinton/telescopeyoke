@@ -767,7 +767,7 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
   driver, a start at 12.9 °C just after it was opened was gentle, at most 2.1 °C in a minute, -5 °C in 20 min. Records: `cache/ekoscold/20261230-001240`, `20261229-234144`.
 - **30 December 2026, the cause shown: the camera keeps its old cooling power.** Tested on the 183M, 11:11 to 11:36, indoors, driver 2.16. Eleven hours after a plunge its cooler started at 18 to 21% with the target 10 °C above the sensor; brought down by
   software first, the next start was at 0%; switched off for a minute at 11.5% it started at 9.8%, and after a USB power cut at 11.5%. So the 10 °C, the 30 s rest and the USB power cut above are beside the point. The cut did not stop the running cooler either,
-  by the sensor's temperature. Once each: [the evidence and the test](development/cooler-plunge.md). Not shown: a cure in INDI's driver or the keeper.
+  by the sensor's temperature. Once each: [the evidence and the test](development/cooler-plunge.md). The keeper now lets the power go before it cools a warm sensor, on a pretend camera only so far; INDI's driver does not yet.
 - **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:

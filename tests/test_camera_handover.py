@@ -240,3 +240,71 @@ def test_the_false_zero_as_it_opens_is_not_the_sensors_temperature():
         readings = iter(says)
         cam.temperature = lambda: next(readings)
         assert cam._true_temperature(sleep=lambda s: None) == want
+
+
+class Remembers:
+    """The 183M's cooler as measured on 30 December 2026: it adds up its error, keeps the sum while off, and starts with it."""
+
+    def __init__(self, room, sum=0.0, now=None, on=0):
+        self.room, self.sum, self.now, self.on = room, sum, room if now is None else now, on
+        self.held, self.volts, self.t, self.coldest, self.starts = 100, 0.0, 0.0, self.now, []
+
+    def sleep(self, seconds):
+        for _ in range(max(1, round(seconds / 0.1))):
+            self.t += 0.1
+            error = self.now - self.held / 10
+            self.volts = min(6.1, max(0.0, 0.052 * error + self.sum)) if self.on else 0.0
+            if 0 < self.volts < 6.1:
+                self.sum += 0.0022 * error * 0.1
+            self.now += (self.room - 14 * self.volts - self.now) * 0.1 / 18
+            self.coldest = min(self.coldest, self.now)
+
+    def put_Temperature(self, v):
+        self.held = v
+
+    def put_Option(self, o, v):
+        if v and not self.on:
+            self.starts.append(round(self.held / 10 - self.now, 1))
+        self.on = v
+
+    def get_Option(self, o):
+        return {1: self.on, 2: self.held, 3: round(self.volts * 10), 4: 61}[o]
+
+
+def cooled(monkeypatch, tmp_path, camera_, to=-5):
+    monkeypatch.setattr(altair.config, "DATA", tmp_path)
+    monkeypatch.setattr(altair, "keep_ambient", lambda degrees: None)
+    cam = camera()
+    cam.handle, cam.ambient, cam.temperature = camera_, None, lambda: round(camera_.now, 1)
+    for name, number in (("TECTARGET", 2), ("TEC_VOLTAGE", 3), ("TEC_VOLTAGE_MAX", 4)):
+        monkeypatch.setattr(cam.lib, f"ALTAIRCAM_OPTION_{name}", number, raising=False)
+    waits = {"sleep": camera_.sleep, "clock": lambda: camera_.t}
+    let_go, true, stop = cam._let_power_go, cam._true_temperature, cam._stop_chasing
+    cam._let_power_go = lambda start: let_go(start, **waits)
+    cam._true_temperature = lambda sleep=None: true(camera_.sleep)
+    cam._stop_chasing = lambda: stop(camera_.sleep)
+    cam.cool(to)
+    return cam
+
+
+def test_the_power_kept_from_the_last_cooling_is_let_go_first(monkeypatch, tmp_path):
+    import pytest
+    for room in (21.0, 5.0):                    # indoors, and a winter night colder than the camera's own 10 °C
+        for on in (0, 1):                       # it may come on by itself as it is opened
+            c = Remembers(room, sum=1.9, on=on)
+            cooled(monkeypatch, tmp_path, c)
+            c.sleep(60)
+            print(room, on, round(c.t), round(c.coldest, 1), round(c.sum, 2))
+            assert c.coldest > room - 5 and c.sum < 0.4 and c.on
+    plain = Remembers(21.0)
+    cooled(monkeypatch, tmp_path, plain)
+    assert plain.t < 12 and plain.coldest > 20          # none kept: seconds
+    cold = Remembers(21.0, sum=1.7, now=-4.6, on=1)
+    cooled(monkeypatch, tmp_path, cold)
+    assert cold.starts == [] and cold.t < 3             # handed over cold: left on, its power kept
+    deaf = Remembers(21.0, sum=1.9)
+    known = deaf.get_Option
+    deaf.get_Option = lambda o: 1 / 0 if o == 3 and deaf.t > 3 else known(o)
+    with pytest.raises(altair.CameraError, match="not read"):
+        cooled(monkeypatch, tmp_path, deaf)
+    assert not deaf.on

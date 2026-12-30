@@ -99,8 +99,8 @@ the cooler on, so it seems to have been known to do so before any software of ou
 
 - **A camera lost cold on a real night and started again plunges**, unless it is taken back while still cold. Driver 2.15 gives it its target the moment it is back, and C9 loses it cold
   twice on purpose, so C9 would probably have ended the same way again.
-- **The cure is in software**: bring the power down before the cooler is switched off, and where that could not be done (a camera lost), start by bringing it down. Shown to work here by our test's own code; not yet in INDI's driver or
-  the keeper.
+- **The cure is in software**: bring the power down before the cooler is switched off, and where that could not be done (a camera lost), start by bringing it down. Shown to work here by our test's own code. The keeper does it at a warm start from 30 December
+  (`altair._let_power_go`; pretend camera only, up to several minutes when much was kept, 8 s when none was). Not yet in INDI's driver.
 - **A camera that only lost its USB has probably gone on cooling to its last target.** Back within minutes and still cold, it is best left on and taken over as it is: switching it off and on is what lets it warm with the power kept.
 - **Cutting the USB power is no emergency stop.** Taken out of our own shut-off the same day; the driver is told, then stopped, then the lights and the phone call for the 12 V lead.
 - INDI's ramp starting afresh when asked again (`7f2af4d`) is mended (`ef5eb63`, 30 December; fake camera only), so that C9 runs on [what is to be offered](offering-to-indi.md#a-temperature-asked-for-as-it-connects).

@@ -742,8 +742,10 @@ def recovering():
 
 
 def reset(say=print):
-    """The camera's USB power cut and given back, which resets its own
-    controller. False where that cannot be done, or it does not come back."""
+    """The camera's USB power cut and given back, which has it back on USB
+    afresh; the power its cooler kept stays (30 December 2026) and is let go
+    as the next cooling starts (altair._let_power_go). False where the cut
+    cannot be done, or it does not come back."""
     import usbpower
     try:
         return bool(usbpower.cycle(say=say).get("back"))
@@ -918,7 +920,7 @@ def main():
         pass
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("action", choices=["start", "status", "stop", "release", "cancel", "reset"],
-                    help="reset: the closed camera's USB power cut and given back, its controller started afresh")
+                    help="reset: the closed camera's USB power cut and given back, so it is found afresh")
     ap.add_argument("--after-fault", action="store_true",
                     help="with start: cool again after the cooler failed safe, the camera's USB power "
                          "cut and given back first (refused within 10 minutes of the fault)")
