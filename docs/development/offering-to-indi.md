@@ -119,9 +119,49 @@ in the private review repository, branch `weather-watcher-max-age` (`d3f2add`). 
 
 ## The Altair driver: the cooler
 
-`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (29 December 2026). Two changes, each a branch on their
-master `381aa43`, in `~/kstars-dev/toupbase`; built and tested from `~/kstars-dev/toupbase-build`;
-the driver's folder with both is `toupbase-cooler` in the private review repository (`f481315`). **Nothing offered: the camera's own test comes first, then the owner's go.**
+`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (from 29 December 2026), on their master `381aa43`. The code to be sent ends at `05345c8` (2.19) on `toupbase-headers`, with INDI's ramp at `ef5eb63`.
+To read: `toupbase-headers` (`3c5ae68`) and `indi-temperature-ramp` (`0a176de`) in the private review repository; `toupbase-cooler` there is an early version. **Nothing offered.**
+
+<a id="the-altair-driver-who-has-it"></a>
+### Who has it, and what the requests must hold
+
+30 December 2026, 14:50. The session that wrote versions 2.7 to 2.13 and the first ramp change is closed. **"Ekos Capture migration and camera ownership" has the driver, INDI's ramp and the requests;
+"Ekos-sky-test" has the runs on the camera.** The first confirmed it that afternoon, with both ends and both trees clean, and begins the `./ty offer` record once C9 has passed. If the code changes, it moves the ends named here. Everything below was compared that day: every commit is in the two branches named, nothing is uncommitted, and the changed files in the private review repository are the same.
+
+**What is sent is the end of the branches, never an early piece of them.** Several early versions were wrong by themselves, and the later ones put them right:
+
+| Piece | Commits, in order (version) | Why not without the rest |
+|---|---|---|
+| The cooler, `indi-3rdparty`, `toupbase-headers` | `08e7c79` (2.7), `9ccbca3` (2.8), `79a0a93` (2.9), `e2e79fd` (2.10), `263c71f` (2.11), `2a5cde2` (2.13), `c743bff` (2.15), `38b8198` (2.16), `f8484a0`, `658293e`, `05345c8` (2.17 to 2.19) | 2.7 and 2.8 alone failed on the camera; 2.8 refused a temperature asked for on connecting (mended in 2.15); 2.11 could start a cooler nobody asked for (2.13); all before 2.17 plunge when started warm with power kept |
+| A camera unplugged, the same branch | `5544c18` (2.12) | a fault of its own, so it can be a request of its own |
+| Readout speed and set temperature in the header, the same branch | `7425e60` (2.14) | a request of its own; its test needs the cooler's fake camera |
+| INDI's ramp, `indi`, `ramp-from-last-step` | `7f2af4d`, `ef5eb63` | the driver's cold starts were all judged with it, so the two requests name each other. The first alone still steps again when asked twice |
+
+**What is shown on the camera, and on which build.** None of it was on the build to be sent:
+
+| Shown | Build | So for the one to be sent |
+|---|---|---|
+| Three gentle cold starts of three (C6) | 2.11, ramp `7f2af4d` | how it starts was changed by 2.17 to 2.19: to be shown again |
+| Two hours cold; unplugged warm, twice; Ekos's two hours (C7, C8) | 2.13, ramp `7f2af4d` | C9 is the next long run; what it does not cover is said in the request |
+| The header's two settings, two frames | 2.14 | the rest by C9 |
+| Kept power let go, 11% kept, once | 2.18, ramp `ef5eb63` | 2.19 on the fake camera only; about 30% on it was under way as this was written, the warm restart that decides it not yet made |
+
+**Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
+- [ ] The warm start with about 30% kept passes, then C9, on the commit to be sent. If the code changes after either, what it changes is tried again.
+- [ ] **The makers' new library.** INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)); all our builds and runs are on 60.33015. The driver has to be built with it and
+      its checks passed, and the plunge and its cure seen on the camera with it, or the request says they were not. The header's changes are names and version only; what changed inside is not known.
+- [ ] Both branches moved to INDI's newest master. On 30 December both merged with no conflict (`indi-3rdparty` `0add439` or later, `indi` `7e2806d` or later), not built there.
+- [ ] INDI's own driver on INDI's newest core still shows the faults.
+- [ ] Others' requests on the same files answered: [2577](https://github.com/indilib/indi/pull/2577), open, touches `indiccd.cpp`; none open touched `indi-toupbase` that day.
+- [ ] The commits put together so that each request is one change with its test, one step up in version, and no step that a later one undoes.
+- [ ] What was not tested said by name: one camera (the 183M), the ten other brands only compiled, the days and places as they were.
+- [ ] A manual page for `drivers-docs` for what a user will see: a start that waits while kept power is let go, and its error after 10 minutes.
+- [ ] That error, the cooler switched off after 10 minutes, seen in a test: it is checked by reading only.
+- [ ] A second reader, INDI's own rules read again, then the owner's go. No `./ty offer` record is begun for any of these yet.
+
+### How it came about
+
+The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the order they were found.
 
 | Branch | What was wrong | Now |
 |---|---|---|

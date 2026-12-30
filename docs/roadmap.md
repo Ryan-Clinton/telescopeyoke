@@ -161,7 +161,7 @@ before they go:
   `stacking.require_frames` refuses another program's file from a camera with no profile here.
   `EkosCamera` puts our two names on the frames it takes; the Scheduler's files have nothing put on them. The two missing cards come from
   INDI's Altair driver, which asks the camera itself for both as each frame is written, so they are right after a camera is lost too: version 2.14, passed on the
-  fake camera on 29 December, right on two frames of the real one on 30 December, the rest to be shown by C9 on version 2.15 ([what it is](development/offering-to-indi.md#two-settings-missing-from-the-frames)). The readout
+  fake camera on 29 December, right on two frames of the real one on 30 December, the rest to be shown by C9 on version 2.19 ([what it is](development/offering-to-indi.md#two-settings-missing-from-the-frames)). The readout
   speed was not recorded in the two-hour runs of 29 December; since then Ekos sets it with the gain in every job given one (`ekoscapture.sequence`) and the bench checks what the driver says, not yet tried on the camera. Not settled: the whole level sat 3 ADU lower in
   one cold frame of 60 and in two of four warm ones, and whether the native driver does the same
   has not been looked at. Until gain, offset, readout speed, level, read noise (from pairs), dark current

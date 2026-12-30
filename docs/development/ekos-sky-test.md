@@ -217,7 +217,7 @@ to send it, with its manual page. Its guiding figures stand as they are: over ou
 same (`git diff` empty), the driver's change is accepted by INDI or its maintainers have agreed to it, its figures are in the request, and the owner has
 said to send it.
 
-**The Altair driver's cooler is ready to offer** when C6 has passed on the commit to be sent, its figures are in the request, and the owner has said to send it.
+**The Altair driver's cooler is ready to offer** when a warm start with about 30% of the power kept, a cold start and C9 have passed on the commit to be sent, [the rest of its list](offering-to-indi.md#the-altair-driver-who-has-it) is met, its figures are in the request, and the owner has said to send it. C6 passed on an earlier build, whose start has been changed since.
 
 A piece that passed is ready to offer in the order recommended on 27 December: Spoken, Drift, True home, Learned bolts to KStars, and the driver to INDI on its own track, as soon as it is ready, since True home waits for it. Each goes on the owner's word. The next need not wait until the last is accepted, only until its first answers are in and dealt with. One
 that failed goes back to the pretend sky with its log.
