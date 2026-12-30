@@ -81,7 +81,8 @@ TelescopeYoke for my telescope"):
    front of them to confirm or correct, in the talk or on the application's
    Welcome screen (`./ty app`), and ask only for what is missing.
 4. Keep apart what was detected, measured, set, and said by them; `./ty onboard`
-   says which. `--confirm`, `--goal` and `--experience` are their word only.
+   says which. `--confirm`, `--goal`, `--experience` and `--equipment` are their word only, kept
+   as they say it and before anything is installed: the next session may be another agent.
    A test is passed on its evidence, never because it was run.
 5. "Running now" in `./ty onboard` (KStars/Ekos, INDI, PHD2, N.I.N.A.) means it may be
    observing: install nothing and open no device until they say it is free.

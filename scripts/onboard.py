@@ -18,6 +18,7 @@ and light path in use.
                                      (also: telescope, camera, frame, first-light,
                                      motor-focuser or manual-focuser)
     ./ty onboard --goal pictures     what they want from it (also: planets, science, automate, learn)
+    ./ty onboard --equipment "..."   what they say they have, in their words: the whole list each time
     ./ty onboard --experience new    how much to explain (also: experienced, ekos)
 
 It also says what it found without asking: the USB devices, and the equipment
@@ -128,13 +129,13 @@ def confirm(step):
     return {"confirmed": step, "meaning": CONFIRMABLE[step]}
 
 
-def tell(goal=None, experience=None):
-    """Keep what the person wants and how much to explain, so the next
-    session does not ask again. Only what they said."""
+def tell(goal=None, experience=None, equipment=None):
+    """Keep what the person wants, how much to explain and what they say they
+    have, so the next session does not ask again. Only what they said."""
     for given, choices in ((goal, GOALS), (experience, EXPERIENCE)):
         if given is not None and given not in choices:
             raise interface.Refusal("INVALID_REQUEST", f"One of: {', '.join(choices)}.")
-    said = {k: v for k, v in (("goal", goal), ("experience", experience)) if v}
+    said = {k: v for k, v in (("goal", goal), ("experience", experience), ("equipment", equipment)) if v}
     if said:
         records.change(RECORD, lambda record: record.setdefault("about", {}).update(said),
                        empty={}, schema="onboard-record")
@@ -143,7 +144,7 @@ def tell(goal=None, experience=None):
 
 def about():
     said = kept().get("about", {})
-    return {"goal": said.get("goal"), "experience": said.get("experience")}
+    return {k: said.get(k) for k in ("goal", "experience", "equipment")}
 
 
 def ekos_profiles(books=None):
@@ -420,6 +421,8 @@ def main():
     ap.add_argument("--confirm", choices=list(CONFIRMABLE), help="keep the person's word for one step")
     ap.add_argument("--goal", choices=list(GOALS), help="keep what the person says they want from it")
     ap.add_argument("--experience", choices=list(EXPERIENCE), help="keep how much the person wants explained")
+    ap.add_argument("--equipment", metavar="WORDS", help="keep what the person says they have (mount, telescope, camera ...); "
+                                                         "the whole list, as it replaces the last")
     ap.add_argument("--no-check", action="store_true",
                     help="leave out what doctor.py checks now (installed, mount connected, imaging ready): quicker")
     ap.add_argument("--json", action="store_true", help="answer in JSON on stdout (see schemas/)")
@@ -428,10 +431,10 @@ def main():
         done = interface.main("onboard", lambda: confirm(args.confirm), args.json)
         print(f"Kept: {done['meaning']}.")
         return 0
-    if args.goal or args.experience:
-        done = interface.main("onboard", lambda: tell(args.goal, args.experience), args.json)["about"]
-        print("Kept: " + "; ".join(words[done[k]] for k, words in (("goal", GOALS), ("experience", EXPERIENCE))
-                                   if done[k]) + ".")
+    if args.goal or args.experience or args.equipment:
+        done = interface.main("onboard", lambda: tell(args.goal, args.experience, args.equipment), args.json)["about"]
+        print("Kept: " + "; ".join(words.get(done[k], done[k]) for k, words in
+                                   (("goal", GOALS), ("experience", EXPERIENCE), ("equipment", {})) if done[k]) + ".")
         return 0
     if args.json:
         interface.main("onboard", lambda: report(not args.no_check), True)
@@ -458,7 +461,8 @@ def main():
                   + "".join(f", {t[k]}" for k in ("mount", "camera", "focuser", "filterwheel") if t[k]))
     asked = data["about"]
     print(f"\nWants: {GOALS.get(asked['goal'], 'not asked yet (--goal)')}. "
-          f"Explain: {EXPERIENCE.get(asked['experience'], 'not asked yet (--experience)')}.")
+          f"Explain: {EXPERIENCE.get(asked['experience'], 'not asked yet (--experience)')}.\n"
+          f"Says they have: {asked['equipment'] or 'not asked yet (--equipment)'}.")
     if data["next"]:
         print(f"\nNext: {data['next']['step']}. {data['next']['do']}")
     elif data["checked"]:

@@ -720,6 +720,7 @@ function drawOnboard() {
   const scope = setup.equipment.telescope, cam = setup.equipment.camera, motor = setup.kit.motor_focuser;
   const focuser = (text, what) => el("button", { type: "button", text, on: { click: () => tellOnboard({ confirm: what }) } });
   fill($("welcome-equipment"), [
+    setup.about.equipment ? line("You said", setup.about.equipment, true) : null,
     line("Telescope", `${scope.aperture_mm} mm aperture, ${scope.focal_length_mm} mm focal length${why("telescope")}`, step("telescope").done, [mine("telescope"), change()]),
     line("Camera", `${cam.camera}: ${cam.width} x ${cam.height} pixels of ${cam.pixel_size_um} µm${why("camera")}`, step("camera").done, [mine("camera"), change()]),
     line("Focuser", motor === null ? "not known" : motor ? "the project's motor focuser" : "turned by hand", motor !== null,

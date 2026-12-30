@@ -130,6 +130,13 @@
             "ekos",
             null
           ]
+        },
+        "equipment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What they say they have, in their words: not checked."
         }
       }
     },

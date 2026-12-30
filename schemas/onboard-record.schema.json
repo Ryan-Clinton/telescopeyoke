@@ -64,6 +64,10 @@
             "experienced",
             "ekos"
           ]
+        },
+        "equipment": {
+          "type": "string",
+          "description": "What they say they have, in their words: not checked."
         }
       }
     }

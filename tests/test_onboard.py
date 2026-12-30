@@ -59,11 +59,12 @@ def test_an_unreadable_file_is_said(tmp_path):
 
 def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
     monkeypatch.setattr(onboard, "RECORD", tmp_path / "onboard.json")
-    assert onboard.about() == {"goal": None, "experience": None}
+    assert onboard.about() == {"goal": None, "experience": None, "equipment": None}
     onboard.confirm("manual-focuser")
     onboard.tell(goal="planets")
     onboard.tell(experience="ekos")
-    assert onboard.about() == {"goal": "planets", "experience": "ekos"}
+    onboard.tell(equipment="EQM-35 with its handset")
+    assert onboard.about() == {"goal": "planets", "experience": "ekos", "equipment": "EQM-35 with its handset"}
     assert "manual-focuser" in onboard.kept()["confirmed"]
     with pytest.raises(interface.Refusal):
         onboard.tell(goal="everything")
