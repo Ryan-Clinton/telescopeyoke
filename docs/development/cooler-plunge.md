@@ -32,10 +32,27 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 - **2.18 had little to spare.** The power showed again at each look nearer, 16%, 5% and 13%, with half a minute of nothing between, so it hardly goes while the target is 20 °C above and nothing is given. It was gone at the look after. After four such rounds the driver starts whatever is left, so more kept
   is not shown to be safe: C9 leaves about 30%.
 - **2.19 does not wait at nothing** (30 December, after that): once power shows, its target comes nearer by steps, 20 to 2 °C above, so the cooler goes on giving a little, and what will not go in 10 minutes ends as an error, the cooler off. On a fake camera that holds what it keeps while it gives nothing,
-  2.18 failed from 5% kept up, and 2.19 started gently at 5 to 30% ([the figures](offering-to-indi.md#a-temperature-asked-for-as-it-connects)). **Not yet on the real camera.**
+  2.18 failed from 5% kept up, and 2.19 started gently at 5 to 30% ([the figures](offering-to-indi.md#a-temperature-asked-for-as-it-connects)). On the real camera: next.
 - **The plunge of last night, on driver 2.19, did not come: 30 December, 14:21 to 14:52, once** (`./ty indicam memory --cure --kept 30`, [readings](../nights/2026-12-30/cooler-cure-2.19.json)). Switched off at 31.1% and about 0 °C, left three minutes, asked for 21.6 °C with the sensor at 22.6: the cooler started
   at 31.1%, let it go in spells as the target came nearer, and settled in 202 s. The sensor went no lower than 20.0 °C; at 00:12, with 32.8% kept and driver 2.14's start, it went to 10.3. 2.19 starts nothing with power left: after 10 minutes it is an error, cooler off (by reading, not run).
 - One run of each start, at 10% power and a small way below the room. That a big plunge is prevented the same way from 30% was shown once, by the start as found.
+
+## The three-hour run (C9), every go: what failed was not always the camera
+
+`./ty ekoscold bench`: Ekos's Scheduler takes pictures on the cold camera while it is lost on purpose, four times in all ([the row](ekos-sky-test.md)). No go has passed yet. All are kept, the stopped ones too.
+
+| Go | Driver | What failed | What happened | What it shows of the cooler |
+|---|---|---|---|---|
+| [1](../nights/2026-12-30/c9-1-target-refused.json), 29 Dec 23:42 | 2.14 | **the driver** | cold, lost, back; it refused the temperature asked for as it connected, and the camera stayed warm. Mended in 2.15 | nothing: the cooler was off |
+| [2](../nights/2026-12-30/c9-2-plunge.json), 30 Dec 00:12 | 2.14 | **the camera's cooler** | the plunge: 10.3 °C, set to 21.1. The service's own watch shut it off; this record has one reading, the rest are in the table below | the fault itself |
+| [3](../nights/2026-12-30/c9-3-test-stopped-at-start.json), 30 Dec 14:52 | 2.19 | **the test** | stopped at 19.9 °C for falling 2.7 °C in a minute, its limit 2.5; the power never read above 3%, and starts that passed that day fell 2.8 and 3.4 | no plunge; too short to show more |
+| [4](../nights/2026-12-30/c9-4-test-stopped-after-loss.json), 30 Dec 14:57 | 2.19 | **the test** | 21.8 to -5 °C in 29 minutes, two good pictures, lost at -5.4 °C with 38% power, back three minutes later at about 18 °C, no plunge, cooling again and at 15 to 16 °C when the test stopped it: it had taken -5.4, the last reading before the loss, for the first one after it, so nothing counted as colder | that start did not plunge; **not** that it gets cold again, or that good pictures follow |
+
+In go 4 Ekos took nine more pictures after the loss, all at 15 to 20 °C, so none counts. The limits changed after goes 3 and 4 are the test's own (`b7b36b2d`, `8b5bae72`): 4 °C a minute for the first 8 °C, then 2.5 as before, and a stall counted from the
+warmest reading. The plunge of go 2 is still refused by them (`tests/test_indicam.py`), and the shut-offs in the service, which stopped it, were not touched.
+
+**What a pass takes:** good pictures after each loss, not a cold sensor alone. A picture counts when it was taken within 1 °C of the target. `./ty ekoscold look FOLDER` then opens each one: whole, not blank, not full, no two the same, and at least one after every loss. The cap is on, so a pass says nothing about
+stars.
 
 ## What the records show
 
@@ -113,7 +130,7 @@ the cooler on, so it seems to have been known to do so before any software of ou
   twice on purpose, so C9 would probably have ended the same way again.
 - **The cure is in software**: bring the power down before the cooler is switched off, and where that could not be done (a camera lost), start by bringing it down. Shown to work here by our test's own code. The keeper does it at a warm start from 30 December
   (`altair._let_power_go`; on the camera once with 8% kept; up to several minutes when much was kept, about 15 s when none was). Our INDI driver does it from 2.18, by steps from 2.19, at the start
-  only, as switching off must stay immediate ([how, and what is untried](offering-to-indi.md#a-temperature-asked-for-as-it-connects)): on the camera once with 11% kept.
+  only, as switching off must stay immediate ([how, and what is untried](offering-to-indi.md#a-temperature-asked-for-as-it-connects)): on the camera with 11% kept (2.18) and 31% (2.19), once each.
 - **A camera that only lost its USB has probably gone on cooling to its last target.** Back within minutes and still cold, it is best left on and taken over as it is: switching it off and on is what lets it warm with the power kept.
 - **Cutting the USB power is no emergency stop.** Taken out of our own shut-off the same day; the driver is told, then stopped, then the lights and the phone call for the 12 V lead.
 - INDI's ramp starting afresh when asked again (`7f2af4d`) is mended (`ef5eb63`, 30 December; fake camera only), so that C9 runs on [what is to be offered](offering-to-indi.md#a-temperature-asked-for-as-it-connects).

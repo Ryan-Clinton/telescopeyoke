@@ -257,6 +257,10 @@ Reporting a dip is a person's.
 
 `darktest.py [--plan]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). However it ends the sensor is left cold, so more temperatures are just another run.
 
+`ekosshoot.py --part guided | moves | drift | filters | refocus | meridian | ends | darks | others | tests | night` runs `shoot.py` and the others who want a frame on Ekos's frames, every device pretend, each part 3 to 10 minutes and able to go beside the others.
+
+`indicam.py night` holds the cooled camera for a night on Ekos's frames in place of the keeper: cooled, Ekos opened on it, both held, cooled again after a loss, warmed at the end. `night-end` ends it and returns once it is warm. `./ty schedule end` and `./ty emergency-park` do that themselves. Not tried on the real camera yet.
+
 `indicam.py look | bench [--ekos] [--dry-run] | replug | memory` is the bench check of the cooled camera kept by INDI's driver (cap on,
 about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera` running and no keeper. That
 service watches the cooler for as long as a camera is on it, whoever is using it, and shuts it off if the sensor runs away
@@ -324,6 +328,7 @@ KStars's profile.
 the KStars in use and twice on the one we changed, cooled again each time, warmed at the end; `--kstars installed` or `changed` runs one alone,
 `--dry-run` says what it would do. It cools the camera, cuts its USB power and turns the wheel; no mount or focuser is in its profile. It needs the INDI
 service up with the camera and no keeper. `ekoscold.py sim` is the same on simulators (about 10 minutes a KStars; alone, each can run beside the other).
+`ekoscold.py look FOLDER` opens the good pictures of a run that has ended (whole, not blank, no two alike) and counts them after each loss; it only reads.
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
 `ekossim.py seal` tries whether a pretend run can end or reach anything outside it (20 seconds, throwaway programs, no KStars); `ekossim.py focus`

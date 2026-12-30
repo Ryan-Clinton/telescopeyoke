@@ -1,8 +1,10 @@
 """ekoscold.py's losses and its judging, without KStars or a camera."""
+import json
 import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 import ekoscold as ec
@@ -142,3 +144,36 @@ def test_the_camera_is_closed_before_its_power_is_cut_and_must_come_back(monkeyp
         with pytest.raises(ec.Refusal):
             ec.fresh("Altair", print, cycle)
     assert did == (["CCD_COOLER", "CONNECTION"] if on == "On" else []) + ["cut", "closed"]
+
+
+def test_a_blank_a_repeated_and_a_cut_short_picture_are_told(tmp_path):
+    from astropy.io import fits
+    rng = np.random.default_rng(1)
+    for name in ("a", "b", "blank", "again", "short"):
+        pixels = rng.integers(150, 200, (40, 60)).astype("uint16")
+        if name == "a":
+            first = pixels
+        fits.writeto(tmp_path / f"{name}.fits", {"blank": pixels * 0 + 7, "again": first}.get(name, pixels))
+    short = tmp_path / "short.fits"
+    short.write_bytes(short.read_bytes()[:3000])
+    assert ec.pictures([tmp_path / "a.fits", tmp_path / "b.fits"]) == []
+    told = ec.pictures([tmp_path / f"{name}.fits" for name in ("a", "b", "blank", "again", "short")])
+    assert [line.split(".")[0] for line in told] == ["blank", "again", "short"]
+
+
+def test_the_good_pictures_after_each_loss_are_counted(tmp_path):
+    from astropy.io import fits
+    where = tmp_path / "installed" / "first"
+    where.mkdir(parents=True)
+    rng, judged = np.random.default_rng(2), {}
+    for name, at, ok in (("one", "00:00:10", True), ("warm", "00:01:10", False), ("two", "00:02:10", True)):
+        fits.writeto(where / f"{name}.fits", rng.integers(150, 200, (20, 20)).astype("uint16"), fits.Header({"DATE-OBS": f"1970-01-01T{at}"}))
+        judged[f"{name}.fits"] = ["L 30", ok]
+    (tmp_path / "installed" / "night.json").write_text(json.dumps({"judged": {"first": judged}}))
+    (tmp_path / "record.json").write_text(json.dumps({"sensor": [[5, True, -5, 30], [60, False, None, None], [70, True, 18, 0]]}))
+    said = []
+    assert ec.look(tmp_path, said.append) == []
+    assert said == ["installed: 2 good pictures", "after the loss of 00:01:00, before the next: 1"]
+    judged["two.fits"][1] = False
+    (tmp_path / "installed" / "night.json").write_text(json.dumps({"judged": {"first": judged}}))
+    assert ec.look(tmp_path, said.append) == ["no good picture after the loss of 00:01:00"]

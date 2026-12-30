@@ -4,6 +4,7 @@
   ./ty ekoscold sim                 the same run on INDI's pretend camera and wheel, in a network of its own
   ./ty ekoscold bench --dry-run     what the run on the real camera would do, and how long
   ./ty ekoscold bench               on the 183M and the filter wheel, after C7 and C8
+  ./ty ekoscold look FOLDER         a run's pictures opened again: whole, no two alike, and the good ones after each loss
 
 The camera is cooled once, by INDI's own ramp (indicam.py), and a list with two filters is run twice:
   installed   by the KStars in use. The camera is disconnected in INDI, then its USB power is cut and given back; our own watch
@@ -311,6 +312,58 @@ def agrees(night):
     return all({p.name for p in ekoscapture.frames(night.frames(job))} == set(night.judged.get(job["name"], {})) for job in night.jobs)
 
 
+def pictures(paths):
+    """What is wrong with these files as pictures, [] when nothing: each opened whole and of one size, not all one value, not full,
+    and no two with the same pixels, as a camera handing over its last picture again would give."""
+    import hashlib
+
+    import numpy as np
+    from astropy.io import fits
+    wrong, sizes, seen = [], set(), {}
+    for path in paths:
+        try:
+            pixels = np.asarray(fits.getdata(path))
+        except (OSError, TypeError, ValueError) as why:
+            wrong.append(f"{path.name}: not read ({why})")
+            continue
+        sizes.add(pixels.shape)
+        if pixels.min() == pixels.max():
+            wrong.append(f"{path.name}: every pixel is {pixels.min()}")
+        elif np.median(pixels) >= 65000:
+            wrong.append(f"{path.name}: full")
+        same = seen.setdefault(hashlib.sha256(pixels.tobytes()).digest(), path)
+        if same is not path:
+            wrong.append(f"{path.name}: the same picture as {same.name}")
+    return wrong + ([f"sizes {sorted(sizes)}"] if len(sizes) > 1 else [])
+
+
+def good_ones(folder):
+    """The files a list's night.json counts as good."""
+    judged = records.read(folder / "night.json", empty={}).get("judged", {})
+    good = {(target, name) for target, files in judged.items() for name, (_, ok) in files.items() if ok}
+    return [p for p in ekoscapture.frames(folder) if (p.parent.name, p.name) in good]
+
+
+def look(folder, say=print):
+    """The good pictures of a run that has ended, from what it kept. [what is wrong]."""
+    from datetime import datetime, timezone
+
+    from astropy.io import fits
+    sensor = json.loads((folder / "record.json").read_text())["sensor"]
+    lost = [now[0] for was, now in zip(sensor, sensor[1:], strict=False) if was[1] and not now[1]]
+    wrong, every = [], []
+    for book in sorted(folder.rglob("night.json")):
+        good, name = good_ones(book.parent), book.parent.relative_to(folder)
+        wrong += [f"{name}: {what}" for what in pictures(good)] + ([] if good else [f"{name}: no good picture"])
+        every += [datetime.fromisoformat(fits.getheader(p)["DATE-OBS"]).replace(tzinfo=timezone.utc).timestamp() for p in good]
+        say(f"{name}: {len(good)} good pictures")
+    for at, until in zip(lost, [*lost[1:], float("inf")], strict=True):
+        when, came = time.strftime("%H:%M:%S", time.gmtime(at)), sum(at < t < until for t in every)
+        say(f"after the loss of {when}, before the next: {came}")
+        wrong += [] if came else [f"no good picture after the loss of {when}"]
+    return wrong
+
+
 def order(word, folder):
     """`ekosscheduler.py stop` or `clear`, as a person or another session gives it."""
     return subprocess.run([sys.executable, str(Path(es.__file__).resolve()), word, str(folder)], timeout=180).returncode == 0
@@ -338,11 +391,11 @@ def part(kind, rig, folder, bands, args, check):
         losses.close()
     for how in LOSSES:
         lost = next((one for one in losses.all if one["how"] == how), {})
-        after = [p for job in (first, second) for p in ekoscapture.frames(night.frames(job)) if p.stat().st_mtime > lost.get("back_at", 1e12)]
+        after = [p for p in good_ones(folder) if p.stat().st_mtime > lost.get("back_at", 1e12)]     # those taken warm are no proof
         what = f"{kind}, {'disconnected in INDI' if how == 'INDI' else 'its power cut'}"
         if how == "power":
             check(f"{what}: INDI's driver said the camera was gone", lost and not lost.get("unsaid"))
-        check(f"{what}: connected again, cold again, and frames came", lost.get("cold") and after,
+        check(f"{what}: connected again, cold again, and good frames came", lost.get("cold") and after,
               f"by {lost['by']} in {lost['back'] - lost['gone']:.0f} s, {len(after)} frames" if "back" in lost else "not back" if lost else "not come to")
     if got is None:
         return
@@ -356,6 +409,8 @@ def part(kind, rig, folder, bands, args, check):
           sorted({str(b[0]) for b in bits.values()}))
     check(f"{kind}: every frame unbinned, and no two of one exposure",
           {b[3] for b in bits.values()} == {1} and len({b[4] for b in bits.values()}) == len(bits), f"{len(bits)} frames")
+    spoiled = pictures(good_ones(folder))
+    check(f"{kind}: every good frame is a whole picture of its own", not spoiled, "; ".join(spoiled))
     check(f"{kind}: every file on disk was looked at", set(bits) == set(ekoscapture.frames(folder)))
     if args.command == "bench":     # the pretend camera has no such controls: its frames say 90, whatever is asked
         check(f"{kind}: every frame at the gain and offset asked, after the losses too",
@@ -549,7 +604,8 @@ def sim(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bench", "sim"])
+    parser.add_argument("command", choices=["bench", "sim", "look"])
+    parser.add_argument("folder", type=Path, nargs="?", help="look: the run's folder in cache/ekoscold")
     parser.add_argument("--kstars", choices=KINDS, action="append", help="this KStars alone (default: both, one after the other)")
     parser.add_argument("--changed", type=Path, default=Path(os.environ.get("KSTARS_APP") or kstarsdev.HOME / "app-reconnect"),
                         help="where the changed KStars was put by kstarsdev.py install")
@@ -561,6 +617,12 @@ def main():
     parser.add_argument("--longest", type=float, default=4, help="hours one list may take before it is given up")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.command == "look":
+        if not (args.folder and (args.folder / "record.json").exists()):
+            parser.error("look needs a run's folder, with its record.json")
+        wrong = look(args.folder)
+        print("PICTURES GOOD" if not wrong else f"NOT GOOD: {'; '.join(wrong)}")
+        sys.exit(1 if wrong else 0)
     pretend = args.command == "sim"
     args.kstars = list(dict.fromkeys(args.kstars or KINDS))
     args.exposure = args.exposure or (4 if pretend else 30)

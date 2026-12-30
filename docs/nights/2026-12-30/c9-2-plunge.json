@@ -1,0 +1,37 @@
+{
+ "camera": "Altair AA183MPROTEC",
+ "target_c": -5.0,
+ "start_c": 21.1,
+ "checks": [],
+ "sensor": [
+  [
+   1798589575.7,
+   true,
+   16.0,
+   31.147540983606557
+  ]
+ ],
+ "driver_said": [
+  "[INFO] Upload settings set to client only.",
+  "[INFO] Temperature ramp is enabled. Gradual cooling and warming is regulated at 1 Celsius per minute.",
+  "[INFO] Set CCD temperature to 20.3C",
+  "[INFO] Set CCD temperature to 17.8C",
+  "[INFO] Temperature ramp is disabled.",
+  "[INFO] Set CCD temperature to 21.1C"
+ ],
+ "provenance": {
+  "telescopeyoke": "0.5.0",
+  "git_commit": "070302c2840e161b60cbb449fd443a9a7b1a8144",
+  "uncommitted_changes": true,
+  "schema_version": "1.0",
+  "record_version": 1,
+  "python": "3.14.4",
+  "libraries": {
+   "numpy": "2.3.5",
+   "scipy": "1.16.3",
+   "astropy": "7.2.0"
+  },
+  "settings": "1dbbbe59ba86646a",
+  "created_utc": "2026-12-30T00:13:27Z"
+ }
+}

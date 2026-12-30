@@ -1,0 +1,246 @@
+{
+ "camera": "Altair AA183MPROTEC",
+ "target_c": -5.0,
+ "start_c": 22.0,
+ "checks": [
+  [
+   "warmed slowly, the cooler off",
+   true,
+   "0.2 min"
+  ],
+  [
+   "never more than 2.5 \u00b0C colder within a minute",
+   false,
+   "2.7 \u00b0C"
+  ]
+ ],
+ "sensor": [
+  [
+   1798642383.8,
+   true,
+   22.6,
+   0.0
+  ],
+  [
+   1798642389.0,
+   true,
+   22.1,
+   0.0
+  ],
+  [
+   1798642394.2,
+   true,
+   22.1,
+   0.0
+  ],
+  [
+   1798642399.4,
+   true,
+   22.1,
+   0.0
+  ],
+  [
+   1798642404.6,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642409.8,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642415.0,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642420.2,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642425.4,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642430.6,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642435.8,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642441.1,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642446.3,
+   true,
+   22.3,
+   0.0
+  ],
+  [
+   1798642451.5,
+   true,
+   22.4,
+   3.278688524590164
+  ],
+  [
+   1798642456.7,
+   true,
+   22.6,
+   3.278688524590164
+  ],
+  [
+   1798642461.9,
+   true,
+   21.8,
+   3.278688524590164
+  ],
+  [
+   1798642467.1,
+   true,
+   21.2,
+   3.278688524590164
+  ],
+  [
+   1798642472.3,
+   true,
+   22.0,
+   3.278688524590164
+  ],
+  [
+   1798642477.5,
+   true,
+   21.4,
+   3.278688524590164
+  ],
+  [
+   1798642482.7,
+   true,
+   21.2,
+   3.278688524590164
+  ],
+  [
+   1798642487.9,
+   true,
+   20.9,
+   3.278688524590164
+  ],
+  [
+   1798642493.1,
+   true,
+   20.7,
+   3.278688524590164
+  ],
+  [
+   1798642498.3,
+   true,
+   20.4,
+   3.278688524590164
+  ],
+  [
+   1798642503.5,
+   true,
+   20.2,
+   3.278688524590164
+  ],
+  [
+   1798642508.7,
+   true,
+   19.9,
+   3.278688524590164
+  ]
+ ],
+ "driver_said": [
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[INFO] Set CCD temperature to 20.4C",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[INFO] Set CCD temperature to 19.4C",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[INFO] Temperature ramp is disabled.",
+  "[INFO] Set CCD temperature to 22.0C",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error.",
+  "[ERROR] Connection write error: Write Error: Input/output error."
+ ],
+ "provenance": {
+  "telescopeyoke": "0.5.0",
+  "git_commit": "8024200005500da6cb6eea6eb41634b08a10d481",
+  "uncommitted_changes": false,
+  "schema_version": "1.0",
+  "record_version": 1,
+  "python": "3.14.4",
+  "libraries": {
+   "numpy": "2.3.5",
+   "scipy": "1.16.3",
+   "astropy": "7.2.0"
+  },
+  "settings": "bd774bc71466f9f1",
+  "created_utc": "2026-12-30T14:55:22Z"
+ }
+}
