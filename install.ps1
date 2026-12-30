@@ -51,6 +51,12 @@ if (Test-Path config.toml) {
 } else {
     New-Item -ItemType Directory -Force -Path $data | Out-Null
     Copy-Item config.example.toml (Join-Path $data "config.toml")
+    # What the person said before the install (.\ty onboard) goes where it is read from now on.
+    $said = Join-Path $data "cache\onboard.json"
+    if ((Test-Path "cache\onboard.json") -and -not (Test-Path $said)) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $data "cache") | Out-Null
+        Move-Item "cache\onboard.json" $said
+    }
     Write-Host "config.toml: created in $data from the example. Edit it and put in your own location."
     Write-Host "Your frames, pictures and records will be kept beside it, apart from the program."
 }

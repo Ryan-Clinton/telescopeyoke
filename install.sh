@@ -86,6 +86,11 @@ elif [ -f "$data/config.toml" ]; then
 else
     mkdir -p "$data"
     cp config.example.toml "$data/config.toml"
+    # What the person said before the install (./ty onboard) goes where it is read from now on.
+    if [ -f cache/onboard.json ] && [ ! -e "$data/cache/onboard.json" ]; then
+        mkdir -p "$data/cache"
+        mv cache/onboard.json "$data/cache/onboard.json"
+    fi
     echo "Created $data/config.toml from the example. Edit it and put in your own location."
     echo "Your frames, pictures and records will be kept beside it, apart from the program."
 fi

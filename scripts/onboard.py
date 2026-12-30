@@ -28,6 +28,7 @@ Only the person confirms a step: an agent records one when they say so,
 never on its own judgement. Nothing here moves anything or opens a camera.
 """
 import argparse
+import importlib.util
 import json
 import sqlite3
 import sys
@@ -104,6 +105,13 @@ def kept():
         return {}
 
 
+def checked_against():
+    """The record's schema, or None before the installer, which brings the
+    library that checks it: what a person says first is kept all the same.
+    The values are checked here either way."""
+    return "onboard-record" if importlib.util.find_spec("jsonschema") else None
+
+
 def confirm(step):
     """Keep the person's word for one step, with what it was given for: the
     settings, for the telescope and camera; the camera and light path, for a
@@ -125,7 +133,7 @@ def confirm(step):
         said = record.setdefault("confirmed", {})
         said[step] = entry
         said.pop(EITHER.get(step), None)
-    records.change(RECORD, note, empty={}, schema="onboard-record")
+    records.change(RECORD, note, empty={}, schema=checked_against())
     return {"confirmed": step, "meaning": CONFIRMABLE[step]}
 
 
@@ -138,7 +146,7 @@ def tell(goal=None, experience=None, equipment=None):
     said = {k: v for k, v in (("goal", goal), ("experience", experience), ("equipment", equipment)) if v}
     if said:
         records.change(RECORD, lambda record: record.setdefault("about", {}).update(said),
-                       empty={}, schema="onboard-record")
+                       empty={}, schema=checked_against())
     return {"about": about()}
 
 

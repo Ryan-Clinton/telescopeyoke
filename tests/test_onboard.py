@@ -151,3 +151,14 @@ def test_a_camera_alone_is_ready_without_a_mount():
     ok, bad = [(doctor.OK, "")], [(doctor.FAIL, "")]
     ready = doctor.ready({"planner": ok, "mount": bad, "camera": ok, "imaging": ok})
     assert ready["camera"] and ready["imaging"] and not ready["mount"] and not ready["goto"]
+
+
+def test_what_is_said_is_kept_before_the_installer(tmp_path, monkeypatch):
+    """30 December 2026: the library that checks records comes with the installer, and an agent cut off during
+    the install left the next one nothing of what the person had said."""
+    monkeypatch.setattr(onboard, "RECORD", tmp_path / "onboard.json")
+    monkeypatch.setitem(sys.modules, "jsonschema", None)
+    monkeypatch.setattr(onboard.importlib.util, "find_spec", lambda name: None)
+    onboard.tell(goal="planets", equipment="a 130PDS")
+    onboard.confirm("manual-focuser")
+    assert onboard.about()["equipment"] == "a 130PDS" and "manual-focuser" in onboard.kept()["confirmed"]
