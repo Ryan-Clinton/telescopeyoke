@@ -92,7 +92,8 @@ owner's to agree first.
 ## The lab
 
 `./ty bughunt lab FOLDER --why "..."` runs a script on the source in a box with
-no network, no device, no home folder and no other process (bubblewrap), under
+no network, no device, no home folder and no other process (bubblewrap), an
+empty `/tmp` of its own (some 20 of INDI's tests write there by name), under
 caps on memory, processor, processes, disk and time (systemd). `./ty bughunt
 check` tries to get out and over each cap; no run starts until it has passed for
 this version of the lab, bwrap, systemd and the kernel. The telescope comes

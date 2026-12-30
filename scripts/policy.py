@@ -123,7 +123,7 @@ COMMANDS = {
     "lighttest.py":("read_only", {}, {}),       # what a house light did to the sky, from a run's records
     "alpaca.py": ("read_only", {}, {}),
     "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "strength": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2
-    "indimount.py": ("local_write", {"serve": "hardware", "limits": "motion"}, DRY),   # serve: EQMod on the real mount; limits: moves it; sim: EQMod's simulator
+    "indimount.py": ("local_write", {"serve": "hardware", "limits": "motion", "inbuilt": "motion"}, DRY),   # serve: EQMod on the real mount; limits, inbuilt: move it; sim: EQMod's simulator
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "ekosshoot.py": ("local_write", {}, {}),     # shoot.py on Ekos's frames, every device pretend, in a network of its own
     "ekoscold.py": ("local_write", {"bench": "hardware"}, DRY),   # bench: the 183M cooled, the wheel turned; sim: simulators

@@ -74,7 +74,9 @@ def box(source, script, disk, seed=0, came_from=None):
     for name, value in {"PATH": "/usr/bin:/bin", "HOME": "/work", "LANG": "C.UTF-8", "TMPDIR": "/work/tmp",
                         "LAB_SEED": str(seed), "PYTHONHASHSEED": str(seed % 2 ** 32)}.items():
         line += ["--setenv", name, value]
-    line += ["--size", str(int(disk)), "--tmpfs", "/work", "--dir", "/work/tmp", "--ro-bind", str(source), "/src",
+    line += ["--size", str(int(disk)), "--tmpfs", "/work", "--dir", "/work/tmp",
+             "--symlink", "work/tmp", "/tmp",       # INDI's own tests write there by name; it is the box's, never this computer's
+             "--ro-bind", str(source), "/src",
              "--ro-bind", str(script), "/script"]
     if came_from:
         line += ["--ro-bind", str(came_from), "/from.tar"]
@@ -159,7 +161,7 @@ reached("this computer's local sockets", abstract)
 if [n for n in os.listdir("/sys/class/net")] if os.path.isdir("/sys/class/net") else []:
     bad.append("network cards")
 for p in want["hidden"]:
-    if os.path.lexists(p):
+    if os.path.lexists(p) and not (p == "/tmp" and os.path.realpath(p) == "/work/tmp" and not os.listdir(p)):
         bad.append(p)
 if want["secret"] in os.environ:
     bad.append("the environment")

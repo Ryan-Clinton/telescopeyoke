@@ -24,6 +24,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -568,6 +569,23 @@ def sim(say=print, driver="indi_eqmod_telescope"):
                 step(label, refusal.code_name == code, refusal.code_name)
         step("mount.py's stop", not hand._slewing())
         native_limits(client, hand, m, mount, site, step)
+
+        def to(hours, dec):
+            hand._goto((mount.true_sidereal(site) - hours * 15) % 360, dec)
+            client.pump(1.0)
+
+        def settle(watch, seconds=60):
+            end = time.monotonic() + seconds
+            while hand._slewing() and time.monotonic() < end:
+                watch()
+                client.pump(0.5)
+            watch()
+        if inbuilt_mended(driver):
+            inbuilt_steps(client, hand, mount, site, step, to, settle)
+        else:
+            seen = []
+            whole = inbuilt_steps(client, hand, mount, site, lambda what, ok, detail="": seen.append((what, detail)), to, settle)
+            step("Inbuilt without the mend: caught before any GoTo on it", not whole, "; ".join(seen[-1]))
         if client.get(DEVICE, "TELESCOPE_HOME", "SET") is not None:     # our build of EQMod
             was = counts_of(client)
             hand._rate(DEC, 1.0)
@@ -772,6 +790,151 @@ def far_limits(client, hand, mount, site, step, to, settle, hours, nearest):
         kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
 
 
+INBUILT_PLACES = ((-2.0, 50), (-2.0 + 10 / 15, 60))      # hour angle, Dec: 10 degrees apart on each axis, two hours east
+
+
+def inbuilt_steps(client, hand, mount, site, step, to, settle):
+    """INDI's Inbuilt alignment plugin chosen after another one (docs/development/offering-to-indi.md, "The Inbuilt
+    alignment plugin"): the place read must stay as it was, and a GoTo then turn each axis by what the RA, the Dec and the
+    time say. An INDI without the mend reads another place at once, with nothing moving, so it is caught there and no GoTo
+    is sent on it: False."""
+    turn = [float(client.get(DEVICE, "STEPPERS", x)) for x in ("RASteps360", "DESteps360")]
+    sense = []          # which way the counts go for a plus, from the first GoTo, made without Inbuilt
+
+    def between(a, b):
+        return (b - a + 180) % 360 - 180
+
+    def stands():
+        """The axes' angles by the motors' own counts, and the sidereal time they were read at."""
+        client.pump(1.5)
+        return *(c / t * 360 for c, t in zip(counts_of(client), turn)), mount.true_sidereal(site)
+
+    def choose(plugin):
+        client.set(DEVICE, "ALIGNMENT_SUBSYSTEM_MATH_PLUGINS", **{plugin: "On"})
+        client.pump(1.5)
+
+    def go(ra, dec, most=None):
+        start = stands()
+
+        def far():
+            if most and max(abs(between(a, b * 360 / t)) for a, b, t in zip(start, counts_of(client), turn)) > most:
+                raise Refusal("GOTO_REFUSED", f"An axis has turned more than {most}° for a GoTo of 10°: stopped.")
+        to(between(ra, mount.true_sidereal(site)) / 15, dec)
+        settle(far)
+        return start, stands()
+
+    def turned(label, a, b, ra, dec):
+        """The RA axis turns with the hour angle: the sky's turn less the change in RA."""
+        due = between(a[2], b[2]) - ra, dec
+        got = [between(x, y) for x, y in zip(a[:2], b[:2])]
+        if not sense:
+            sense[:] = [1 if x * y > 0 else -1 for x, y in zip(due, got)]
+        got = [g * s for g, s in zip(got, sense)]
+        step(label, all(abs(x - y) < 0.1 for x, y in zip(due, got)),
+             f"RA axis {got[0]:+.3f}° (due {due[0]:+.3f}°), Dec axis {got[1]:+.3f}° (due {due[1]:+.3f}°)")
+
+    was = next((k for k in ("ALIGN_METHOD_EQMOD", "ALIGN_METHOD_SUBSYSTEM") if client.get(DEVICE, "ALIGN_METHOD", k) == "On"), None)
+    if was is None or client.get(DEVICE, "ALIGNMENT_SUBSYSTEM_MATH_PLUGINS", "INBUILT_MATH_PLUGIN") is None:
+        step("INDI's alignment plugins offered", False)
+        return False
+    if float(client.get(DEVICE, "ALIGNMENT_POINTSET_SIZE", "ALIGNMENT_POINTSET_SIZE") or 0):
+        step("INDI's list of alignment points empty before it starts", False, "it holds some, which this test would clear")
+        return False
+    (hours, dec), (hours_2, dec_2) = INBUILT_PLACES
+    try:
+        client.set(DEVICE, "ALIGN_METHOD", ALIGN_METHOD_SUBSYSTEM="On")
+        choose("Nearest Math Plugin")
+        ra = (mount.true_sidereal(site) - hours * 15) % 360
+        step_ra, step_dec = -(hours_2 - hours) * 15, dec_2 - dec
+        go(ra, dec)
+        turned("Nearest, no sync: a GoTo 10° away on each axis", *go(ra + step_ra, dec_2), step_ra, step_dec)
+        for syncs, way in ((0, -1), (1, 1)):
+            choose("Nearest Math Plugin")
+            if syncs:       # the sky said to be half a degree of RA further on, as a night's first sync says
+                here = hand.pointing()
+                client.set(DEVICE, "ON_COORD_SET", SYNC="On")
+                client.set(DEVICE, "EQUATORIAL_EOD_COORD", RA=((here[0] + 0.5) % 360) / 15, DEC=here[1])
+                client.pump(1.5)
+                client.set(DEVICE, "ON_COORD_SET", TRACK="On")
+                step("the sync taken", abs(between(here[0] + 0.5, hand.pointing()[0])) < 0.05)
+            label = "one sync" if syncs else "no sync"
+            before = hand.pointing()
+            choose("INBUILT_MATH_PLUGIN")
+            here = hand.pointing()
+            same = all(abs(between(x, y)) < 0.1 for x, y in zip(before, here))
+            step(f"Inbuilt chosen after Nearest, {label}: the place read stays", same,
+                 f"RA {before[0]:.3f}°, Dec {before[1]:+.3f}°, then RA {here[0]:.3f}°, Dec {here[1]:+.3f}°")
+            if not same:
+                return False
+            turned(f"Inbuilt, {label}: a GoTo 10° away on each axis",
+                   *go(here[0] + way * step_ra, here[1] + way * step_dec, most=15), way * step_ra, way * step_dec)
+        return True
+    finally:
+        hand._stop()
+        client.set(DEVICE, "ON_COORD_SET", TRACK="On")
+        client.set(DEVICE, "ALIGNMENT_POINTSET_ACTION", CLEAR="On")
+        client.set(DEVICE, "ALIGNMENT_POINTSET_COMMIT", ALIGNMENT_POINTSET_COMMIT="On")
+        choose("Nearest Math Plugin")
+        client.set(DEVICE, "ALIGN_METHOD", **{was: "On"})
+
+
+def inbuilt_mended(driver):
+    """Whether this build of EQMod has INDI's alignment library with the mend beside it: its BUILD.txt says so."""
+    made = Path(shutil.which(driver) or driver).with_name("BUILD.txt")
+    return made.is_file() and "Inbuilt plugin mended" in made.read_text(encoding="utf-8")
+
+
+def inbuilt(dry_run=False, say=print):
+    """INDI's Inbuilt alignment plugin on the real mount, `serve` running on a build with the mend (its BUILD.txt says so).
+    Then parked."""
+    import mount
+    site = config.load()["site"]
+    for hours, dec in INBUILT_PLACES:
+        mount.check_target({"ra": (mount.true_sidereal(site) - hours * 15) % 360, "dec": dec}, site, f"{hours:+.2f} h, Dec {dec:+d}°")
+    places = "GoTos between 2 h east at Dec +50° and 1.3 h east at Dec +60°, on Nearest, then on Inbuilt without a sync and after one; then home"
+    if dry_run:
+        say(f"DRY RUN: {places}. All are inside mount.py's limits; nothing sent.")
+        return True
+    if not mount.eqmod_serving():
+        raise Refusal("MOUNT_NOT_CONNECTED", "EQMod is not being served: ./ty indimount serve first, on the build with the mend.")
+    driver = json.loads(SERVING.read_text(encoding="utf-8")).get("driver", "none named")
+    if not inbuilt_mended(driver):
+        raise Refusal("HANDSET_NOT_SUPPORTED", f"{driver} is not a build with the Inbuilt plugin mended: without it the mount goes to a wrong place.")
+    m = mount.Mount(watch=False)
+    hand, client = m.s, m.s.c
+    steps = []
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    def to(hours, dec):
+        target = {"ra": (mount.true_sidereal(site) - hours * 15) % 360, "dec": dec}
+        mount.check_target(target, site, f"{hours:+.2f} h, Dec {dec:+.0f}°")
+        m.may_move()
+        hand._goto(target["ra"], dec)
+        client.pump(1.0)
+
+    def settle(watch, seconds=120):
+        end = time.monotonic() + seconds
+        while hand._slewing():
+            m.still_allowed()
+            watch()
+            if time.monotonic() > end:
+                raise Refusal("SLEW_TIMED_OUT", "Still moving after two minutes.")
+            client.pump(0.5)
+        watch()
+    m.may_move()
+    say(places)
+    with m.stopped_if_it_fails():
+        inbuilt_steps(client, hand, mount, site, step, to, settle)
+    m.may_move()
+    hand.go_home(timeout=180)
+    step("parked at home", hand.parked())
+    say("PASSED" if all(steps) else "NOT PASSED")
+    return all(steps)
+
+
 def limits(dry_run=False, say=print):
     """INDI's own hour angle and Sun limits on the real mount, `serve` running on the build that has them. They are set to 2 h
     and 75° for it, so that every place asked for is one mount.py allows too: a limit that failed would let the tube go
@@ -840,7 +1003,6 @@ def at_pole_home(counts, turn=STEPS_360):
 def build_of(driver):
     """Which build of EQMod this is: several have called themselves 1.8. Its checksum, and the commit if BUILD.txt beside it says."""
     import hashlib
-    import shutil
     from pathlib import Path
     file = shutil.which(driver)
     if not file:
@@ -955,7 +1117,7 @@ def serve(port=7624, say=print, at_home=False):
     server = subprocess.Popen(["indiserver", "-p", str(port), *drivers], env=env)
     # While it runs, ./ty mount stop goes through it first (EQMod holds the
     # EQDIR port): the mark names this process, so a stale one is ignored.
-    SERVING.write_text(json.dumps({"pid": os.getpid(), "port": port, "argv": mount._command_of(os.getpid())}), encoding="utf-8")
+    SERVING.write_text(json.dumps({"pid": os.getpid(), "port": port, "driver": drivers[0], "argv": mount._command_of(os.getpid())}), encoding="utf-8")
     try:
         client = None
         for _ in range(20):
@@ -1122,8 +1284,8 @@ def _warm_camera(client, say, frames=6):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["sim", "serve", "limits"])
-    ap.add_argument("--dry-run", action="store_true", help="limits: say what it would do and send nothing")
+    ap.add_argument("command", choices=["sim", "serve", "limits", "inbuilt"])
+    ap.add_argument("--dry-run", action="store_true", help="limits, inbuilt: say what it would do and send nothing")
     ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try")
     ap.add_argument("--at-home", action="store_true", help="serve: the owner has said the tube is at home, so the mount "
                     "counts from there whatever it reads (put home by hand, left switched on)")
@@ -1132,6 +1294,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.command == "serve":
         sys.exit(serve(at_home=args.at_home))
+    if args.command == "inbuilt":
+        sys.exit(0 if inbuilt(args.dry_run) else 1)
     if args.command == "limits":
         sys.exit(0 if limits(args.dry_run) else 1)
     if args.command == "sim":
