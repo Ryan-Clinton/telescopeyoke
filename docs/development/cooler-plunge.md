@@ -30,6 +30,41 @@ power at the end of the warm-up before it was not kept.
 **How fast it lets go.** At 07:48 the power went from 29.5 to 18% in 90 s with the sensor 3 to 5 °C below its set point. A controller that adds up its error fits those 25
 readings to 0.04 V (0.05 V for each degree, and 0.002 V for each degree each second); one with no memory fits them to 0.16 V.
 
+## What changed: why it began on 10 November, and again on 20 December
+
+From every cooling log kept, the commits and the notes, 30 December 2026. **The camera has been cooled by this project since 4 November**, not for months: it was
+Gary's before that, and how he ran it is not in our records. It plunged on its sixth day here. Our notes of 18 November have Gary saying that it runs away when its 12 V goes in with
+the cooler on, so it seems to have been known to do so before any software of ours; his own words were not kept.
+
+**Not a new version of anything, on what is kept.** What changed each time is how the cooler had last been left.
+
+| When | Runs in the logs | How each ended | Starts |
+|---|---|---|---|
+| 4 to 5 November | 8 | the slow warm-up (one only to 0 °C) | gentle, first power 0 to 3% |
+| **10, 18 and 19 November** | the incidents | **the 12 V fell out, or was not in, with the cooler on** | -21, -17.6, -19.1, -4.6, -7.3 and -8.8 °C |
+| 22 November to 18 December | 23 | the slow warm-up in 22; 3 December, 02:30, cut off at about -4 °C | none seen more than 1.5 °C below its set point |
+| **from 20 December** | see the table above | **several cut off cold with the 12 V left in** | the plunges |
+
+- **First bad: 10 November.** The 12 V lead fell out with the cooler asked for -5 °C. A controller that adds up its error goes on adding while nothing is cooled. Our keeper of 5 November made that worse, taking the set point down on a timer
+  whether or not the sensor followed. Mended from 10 to 19 November: the ramp waits for the sensor, and the camera is closed when it draws nothing.
+- **Second: the move to INDI, 17 to 20 December.** Until then nearly every run of ours ended by its own warm-up. From 17 December the camera could be let go cold for another program (`9e21a82d`). On the night of the 19th INDI's driver had it and lost
+  its cooling at about 01:06: Ekos had loaded the driver's saved settings, which stopped the cooler at -5 °C (`c12c9349`). Nothing warmed it, and the 02:13 start plunged. The later ones follow plunges, checks cut off cold and hand-overs. So **our migration
+  did bring it back**, by leaving the cooler cold, not by the commands it starts it with.
+- **Last known good:** end by the slow warm-up, the 12 V in throughout. Good on the code of 4 November and on today's.
+
+**Same code, minutes apart.** 20 December: 08:43 plunged (8.6 °C), was warmed slowly, and 08:49 was gentle. 29 December: 02:30 gentle, 03:54 plunged (7.1 °C). `altair.py` and `keeper.py` had no commit between either pair. What differed was how the run before had ended.
+
+**The library:** our copy is of 18 October, the same file before the first plunge and since. INDI's driver has its own, newer one, and both have plunged.
+
+**A cold stop followed by a gentle start, looked for:**
+
+- 3 December: cut off at about -4 °C at 02:30, gentle at 17:41. Not against it as far as is known: in between the kit was packed in, the mount taken apart, and its wires redone, so the 12 V was very likely out. Not recorded.
+- 4 November: warmed only to 0 °C at 22:44, gentle at 23:23. Unsettled: another run began at 23:19, and neither the power it ended on nor the leads are recorded.
+- 17 to 28 December: hand-overs at 0 °C, taken back within minutes still cold. The sensor was near its target, so little could show; several dipped 2 to 3 °C.
+- **None is recorded with the 12 V known to have stayed in and the sensor warm.**
+
+**Limits:** these logs mostly give a reading a minute, so a dip of a few seconds could be missed before 20 December; and most of November's power figures were not kept. That the controller remembers is still inferred.
+
 ## What this rules out, and what it does not
 
 - **The camera's own 10 °C.** Real, and it is what the camera holds each time it is opened, but: the sensor went to 3.4 °C at 07:48 and -8.8 °C on 19 November, well past it; and
@@ -70,7 +105,7 @@ Shown on pretend cameras only, with and without the memory (`tests/test_indicam.
 
 Sent only on the owner's go, and after the test, which may change it.
 
-> Camera: Hypercam 183M Pro TEC (AA183MPROTEC), firmware 1.4.1.20170111, hardware 1.0, FPGA 1.1, Linux x64, libaltaircam 60.31589.20260531 and 60.33015.20261024.
+> Camera: Hypercam 183M Pro TEC (AA183MPROTEC), firmware 1.5.1.20180613, Linux x64, libaltaircam 60.31589.20260531 and 60.33015.20261024.
 >
 > When the cooler is switched off while cold (`OPTION_TEC` 0, or the camera is disconnected) and switched on again once the sensor has warmed, `OPTION_TEC_VOLTAGE` returns within seconds to about its earlier value and the sensor
 > falls far below the target. Example: 2.0 V at -5.4 °C, disconnected, cooler off for seven minutes; switched on with the target 1 °C below the sensor, 1.9 V at once, and the sensor went from about 21 to 10.3 °C in under a minute
