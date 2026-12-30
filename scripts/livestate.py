@@ -67,6 +67,8 @@ def satellite(found, now=None):
 
 
 def airports(found, now=None):
+    if found.get("airports") is None:           # not asked successfully: says nothing of what the airports see
+        return [none(found.get("why") or "the airports' weather service did not answer in time")]
     now = now or time.time()
     taken = found.get("at", now)
     out = [reading(taken - 60 * a["age_min"], AIRPORT_S, a["says"], now, name=a["name"], km=a["km"], direction=a["from"])

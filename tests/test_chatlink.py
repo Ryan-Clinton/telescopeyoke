@@ -433,7 +433,9 @@ def test_old_is_stale_and_missing_is_unavailable():
     assert (old["state"], old["age_s"], old["observed_at"]) == ("stale", 61, "1970-01-01T00:16:40Z")
     assert livestate.satellite({"satellite": None, "satellite_why": "no picture"})["state"] == "unavailable"
     assert livestate.radar({"error": "gone"})["why"] == "gone"
-    assert livestate.airports({"airports": []})[0]["state"] == "unavailable"
+    # 30 December 2026: a slow service was told to a chat as airports that had not reported
+    assert "no airport" in livestate.airports({"airports": []})[0]["why"]
+    assert "did not answer" in livestate.airports({"airports": None})[0]["why"]
 
 
 def test_a_failing_source_does_not_lose_the_others(monkeypatch):

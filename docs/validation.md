@@ -197,8 +197,8 @@ The experiments listed when most of the code had met only a simulated sky.
 ### 30 December 2026: the telescope asked from outside
 
 The relay on its public address, the owner's telescope joined to it (indoors, PHD2 off), and a script signing in as a
-chat does ([how it works](chat.md)); then one question from a real ChatGPT chat. Not a Claude chat, nor a night with the
-telescope at work.
+chat does ([how it works](chat.md)); then one question each from a real ChatGPT and a real Claude chat. Not a night with
+the telescope at work.
 
 - All eleven tools answered; a tool that would park was refused.
 - Refused: no token, a made-up one, a rig's key used as one, another site's callback, another site's page. Two pretend
@@ -209,6 +209,9 @@ telescope at work.
 - ChatGPT Plus in a browser, connected by the owner with a one-time code at 22:51: asked for the sky and the last guiding, it
   called three tools and answered in 51 s. Its cloud, rain, airports, cameras and guiding (3.83" RMS, 15.2 min, 4 star losses)
   agreed with `./ty livestate` run beside it, and it called the old readings stale. Once; a coding agent was open on the laptop.
+- Claude in a browser, connected the same way at 22:59 and asked the same at 23:00: two tools, and the same guiding figures,
+  radar and stale cameras as `./ty livestate` here. The satellite and airports had not answered in time, here too, and it said they
+  were unavailable; but it was told "no airport nearby has reported", when the service had not answered. That wording is mended. Once.
 - Found and mended: a question asked just after the laptop's end restarted went to its dead connection and waited 90 s.
 - Not shown: the laptop asleep or its Wi-Fi lost, and an imaging run with the internet gone. Nothing in a run calls the
   link, which is a separate process.

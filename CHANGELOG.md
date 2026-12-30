@@ -15,7 +15,7 @@ Work since 0.5.0, to 30 December 2026. How far each is proven is in [Validation]
 - **The night's plan comes in about half the time or less**, and the observing snapshot says when its focus or imaging
   figures are from another night.
 - **Ask your telescope from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)): reading only, off until turned on, signed in by a
-  one-time code made at the telescope. Tried from outside and once from a real ChatGPT Plus chat, not yet from Claude; only the owner's relay runs.
+  one-time code made at the telescope. Tried from outside, and once each from a real ChatGPT Plus and a real Claude chat; only the owner's relay runs.
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
   once, whatever the schedule is doing.
 - **The security camera says when the sky is clearing** ([spec](docs/skycam-spec.md)): a look a minute, the schedule

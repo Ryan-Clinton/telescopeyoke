@@ -10,7 +10,7 @@ on the owner's telescope, signing in as a chat does and asking all eleven
 tools ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
 The same evening an ordinary ChatGPT chat (a Plus account, in a browser) was
 connected and asked about the sky and the last guiding: right figures, each with
-its age. Claude's has not been tried yet, nor a night with the telescope at work.
+its age. So was a Claude chat, right too. Not tried yet: a night with the telescope at work.
 One relay runs, the owner's; it has no way for someone else to sign up yet.
 
 ## Connect a chat
