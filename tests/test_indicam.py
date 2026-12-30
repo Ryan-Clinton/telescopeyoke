@@ -14,6 +14,7 @@ def own_records(monkeypatch, tmp_path):
     monkeypatch.setattr(indicam, "WATCH_FILE", tmp_path / "watch.json")
     monkeypatch.setattr(indicam, "CONNECT_FILE", tmp_path / "connect.json")
     monkeypatch.setattr(indicam, "fault_latched", lambda: None)     # never this rig's own kept fault
+    monkeypatch.setattr("usbpower.cycle", lambda **_: {"back": True})       # never this rig's own hub
 
 
 class Cold:
@@ -594,37 +595,44 @@ def test_a_camera_pulled_and_put_back(monkeypatch, tmp_path, how, wrong):
 
 class Remembering:
     """A camera whose controller adds up its error, as the 183M's figures fit (docs/development/cooler-plunge.md):
-    `keeps` says whether switching off leaves the sum, `cut_clears` whether a USB power cut does."""
+    `keeps` says whether switching off leaves the sum, `cut_clears` whether a USB power cut does. `fault` is what goes
+    wrong from `at` seconds on."""
     room = 21.0
 
-    def __init__(self, keeps=True, cut_clears=False, sum=0.0):
-        self.keeps, self.cut_clears, self.sum = keeps, cut_clears, sum
-        self.t, self.now, self.aim, self.on, self.drive, self.props = 0.0, self.room, 10.0, False, 0.0, {}
+    def __init__(self, keeps=True, cut_clears=False, sum=0.0, fault=None, at=0.0):
+        self.keeps, self.cut_clears, self.sum, self.fault, self.at = keeps, cut_clears, sum, fault, at
+        self.t, self.now, self.aim, self.on, self.drive, self.sends = 0.0, self.room, 10.0, False, 0.0, 0
+        self.props = {}
+
+    def wrong(self, fault):
+        return self.fault == fault and self.t >= self.at
 
     def ask_again(self, device):
-        pass
-
-    def wait_for(self, *a):
-        pass
+        self.sends += 1
+        for name in ("CCD_TEMPERATURE", "CCD_COOLER_POWER"):
+            if not self.wrong(name):
+                self.props[(CAM, name)] = {"updates": self.sends, "state": "Alert" if self.wrong("alert") else "Busy"}
 
     def pump(self, seconds):
-        for _ in range(max(1, round(seconds / 0.2))):
-            step = seconds / max(1, round(seconds / 0.2))
-            self.t += step
+        steps = max(1, round(seconds / 0.2))
+        for _ in range(steps):
+            self.t += seconds / steps
             error = self.now - self.aim
             if self.on:
-                self.drive = min(100.0, max(0.0, 0.85 * error + self.sum))
+                self.drive = 100.0 if self.wrong("runaway") else min(100.0, max(0.0, 0.85 * error + self.sum))
                 if 0 < self.drive < 100:                # held while the output is at its stop
-                    self.sum += 0.036 * error * step
+                    self.sum += 0.036 * error * seconds / steps
             else:
                 self.drive = 0.0
-            self.now += (self.room - 0.85 * self.drive - self.now) * step / 18
+            self.now += (self.room - 0.85 * self.drive - self.now) * seconds / steps / 18
 
     def get(self, device, name, element=None):
         return {"CCD_TEMPERATURE": str(self.now), "CCD_COOLER_POWER": str(self.drive)}.get(name)
 
     def set(self, device, name, **items):
-        if name == "CCD_COOLER":
+        if name == "CCD_COOLER" and "COOLER_ON" in items:
+            self.on = True
+        elif name == "CCD_COOLER" and not self.wrong("off"):
             self.on = False
             if not self.keeps:
                 self.sum = 0.0
@@ -636,25 +644,72 @@ class Remembering:
         self.on = False
         if self.cut_clears:
             self.sum = 0.0
+        self.pump(20)
 
 
+def remembering(monkeypatch, d, **more):
+    monkeypatch.setattr(indicam, "aim", lambda client, cam, degrees: client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees))
+    return indicam.Memory(d, CAM, lambda: None, print, d.cut, clock=lambda: d.t, **more)
+
+
+@pytest.mark.parametrize("found", [0.0, 31.0])          # let go warm, or cut off cold as on 30 December 2026
 @pytest.mark.parametrize("keeps, cut_clears, says", [
-    (True, False, {"remembers": True, "survives_power_cut": True, "cleared_by_unwinding": True}),
-    (True, True, {"remembers": True, "survives_power_cut": False, "cleared_by_unwinding": True}),
-    (False, True, {"remembers": False, "survives_power_cut": False, "cleared_by_unwinding": None})])
-def test_the_coolers_memory_is_told_from_none(monkeypatch, keeps, cut_clears, says):
-    d = Remembering(keeps, cut_clears)
-    monkeypatch.setattr(indicam, "aim", lambda client, cam, degrees: client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees))
-    check = indicam.Memory(d, CAM, lambda: None, lambda line: None, d.cut, clock=lambda: d.t)
+    (True, False, {"remembers": True, "survives_power_cut": True, "cleared_by_unwinding": True, "power_cut_stops_cooler": True}),
+    (True, True, {"remembers": True, "survives_power_cut": False, "cleared_by_unwinding": True, "power_cut_stops_cooler": True}),
+    (False, True, {"remembers": False, "survives_power_cut": False, "cleared_by_unwinding": None, "power_cut_stops_cooler": True})])
+def test_the_coolers_memory_is_told_from_none(monkeypatch, keeps, cut_clears, says, found):
+    d = Remembering(keeps, cut_clears, sum=found)
+    check = remembering(monkeypatch, d)
     check.run()
-    assert check.verdict() == says and d.t < 2700
-    assert min(row[2] for row in check.rows) > d.room - indicam.MEMORY_DEPTH_C - indicam.MEMORY_DIP_C
+    coldest = min(row[2] for row in check.rows)
+    print(f"{d.t / 60:.0f} min, coldest {coldest:.1f}")
+    assert check.verdict() == says and not check.unsafe and d.t < 2700
+    assert coldest > d.room - indicam.MEMORY_DEPTH_C - 1
 
 
-def test_a_cooler_found_with_its_power_up_ends_the_check_early(monkeypatch):
-    d = Remembering(sum=31.0)           # as on 30 December 2026: held at -5 C, lost there, then started warm
-    monkeypatch.setattr(indicam, "aim", lambda client, cam, degrees: client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees))
-    check = indicam.Memory(d, CAM, lambda: None, lambda line: None, d.cut, clock=lambda: d.t)
-    with pytest.raises(interface.Refusal, match="below its set point"):
+@pytest.mark.parametrize("fault, said", [
+    ("CCD_COOLER_POWER", "CCD_COOLER_POWER has not been read"), ("CCD_TEMPERATURE", "CCD_TEMPERATURE has not been read"),
+    ("alert", "has not been read"), ("off", "goes on cooling")])
+def test_what_is_not_read_or_not_obeyed_ends_the_check_unsafe(monkeypatch, fault, said):
+    d = Remembering(fault=fault, at=150.0)
+    check = remembering(monkeypatch, d)
+    with pytest.raises(interface.Refusal, match=said):
         check.run()
-    assert check.verdict()["remembers"] is None and check.rows[-1][2] > d.room - 7
+    assert check.unsafe
+    if fault == "CCD_COOLER_POWER":             # unknown, never taken for nothing
+        assert all(row[4] is None for row in check.rows if row[0] > 152)
+
+
+def test_a_plunge_ends_the_check_unsafe(monkeypatch):
+    d = Remembering(fault="runaway", at=400.0)
+    check = remembering(monkeypatch, d)
+    with pytest.raises(interface.Refusal, match="fell|more than anything asked"):
+        check.run()
+    assert check.unsafe and check.rows[-1][0] - next(row[0] for row in check.rows if row[4] == 100) <= 5     # seconds
+
+
+def test_more_power_than_was_ever_seen_kept_ends_safely(monkeypatch):
+    d = Remembering(sum=60.0)           # 38 % is the most in the records
+    check = remembering(monkeypatch, d)
+    with pytest.raises(interface.Refusal, match="was not let go"):
+        check.run()
+    assert check.unsafe and min(row[2] for row in check.rows) > d.room - 6
+
+
+def test_the_check_ends_when_the_services_watch_does(monkeypatch):
+    d = Remembering()
+    check = remembering(monkeypatch, d, watching=lambda: d.t < 60)
+    with pytest.raises(interface.Refusal, match="own watch"):
+        check.run()
+    assert check.unsafe
+
+
+@pytest.mark.parametrize("works, said", [(True, "was cut and given back"), (False, "could not be cut either")])
+def test_a_camera_nothing_else_closes_has_its_usb_power_cut(latched, works, said):
+    d, cuts = Watched(obeys=False), []
+
+    def cut():
+        cuts.append(1)
+        if not works:
+            raise RuntimeError("no hub")
+    assert said in indicam.shut(d, CAM, "a runaway", stop_driver=lambda: None, cut_power=cut) and cuts

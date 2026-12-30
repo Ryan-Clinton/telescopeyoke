@@ -263,7 +263,7 @@ or stops being read; with a fault kept nothing connects the camera or sets a tem
 `./ty keeper start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
 or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own. `replug` (warm, about a minute, a hand on the
 camera's USB lead) passes when INDI takes the camera away with the lead, finds it again by itself, and, connected again by this
-command, it has its cooler off and gives a frame. `memory` (about 25 minutes, a person there, never aimed more than 10 °C below the room) asks whether the
+command, it has its cooler off and gives a frame. `memory` (about 35 minutes, nobody needed, never aimed more than 10 °C below the room) asks whether the
 cooler starts again with the power it had when it was switched off ([why](../development/cooler-plunge.md)).
 
 `calibrate.py dark --for-flats L R` makes the flat-darks still missing for the flats the science would use, and `--for-frames PATH` every

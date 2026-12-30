@@ -87,19 +87,23 @@ the cooler on, so it seems to have been known to do so before any software of ou
 
 ## The test: `./ty indicam memory`
 
-About 25 minutes, indoors, a person there. No frames, nothing moves, never aimed more than 10 °C below the room. The INDI service up with the camera, no keeper. **First its 12 V out for a
-minute, by hand**: it was last cut off in a plunge, and 12 V and USB both out is the only thing seen to have cleared that. It comes before the kept fault is cleared, as
-`./ty keeper start --after-fault` starts the cooler itself, by our own slow cooling; the keeper is then stopped, which warms the camera.
+About 35 minutes, indoors, with nobody needed. No frames, nothing moves, never aimed more than 10 °C below the room. The INDI service up with the camera, no keeper. The kept fault is cleared
+by `--after-fault`, on the owner's word only, and the 12 V stays in: what the camera was left with is let go by software first, in short spells of the cooler with its target above the sensor.
 
 | Start | If it remembers | If it does not |
 |---|---|---|
-| 1, as found | near nothing | near nothing |
-| 2, a minute off with the power at 10% | about 10%, 2 to 3 °C below its set point | near nothing |
-| 3, the power brought down first, then a minute off | near nothing | near nothing |
-| 4, a USB power cut with the power at 10% | about 10% if the cut does not clear it | near nothing |
+| as found | about 18% if it was left with 31% (its target is far above the sensor), let go in spells 2 °C deep | nothing |
+| the power brought down first | near nothing | near nothing |
+| a minute off with the power at 10% | about 10% | near nothing |
+| a USB power cut with the cooler on at 10% | about 10% if the cut does not clear it | near nothing |
 
-It stops itself 4 °C below a set point, inside our guard's 5 °C, which goes on watching with the service's own. A fault kept refuses it. A stop at start 1 is the end of it that day: the record is kept and nothing is tried again.
-Shown on pretend cameras only, with and without the memory (`tests/test_indicam.py`).
+A start ends as soon as it has shown its power. The USB power is cut with the cooler running, so the sensor's temperature after it says whether the cut itself stops the cooler.
+
+**What shuts it off**, each shown on pretend cameras (`tests/test_indicam.py`), none yet on the real one: 4 °C below what the sensor is due; a fall of 5 °C in 10 s; 1 °C past the 10 °C limit; more than 25%
+power; the sensor or the power unread for 10 s (unknown, never taken for nothing); the cooler told to stop and not seen to, by its power and the sensor; the service's own watch gone. The camera is then disconnected
+and the fault kept, so nothing starts it again. The service, a separate program, watches the sensor too, and turns the cooler off if the test dies. Where the driver does not confirm it let go, its process is stopped, and failing that the USB power is cut.
+
+**What is left:** nothing here can switch the 12 V. If the driver did not answer and the USB cut did not stop the cooler, only its 12 V lead would.
 
 ## For Altair: a draft, not sent
 
