@@ -123,8 +123,8 @@ in the private review repository, branch `weather-watcher-max-age` (`d3f2add`). 
 
 ## The Altair driver: the cooler
 
-`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (from 29 December 2026), on their master `381aa43`. The code to be sent ends at `937ddf8` (2.21) on `toupbase-headers`, with INDI's ramp at `ef5eb63`.
-To read: `toupbase-headers` (`8d688bb`) and `indi-temperature-ramp` (`0a176de`) in the private review repository; `toupbase-cooler` there is an early version. **Nothing offered.**
+`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (from 29 December 2026), on their master `381aa43`. The code to be sent ends at `f1404e5` (2.22) on `toupbase-headers`, with INDI's ramp at `ef5eb63`.
+To read: `toupbase-headers` (`4006e78`) and `indi-temperature-ramp` (`0a176de`) in the private review repository; `toupbase-cooler` there is an early version. **Nothing offered.**
 
 <a id="the-altair-driver-who-has-it"></a>
 ### Who has it, and what the requests must hold
@@ -136,22 +136,23 @@ To read: `toupbase-headers` (`8d688bb`) and `indi-temperature-ramp` (`0a176de`) 
 
 | Piece | Commits, in order (version) | Why not without the rest |
 |---|---|---|
-| The cooler, `indi-3rdparty`, `toupbase-headers` | `08e7c79` (2.7), `9ccbca3` (2.8), `79a0a93` (2.9), `e2e79fd` (2.10), `263c71f` (2.11), `2a5cde2` (2.13), `c743bff` (2.15), `38b8198` (2.16), `f8484a0`, `658293e`, `05345c8` (2.17 to 2.19), `8a52919`, `937ddf8` (2.20, 2.21) | 2.7 and 2.8 alone failed on the camera; 2.8 refused a temperature asked for on connecting (mended in 2.15); 2.11 could start a cooler nobody asked for (2.13); all before 2.17 plunge when started warm with power kept; before 2.21 a sensor that warms while the power goes is cooled at once to an old step |
+| The cooler, `indi-3rdparty`, `toupbase-headers` | `08e7c79` (2.7), `9ccbca3` (2.8), `79a0a93` (2.9), `e2e79fd` (2.10), `263c71f` (2.11), `2a5cde2` (2.13), `c743bff` (2.15), `38b8198` (2.16), `f8484a0`, `658293e`, `05345c8` (2.17 to 2.19), `8a52919`, `937ddf8`, `f1404e5` (2.20 to 2.22) | 2.7 and 2.8 alone failed on the camera; 2.8 refused a temperature asked for on connecting (mended in 2.15); 2.11 could start a cooler nobody asked for (2.13); all before 2.17 plunge when started warm with power kept; before 2.21 a sensor that warms while the power goes is cooled at once to an old step; 2.17 to 2.21 can leave a cooler off that began warmer than its sensor settles |
 | A camera unplugged, the same branch | `5544c18` (2.12) | a fault of its own, so it can be a request of its own |
 | Readout speed and set temperature in the header, the same branch | `7425e60` (2.14) | a request of its own; its test needs the cooler's fake camera |
 | INDI's ramp, `indi`, `ramp-from-last-step` | `7f2af4d`, `ef5eb63` | the driver's cold starts were all judged with it, so the two requests name each other. The first alone still steps again when asked twice |
 
-**What is shown on the camera, and on which build.** None of it was on the build to be sent, 2.21 (`937ddf8`):
+**What is shown on the camera, and on which build.** None of it was on the build to be sent, 2.22 (`f1404e5`):
 
 | Shown | Build | So for the one to be sent |
 |---|---|---|
-| Three gentle cold starts of three (C6) | 2.11, ramp `7f2af4d` | how it starts was changed by 2.17 to 2.21: to be shown again |
+| Three gentle cold starts of three (C6) | 2.11, ramp `7f2af4d` | how it starts was changed by 2.17 to 2.22: to be shown again |
 | Two hours cold; unplugged warm, twice; Ekos's two hours (C7, C8) | 2.13, ramp `7f2af4d` | C9 is the next long run; what it does not cover is said in the request |
 | The header's two settings, two frames | 2.14 | the rest by C9 |
 | Kept power let go, 11% kept, once | 2.18, ramp `ef5eb63` | shown again on 2.19 with more kept, next line |
-| Kept power let go, 31% kept, once: asked for 21.6 at 22.6 °C, 20.0 at the lowest, settled in 202 s (`docs/nights/2026-12-30/cooler-cure-2.19.json`); 2.16 had fallen to 10.3 °C | 2.19, ramp `ef5eb63` | that start had no ramp to follow; 2.21 changes what comes after the power is gone. C9, on 2.21 |
+| Kept power let go, 31% kept, once: asked for 21.6 at 22.6 °C, 20.0 at the lowest, settled in 202 s (`docs/nights/2026-12-30/cooler-cure-2.19.json`); 2.16 had fallen to 10.3 °C | 2.19, ramp `ef5eb63` | that start had no ramp to follow; 2.21 changes what comes after the power is gone. C9, on 2.21; then warm starts on 2.22 |
 
 **Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
+- [ ] **The start that never cooled** (30 December, 16:48, on 2.21: 12 minutes at 24 °C, the cooler off, [readings](../nights/2026-12-30/c9-6-target-dropped.json)) is explained and covered by a check that fails without the cure ([below](#the-start-that-never-cooled)): done on the fake camera. **Owed: the same kind of start on the camera, on 2.22.** Whatever C9 shows.
 - [ ] The warm start with about 30% kept passes, then C9, on the commit to be sent. If the code changes after either, what it changes is tried again.
 - [ ] **The makers' new library.** INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)), which leaves the driver's own source as it was; our runs on the camera are on 60.33015.
       Built with the new one that day (`05345c8`, `~/kstars-dev/toupbase-build/lib62/`): no warnings, every call it makes is there, all the checks on the fake camera pass. The library itself is not in those checks, so the plunge and its cure
@@ -332,4 +333,18 @@ the two values with the frame; it needs a test that makes the two end together.
 - **An old step given once the power is gone** (`8a52919` and `937ddf8`, version 2.21; `e3fe2f2` and `8d688bb` in the review repository). Found by C9's fifth go: the ramp's first step was worked out when the temperature was asked for and given minutes later,
   the sensor by then warmer by as much as it had been cold. The temperature is now asked of INDI again when the power is gone, so the ramp starts from the sensor as it is. On the fake camera, at 12 °C with 30% kept and 1 °C a minute asked for, the sensor was at 21.0 °C when 2.19 gave it 11.0, and 2.21 gives 20.0.
   2.20 missed a temperature asked for before the first reading, and after a loss gave the one of before it; read by the session that runs the tests, shown on the fake camera, mended in 2.21. Not on the camera yet.
-- **The build with all of it, for C9**: `candidate-937ddf8-core-ef5eb63/`. All the driver's checks and the ramp's pass on it. The start before it (2.19) passed on the 183M once, with 31% kept (the table above); its two cold hours, and the changed ramp over them, are C9's: C8 was on the one before.
+<a id="the-start-that-never-cooled"></a>
+- **A cooler left off when its sensor began warmer than it settles** (`f1404e5`, version 2.22; `4006e78` in the review repository). C9's sixth go: asked for -5 °C at 25.7, 12 minutes at 24.0 to 24.5 °C, the power read as 0, then Idle and off. While the kept power is let go, a fall of 1.5 °C switches the cooler off until the
+  sensor is back within 0.5 °C of where it began. It needed 25.2 °C and the room gave it 24. After 10 minutes that ends as an error, told for one second. **Explained by reading, by the go's own readings and on the fake camera, where it comes every time; what the driver said that day was lost, so not proven of that go.**
+  It needs no power kept: a sensor falling by itself is enough. On the fake camera, in a room of 22 °C, 12 starts on each build, 1 °C a minute asked for, "unplugged and back first" making no difference:
+
+  | Began at | Kept | 2.14, 2.16 | 2.17 | 2.18, 2.19, 2.21 | 2.22 |
+  |---|---|---|---|---|---|
+  | 22.0 °C | none | cools | cools | cools | cools |
+  | 23.7 | none, 2% | cools | cools | cools | cools |
+  | 23.7 | 5% | cools | cools | **left off** | cools |
+  | 26.0 | none | cools | cools | **left off** | cools |
+  | 26.0 | 5%, 30% | cools | **left off** | **left off** | cools |
+
+  "Left off" is no target given in 250 s, the cooler off. 2.21, followed to its end: off from 21 s, Alert at 600.0 s, Idle and off at 600.5, as the go was found ([every start](../nights/2026-12-30/cooler-start-by-build.txt)). So our own letting go of the power brought it in, with 2.17, and 2.18's longer look made it likelier. INDI's own driver has nothing of it, as it starts at once (it has the plunge, and here began its ramp at 0 °C, before its first reading). 2.22 goes on from where the sensor has settled, and a start that failed stays in Alert, its readings still told, until it is asked again.
+- **The build C9 is on**: `candidate-937ddf8-core-ef5eb63/` (2.21). **The build with all of it**: `candidate-f1404e5-core-ef5eb63/` (2.22). All the driver's checks and the ramp's pass on both. The start before it (2.19) passed on the 183M once, with 31% kept (the table above); its two cold hours, and the changed ramp over them, are C9's: C8 was on the one before.
