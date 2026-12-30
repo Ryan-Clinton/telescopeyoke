@@ -117,3 +117,26 @@ def test_the_profile_has_no_mount_and_no_focuser(tmp_path):
         assert db.execute("select label, role from driver").fetchall() == [("Altair", "CCD"), ("SX Wheel", "Filter")]
         assert db.execute("select mount, focuser, guider, filterwheel, camera from opticaltrains").fetchall() == [
             ("--", "--", "--", "SX Wheel", "Altair AA183MPROTEC")]
+
+
+@pytest.mark.parametrize("refusals", [0, 2, 99])
+def test_a_target_the_driver_refuses_is_asked_for_again(monkeypatch, refusals):
+    asked, prop = [], {"state": "Ok"}
+
+    def aim(*_):
+        asked.append(1)
+        prop["state"] = "Alert" if len(asked) <= refusals else "Busy"
+    client = SimpleNamespace(props={("cam", "CCD_TEMPERATURE"): prop}, pump=lambda s: None, wait_for=lambda *a: None, set=lambda *a, **k: None,
+                             get=lambda *a: "On")
+    rig = object.__new__(ec.Rig)
+    rig.client, rig.cam, rig.target, rig.guard, rig.kept, rig.say = client, "cam", -5.0, None, [], lambda line: None
+    monkeypatch.setattr(ec.indicam, "aim", aim)
+    monkeypatch.setattr(ec.indicam, "temperature", lambda *a: 18.0)
+    monkeypatch.setattr(ec.indicam, "go", lambda *a, **k: asked.append("went"))
+    if refusals == 99:
+        with pytest.raises(ec.Refusal):
+            rig.cool()
+        assert "went" not in asked
+    else:
+        rig.cool()
+        assert asked == [1] * (refusals + 1) + ["went"]

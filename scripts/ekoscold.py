@@ -138,6 +138,9 @@ class Kstars:
 
 # --- the camera ---------------------------------------------------------------
 
+ASKED = 15          # times, 2 s apart
+
+
 class Rig:
     """The camera on our INDI server, watched and cooled by us, whoever asks for its frames."""
     cards = True        # its frames say their readout speed and set temperature: the Altair driver from 2.14 on
@@ -174,6 +177,16 @@ class Rig:
             indicam.join(self.client, self.cam)
         self.client.wait_for(self.cam, "CCD_TEMPERATURE", 20)       # they come a moment after the connection
         self.client.set(self.cam, "CCD_TEMP_RAMP", RAMP_SLOPE=indicam.SLOPE, RAMP_THRESHOLD=0.2)
+        # A moment after connecting the driver has no reading yet: it refuses a target and does not come back to it (30 December
+        # 2026: put back after the first loss, the camera stayed warm for want of a second asking).
+        for _ in range(ASKED):
+            indicam.aim(self.client, self.cam, self.target)
+            self.client.pump(2)
+            if self.client.props[self.cam, "CCD_TEMPERATURE"]["state"] != "Alert":
+                break
+            self.say("the driver did not take the temperature asked for: asked again")
+        else:
+            raise Refusal("CAMERA_NOT_CONNECTED", f"the driver refused {self.target:g} °C {ASKED} times")
         began, was = time.monotonic(), indicam.temperature(self.client, self.cam)
         indicam.go(self.client, self.cam, self.target, self.say, self.note, guard=self.guard)
         self.say(f"at {self.target:g} °C, from {was:.1f}, after {(time.monotonic() - began) / 60:.0f} min")
