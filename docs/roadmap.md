@@ -395,6 +395,7 @@ Given cold to a fresh Claude Code in a clean container on 30 December 2026, it r
 | The Welcome screen on a clean Ubuntu desktop, opened by the agent | a virtual machine with a screen |
 | An Ekos owner's real KStars, observing, while it is set up beside it | the owner's kit free |
 | The same with a real telescope that is set up from nothing ([the steps](agents/owner-jobs.md#a-telescope-set-up-from-nothing-on-the-test-machine-waits-for-that-machine-from-30-december-2026)) | the test machine, being prepared, and the owner's kit free |
+| Asking about the telescope from an ordinary AI chat ([`./ty chatlink`](chat.md)), offered in the services list and on the Welcome screen | a new person being able to get their rig's key by themselves (today it is added by hand on the relay), and a real chat having used it |
 | Someone else's telescope | someone willing; offered to the public only after the two above and the move to Ekos |
 | Ekos profiles made or chosen for them, and the checks that still ask for a SynScan handset or Altair's library asking INDI instead | the [move to Ekos](#handing-work-to-established-software): written before, it would be written twice |
 
