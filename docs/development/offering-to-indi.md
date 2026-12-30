@@ -141,7 +141,7 @@ To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) 
 | Readout speed and set temperature in the header, the same branch | `7425e60` (2.14) | a request of its own; its test needs the cooler's fake camera |
 | INDI's ramp, `indi`, `ramp-from-last-step` | `7f2af4d`, `ef5eb63` | the driver's cold starts were all judged with it, so the two requests name each other. The first alone still steps again when asked twice |
 
-**What is shown on the camera, and on which build.** None of it was on the build to be sent, 2.23 (`8179e4a`):
+**What is shown on the camera, and on which build.** Only the six starts are of the build to be sent, 2.23 (`8179e4a`):
 
 | Shown | Build | So for the one to be sent |
 |---|---|---|
@@ -150,6 +150,7 @@ To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) 
 | The header's two settings, two frames | 2.14 | the rest by C9, below |
 | Kept power let go, 11% kept, once | 2.18, ramp `ef5eb63` | shown again on 2.19 with more kept, next line |
 | Kept power let go, 31% kept, once: asked for 21.6 at 22.6 °C, 20.0 at the lowest, settled in 202 s (`docs/nights/2026-12-30/cooler-cure-2.19.json`); 2.16 had fallen to 10.3 °C | 2.19, ramp `ef5eb63` | that start had no ramp to follow; 2.21 changes what comes after the power is gone. C9, on 2.21, next line; then warm starts on 2.23 |
+| Six starts of six cooled, three of them with pictures from the first moment, 3.1 °C in a minute at the most (`docs/nights/2026-12-30/cooler-starts-2.23.json`, `cooler-starts-2.23-exposing.json`) | 2.23, ramp `ef5eb63` | none began on a sensor that settles much under where it began, so [the start that never cooled](#the-start-that-never-cooled) is still not shown on the camera, nor its cure |
 | Lost while cold, four times (twice disconnected in INDI, twice its USB power cut): back each time, cold again without a plunge (2.7 °C in a minute at the most), 23 good frames, every one with READSPD and SET-TEMP. All checks but one, which was the filter wheel's ([C9, go 7](cooler-plunge.md)) | 2.21, ramp `ef5eb63` | one of the four was from warm (17 to 21 °C), the others still cold. It began within 0.5 °C of where the sensor settles, with no power read, so it says nothing of [the start that never cooled](#the-start-that-never-cooled) or of much power kept |
 
 **Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
@@ -274,15 +275,17 @@ The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the 
 `indi_sx_wheel` (Starlight Xpress), found by [C9's seventh go](cooler-plunge.md) on 30 December 2026: the USB power cut took the wheel with the camera, and no filter could be changed for 24 minutes, until the driver was started again.
 Its source says why, the same in INDI's master that day (`0add439`). After a failed write it keeps the dead handle, asks it four times a second for good, and stays connected, so no program knows to connect it again. No report or open request of it was found at INDI.
 
-Two more found in reading it, shown on the fake wheel only:
-- **A wrong filter in silence.** A wheel that loses its power standing still goes back to filter 1, and the driver goes on saying the filter it had been on.
-- **The filter names lost.** In the turn it makes as its power comes on the wheel says it has 0 filters. Connected then, INDI cuts the saved names down to none, and saves that.
+One more found in reading it, shown on the fake wheel only: **the filter names lost.** In the turn it makes as its power comes on the wheel says, by our notes, that it has 0 filters. Connected then, INDI cuts the saved names down to none, and saves that.
 
-**The change** (`fb577d5`, version 1.16, branch `sx-wheel-lost` in `~/kstars-dev/sxwheel` and, as `e958135`, in the review repository): a wheel that does not answer is opened again once, and said to be disconnected if that fails; standing still it is asked where it is every 2 seconds, and turned back to the filter asked for if it lost its power; 0 filters is not believed, and connecting waits for the first turn, up to 30 seconds.
+**Not known: where a wheel stands after a power cut.** Our notes had it end on filter 1, and this page said from them that INDI could go on naming the wrong filter in silence. On the real wheel it came back on the filter last asked for, three times of three, once cut while turning to it, and nothing in the record shows the driver asking for it again.
+So that fault is not claimed until the wheel has been read after a cut with no driver on it (`./ty ekoscold firstturn`). The change asks for the filter again only if the wheel is on another, so it is right either way.
 
-- **Tested**: `tests/wheel_lost.py`, ten checks on a fake wheel, about 12 seconds. INDI's own driver fails all ten (`moves` only because it never asks a wheel that stands still). The test fails with each of nine safeguards taken out (`~/kstars-dev/sxwheel-build/mutants.py`). No warnings; INDI's style check passes.
-- **Taken from our notes and INDI's driver, not from the maker's protocol**: that the first turn ends on filter 1, and that a filter asked for during it is not turned to. If it is, asking again does no harm.
-- **Owed**: the real wheel, its USB power cut while it stands still, while it turns, and gone long enough to be said gone, with Ekos connecting it again: with the camera's runs, by the session that has the kit. Build: `~/kstars-dev/sxwheel-build/candidate-fb577d5/`. Then INDI's newest core, their manual's page if it says anything of this, and the owner's go.
+**The change** (`fb577d5` and `b6fcaa4`, version 1.16, branch `sx-wheel-lost` in `~/kstars-dev/sxwheel` and, as `eeba559`, in the review repository): a wheel that does not answer is looked for once a second for 30 seconds, its slot Busy, and then said to be disconnected; standing still it is asked where it is every 2 seconds; 0 filters is not believed, and connecting looks for the wheel for 5 seconds and waits for its first turn, up to 30.
+
+- **On the real wheel, `fb577d5`**, 30 December, 19:46 ([record](../nights/2026-12-30/wheel-power-cut.json)): three USB power cuts, standing, turning and for 30 s. Each time it was said to be gone within 2 s, and was back on its filter with its names once connected again.
+  The first try at connecting failed each time, about a second after the camera was back: the wheel sits behind two hubs and came 2.3 s after it. `b6fcaa4` is the answer to that, and to a version still told as 1.15 (INDI keeps an old `sxconfig.h` in the source, found before the one CMake makes).
+- **Tested**: `tests/wheel_lost.py`, eleven checks on a fake wheel, about 45 seconds, on the very build. INDI's own driver failed all ten there were at `fb577d5` (`moves` only because it never asks a wheel that stands still). The test fails with each of twelve safeguards taken out (`~/kstars-dev/sxwheel-build/mutants.py`). No warnings; INDI's style check passes.
+- **Owed**: `b6fcaa4` through the same three cuts (`~/kstars-dev/sxwheel-build/candidate-b6fcaa4/`), then Ekos's list with it, by the session that has the kit; the look at the first turn, and the fake wheel put right by it. Then INDI's newest core, their manual's page if it says anything of this, and the owner's go.
 
 ## Two settings missing from the frames
 
