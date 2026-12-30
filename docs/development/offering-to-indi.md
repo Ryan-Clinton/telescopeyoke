@@ -237,14 +237,17 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   - disconnected during a ramp and connected again, it gave the next step within a minute or so, and the driver switched the cooler on for it with nobody asking.
   It now goes on from the last step, begins again only when turned round or when the sensor is more than two steps behind, and ends with the connection. 9 tests of the steps; the checks with the driver are `core-ramp.py` in `~/kstars-dev/toupbase-build`.
 - **The cooler's power told as 0 while it ran** (driver `38b8198`, version 2.16; `5c296c1` in the review repository): switched off and on again within 1% of its last power, clients were not told. Found by reading, mended, one new check.
-- **Power kept from the cooler's last run, let go as it starts** (driver `f8484a0`, version 2.17; `ab25178` in the review repository; 30 December 2026). The cure for [the plunge](cooler-plunge.md):
-  - started, the cooler has its target 20 °C above the sensor, is switched off for a moment whenever the sensor is 1.5 °C down, and gets the temperature asked for once it gives nothing; about 7 s on a start with none kept. After 10 minutes, or 5 s
+- **Power kept from the cooler's last run, let go as it starts** (driver `f8484a0` and `658293e`, version 2.18; `ab25178` and `09bb58f` in the review repository; 30 December 2026). The cure for [the plunge](cooler-plunge.md):
+  - started, the cooler has its target 20 °C above the sensor, is switched off for a moment whenever the sensor is 1.5 °C down, and gets the temperature asked for once it gives nothing there and then for 7 s at 2 °C above; about 10 s on a start with none kept. After 10 minutes, or 5 s
     with the power or the sensor unread, it is switched off and told as an error;
   - opened still cold with its cooler on, as after a loss of USB: asked for a temperature it goes on from the power it has, once 3 s at the sensor's own temperature show no fall; asked for nothing, the power is let go and the cooler switched off;
   - switching off is at once, as before: it is how a guard stops the cooler, so the cure is all in the start;
   - the cooler's own switch starts it the same way, and is refused before the first reading, when it would have made for the camera's 10 °C;
   - found with it: the cooler switched off during a ramp was switched on again by the ramp's next step (by reading). The ramp now ends with it.
 
-  **On a fake camera that keeps its power, with figures fitted to the 183M's readings:** at 30% kept and 22 °C, 2.16 fell to 9.9 °C (the real one, to 10.3); 2.17 went no lower than 20.3 and had its target after 138 s, in 6 spells. Taken over at -5 °C it stayed there;
+  **On a fake camera that keeps its power, with figures fitted to the 183M's readings:** at 30% kept and 22 °C, 2.16 fell to 9.9 °C (the real one, to 10.3); 2.18 went no lower than 20.3 and had its target after 146 s, in 6 spells. Taken over at -5 °C it stayed there;
+  with 5, 10 and 15% kept and 1 °C asked for, no more than 0.6 °C past it, after 11, 49 and 61 s;
   at 8 °C with far too much kept it was not taken over, and went 1.8 °C down. All 11 brands compile. **Not tried on a real camera**, and the 20 °C is further above the sensor than the 10 °C tried on it.
-- **The build with all of it, for C9**: `candidate-f8484a0-core-ef5eb63/`. All the driver's checks and the ramp's pass on it. **Not tried on a real camera**: 2.16 was, in the memory test. The changed ramp has not been either: C8 was on the one before.
+- **Nothing told is not nothing kept** (why 2.17 was not enough; found on the camera's own readings by the session that ran the test): 20 °C above the sensor hides about 17% of its power, and the camera tells its power up to 3 s late. 2.17 looked once, 3 s after
+  coming nearer: with the fake camera's power told 4 s late and 10% kept it went 2.6 °C past its target. 2.18 watches there for 7 s, and goes back up to four times when any shows.
+- **The build with all of it, for C9**: `candidate-658293e-core-ef5eb63/`. All the driver's checks and the ramp's pass on it. **Not tried on a real camera**: 2.16 was, in the memory test. The changed ramp has not been either: C8 was on the one before.
