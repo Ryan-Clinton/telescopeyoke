@@ -80,3 +80,11 @@ def test_the_checks_run_before_the_installer(monkeypatch):
     monkeypatch.delitem(sys.modules, "rain", raising=False)
     status, message = doctor.check_weather()
     assert status == doctor.WARN and "installer" in message
+
+
+def test_the_sky_is_worked_out_past_the_end_of_the_earth_rotation_table():
+    """30 December 2026: on a new Ubuntu 24.04 every GoTo ended in IERSRangeError."""
+    import sky
+    from astropy.time import Time
+    assert abs(sky.Time("2045-01-01").delta_ut1_utc) < 0.9
+    assert 0 <= Time("2045-01-01").sidereal_time("apparent", 0).deg < 360

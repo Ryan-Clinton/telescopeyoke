@@ -16,6 +16,9 @@ from astropy.utils import iers
 # Stay offline: the bundled Earth-rotation tables are accurate enough.
 iers.conf.auto_download = False
 iers.conf.auto_max_age = None
+# Past the end of the table (Ubuntu 24.04's stops in January 2025) go on with its last value, where astropy
+# would refuse every GoTo. UTC is kept within 0.9 s of the Earth's turn, so this is at most 13" on the sky.
+iers.conf.iers_degraded_accuracy = "ignore"
 warnings.filterwarnings("ignore", module="astropy")
 
 # The demo's sky at a time of its own (22 December 2026, for the tests): with
