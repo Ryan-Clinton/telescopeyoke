@@ -287,6 +287,9 @@ So that fault is not claimed until the wheel has been read after a cut with no d
 - **Tested**: `tests/wheel_lost.py`, eleven checks on a fake wheel, about 45 seconds, on the very build. INDI's own driver failed all ten there were at `fb577d5` (`moves` only because it never asks a wheel that stands still). The test fails with each of twelve safeguards taken out (`~/kstars-dev/sxwheel-build/mutants.py`). No warnings; INDI's style check passes.
 - **Owed**: `b6fcaa4` through the same three cuts (`~/kstars-dev/sxwheel-build/candidate-b6fcaa4/`), then Ekos's list with it, by the session that has the kit; the look at the first turn, and the fake wheel put right by it. Then INDI's newest core, their manual's page if it says anything of this, and the owner's go.
 
+**The wheel left with no driver on it** (30 December, seen on the real wheel after the driver was stopped). INDI's own HID library (`libs/hid/hid_libusb.c`, the same in their master) takes the wheel from the kernel to open it, and does not give it back when it closes it; and INDI ends a driver by killing it (`LocalDvrInfo.cpp`, SIGKILL), so then nothing is closed at all. It is so with their driver as with ours: both use that library.
+Until the wheel's power was cut nothing but INDI could open it, `./ty sxwheel` included. `./ty sxwheel` now gives it back to the kernel itself; not tried on the real wheel yet. Giving it back in INDI's `hid_close` would mend a clean disconnect only: not done, and to be offered, if at all, as a change of its own to their core.
+
 ## Two settings missing from the frames
 
 `7425e60`, version 2.14, on `toupbase-headers` (29 December 2026), on top of the cooler's changes; the same Altair driver. To read: `toupbase-headers` in the private review repository (`a9027c8`). **Nothing offered.**

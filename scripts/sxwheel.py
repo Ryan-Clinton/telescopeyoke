@@ -21,8 +21,10 @@ current filter reads 0, and the number reads 0 until the wheel has finished
 the turn it makes on power-up (it ends on filter 1).
 """
 import argparse
+import struct
 import sys
 import time
+from pathlib import Path
 
 import config
 
@@ -58,6 +60,37 @@ def _hid():
     raise WheelError("The Python hidapi module is missing: python -m pip install hidapi (install.ps1 does it)"
                      if sys.platform == "win32" else
                      "The Python hidapi module is missing: sudo apt-get install python3-hid (./install.sh does it).")
+
+
+def give_back(devices="/sys/bus/usb/devices", nodes="/dev/bus/usb", ioctl=None, hid=None, sleep=time.sleep):
+    """The wheel given back to the kernel, which makes its /dev/hidraw, when it is on USB with no driver on it; whether it was.
+    INDI's HID library takes it from the kernel to open it and does not give it back, and INDI ends a driver by killing it: after
+    Ekos nothing else could open the wheel until its lead was pulled (30 December 2026). A wheel INDI has open has a driver on it
+    (usbfs) and is left alone."""
+    if not sys.platform.startswith("linux"):
+        return False
+    for device in Path(devices).glob("*"):
+        try:
+            if [int((device / name).read_text(), 16) for name in ("idVendor", "idProduct")] != [VENDOR, PRODUCT]:
+                continue
+            free = [one for one in device.glob(f"{device.name}:*") if not (one / "driver").exists()]
+            node = Path(nodes, *(f"{int((device / name).read_text()):03d}" for name in ("busnum", "devnum")))
+            if not free:
+                continue
+            if ioctl is None:
+                from fcntl import ioctl
+            with open(node, "r+b", buffering=0) as wheel:
+                for one in free:                # struct usbdevfs_ioctl: the interface, USBDEVFS_CONNECT, no data
+                    ioctl(wheel, 0xC0105512, struct.pack("iiP", int((one / "bInterfaceNumber").read_text(), 16), 0x5517, 0))
+        except (OSError, ValueError):
+            continue                            # not a device, gone as we looked, or not ours to open
+        for _ in range(20):                     # udev makes the node, and then lets us open it
+            if hid is None or hid.enumerate(VENDOR, PRODUCT):
+                break
+            sleep(0.1)
+        sleep(0.3)
+        return True
+    return False
 
 
 def _claim(wait=BUSY_WAIT, sleep=time.sleep, clock=time.monotonic):
@@ -115,6 +148,13 @@ class Wheel:
         try:
             device.open(VENDOR, PRODUCT)
         except (OSError, IOError):
+            if give_back(hid=hid):
+                try:
+                    device = hid.device()
+                    device.open(VENDOR, PRODUCT)
+                    return device
+                except (OSError, IOError):
+                    pass                        # said below
             # Dropped off USB with the hub it hangs from (15 November 2026):
             # the hub port tried again before saying it is gone.
             import usbguard
