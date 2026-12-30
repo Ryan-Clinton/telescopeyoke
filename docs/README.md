@@ -181,6 +181,7 @@ Work on other people's free software. Each page opens with its own status.
 | [Discovery: design](discovery/design.md), [reporting](discovery/reporting.md) | specification | The discovery station's detail. |
 | [Weather evaluation](development/weather-evaluation.md) | record | Each weather product tried, kept or turned down. |
 | [SkyCam spec](skycam-spec.md) | plan | The security camera as the sign that the sky is clearing: readiness, monitoring, telling cloud from faults, and resuming. |
+| [SkyCam: parked](development/skycam-handover.md) | current | Waiting for the security camera to come back from repair: where everything is, what needs no camera, and what to do first when it is here. |
 | [Security camera cloud map compared](development/skycam-comparison.md) | record | `skycam.py`, indi-allsky and AllClear on the same pictures: why the map stays, and what it has yet to show. |
 | [The bolt guide and True home](development/bolt-guide.md) | record | Two additions to our own copy of Ekos: which polar bolt to turn, said aloud, and the mount's home found and set. What the real mount showed. |
 | [Learned bolts: on hold](development/learned-bolts-handover.md) | current | Which polar bolt to turn, waiting until the night's work has moved to Ekos: where the code is, what is shown, what is still to do, what the diagrams are to be, the plan on the mount. |

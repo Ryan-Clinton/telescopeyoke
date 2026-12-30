@@ -2,7 +2,9 @@
 
 [All docs](README.md) · [Weather](weather.md) · [Compared with other software](development/skycam-comparison.md) · [AI-operated night](ai-operated-night.md)
 
-Status: written 28 December 2026. Phases 1 to 4 were built that evening and tested on kept looks and made-up skies; **none has been through a night** ("Order of work" says what each still owes). Phase 5 is not built; phase 6 has its first piece written.
+Status: written 28 December 2026. Phases 1 to 4 were built that evening and tested on kept looks and made-up skies; **none has been proven on a night** ("Order of work" says what each still owes). Phase 5 is not built. The pieces for Ekos are written and pass on simulators.
+
+**Parked since 30 December 2026 until the security camera is back from repair: [the handover](development/skycam-handover.md)** says how to take it up again, and what needs no camera.
 
 ## Purpose
 
@@ -119,6 +121,11 @@ Each phase is used only once it is proven. The cracked lens and the short record
 1. **One answer, replayed. Built 28 December 2026.** One record for both methods, the events, and the schedule reading it. The 190 looks kept from 20 to 28 December gave 27 events, none said twice
    running. Only 20 December has the telescope's stars beside a clearing: the camera said `clearing` at 19:43, as the telescope went from 6 stars (19:41) to 25 (19:42). It missed a
    gap of about a minute at 20:15. That is too little to count false calls or minutes gained: **owed**, from nights with both cameras watching, and so is a night with the schedule using it.
+   **Every look kept, 20 to 29 December, against the telescope's own stars within two minutes** (30 December; 344 looks, 57 with the telescope looking as well): of 52 looks that said cloud, the telescope had no stars in 49, too few to
+   say in 2, and stars in 1 (20 December, 19:23, the known gap seen in another part of the sky). Only 2 looks that said clear had the telescope beside them, both with stars. So its word for cloud holds up; **its word for clear is
+   as good as untested**, which is what matters for calling people out.
+   **Would a second look before a change help?** (AI Weather's rule, below.) Of 36 changes, 7 were undone at the next look, 2 to 6 minutes on; of the 9 that became `clear`, 3 were. The telescope was not looking at any of those times,
+   so whether they were false calls or short gaps is not known. A second look about 20 seconds later is worth building for the new camera, on the change to `clear` only, and measuring with the telescope watching. Not built.
 2. **A look a minute. Built.** Owed: a night's watch, for the time between looks and those missed.
 3. **Readiness. Built**, tested on made-up events with nothing real switched on. Owed: one real clearing: the time from the first stars to the first good frame, against a night without it.
 4. **Diagnosis and recovery. Built.** Owed: replaying runs that cloud spoiled and runs that lost
@@ -179,13 +186,16 @@ KStars and from the other pieces (`~/kstars-dev/sky`).
    **Our camera writes the file** (`cache/skycam-weather.txt`, whole at each look, its own time the look's): `clouds=` 0 clear, 50 patchy, 100 cloud, and `unknown=` 0 or 1. Unknown is told as unknown, never as cloud:
    `clouds=-1`, no measurement, and a second critical value (the driver's forecast one, its keyword `unknown`, range 0 to 2, warning part 75%) that gives a warning of its own. Tried on INDI's driver as it is, all four
    states. It holds a job as a warning does, because **Ekos starts jobs when the weather is idle**: only a warning or an alert holds them, so an unknown given as idle would be taken for good.
-   What is left of the piece: the two run together with Ekos; and Ekos says the weather is a warning but not that a job waits for it. "Clearing", to prepare early, has no place there and is worth little here, as the camera is cold all night.
+   **The three together, on the simulators, 30 December** (branch `weather-watcher-try`, with piece 4's driver, our own writer making the file every second, a maximum age of 15 seconds): with `cloud` the first of two jobs waited; on
+   `clear` it started; the writer was then stopped with `clear` in its file, and the weather became a warning within a minute, the running job went on to its end and the second waited; the writer came back with `unknown`, as with the
+   camera unplugged, and it still waited; on `clear` it started. The mount was never parked. Each wait was watched for a minute.
+   What is left of the piece: a real night; and Ekos says the weather is a warning but not that a job waits for it. "Clearing", to prepare early, has no place there and is worth little here, as the camera is cold all night.
 
 4. **A maximum age for a weather reading**, in INDI's Weather Watcher (not KStars). As it is, a reading that stopped coming keeps its last state for ever, good included, whoever writes the file. A new option, off by default:
    with it, a source that cannot be read, lacks a critical value, or was last changed too long ago (the file's own time, or a web page's `Last-Modified`) is a warning, said in the log, until there is a good reading.
    Never an alert, so it parks nothing; an alert already there stays. With it on, the driver does not connect without a reading, as it would then have no state at all and Ekos would take that for good.
    **Written and tried on 29 December** (branch `weather-watcher-max-age`, `a7c7295`, version 2.4 on their master `a08ee54`): seven tests of its own, and with our camera's file, a writer that stopped on `clear` became a
-   warning within the age set and good again when it came back, from a file and from a web page. None of it with Ekos or a weather station. For our camera an age of three looks suits, as its answers last that long.
+   warning within the age set and good again when it came back, from a file and from a web page. With Ekos on the simulators on the 30th (piece 3). Not with a weather station. For our camera an age of three looks suits, as its answers last that long.
 
 **What NINA's plugins do** (its list of 126, 30 December 2026; the four about cloud read in their source, none run, as NINA is for Windows). The needs are the same, so these are precedents to name when a piece is offered, not claims of novelty:
 

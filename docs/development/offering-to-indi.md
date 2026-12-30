@@ -114,7 +114,9 @@ in the private review repository, branch `weather-watcher-max-age` (`d3f2add`). 
 
 - **Upstream**: a search of INDI's requests and issues, and the driver on their master, showed nothing about old readings on 29 December.
 - **Tests**: seven of its own, and their four of the first client's settings, pass; no compiler warnings; style clean. Each safeguard taken out makes a test fail, but one: a source that cannot be read is also caught by its missing time.
-- **Not done**: the rest of INDI's tests, a run with Ekos, a real weather station. It sends nothing to a device, so INDI asks for no hardware test.
+- **On 30 December**: all 60 of INDI's tests that this build makes pass (its server's tests are not among them, the server being left out). One other driver, the Celestron focuser, does not compile here: this computer's newer compiler
+  takes a warning in `celestronauxpacket.cpp` for an error (`make -k` goes past it); that file is INDI's own, untouched. With Ekos on the simulators it held jobs as meant ([SkyCam](../skycam-spec.md), piece 3).
+- **Not done**: a real weather station. It sends nothing to a device, so INDI asks for no hardware test.
 - **Known**: with a reading too old the source is asked again every 5 seconds, as INDI does for any failed reading.
 
 ## The Altair driver: the cooler
