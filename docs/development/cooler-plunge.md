@@ -33,6 +33,8 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
   is not shown to be safe: C9 leaves about 30%.
 - **2.19 does not wait at nothing** (30 December, after that): once power shows, its target comes nearer by steps, 20 to 2 °C above, so the cooler goes on giving a little, and what will not go in 10 minutes ends as an error, the cooler off. On a fake camera that holds what it keeps while it gives nothing,
   2.18 failed from 5% kept up, and 2.19 started gently at 5 to 30% ([the figures](offering-to-indi.md#a-temperature-asked-for-as-it-connects)). **Not yet on the real camera.**
+- **Next: the same with about 30% kept, on driver 2.19** (`./ty indicam memory --cure --kept 30`, about 45 min, down to about -5 °C). 2.19 brings its target nearer by steps and starts nothing with power left. Fake and pretend cameras only: a driver with no cure is
+  shut off about 5 °C down there. Not run on the camera.
 - One run of each start, at 10% power and a small way below the room. That a big plunge is prevented the same way from 30% was shown once, by the start as found.
 
 ## What the records show

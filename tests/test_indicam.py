@@ -788,3 +788,22 @@ def test_a_driver_that_lets_the_power_go_is_told_from_one_that_does_not(monkeypa
     check.run_cure()
     print(check.starts, round(d.t / 60))
     assert check.cured() is cured
+
+
+class CuringBySteps(Curing):
+    stages = (20, 14, 10, 7, 5, 3, 2)           # 2.19's
+
+
+@pytest.mark.parametrize("driver, cured", [(CuringBySteps, True), (Remembering, False)])
+def test_a_warm_start_with_much_power_kept(monkeypatch, driver, cured):
+    d = driver()
+    d.room = d.now = 20.0
+    check = remembering(monkeypatch, d, wound=30.0)
+    if cured:
+        check.run_cure()
+    else:                                       # shut off soon after it starts to fall
+        with pytest.raises(interface.Refusal, match="fell|below what it was due"):
+            check.run_cure()
+    print(check.starts, round(d.t / 60), round(min(r[2] for r in check.rows), 1), round(d.now, 1))
+    assert check.unsafe != cured and min(r[2] for r in check.rows) >= -6
+    assert check.cured() is True if cured else d.now > 10

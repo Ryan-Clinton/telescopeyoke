@@ -1099,6 +1099,7 @@ MEMORY_DIP_C = 4.0       # memory(): this far below what the sensor is due, two 
 MEMORY_FALL_C = 5.0      # or falling this much in MEMORY_FALL_S, wherever it is
 MEMORY_FALL_S = 10.0
 MEMORY_DEPTH_C = 10.0    # never aimed colder than this below where it began, nor the sensor let more than 1 °C past that
+MEMORY_DEEP_C = 26.0     # that, where more than MEMORY_WOUND is asked for (30 % holds the 183M about 25 °C down)
 MEMORY_UNREAD_S = 10.0   # no reading of the sensor or of the power in this long: unknown, so it is shut off
 MEMORY_WOUND = 10.0      # per cent of the cooler's power to be holding before it is switched off
 MEMORY_MOST = 25.0       # per cent: more than anything asked here needs, once what it was found with is let go
@@ -1117,7 +1118,11 @@ class Memory:
     Every look is judged before the next. A reading missing, a sensor too low or falling too fast, or a cooler that does not
     stop when told is `unsafe`: memory() then shuts the camera off and keeps the fault."""
 
-    def __init__(self, client, cam, guard, say, cut, clock=time.monotonic, watching=lambda: True):
+    def __init__(self, client, cam, guard, say, cut, clock=time.monotonic, watching=lambda: True, wound=None):
+        # The power to be holding when it is switched off; more of it means colder, and a higher ceiling.
+        self.wound = wound or MEMORY_WOUND
+        self.most = max(MEMORY_MOST, self.wound + 15)
+        self.depth = MEMORY_DEPTH_C if self.wound <= MEMORY_WOUND else MEMORY_DEEP_C
         self.client, self.cam, self.guard, self.say, self.cut, self.clock = client, cam, guard, say, cut, clock
         self.watching, self.unsafe, self.runs_on = watching, False, False
         self.began, self.start, self.target, self.due, self.below = clock(), temperature(client, cam), None, None, 0
@@ -1151,13 +1156,13 @@ class Memory:
         self.guard()
         if not self.watching():
             self.stop("the service's own watch of the cooler has stopped")
-        if now < self.start - MEMORY_DEPTH_C - 1:
+        if now < self.start - self.depth - 1:
             self.stop(f"{phase}: the sensor is at {now:.1f} °C, {self.start - now:.1f} °C below where it began")
         self.lately = [(t, c) for t, c in self.lately if at - t <= MEMORY_FALL_S] + [(at, now)]
         fell = max(c for _, c in self.lately) - now
         if fell > MEMORY_FALL_C:
             self.stop(f"{phase}: the sensor fell {fell:.1f} °C in {MEMORY_FALL_S:.0f} s, to {now:.1f} °C")
-        if self.starts and drive is not None and drive > MEMORY_MOST:
+        if self.starts and drive is not None and drive > self.most:
             self.stop(f"{phase}: the cooler is at {drive:.0f} % power, more than anything asked of it needs")
         self.below = self.below + 1 if self.due is not None and now < self.due - MEMORY_DIP_C else 0
         if self.below >= 2:
@@ -1245,16 +1250,20 @@ class Memory:
                  + f", {row['furthest_below_c']} °C below its set point")
 
     def wind(self):
-        """Slowly down until the cooler holds MEMORY_WOUND; the power then."""
-        stepped = self.clock()
+        """Slowly down until the cooler holds `wound`; the power then. At the coldest allowed, four fifths of it will do."""
+        stepped, lowest = self.clock(), max(self.start - self.depth, TEC_LOWEST)
         while True:
             _, drive = self.look("cooling")
-            if drive is not None and drive >= MEMORY_WOUND:
+            if drive is not None and drive >= self.wound:
                 return drive
             if self.clock() - stepped >= STEP_S:
-                if self.target - STEP_C < self.start - MEMORY_DEPTH_C:
-                    raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the cooler holds {MEMORY_DEPTH_C:g} °C down under the "
-                                            f"{MEMORY_WOUND:g} % power this needs: nothing is shown either way")
+                if self.target - STEP_C < lowest:
+                    if drive is not None and drive >= 0.8 * self.wound and self.clock() - stepped >= 4 * STEP_S:
+                        return drive
+                    if self.clock() - stepped < 6 * STEP_S:
+                        continue
+                    raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the cooler holds {self.target:g} °C under the "
+                                            f"{self.wound:g} % power this needs: nothing is shown either way")
                 self.give(self.target - STEP_C)
                 self.due = self.target
                 stepped = self.clock()
@@ -1298,7 +1307,7 @@ class Memory:
         self.begin("after a USB power cut", before)
         self.unwind()
 
-    def asked(self, name, before, limit_s=360.0):
+    def asked(self, name, before, limit_s=660.0):
         """A temperature 1 °C below the sensor asked for, and nothing else: the driver starts the cooler its own way. Until
         the sensor has been within half a degree of it for 20 s; how far below it went, and the most power on the way."""
         self.give(self.look(name)[0] - 1)
@@ -1322,7 +1331,7 @@ class Memory:
         self.asked("first start", None)
         before = self.wind()
         self.off()
-        self.rest("off, the power up")
+        self.rest("off, the power up", MEMORY_REST_S if self.depth <= MEMORY_DEPTH_C else 3 * MEMORY_REST_S)
         self.asked("warm start, the power kept", before)
         self.unwind()
 
@@ -1355,6 +1364,8 @@ def memory(args):
     import altair
     import keeper
     import usbpower
+    if not 5 <= args.kept <= 35 or args.kept != MEMORY_WOUND and not args.cure:
+        raise interface.Refusal("INVALID_REQUEST", "--kept goes with --cure, from 5 to 35 per cent")
     if keeper.running():
         raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")
     if not serving():
@@ -1404,7 +1415,7 @@ def memory(args):
     check, kept = None, {"camera": cam, "driver": client.get(cam, "DRIVER_INFO", "DRIVER_VERSION"), "ended": None}
     try:
         client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
-        check = Memory(client, cam, Guard(client, cam), say, cut, watching=watched)
+        check = Memory(client, cam, Guard(client, cam), say, cut, watching=watched, wound=args.kept)
         with activity.job("cooler memory", steps=["the cooler's starts"]) as job:
             job.expect(2700, "the cooler's starts")
             check.run_cure() if args.cure else check.run()
@@ -1464,6 +1475,8 @@ def main():
     ap.add_argument("--after-fault", action="store_true", help="memory: the kept cooler fault cleared first, on the owner's word")
     ap.add_argument("--cure", action="store_true", help="memory: one warm start with 10 %% power kept, on a driver that lets it go "
                     "by itself (2.17 on); no USB power cut")
+    ap.add_argument("--kept", type=float, default=MEMORY_WOUND, help="memory --cure: per cent of power to be holding when it is "
+                    "switched off (default 10; 30 takes it to about 0 to -5 °C)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     if args.target < TEC_LOWEST:
@@ -1474,7 +1487,10 @@ def main():
               f"{MEMORY_FALL_C:g} °C in {MEMORY_FALL_S:g} s, or with a reading missing {MEMORY_UNREAD_S:g} s. The camera's USB power is "
               "cut once. A kept fault refuses it without --after-fault.")
         if args.cure:
-            print("With --cure: about 15 min, two starts and no USB power cut: wound to 10 %, off a minute, asked for 1 °C below the sensor.")
+            deep = args.kept > MEMORY_WOUND
+            print(f"With --cure: about {45 if deep else 15} min, two starts and no USB power cut: wound to {args.kept:g} %, off "
+                  f"{3 if deep else 1} min, asked for 1 °C below the sensor."
+                  + (f" At most {MEMORY_DEEP_C:g} °C below the room and never under {TEC_LOWEST:g} °C." if deep else ""))
     elif args.command == "memory":
         memory(args)
     elif args.dry_run:
