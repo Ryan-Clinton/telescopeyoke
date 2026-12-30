@@ -39,7 +39,7 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 
 ## The three-hour run (C9), every go: what failed was not always the camera
 
-`./ty ekoscold bench`: Ekos's Scheduler takes pictures on the cold camera while it is lost on purpose, four times in all ([the row](ekos-sky-test.md)). No go had passed when this was written. All are kept, the stopped ones too.
+`./ty ekoscold bench`: Ekos's Scheduler takes pictures on the cold camera while it is lost on purpose, four times in all ([the row](ekos-sky-test.md)). No go has passed whole yet; go 7 passed all but one check, which was not the camera's. All are kept, the stopped ones too.
 
 | Go | Driver | What failed | What happened | What it shows of the cooler |
 |---|---|---|---|---|
@@ -49,6 +49,18 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 | [4](../nights/2026-12-30/c9-4-test-stopped-after-loss.json), 30 Dec 14:57 | 2.19 | **the test** | 21.8 to -5 °C in 29 minutes, two good pictures, lost at -5.4 °C with 38% power, back three minutes later at about 18 °C, no plunge, cooling again and at 15 to 16 °C when the test stopped it: it had taken -5.4, the last reading before the loss, for the first one after it, so nothing counted as colder | that start did not plunge; **not** that it gets cold again, or that good pictures follow |
 | [5](../nights/2026-12-30/c9-5-old-step.json), 30 Dec 15:47 | 2.19 | **the driver**, in a small way | 23.3 to -5 °C in 31 minutes, two good pictures, lost at about -5.5 °C, back three minutes later at 17.8 °C, its power let go in four minutes, then 21.3 to 17.9 °C in 47 s at 5 to 8% power: the test stopped it at 4.1 °C in a minute | no plunge, but faster than the 1 °C a minute asked for; go 4 did the same, unnoticed |
 | [6](../nights/2026-12-30/c9-6-target-dropped.json), 30 Dec 16:48 | 2.21, just started | **the driver**: [our cure](#a-fault-of-its-own-the-start-that-never-cooled), on a sensor that began warmer than it settles | asked for -5 °C, it stayed at 24 °C for 12 minutes, the cooler off and nothing under way by the driver's own word; stopped by hand. What the driver said was lost: the record kept 60 lines, all the focuser's. The same start a quarter of an hour later cooled as it should | nothing: it never cooled |
+| [7](../nights/2026-12-30/c9-7-wheel-lost.json), 30 Dec 17:03 | 2.21 | **the filter wheel's INDI driver**, and the test, which did not allow for it | 24.4 to -5 °C in 31 minutes; all four losses made and got over, below. The USB power cut took the wheel with the camera, as they share the hub's socket, and its driver went on writing to the wheel that had gone: 3 R frames and the second target of the first list never came | **after a loss it gets cold again, without a plunge, and takes good pictures**: once from warm, three times still cold. 2.7 °C in a minute at the most |
+
+**Go 7, loss by loss** (`./ty ekoscold look`: "PICTURES GOOD", 23 of them, the sensor -6.0 to -4.5 °C):
+
+| | KStars 3.8.6 as released | Our changed KStars, our watch left out |
+|---|---|---|
+| Disconnected in INDI | back in 184 s, by our watch; 17 to 21 °C by then; -5 °C again 32 minutes later, then good pictures | back in 5 s by itself, still cold |
+| USB power cut | back in 12 s by itself, still cold; good pictures | back in 12 s by itself, still cold; good pictures |
+| Its list | not finished: 6 of 6 in L, 0 of 3 in R, the second target not begun | finished: 6 L, 3 R and 4 L |
+
+Every frame was in 16 bits, at the gain, offset and readout speed asked, and every good one said both its readout speed and its set temperature. A stop held until it was taken back. Warmed in 30 minutes, the cooler off.
+**Helped by hand:** the wheel's driver was started again from outside at 18:36, too late for the first list, and at 18:46 straight after the second power cut. The test does that itself now (`b0e92d07`). **Not shown by it:** a warm start with much power kept, and the driver after 2.21.
 
 **What go 5 found.** INDI's ramp takes its first step from the sensor as it reconnects (17.8, so 16.8 °C) and never raises a step. While the driver lets the kept power go the sensor warms to 21 or 22 °C, and the driver then gives the camera the old step
 at once, 4.5 °C below. Go 4: first reading 17.3, cooling from 20.3 °C, about 2.3 °C a minute. The drop is as large as the warming in between, so a camera back while still cold could fall much further; that is from reading the code, not seen. The warm start with 31%
@@ -66,7 +78,7 @@ stars.
 
 **The cause.** While the kept power is let go, a fall of 1.5 °C switches the cooler off until the sensor is back within 0.5 °C of where it began. This start began at about 25.7 °C, warmer than the room keeps the sensor, which then settled at 24.0 to 24.5, so that never came. After 10 minutes the
 driver ended it as an error, shown for half a second. It needs no kept power, only a sensor that falls by itself. **Whose:** of 12 starts on each build, 2.14 and 2.16 always cooled, as did INDI's own; 2.17 failed from the warmest; 2.18, 2.19 and 2.21 failed 5 ([every start](../nights/2026-12-30/cooler-start-by-build.txt)). 2.22 cooled in all 12, and leaves a failed start in Alert until
-it is asked again. **Open in 2.22:** it takes the sensor for settled when its reading keeps within 0.2 °C for 20 s, and with Ekos taking pictures the real readings jump by 0.5 °C and up to 2.3; put back to its author.
+it is asked again. **2.22 was not used:** with readings that jump as the real ones do while pictures are taken it could still fail to start, 4 tries of 4 on the fake camera. 2.23 goes by the middle of the last five readings, and started every time there; the camera is next.
 
 What was known and not known before that:
 
