@@ -109,7 +109,7 @@ repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
 
 ## Weather Watcher: how old a reading may be
 
-29 December 2026, branch `weather-watcher-max-age` (`a7c7295`, version 2.4) on their master `a08ee54`, in `~/kstars-dev/sky/indi`; built in `~/kstars-dev/sky/indi-build`. The patch, its manual page's and the changed files are
+29 December 2026, branch `weather-watcher-max-age` (`a7c7295`, version 2.4) on their master `a08ee54`, in `~/kstars-dev/sky/indi`; built in `~/kstars-dev/sky/indi-build` (removed 30 December for disk space; `sh ~/kstars-dev/sky/indi-conf.sh`, then `make -C ~/kstars-dev/sky/indi-build`, makes it again). The patch, its manual page's and the changed files are
 in the private review repository, branch `weather-watcher-max-age` (`d3f2add`). **Nothing offered.** What it does and why: [SkyCam](../skycam-spec.md), piece 4.
 
 - **Upstream**: a search of INDI's requests and issues, and the driver on their master, showed nothing about old readings on 29 December.
