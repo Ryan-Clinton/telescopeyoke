@@ -462,6 +462,30 @@ def run(rig, home, bands, args, say):
     return wrong
 
 
+def fresh(maker, say, cycle=None):
+    """The camera closed, its USB power cut and given back, before it is opened: every gentle start of its cooler followed a fresh
+    opening; the one that plunged (30 December 2026) had been open for 7 minutes. Whether that is why is not shown."""
+    import usbpower
+    indicam.no_fault("its USB power is not cut and it is not connected")
+    client = indi.Indi("127.0.0.1", indicam.PORT)
+    try:
+        found = [d for d in client.devices() if d.startswith(maker + " ")]
+        if len(found) != 1:
+            raise Refusal("CAMERA_NOT_CONNECTED", f"{len(found)} {maker} cameras on the INDI service: "
+                                                  "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+        name = found[0]
+        if client.get(name, "CONNECTION", "CONNECT") == "On":
+            client.set(name, "CCD_COOLER", COOLER_OFF="On")
+            client.set(name, "CONNECTION", DISCONNECT="On")
+            client.wait(lambda: client.get(name, "CONNECTION", "CONNECT") == "Off", 20, f"{name} to be disconnected")
+        if not (cycle or usbpower.cycle)(say=say)["back"]:
+            raise Refusal("CAMERA_NOT_CONNECTED", "the camera did not come back on USB after its power was cut")
+        client.pump(12)             # the driver sees it go and come back
+        client.wait_for(name, "CONNECTION", 30)
+    finally:
+        client.close()
+
+
 def bench(args):
     import activity
     import keeper
@@ -482,6 +506,7 @@ def bench(args):
             def say(line):
                 indicam.clocked(line)
                 job.reading(str(line))
+            fresh(REAL["camera"], say)
             rig = Rig(REAL, args.target, say)
             # The service watches a cooler only once the camera is connected, so it is asked after that (29 December 2026).
             if not indicam.watched():

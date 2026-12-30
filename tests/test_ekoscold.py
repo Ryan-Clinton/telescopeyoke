@@ -117,3 +117,28 @@ def test_the_profile_has_no_mount_and_no_focuser(tmp_path):
         assert db.execute("select label, role from driver").fetchall() == [("Altair", "CCD"), ("SX Wheel", "Filter")]
         assert db.execute("select mount, focuser, guider, filterwheel, camera from opticaltrains").fetchall() == [
             ("--", "--", "--", "SX Wheel", "Altair AA183MPROTEC")]
+
+
+@pytest.mark.parametrize("on, back", [("On", True), ("Off", True), ("Off", False)])
+def test_the_camera_is_closed_before_its_power_is_cut_and_must_come_back(monkeypatch, on, back):
+    did, state = [], {"CONNECT": on}
+
+    def put(cam, name, **items):
+        did.append(name)
+        if name == "CONNECTION":
+            state["CONNECT"] = "Off"
+    client = SimpleNamespace(devices=lambda: ["Altair AA183MPROTEC", "MyFocuserPro2"], get=lambda *a: state["CONNECT"], set=put,
+                             wait=lambda *a: None, pump=lambda s: None, wait_for=lambda *a: None, close=lambda: did.append("closed"))
+    monkeypatch.setattr(ec.indi, "Indi", lambda *a: client)
+    monkeypatch.setattr(ec.indicam, "no_fault", lambda *a: None)
+
+    def cycle(say):
+        assert state["CONNECT"] == "Off"
+        did.append("cut")
+        return {"back": back}
+    if back:
+        ec.fresh("Altair", print, cycle)
+    else:
+        with pytest.raises(ec.Refusal):
+            ec.fresh("Altair", print, cycle)
+    assert did == (["CCD_COOLER", "CONNECTION"] if on == "On" else []) + ["cut", "closed"]
