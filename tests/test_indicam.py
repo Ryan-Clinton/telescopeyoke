@@ -740,7 +740,7 @@ def test_a_cooler_that_runs_through_the_power_cut_is_told(monkeypatch):
 
 class Curing(Remembering):
     """A driver that lets the power go as it starts: the target above the sensor by each of `stages`, off for a moment
-    1.5 °C down, then what was asked for. One stage of 20 °C (2.17) reads nothing while 10 % is still kept."""
+    1.5 °C down, then what was asked for. One stage of 20 °C reads nothing while 10 % is still kept."""
     stages = (10, 5, 2)
     letting, wanted, idle, resting = None, None, 0.0, False
 
@@ -777,7 +777,11 @@ class CuringOnce(Curing):
     stages = (20,)
 
 
-@pytest.mark.parametrize("driver, cured", [(Curing, True), (CuringOnce, False), (Remembering, False)])
+class CuringTwice(Curing):
+    stages = (20, 2)            # 2.18's
+
+
+@pytest.mark.parametrize("driver, cured", [(Curing, True), (CuringTwice, True), (CuringOnce, False), (Remembering, False)])
 def test_a_driver_that_lets_the_power_go_is_told_from_one_that_does_not(monkeypatch, driver, cured):
     d = driver()
     check = remembering(monkeypatch, d)
