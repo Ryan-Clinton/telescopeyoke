@@ -53,6 +53,13 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    [what it showed](#ekos-scheduler-on-simulators)). It waits for 1 to 3 before a real night.
 5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
 
+**Done, and needed by all five: one way into Ekos** (closed 30 December 2026). Every script asks KStars and Ekos through `ekos.py`, one
+command has the real session at a time, and pretend runs are kept off the real kit ([how it works](architecture.md#the-way-into-ekos)).
+The code: `64111bc3`, `9d8590b7` and, for the filter wheel, `514075ac`. On the real telescope it has focused once, verified, and been stopped
+in mid focus once, both on 29 December ([result](results.md#ekos-focuses-through-its-one-way-in-29-december-2026)). Slewing, polar alignment and true home go through it too, with
+[records of their own](development/ekos-sky-test.md); Capture and the Scheduler have run on simulators only, but for Capture's frames on the real camera indoors.
+What the seal round pretend runs does not cover is in [safety](agents/safety.md). Who has each of the five steps: [jobs owed](agents/owner-jobs.md#handing-the-night-to-ekos-who-has-what).
+
 No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than keeping them safe and working until then.
 
 | Part | Goes to | Can be tried now | Switched over when | Then removed |

@@ -63,7 +63,7 @@ are the evidence.
 
 | What | Where it stands | Evidence and limits |
 |---|---|---|
-| Motor autofocus by Ekos, through myFocuserPro2 and INDI | ✅ Sky | HFR 2.14 on 18 December; HFR 2.29 on 20 December with the cooled camera kept cold ([below](#20-december-2026-the-183m-handed-to-indi-and-ekos-cold-and-taken-back)). It has to start near focus. Our own focusing engines, which reached HFR 1.67 on 18 November, are removed |
+| Motor autofocus by Ekos, through myFocuserPro2 and INDI | ✅ Sky | HFR 2.14 on 18 December; HFR 2.29 on 20 December with the cooled camera kept cold ([below](#20-december-2026-the-183m-handed-to-indi-and-ekos-cold-and-taken-back)). 29 December, the first since every script asks Ekos through `ekos.py` (`9d8590b7`): verified at 9789, HFR 2.76 by Ekos and 1.92 by our own check (1.93 is usual), the camera warm; and a focus stopped part way on the real kit, the camera back with its keeper in 34 s ([result](results.md#ekos-focuses-through-its-one-way-in-29-december-2026)). It has to start near focus. Our own focusing engines, which reached HFR 1.67 on 18 November, are removed |
 | Refocusing by itself during a run | 🔲 Built | through Ekos; focus *between* runs is what was done on 20 December |
 | Measuring the stars, focusing by hand | ✅ Sky | HFR 2.0 on the 183M |
 | Click, tone and focus levels | 🧪 Simulated | |

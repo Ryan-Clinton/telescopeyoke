@@ -723,3 +723,18 @@ not a detection says so, and why.
 - **Limits:** one mount, one night; earlier that evening another run had waited out a shorter gap, one place of eight left out. Its limit of two hours was not reached, no cloud came during the check after home was set, and it does nothing about rain.
   How accurate True home is, is judged by four runs of their own, in the test list.
 - **Record:** [the test list](development/ekos-sky-test.md), "S7 on `app-dec`"; the run's record and Ekos's own log, private, with the night's logs.
+
+## Ekos focuses through its one way in: 29 December 2026
+
+- **Evidence:** real-sky operation; the stop, on the real kit under cloud.
+- **Question:** after every script's way into KStars and Ekos was put in one place (`ekos.py`), does the real telescope still focus, and does a stop
+  part way leave the kit in hand?
+- **How:** `./ty focus --auto` on NGC 869, KStars 3.8.6, the 183M handed over by its keeper and taken back; `./ty ekos stop` from another terminal.
+  The scripts were as in `9d8590b7`: `ekos.py`, `focus.py` and `ekospolar.py` had no commit between it and these runs.
+- **Result:** at 18:02, from 10000 with steps of 100, Ekos ended verified at 9789 counts, HFR 2.76, on a V curve from 13.05 at 10500 down to 2.54 at 9800 and up to
+  5.44 at 9500; our own check straight after read 1.92, against 1.93 usually. At 17:35 a focus was stopped two seconds after it began: within a second it said it had not
+  finished, KStars closed, and the camera was with its keeper 34 s later, at 4.4 °C, handed over at 4.0.
+- **Limits:** one focus and one stop. The camera was warm for the focus. Two runs before it did not focus and were refused as not verified: at 17:25 the focuser's server
+  held a USB port that had changed when the 12 V was plugged back in, and at 17:55 the start was about 1,900 counts too far out. After the stop the focuser was not confirmed back.
+  The full test suite was not run on the change; 361 tests aimed at it were.
+- **Record:** [the test list](development/ekos-sky-test.md), S11.

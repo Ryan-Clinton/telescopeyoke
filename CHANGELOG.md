@@ -19,6 +19,8 @@ Work since 0.5.0, to 29 December 2026. How far each is proven is in [Validation]
 - **Ekos runs a pretend night**, on simulators only: its Capture takes the frames, spoilt ones again, with filters, dithers, a refocus and
   calibration frames (`./ty ekoscapture night`), and its Scheduler runs the targets, with an interruption, cloud and a KStars
   restart (`./ty ekosscheduler sim`). No real night uses either yet ([result](docs/results.md#can-ekos-run-a-whole-nights-imaging-for-telescopeyoke-on-simulators-29-december-2026)).
+- **One way into Ekos** (`ekos.py`): one command has the real KStars at a time, a stop always wins, and pretend runs are kept off the
+  real kit. The telescope has focused through it ([result](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026)).
 - **Ekos slews and centres** (`./ty ekosmount goto`), and its own log is on the status page and the stream.
 - **Written for KStars and INDI**, and offered to them on 28 December: the polar error and star size said aloud, and
   two mends to EQMod. More is being tested, among it a refocus that waits for cloud and a gentler start for Altair's coolers ([where each stands](README.md#kstars-and-indi)).

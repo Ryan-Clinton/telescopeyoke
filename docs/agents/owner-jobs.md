@@ -116,6 +116,17 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 What was tried and found: [the account](../development/bolt-guide.md). Nothing goes to the KStars developers, a forum or a public
 repository without the owner's word.
 
+<a id="handing-the-night-to-ekos-who-has-what"></a>**Handing the night to Ekos: who has what** (30 December 2026, when the work of one way into Ekos closed; the steps are
+[the roadmap's](../roadmap.md#handing-work-to-established-software)). A session that ends hands its line on.
+
+| Step | Session | Next |
+|---|---|---|
+| 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure, then C9, then a night |
+| 2. The mount's limits | "Ekos Capture migration and camera ownership" | the hour-angle limit in EQMod and the distance from the Sun in INDI, on simulators |
+| 3. Ekos Capture | the same | `shoot.py`'s guided runs, a drift taken back, a filter change; then the others who borrow the camera |
+| 4. Ekos Scheduler | "Ekos Scheduler migration" | waits for 1 to 3, then S10 |
+| 5. A whole night on it, then our code for each goes | "Ekos-sky-test" the night; each step's session its own code | waits for 1 to 4 |
+
 **[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.
 
 Before True home is sent: the request's [square brackets] filled from A2, A3 and S7.
