@@ -139,15 +139,15 @@ the same from run to run (readings repeat to about 0.02°), so the margin is the
 | 4, measure only | `KSTARS_APP=~/kstars-dev/app-dec ./ty ekosmount home --measure`, straight after run 3 and its `findhome` | home and the park position as they were; it finds home within 0.05° of what `findhome` left, given both margins |
 
 - **Which KStars.** From 29 December, 19:00: `ours` at **`0ef1d43`**, in **`app-dec`**, for all four, from run 1 again. Until then `app-next`: `ours` at `2267648`, built 28 December, 23:37, with the True home of the branch to be
-  sent (`c46f5b6`). `app-home-next` is an older build of that branch, from before it waited for cloud, and is not used for these runs; nor is the `ours` of
+  sent (`c46f5b6`). `app-home-next` was an older build of that branch, from before it waited for cloud, and was not used for these runs (it and `app-next` were removed on 30 December); nor is the `ours` of
   27 December (`e8de776`). How it came to this is in the notes that follow. `app`, which the telescope runs, is left alone.
 - **28 December, 22:00, the first try under the sky, on `e0cbff5`: ended by a fault of its own**, home as it was. Three places measured (hour angle
   -4, -3 and -2 h: out by -2.11/-2.23/-2.25° and 7.83/7.81/7.82°, where `findhome` had said -2.58 and 7.98), then cloud hid the other five. On the way back
   to them it said "The mount did not answer in time". The mount had: `tick()` counts what the last place took, slew and solve, until the next
   one starts, so a tick between the two was over the 30 s allowed for an answer. Mended in **`a1b8f1a`** (`placeDone` starts the count again; the test
   `slowSolves` fails with those words without it). All four runs are done on it, and `ours` needs it before runs 2 to 4.
-- **No more button for the owner** (28 December: pressed twice, on two builds, and it works). Run 1 goes on by command like the others, on `app-next` (`07a1f4a`,
-  its True home files the same as `a1b8f1a`'s): `KSTARS_APP=~/kstars-dev/app-next ./ty ekosmount home --when-clear`, which opens KStars, waits
+- **No more button for the owner** (28 December: pressed twice, on two builds, and it works). Run 1 goes on by command like the others, on `app-dec` (then `app-next`, `07a1f4a`,
+  its True home files the same as `a1b8f1a`'s): `KSTARS_APP=~/kstars-dev/app-dec ./ty ekosmount home --when-clear`, which opens KStars, waits
   for the security camera to see stars, and starts.
 - **True home waits for the cloud** (28 December, the owner's: "resume missed measurements rather than starting again"). Until then a round that gained nothing ended the run and threw its places away: 23:03
   got three of eight, and the next gap began from none. Now, with too few places, it keeps them, looks at one missed place every two minutes, and measures the
