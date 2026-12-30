@@ -32,6 +32,8 @@ Work since 0.5.0, to 29 December 2026. How far each is proven is in [Validation]
 - **Rain alerts** only for a telescope recorded outside and not bagged.
 - **Setting up** starts from what is there: `./ty onboard` and the Welcome screen show the USB devices and any KStars/Ekos
   profile found, for you to confirm or change, and keep what you want from it. Welcome no longer stays blank while the night is worked out.
+- **A new Ubuntu 24.04** works: the first commands no longer fail before the installer has run, and GoTos, the demo's included, no
+  longer stop because its table of the Earth's rotation has run out.
 
 ## 0.5.0: guiding by PHD2, focus by Ekos, and the mount tested without stars
 

@@ -386,11 +386,11 @@ and aimed at ordinary SynScan gear.
 Wanted: someone with a telescope, a laptop and Claude Code or Codex clones this, says "help me set up TelescopeYoke for my
 telescope", and is taken to their first picture. What there is: `./ty onboard` (the steps, how each is known, what was found, what
 they want), the `first-night` skill, the Welcome screen where they confirm it, and [the steps every agent follows](../AGENTS.md#setting-up-someones-telescope).
-Tried so far on a fresh clone with no settings, by its commands and its Welcome screen only: no agent has yet been given it cold.
+Given cold to a fresh Claude Code in a clean container on 30 December 2026, it reached the demo unaided ([the trial](development/newcomer-trial-2026-12-30.md)).
 
 | Step | Waits for |
 |---|---|
-| **A fresh agent on a clean machine**, no settings, no history, none of our private notes, given that one sentence: it reaches the working demo unaided, and guesses no equipment or site. Claude Code and Codex, each on its own; what each got wrong is mended here | a machine or container without this rig's kit |
+| **The same trial with Codex.** Claude Code's is done | Codex installed and signed in on the desktop |
 | The same with a real telescope that is set up from nothing | the owner's kit free |
 | Someone else's telescope | someone willing; offered to the public only after the two above and the move to Ekos |
 | Ekos profiles made or chosen for them, and the checks that still ask for a SynScan handset or Altair's library asking INDI instead | the [move to Ekos](#handing-work-to-established-software): written before, it would be written twice |

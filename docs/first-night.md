@@ -32,7 +32,8 @@ Do this in daylight, in the warm. Nothing here needs the sky.
    The demo is the whole application on a pretend telescope: press every
    button you like, nothing real can move.
 2. **Tell it where you are.** Copy `config.example.toml` to `config.toml` and
-   put in your latitude and longitude. This file stays on your computer.
+   put in your latitude and longitude. This file stays on your computer; the
+   weather services are asked for the forecast at that place.
 3. **Plug everything in and ask the doctor.** Mount lead and camera into the
    laptop, mount switched on, then:
 

@@ -84,7 +84,8 @@ send a device a question unless the person names its port and agrees
    first what it changes outside the folder (packages, device rules,
    the serial group).
 2. Their site in `config.toml`: ask for their latitude and longitude, or
-   the nearest town, and say it stays on this computer and out of git.
+   the nearest town, and say it is kept in a file on this computer, out of
+   git, and that the weather services are asked about that place.
    Never guess it; `mount.py` refuses to move on the example site.
 3. Their telescope and camera in `config.toml` (focal length, the camera
    and its sensor): the example's 150P and Altair 183C are one person's

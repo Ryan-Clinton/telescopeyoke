@@ -230,7 +230,8 @@ def settings_step(what, now, example, said, measured=()):
         return True, "the person's word", "confirmed as theirs"
     changed = [k for k in now if now[k] != example[k]]
     proven = [k for k in now if now[k] == example[k] and k in measured]
-    same = [k for k in now if now[k] == example[k] and k not in measured]
+    # How the camera is read is the software's choice, and the usual one is right for most: never a question.
+    same = [k for k in now if now[k] == example[k] and k not in measured and k != "backend"]
     if not changed:
         return False, "", "still the example's"
     detail = f"changed from the example: {', '.join(changed)}" + (

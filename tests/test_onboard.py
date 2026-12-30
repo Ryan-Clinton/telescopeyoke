@@ -88,3 +88,10 @@ def test_the_sky_is_worked_out_past_the_end_of_the_earth_rotation_table():
     from astropy.time import Time
     assert abs(sky.Time("2045-01-01").delta_ut1_utc) < 0.9
     assert 0 <= Time("2045-01-01").sidereal_time("apparent", 0).deg < 360
+
+
+def test_how_the_camera_is_read_is_never_a_question():
+    example = {"camera": "183c", "pixel_size_um": 2.4, "backend": "indi"}
+    done, _, _ = onboard.settings_step("camera", dict(example, camera="533mc", pixel_size_um=3.76), example, {})
+    assert done
+    assert not onboard.settings_step("camera", dict(example, camera="533mc"), example, {})[0]
