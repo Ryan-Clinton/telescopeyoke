@@ -217,6 +217,22 @@ class Rig:
         self.name_filters(filters)
         self.say("the wheel's driver started again: the wheel lost its power with the camera")
 
+    def wheel_back(self):
+        """Who connected the wheel again after its driver said it was gone: Ekos, or we now."""
+        wheel, by = self.names["wheel"], "Ekos"
+        for _ in range(4):
+            if self.client.get(wheel, "CONNECTION", "CONNECT") == "On":
+                break
+            by = "us"
+            self.client.set(wheel, "CONNECTION", CONNECT="On")
+            ends = time.monotonic() + 15
+            while time.monotonic() < ends and self.client.get(wheel, "CONNECTION", "CONNECT") != "On":
+                self.look()
+        else:
+            by = "nobody"
+        self.say(f"the wheel was connected again by {by}")
+        return by
+
     def name_filters(self, filters):
         """The wheel connected, and told what its places hold: Ekos asks for a filter by name."""
         wheel = self.names["wheel"]
@@ -281,6 +297,8 @@ class Losses:
                 if lost["how"] == "power" and self.bands is not None:
                     self.rig.wheel_again(self.bands)
                 self.rig.cool()
+                if lost["how"] == "power" and self.bands is None:       # a mended driver of the wheel's: Ekos had the ramp's time for it
+                    lost["wheel_by"] = self.rig.wheel_back()
                 lost["cold"] = True
                 night.moved = time.monotonic()      # nobody looked for frames while it cooled
             elif now - lost["gone"] > LONGEST_AWAY_S:
@@ -532,6 +550,14 @@ def run(rig, home, bands, args, say):
     return wrong
 
 
+def let_go(client, camera):
+    """The camera closed in INDI, its cooler off, before its USB power is cut."""
+    if client.get(camera, "CONNECTION", "CONNECT") == "On":
+        client.set(camera, "CCD_COOLER", COOLER_OFF="On")
+        client.set(camera, "CONNECTION", DISCONNECT="On")
+        client.wait(lambda: client.get(camera, "CONNECTION", "CONNECT") == "Off", 20, f"{camera} to be disconnected")
+
+
 def fresh(maker, say, cycle=None):
     """The camera closed, its USB power cut and given back, before it is opened, so it begins as a camera just plugged in. No
     protection from a plunge: starts after a USB power cut plunged too, where the cooler had last been cut off cold
@@ -545,10 +571,7 @@ def fresh(maker, say, cycle=None):
             raise Refusal("CAMERA_NOT_CONNECTED", f"{len(found)} {maker} cameras on the INDI service: "
                                                   "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
         name = found[0]
-        if client.get(name, "CONNECTION", "CONNECT") == "On":
-            client.set(name, "CCD_COOLER", COOLER_OFF="On")
-            client.set(name, "CONNECTION", DISCONNECT="On")
-            client.wait(lambda: client.get(name, "CONNECTION", "CONNECT") == "Off", 20, f"{name} to be disconnected")
+        let_go(client, name)
         if not (cycle or usbpower.cycle)(say=say)["back"]:
             raise Refusal("CAMERA_NOT_CONNECTED", "the camera did not come back on USB after its power was cut")
         client.pump(12)             # the driver sees it go and come back
@@ -700,8 +723,9 @@ def wheel(args):
                 job.reading(str(line))
             rig.say, rig.client = say, indi.Indi("127.0.0.1", indicam.PORT)
             for camera in [d for d in rig.client.devices() if d.startswith(REAL["camera"] + " ")]:
-                if rig.client.get(camera, "CONNECTION", "CONNECT") == "On":
-                    raise Refusal("CAMERA_NOT_CONNECTED", "the camera is connected in INDI: its USB power is not cut")
+                if (indicam.power(rig.client, camera) or 0) > 0:
+                    raise Refusal("CAMERA_NOT_CONNECTED", "the camera is being cooled: its USB power is not cut")
+                let_go(rig.client, camera)
             rig.wheel("start")
             try:
                 rig.name_filters(sxwheel.names())

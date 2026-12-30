@@ -1,0 +1,228 @@
+{
+ "driver": "/home/facepipe/kstars-dev/sxwheel-build/candidate-fb577d5/indi_sx_wheel",
+ "version": "1.15",
+ "cuts": [
+  {
+   "case": "standing",
+   "off_s": 8.0,
+   "place": 3,
+   "turning": false,
+   "before": [
+    "On",
+    "3",
+    "Ok"
+   ],
+   "cut_at_s": 1.8,
+   "said_gone": true,
+   "connected_again_tries": 2,
+   "noticed": true,
+   "in_place": true,
+   "names_kept": true,
+   "driver_said": [
+    [
+     0.6,
+     "[INFO] Setting current filter to slot 3"
+    ],
+    [
+     3.8,
+     "[WARNING] Filter wheel does not answer. Opening it again."
+    ],
+    [
+     3.8,
+     "[ERROR] Filter wheel lost."
+    ],
+    [
+     12.8,
+     "[INFO] HotPlugManager: Created new ToupBase device: AA183MPROTEC (ID: usb-16d0-0d8c-2-4-3)"
+    ],
+    [
+     14.4,
+     "[ERROR] Filter wheel not connected."
+    ]
+   ],
+   "rows": [
+    [
+     0.6,
+     "On",
+     "1",
+     "Busy"
+    ],
+    [
+     1.8,
+     "On",
+     "3",
+     "Ok"
+    ],
+    [
+     3.8,
+     "Off",
+     null,
+     null
+    ],
+    [
+     12.8,
+     "Off",
+     "3",
+     "Ok"
+    ],
+    [
+     44.8,
+     "On",
+     "3",
+     "Ok"
+    ]
+   ]
+  },
+  {
+   "case": "turning",
+   "off_s": 8.0,
+   "place": 6,
+   "turning": true,
+   "before": [
+    "On",
+    "3",
+    "Busy"
+   ],
+   "cut_at_s": 0.8,
+   "said_gone": true,
+   "connected_again_tries": 2,
+   "noticed": true,
+   "in_place": true,
+   "names_kept": true,
+   "driver_said": [
+    [
+     0.6,
+     "[INFO] Setting current filter to slot 6"
+    ],
+    [
+     2.1,
+     "[WARNING] Filter wheel does not answer. Opening it again."
+    ],
+    [
+     2.1,
+     "[ERROR] Filter wheel lost."
+    ],
+    [
+     11.8,
+     "[INFO] HotPlugManager: Created new ToupBase device: AA183MPROTEC (ID: usb-16d0-0d8c-2-4-3)"
+    ],
+    [
+     13.4,
+     "[ERROR] Filter wheel not connected."
+    ]
+   ],
+   "rows": [
+    [
+     0.6,
+     "On",
+     "3",
+     "Busy"
+    ],
+    [
+     2.1,
+     "Off",
+     null,
+     null
+    ],
+    [
+     11.8,
+     "Off",
+     "3",
+     "Busy"
+    ],
+    [
+     43.8,
+     "On",
+     "6",
+     "Ok"
+    ]
+   ]
+  },
+  {
+   "case": "away 30 s",
+   "off_s": 30,
+   "place": 4,
+   "turning": false,
+   "before": [
+    "On",
+    "4",
+    "Ok"
+   ],
+   "cut_at_s": 1.8,
+   "said_gone": true,
+   "connected_again_tries": 2,
+   "noticed": true,
+   "in_place": true,
+   "names_kept": true,
+   "driver_said": [
+    [
+     0.6,
+     "[INFO] Setting current filter to slot 4"
+    ],
+    [
+     3.8,
+     "[WARNING] Filter wheel does not answer. Opening it again."
+    ],
+    [
+     3.8,
+     "[ERROR] Filter wheel lost."
+    ],
+    [
+     34.9,
+     "[INFO] HotPlugManager: Created new ToupBase device: AA183MPROTEC (ID: usb-16d0-0d8c-2-4-3)"
+    ],
+    [
+     36.4,
+     "[ERROR] Filter wheel not connected."
+    ]
+   ],
+   "rows": [
+    [
+     0.6,
+     "On",
+     "6",
+     "Busy"
+    ],
+    [
+     1.8,
+     "On",
+     "4",
+     "Ok"
+    ],
+    [
+     3.8,
+     "Off",
+     null,
+     null
+    ],
+    [
+     34.9,
+     "Off",
+     "4",
+     "Ok"
+    ],
+    [
+     66.8,
+     "On",
+     "4",
+     "Ok"
+    ]
+   ]
+  }
+ ],
+ "provenance": {
+  "telescopeyoke": "0.5.0",
+  "git_commit": "5e96fbd1ca5dc637b6bd43903097ce624a50da9a",
+  "uncommitted_changes": true,
+  "schema_version": "1.0",
+  "record_version": 1,
+  "python": "3.14.4",
+  "libraries": {
+   "numpy": "2.3.5",
+   "scipy": "1.16.3",
+   "astropy": "7.2.0"
+  },
+  "settings": "6d37fa7083e23f00",
+  "created_utc": "2026-12-30T19:49:44Z"
+ }
+}
