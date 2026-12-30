@@ -63,5 +63,6 @@ an unarmed request returns `MOTION_APPROVAL_REQUIRED`. A `--yes` flag or an
 `arm` command that the agent can run itself is not a safety barrier and must
 not be added. Arming would authorise the night's plan, not each of its moves.
 Once a plan is approved at the telescope, a chat elsewhere could start it and
-pause it; a change to it would need approving again, and no approval would ever
-lift a limit. Stopping and parking would never wait for one.
+pause it, and no approval would ever lift a limit. Stopping and parking would
+never wait for one. How that would work from a chat, and what it adds to the risk:
+[A night started from an ordinary chat](../development/night-from-a-chat.md).

@@ -369,7 +369,9 @@ Later, if people ask for them:
 - Raspberry Pi or other small computer strapped to the telescope.
 - Controls on the web page, behind a login.
 - An ordinary chat asking about the telescope ([built, reading only](chat.md)): other people's rigs joining the
-  relay by themselves, from the Welcome screen; then a night's plan approved at the telescope and started from the chat.
+  relay by themselves, from the Welcome screen.
+- A whole night begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), waiting for the
+  owner's word): first the evening's setup as one command, then a night with no agent, then the chat's tools.
 - Letting an agent request a move over MCP, carried out only after a person
   approves that exact move (designed in `docs/agents/safety.md`, not built).
 - The MCP server moved onto the official MCP Python SDK, once MCP is a feature people
