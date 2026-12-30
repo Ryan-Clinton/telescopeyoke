@@ -499,7 +499,7 @@ class EkosCamera:
             if over and status() == ABORTED:
                 self.asked = None
                 if gave_up(log_text()):
-                    raise RuntimeError("Ekos gave up after failed exposures")
+                    raise RuntimeError("the camera failed its exposures, and Ekos gave up")
                 raise StoppedInEkos("stopped in Ekos")
             if time.monotonic() > end:
                 raise TimeoutError(f"no frame from Ekos in {seconds + self.SLOW:g} s: {log_text()[:300]}")

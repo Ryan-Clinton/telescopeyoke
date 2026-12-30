@@ -200,7 +200,7 @@ def test_exposures_that_failed_are_the_cameras_error_not_a_persons_stop(monkeypa
     cam.ahead(5)
     cam.frame(1)
     monkeypatch.setattr(ekoscapture, "log_text", lambda: failed)
-    with pytest.raises(IndiError, match="failed exposures"):
+    with pytest.raises(IndiError, match="camera failed"):
         cam.frame(1)
 
 
