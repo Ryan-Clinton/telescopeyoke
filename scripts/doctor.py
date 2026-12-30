@@ -397,6 +397,8 @@ def check_program(name, purpose):
         return OK, f"{name} ({purpose}; not needed in the demo)"
     if shutil.which(name):
         return OK, f"{name} ({purpose})"
+    if name.startswith("indi_") and software.in_kstars(name):
+        return OK, f"{name} ({purpose}, KStars's own: start your profile in Ekos to use it)"
     return FAIL, f"{name} not found ({purpose})"
 
 

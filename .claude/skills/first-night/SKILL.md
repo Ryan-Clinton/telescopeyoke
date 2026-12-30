@@ -91,7 +91,10 @@ send a device a question unless the person names its port and agrees
    and what it changes outside the folder (packages, device rules, the
    serial group), and run it on their yes. Use it, never your own package
    commands: it leaves the INDI, KStars and PHD2 already here as they are.
-   `--camera` comes after step 3. `./ty software` says what is still
+   `--camera` comes after step 3. Where it says there is no package (Ubuntu
+   24.04), do not leave them with a link: take them through `docs/setup.md`,
+   step 3, a step at a time (KStars, then a profile with their camera in Ekos,
+   then `./ty doctor --need camera`), and say guiding can wait. `./ty software` says what is still
    missing and how to get what it cannot install.
 2. Their site in `config.toml`: ask for their latitude and longitude, or
    the nearest town, and say it is kept in a file on this computer, out of

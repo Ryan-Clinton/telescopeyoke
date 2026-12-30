@@ -57,6 +57,12 @@ def fill(text):
     return text.format(solver=solver["program"], database=solver["database"], driver=config.hardware()["camera"]["driver"])
 
 
+def in_kstars(program):
+    """Whether Flathub's KStars here brings this INDI driver: its own INDI server runs it, from an Ekos profile."""
+    homes = (os.environ.get("FLATPAK_USER_DIR") or Path.home() / ".local/share/flatpak", "/var/lib/flatpak")
+    return any((Path(h) / "app/org.kde.kstars/current/active/files/bin" / program).exists() for h in homes)
+
+
 def flatpak(app):
     homes = (os.environ.get("FLATPAK_USER_DIR") or Path.home() / ".local/share/flatpak", "/var/lib/flatpak")
     # "current" is linked last: an install broken off leaves the app's folder without it.
@@ -97,6 +103,8 @@ def here(item):
     if item.get("flatpak") and flatpak(item["flatpak"]):
         return True, None
     program = shutil.which(fill(item["program"]))
+    if item["group"] == "camera" and not program and in_kstars(fill(item["program"])):
+        return True, None
     if item["name"] == "Siril" and not program:
         program = shutil.which(os.environ.get("TY_SIRIL") or "")
     return bool(program), version_of(program) if program and item.get("least") else None

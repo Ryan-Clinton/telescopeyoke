@@ -147,3 +147,14 @@ def test_a_flatpak_broken_off_half_way_is_not_here(tmp_path, monkeypatch):
     assert not software.flatpak("org.example.Nothing")
     (app / "current").symlink_to("x86_64")
     assert software.flatpak("org.example.Nothing")
+
+
+def test_a_driver_kstars_brings_counts_as_here(tmp_path, monkeypatch):
+    camera = next(i for i in software.items() if i["group"] == "camera")
+    monkeypatch.setenv("FLATPAK_USER_DIR", str(tmp_path))
+    monkeypatch.setattr(software, "fill", lambda text: "indi_nobodys_ccd")
+    assert not software.here(camera)[0]
+    drivers = tmp_path / "app/org.kde.kstars/current/active/files/bin"
+    drivers.mkdir(parents=True)
+    (drivers / "indi_nobodys_ccd").touch()
+    assert software.here(camera)[0]

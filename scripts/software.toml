@@ -207,7 +207,7 @@ ppas = ["ppa:mutlaqja/ppa"]
 since = "26.04"
 tried = "Altair's, built here; none of the packaged ones"
 linux_only = true
-by_hand = "there is no package of it for this system: docs/setup.md, step 3"
+by_hand = "there is no package of it for this system. KStars brings its own: ./install.sh --ekos, then start your profile in Ekos (docs/setup.md, step 3)"
 
 [[software]]
 name = "PHD2"
@@ -219,7 +219,7 @@ ppas = ["ppa:mutlaqja/ppa", "ppa:pch/phd2"]
 since = "26.04"
 tried = "2.6.14"
 linux_only = true
-by_hand = "there is no package of it for this system that will install: https://openphdguiding.org/downloads/"
+by_hand = "there is no package of it for this system that will install. It is not needed to begin; later, Ubuntu 26.04 has one, or https://openphdguiding.org/downloads/"
 
 [[software]]
 name = "Siril"

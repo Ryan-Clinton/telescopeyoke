@@ -95,4 +95,7 @@ The installer as it is since that evening, in clean containers of Ubuntu 24.04 a
 | A package that fails to install | not tried | said under "Not done", exit code 1 |
 
 The first try failed on both: PHD2's package needs a library only INDI's own repository has, which the installer now adds with it on 26.04 and says it cannot on 24.04.
+On 24.04 the camera's driver has another way in: `--ekos` alone on a new clean machine, and KStars's own INDI server then started ZWO's driver and
+took a connection. No camera was there, and Ekos's window was not opened.
+
 **Not tried:** a computer with a screen, Debian, and an existing KStars with INDI from a package (the refusal is tested only in `tests/test_software.py`).

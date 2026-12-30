@@ -25,7 +25,14 @@
    KStars or a driver you built depends on. It asks for the
    administrator's password itself; do not run it with `sudo`.
 3. On Ubuntu 24.04 there are no packages of INDI's camera drivers or of PHD2
-   that install; `./ty software` gives the pages to get them from. A camera driver that is not packaged is built from the
+   that install. For the camera, `./install.sh --ekos`: KStars from Flathub
+   brings its own INDI server and most makers' drivers. In KStars open Ekos,
+   make a profile with your camera and start it; TelescopeYoke then uses that
+   INDI server (leave `manage_server` off). Tried on a clean 24.04 on 30
+   December 2026 as far as ZWO's driver starting and answering, with no
+   camera there. PHD2 is only for guiding, which a first picture does not
+   need. Ubuntu 26.04 has packages of both.
+   A driver that neither has is built from the
    [indi-3rdparty](https://github.com/indilib/indi-3rdparty) repository at
    the tag matching your installed INDI (`indiserver --version`). How it was
    done for the Altair driver on one machine is under
