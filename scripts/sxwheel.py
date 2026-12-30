@@ -18,7 +18,9 @@ two bytes written, and two bytes read back, always (current filter, number
 of filters). (0, 0) only asks. (f, 0) turns to filter f one way round;
 (f + 0x80, 0) the shorter way, which is used here. While it turns the
 current filter reads 0, and the number reads 0 until the wheel has finished
-the turn it makes on power-up (it ends on filter 1).
+the turn it makes on power-up. Where that ends is not settled: after an 8 s
+cut of its USB power it was back on the filter it had left, 4 and then 6, by
+its first answer, 2 s after the camera was back (30 December 2026).
 """
 import argparse
 import struct
