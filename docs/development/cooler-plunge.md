@@ -72,7 +72,7 @@ stars.
 | The same driver process, at its second connection, cooled as it should at 17:03 | whether the first connection matters: once each |
 | | whether an older build of ours, or INDI's own driver, does it too: a fault found, or one we made |
 
-Being looked for on the fake camera, on this build, the earlier ones and INDI's own. From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`); before that Ekos or any other program would have been told nothing.
+Being looked for on the fake camera, on this build, the earlier ones and INDI's own. From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`). What Ekos would have shown is not known.
 
 ## What the records show
 
