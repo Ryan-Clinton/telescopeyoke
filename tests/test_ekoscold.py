@@ -209,3 +209,31 @@ def test_a_start_that_gives_no_target_has_not_cooled(monkeypatch, gives, cooled)
     got = ec.one_start(rig, exposing=30, clock=lambda: clock[0])
     assert (got["cooled"], got["given_after_s"], got["first_c"]) == (cooled, gives, 24.0) and client.exposed
     assert clock[0] == (95 if gives else 300) and got["fastest_fall_c_min"] == (1.0 if gives else 0.0)
+
+
+@pytest.mark.parametrize("mended", [True, False])
+def test_a_wheel_still_said_to_be_in_place_after_its_power_went_has_not_passed(mended):
+    clock, wheel = [0.0], "SX Wheel"
+
+    class Client:
+        messages = []
+        props = {(wheel, "FILTER_SLOT"): {"state": "Ok"}, (wheel, "FILTER_NAME"): {"items": {"FILTER_SLOT_NAME_1": "L"}}}
+        on, slot = "On", 1
+
+        def set(self, device, name, **values):
+            self.slot, self.on = values.get("FILTER_SLOT_VALUE", self.slot), values.get("CONNECT", self.on)
+
+        def pump(self, seconds):
+            clock[0] += seconds
+
+        def get(self, device, name, element=None):
+            return self.on if name == "CONNECTION" else self.slot
+    client = Client()
+
+    def cut():
+        if mended:
+            client.on = "Off"
+            client.messages.append("[ERROR] Filter wheel lost.")
+        return SimpleNamespace(is_alive=lambda: False)
+    got = ec.wheel_cut(client, wheel, 3, False, cut, lambda line: None, clock=lambda: clock[0])
+    assert (got["noticed"], got["said_gone"], got["in_place"], got["names_kept"]) == (mended, mended, True, True)

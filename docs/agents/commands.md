@@ -331,6 +331,7 @@ the KStars in use and twice on the one we changed, cooled again each time, warme
 service up with the camera and no keeper. `ekoscold.py sim` is the same on simulators (about 10 minutes a KStars; alone, each can run beside the other).
 `ekoscold.py look FOLDER` opens the good pictures of a run that has ended (whole, not blank, no two alike) and counts them after each loss; it only reads.
 `ekoscold.py starts` starts the cooler `--times` times as a night does, the USB power cut before each, and keeps every half second; `--exposing` takes pictures meanwhile. Hardware: the camera only.
+`ekoscold.py wheel` cuts the filter wheel's USB power (the camera's and the focuser's with it) standing, turning and for 30 s, and says whether its INDI driver gets it back to its filter; `--wheel-driver FILE` tries another build, there and in `bench`. About 4 minutes, no cooling.
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
 `ekossim.py seal` tries whether a pretend run can end or reach anything outside it (20 seconds, throwaway programs, no KStars); `ekossim.py focus`

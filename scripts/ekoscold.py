@@ -278,7 +278,7 @@ class Losses:
             if self.rig.connected():
                 lost.update(back=now, back_at=time.time(), by="our watch" if night.stalls > lost["stalls"] else "KStars itself")
                 self.rig.say(f"the camera is connected again, {now - lost['gone']:.0f} s after")
-                if lost["how"] == "power":
+                if lost["how"] == "power" and self.bands is not None:
                     self.rig.wheel_again(self.bands)
                 self.rig.cool()
                 lost["cold"] = True
@@ -390,7 +390,7 @@ def part(kind, rig, folder, bands, args, check):
     # Close to the pole, so up at any hour; no step but the frames.
     first, second, third = ({"name": name, "ra": 38, "dec": 89, "steps": [], "frames": frames(counts)} for name, counts in
                             (("first", [(bands[0], 6), (bands[1], 3)]), ("second", [(bands[0], 4)]), ("third", [(bands[0], 4)])))
-    losses, bits = Losses(rig, first, bands=bands), {}
+    losses, bits = Losses(rig, first, bands=None if args.wheel_driver else bands), {}
 
     def session(jobs, folder=folder):
         return es.Night(folder, jobs, judging(rig, rig.say, bits), PROFILE, horizon=False, say=rig.say,
@@ -627,6 +627,108 @@ def starts(args):
     return wrong
 
 
+WHEEL_BACK_S = 60.0         # its first turn after power on, and the turn back, are within this
+
+
+def wheel_cut(client, wheel, place, turning, cut, say, clock=time.monotonic):
+    """The wheel sent to a place, its USB power cut there or on the way, and nothing done for it: whether its driver brings it back
+    to that place by itself, or says it is gone and brings it back once connected again as Ekos would. Every change is kept."""
+    began, rows, said, heard = clock(), [], [], len(client.messages)
+
+    def seen():
+        slot = client.props.get((wheel, "FILTER_SLOT")) or {}
+        return client.get(wheel, "CONNECTION", "CONNECT"), client.get(wheel, "FILTER_SLOT", "FILTER_SLOT_VALUE"), slot.get("state")
+
+    def watch(seconds, until=lambda: False):
+        nonlocal heard
+        ends = clock() + seconds
+        while clock() < ends and not until():
+            client.pump(0.25)
+            at = round(clock() - began, 1)
+            for line in indicam.told(client, heard):
+                said.append((at, line))
+                say(f"  {at:.0f} s, driver: {line}")
+            heard = len(client.messages)
+            if not rows or rows[-1][1:] != seen():
+                rows.append((at, *seen()))
+
+    def there():
+        on, slot, state = seen()
+        return on == "On" and state == "Ok" and slot is not None and float(slot) == place
+    names = dict((client.props.get((wheel, "FILTER_NAME")) or {}).get("items") or {})
+    client.set(wheel, "FILTER_SLOT", FILTER_SLOT_VALUE=place)
+    watch(0.5 if turning else 30, (lambda: False) if turning else there)
+    before, thread = seen(), cut()
+    marked, away, tries = round(clock() - began, 1), False, 0
+    while thread.is_alive():
+        watch(0.5)
+
+    def noticed():
+        """Said to be in place all along proves nothing: the driver has to have said something of its wheel."""
+        return away or any(at >= marked and "wheel" in line.lower() for at, line in said)
+    watch(WHEEL_BACK_S, lambda: seen()[0] == "Off" or (there() and noticed()))
+    if seen()[0] == "Off":
+        away = True
+        say("  the driver says the wheel is gone: connected again, as Ekos would")
+        for tries in (1, 2, 3):
+            client.set(wheel, "CONNECTION", CONNECT="On")
+            watch(WHEEL_BACK_S / 2, there)
+            if there():
+                break
+    watch(5)
+    after = dict((client.props.get((wheel, "FILTER_NAME")) or {}).get("items") or {})
+    return {"place": place, "turning": turning, "before": before, "cut_at_s": marked, "said_gone": away, "connected_again_tries": tries, "noticed": noticed(),
+            "in_place": there(), "names_kept": bool(names) and names == after, "driver_said": said, "rows": rows}
+
+
+def wheel(args):
+    """The real wheel's driver through its USB power cut: standing still, turning, and away for longer. [what went wrong]."""
+    import activity
+    import keeper
+    import sxwheel
+    import usbpower
+    if keeper.running() or ekos.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera, whose USB power is the wheel's: close it first")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    rig = Rig.__new__(Rig)          # its wheel alone: the camera is not opened
+    rig.names, wrong, kept = dict(REAL, program=str(args.wheel_driver or REAL["program"])), [], []
+    out, mine = here() / (time.strftime("%Y%m%d-%H%M%S") + "-wheel"), ekos.only_one()
+    try:
+        with activity.job("ekoscold wheel", steps=["standing", "turning", "away 30 s"]) as job:
+            def say(line):
+                indicam.clocked(line)
+                job.reading(str(line))
+            rig.say, rig.client = say, indi.Indi("127.0.0.1", indicam.PORT)
+            for camera in [d for d in rig.client.devices() if d.startswith(REAL["camera"] + " ")]:
+                if rig.client.get(camera, "CONNECTION", "CONNECT") == "On":
+                    raise Refusal("CAMERA_NOT_CONNECTED", "the camera is connected in INDI: its USB power is not cut")
+            rig.wheel("start")
+            try:
+                rig.name_filters(sxwheel.names())
+                rig.client.pump(3)
+                for name, place, turning, off in (("standing", 3, False, usbpower.OFF_S), ("turning", 6, True, usbpower.OFF_S),
+                                                  ("away 30 s", 4, False, 30)):
+                    def cut(off=off):
+                        thread = threading.Thread(target=lambda: usbpower.cycle(off=off, say=say))
+                        thread.start()
+                        return thread
+                    say(f"{name}: to filter {place}, then its USB power cut for {off:g} s")
+                    got = wheel_cut(rig.client, rig.names["wheel"], place, turning, cut, say)
+                    kept.append({"case": name, "off_s": off, **got})
+                    records.write(out / "record.json", {"driver": rig.names["program"], "version": rig.client.get(
+                        rig.names["wheel"], "DRIVER_INFO", "DRIVER_VERSION"), "cuts": kept}, stamp=True)
+                    good = got["noticed"] and got["in_place"] and got["names_kept"]
+                    say(f"{'ok  ' if good else 'FAIL'} {name}: the loss noticed: {got['noticed']}; said gone: {got['said_gone']}; back on filter "
+                        f"{place}: {got['in_place']}; names kept: {got['names_kept']}")
+                    wrong += [] if good else [name]
+            finally:
+                rig.wheel("stop")
+                rig.client.close()
+    finally:
+        mine.release()
+    return wrong
+
+
 def bench(args):
     import activity
     import keeper
@@ -648,7 +750,7 @@ def bench(args):
                 indicam.clocked(line)
                 job.reading(str(line))
             fresh(REAL["camera"], say)
-            rig = Rig(REAL, args.target, say)
+            rig = Rig(dict(REAL, program=str(args.wheel_driver or REAL["program"])), args.target, say)
             # The service watches a cooler only once the camera is connected, so it is asked after that (29 December 2026).
             if not indicam.watched():
                 rig.client.set(rig.cam, "CCD_COOLER", COOLER_OFF="On")
@@ -688,7 +790,8 @@ def sim(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bench", "sim", "look", "starts"])
+    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel"])
+    parser.add_argument("--wheel-driver", type=Path, help="bench, wheel: this program for the wheel, and not started again after a power cut")
     parser.add_argument("--times", type=int, default=3, help="starts: how many")
     parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
     parser.add_argument("folder", type=Path, nargs="?", help="look: the run's folder in cache/ekoscold")
@@ -717,6 +820,12 @@ def main():
         parser.error(f"never below {altair.TEC_LOWEST:g} °C")
     if "changed" in args.kstars and not (args.changed / "files").exists():
         parser.error(f"no changed KStars in {args.changed}: ./ty kstarsdev install puts one there, or --kstars installed")
+    if args.wheel_driver and not os.access(args.wheel_driver, os.X_OK):
+        parser.error(f"no program {args.wheel_driver}")
+    if args.dry_run and args.command == "wheel":
+        print("The filter wheel alone, the camera not opened: turned, and its USB power cut (the camera's and focuser's with it) standing, "
+              "turning, and for 30 s. About four minutes; no cooling.")
+        return
     if args.dry_run and args.command == "starts":
         print(f"{args.times} starts of the cooler, its USB power cut before each: asked for {args.target:g} °C at {indicam.SLOPE:g} °C a minute, "
               f"stopped {RAMP_SEEN_S:g} s after the target is given or at {START_LIMIT_S:g} s, then warmed. Nothing turns.")
@@ -731,7 +840,7 @@ def main():
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), sim_home(args.kstars)))
     kstarsdev.APP = args.changed
     try:
-        wrong = sim(args) if pretend else starts(args) if args.command == "starts" else bench(args)
+        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "bench": bench}[args.command](args)
     except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError, indi.IndiError) as why:
         sys.exit(f"FAILED: {getattr(why, 'message', why)}")
     print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)
