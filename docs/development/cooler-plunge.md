@@ -72,6 +72,9 @@ stars.
 | The same driver process, at its second connection, cooled as it should at 17:03 | whether the first connection matters: once each |
 | | whether an older build of ours, or INDI's own driver, does it too: a fault found, or one we made |
 
+**Likely, by reading and by this record; not yet shown (17:10):** our own cure. While the kept power is let go, a fall of 1.5 °C switches the cooler off until the sensor is back within 0.5 °C of where it began. This start began at about 25.7 °C, warmer than the
+room keeps the sensor, which then settled at 24.0 to 24.5, so that never came. After 10 minutes the driver ended it as an error, shown for one second. A start from cold, as after a loss, warms and would not meet it.
+
 Being looked for on the fake camera, on this build, the earlier ones and INDI's own. From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`). What Ekos would have shown is not known.
 
 ## What the records show
