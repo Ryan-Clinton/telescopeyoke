@@ -76,7 +76,7 @@ are the evidence.
 | What | Where it stands | Evidence and limits |
 |---|---|---|
 | Cooled mono camera (183M) and filter wheel | ✅ Sky | held cold all session since 4-5 November; seven filters, each position confirmed; plate solves in 0.2-0.3 s |
-| Cooling at a cold start, and after a fault | ✅ Hardware | ours: three gentle starts of three on 20 December, but one of 29 December plunged, and it now rests the cooler 30 s first (two of two gentle); INDI's driver as mended here: three of three ([below](#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)) |
+| Cooling at a cold start, and after a fault | ✅ Hardware | ours: three gentle starts of three on 20 December, but one of 29 December plunged, and it now rests the cooler 30 s first (two of two gentle); INDI's driver as mended here: three of three on 29 December, but one of 30 December plunged, not explained ([below](#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)) |
 | Darks and flats | ✅ Sky | darks at -5 °C and 0 °C; dawn flats in all seven filters (21 November), and flats by a light panel on 21 December at the gains now used |
 | Shutter time corrected (183C) | ✅ Sky | a 10 s frame was open 6.4 s, now 9.6 s |
 | Imaging and stacking | ✅ Sky | 10,025 frames kept, 51.4 h, over 30 nights (`./ty stats`, 20 December). Long stacks reach a noise floor |
@@ -762,6 +762,9 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
   by the lead pulled and put back by hand (11:15). Each time INDI let the camera go and found it again by itself (10.5 s and 16 s later),
   not connected; connected by our command, its cooler was off at 0% for 13 readings and it gave a frame. After the lead its gain was the driver's
   100, not the 800 set before. Records: `cache/indicam/replug-20261229-080848.json`, `-111541`. Not shown: a loss while cold or in the middle of a frame.
+- **30 December 2026, a plunge on INDI's mended driver** (`7425e60`), 00:12:40, indoors, no power cut before: from about 21 °C to 16.0 in 15 s with the cooler at 31%, then to 10.3 °C with
+  21.1 °C asked for, shut off by the guard. The camera had been open seven minutes with its cooler off, and its temperature was asked for twice, 2 s apart. The cause is not shown. Earlier the same night, on the same
+  driver, a start at 12.9 °C just after it was opened was gentle, at most 2.1 °C in a minute, -5 °C in 20 min. Records: `cache/ekoscold/20261230-001240`, `20261229-234144`.
 - **Recovery after a runaway:** the kept fault of 02:13 was cleared with no hands (`./ty keeper start --after-fault`: the USB power
   cut for 8 s), and the sensor then cooled 1 °C a minute and held -5 °C through 40 darks. Once.
 - **The two flat-darks** (0.788 s and 3.68 s, 20 frames each, offset 80, -5 °C), taken by day with the telescope in its bag:

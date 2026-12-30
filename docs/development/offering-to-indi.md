@@ -126,7 +126,7 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
 | Branch | What was wrong | Now |
 |---|---|---|
 | `toupbase-target-first` (`08e7c79`, version 2.7) | A temperature asked for switched the cooler on and only then sent the target, so it began towards whatever the camera held (10 °C after a power cut, [measured](../validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault)). A target the camera refused left the cooler running | The target first; refused, the cooler stays off |
-| `toupbase-failed-reading` (`9ccbca3`, version 2.8), on top of it | A failed reading of the sensor was kept as 0 °C, and INDI's ramp steps from that figure: at 15 °C with 1 °C a minute, the next target was -1 °C, not 14. The same between connecting and the first reading, and for as long as that one failed. Afterwards the driver said the target was reached, which ended the ramp | The last real reading is kept, the sensor is read on connecting, and a ramp under way goes on. With no reading since connecting, a temperature asked for is refused and the cooler left as it is |
+| `toupbase-failed-reading` (`9ccbca3`, version 2.8), on top of it | A failed reading of the sensor was kept as 0 °C, and INDI's ramp steps from that figure: at 15 °C with 1 °C a minute, the next target was -1 °C, not 14. The same between connecting and the first reading, and for as long as that one failed. Afterwards the driver said the target was reached, which ended the ramp | The last real reading is kept, the sensor is read on connecting, and a ramp under way goes on. With no reading since connecting, a temperature asked for was refused and the cooler left as it is (kept until there is one from 2.15, [below](#a-temperature-asked-for-as-it-connects)) |
 
 - **Source of the order**: our own starts on the 183M, target first, three of three gentle; and INDIGO's driver for the same makers' cameras, which sends
   `put_Temperature` and then turns the cooler on (`ccd_temperature_handler`).
@@ -219,5 +219,19 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
   [#1381](https://github.com/indilib/indi-3rdparty/pull/1381)). It would be a request of its own. The two do not rest on the cooler's changes, but the test does (its fake camera is theirs), so it is rebased when one of them goes.
   `SET-TEMP` is the name other programs use; `READSPD` is ours, so the name is theirs to choose, and ours to follow.
 - **Tested**: a frame taken on the fake camera and its header read: the cooler off, both set, a target the camera refused, a speed that cannot be read, the cooler off again. All the driver's earlier
-  checks still pass, and all 11 brands compile. **Not tried on a real camera**: C9 in [the outstanding tests](ekos-sky-test.md) does it. Before it is offered: that, and the owner's go.
-- Rebuild: `~/kstars-dev/toupbase-build/candidate-headers.sh`, from `~/kstars-dev/toupbase-headers`; the build is `candidate-7425e60-core-7f2af4d/`.
+  checks still pass, and all 11 brands compile. **On the real camera, two frames so far** (30 December, 00:02, taken by Ekos): both say READSPD 3 and SET-TEMP -5.0, as asked, the sensor at -5.3 and -5.4 °C. After a loss, and on every frame: C9 in [the outstanding tests](ekos-sky-test.md). Before it is offered: that, and the owner's go.
+- Rebuild: `~/kstars-dev/toupbase-build/candidate-headers.sh`, from `~/kstars-dev/toupbase-headers`; the build was `candidate-7425e60-core-7f2af4d/`, and is now the one below.
+
+### A temperature asked for as it connects
+
+`c743bff`, version 2.15, on top of it (30 December 2026). To read: `toupbase-headers` in the private review repository (`e3c8fd0`). **Nothing offered.** It belongs with the failed-reading change (2.8), whose fault it mends, and goes in with that one.
+
+- **What was wrong, and ours**: since 2.8 a temperature asked for before the camera had given its first reading was refused, and nothing asked again. INDI's own driver takes it (and starts the ramp from a false 0 °C).
+  On the real camera, 30 December, 00:05:51, the first go at C9: put back after a disconnection, asked for -5 °C at once, refused, and left warm (`cache/ekoscold/20261229-234144`). Any client that sets a temperature on connecting would lose it.
+- **Now**: it is kept, told as Busy, and given with the first real reading, so the ramp starts from the sensor. A later request takes its place; turning the cooler off or disconnecting drops it. One out of range is refused at once, as before.
+- **Tested**: the fake camera, all the earlier checks and the new ones; all 11 brands compile. **Not tried on a real camera**: C9 does it. Build: `candidate-c743bff-core-7f2af4d/`.
+- **The plunge of 30 December, 00:12:40** (`cache/ekoscold/20261230-001240`, driver `7425e60`): from about 21 °C to 16.0 in 15 s, the cooler at 31%, then on down to 10.3 with 21.1 °C asked for, where our guard shut it. **Not explained.**
+  It was not following its targets, and 10.3 is close to the camera's own 10 °C. Two things set it apart from every gentle start on the mended driver: the camera had been open for seven minutes with its cooler
+  off, where the others were asked within a minute or so of being opened; and -5 °C was asked for twice, about 2 s apart. The sensor was already 1.5 °C below its first set point when the second came, so the second did not begin it.
+- **Seen in the same run, in INDI's ramp** (`7f2af4d`, ours): a temperature asked for again during a ramp starts the ramp again from the sensor's reading, so it takes another step at once: 20.3 and then 17.8 °C, 2 s apart, at 1 °C a minute.
+  It should go on from the last step given. To be mended after C9, so that C9 runs on the ramp C6 and C8 were done with; our own commands now ask once.
