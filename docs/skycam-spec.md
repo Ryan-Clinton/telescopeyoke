@@ -187,6 +187,17 @@ KStars and from the other pieces (`~/kstars-dev/sky`).
    **Written and tried on 29 December** (branch `weather-watcher-max-age`, `a7c7295`, version 2.4 on their master `a08ee54`): seven tests of its own, and with our camera's file, a writer that stopped on `clear` became a
    warning within the age set and good again when it came back, from a file and from a web page. None of it with Ekos or a weather station. For our camera an age of three looks suits, as its answers last that long.
 
+**What NINA's plugins do** (its list of 126, 30 December 2026; the four about cloud read in their source, none run, as NINA is for Windows). The needs are the same, so these are precedents to name when a piece is offered, not claims of novelty:
+
+| Plugin | What it does | Beside ours |
+|---|---|---|
+| [Star Sentinel](https://github.com/michelegz/nina.plugin.starsentinel) | Stops a sequence after 10 light frames running under 20% of the usual stars (80th percentile, same filter, exposure and field) | Piece 1's star rule; it ends the loop, and does not hold a refocus |
+| [QualitySessionMeter](https://github.com/astropuzzo/QualitySessionMeter), [Target Scheduler](https://tcpalmer.github.io/nina-scheduler/post-acquisition/image-grader.html) | Judge each light frame, stars included; a rejected one does not count, so it is taken again | Piece 2 |
+| [AI Weather](https://github.com/michelebergo/nina.plugin.aiweather) | A network or all-sky camera's picture judged by an AI model, or offline by brightness and colour; safe or unsafe | Piece 3, and piece 4: an answer older than three checks (at least 10 minutes) is unsafe. Unknown is unsafe too |
+| [Clear-O-Meter](https://github.com/palmito9/Nina.ClearOMeter) | Waits and loops on a weather station's sky temperature or cloud figure, and on a forecast | Needs a cloud sensor |
+
+Two of AI Weather's rules came from real false alarms and are worth trying on our kept looks: a change of state needs a second look about 20 seconds later; and the guide star, still at 70% or more of its brightness of the last ten minutes, overrules a camera that says cloud.
+
 INDI's Weather Watcher already reads a cloud figure from a file or the web, so the plain state may need no new driver. It has no place for an event or a direction: that is a question for INDI's developers.
 On this rig Ekos's weather control stays off, because it can park on an alert ([Roadmap](roadmap.md)). Nothing is offered or sent without the owner's go, and trials run on simulators, sealed from the live
 observatory, its settings, its display and its D-Bus, with crash reports off.
