@@ -408,7 +408,7 @@ the commands are in that README.
 - Reolink E1 Outdoor camera to watch the telescope: set up 12 December 2026 (192.168.1.232 on the house network, model E1 Outdoor, firmware v3.1.0.4366; HTTPS, RTSP and ONVIF on, HTTP only redirects; spotlight off; login in `.env` as REOLINK_*; RTSP main stream h264 2560x1920 checked). Still owed: a project command to point, zoom and capture it, and its picture in `./ty diagnose`. Its feed is on the stream once `[stream] camera_crop` is set (docs/stream-upgrade.md, "Still to do"): back on the network on 17 December (21:52) but on a temporary tripod: the crop is set from a daylight still once it is in its final place.
 
 - `landmark.py acquire led --find` (c5b9a43, 0ab5fe3) not yet tried on the mount: five live reacquisitions from known offsets (the LED's readings backed up and offset, never moved by hand); then `docs/validation.md`.
-- `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. Find why against a day it worked.
+- `sxwheel.py status` answers (0, 0) since 8 December (on 4 December it gave the position and 7); the wheel spins and the light path is open. It answered rightly on 30 December (4 of 7 and 6 of 7, after USB power cuts: `docs/nights/2026-12-30/wheel-first-answers.json`). If it comes back, find why against that day.
 - `landmark.py scan --light` ends "done" when no light was found: make it fail, so nothing queued after it runs on an empty scene.
 
 - Focus investigation of 7 December 2026 (`docs/nights/2026-12-07/focus-investigation.md`), owed:
