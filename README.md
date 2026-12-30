@@ -219,7 +219,7 @@ telescope and on simulators:
 |---|---|
 | Slewing and centring | *Partly:* one target centred on the sky, a short slew (26 December); not yet how a night does it |
 | Polar alignment | *Partly:* the mount aligned by Ekos's figures on 28 December, two checks by our own plate solving within 1.5'; one night |
-| Exposures ([`ekoscapture.py`](scripts/ekoscapture.py)) | *Simulated:* [a pretend night](docs/roadmap.md#ekos-capture-on-simulators) with Ekos the only one to ask for a picture, spoilt frames taken again, darks, bias and flats included. *Hardware:* four short frames, camera warm, indoors |
+| Exposures ([`ekoscapture.py`](scripts/ekoscapture.py)) | *Simulated:* [a pretend night](docs/roadmap.md#ekos-capture-on-simulators) with Ekos the only one to ask for a picture, spoilt frames taken again, darks, bias and flats included; and our own run (`shoot.py`) on its frames, guided, refocused and across the meridian. *Hardware:* four short frames, camera warm, indoors |
 | Filter changes, dithers and a refocus in a sequence | *Simulated*, in the same night |
 | Holding the cooled camera all session | the camera's cold starts through INDI are being tested; until they pass, TelescopeYoke cools it and lends it to Ekos to focus |
 | Meridian flips | *Simulated* |

@@ -40,7 +40,7 @@ import indi
 import phd2
 
 MOUNT, CAMERA, FOCUSER = ekospolar.MOUNT, ekospolar.CAMERA, "Focuser Simulator"
-PLAIN = "IC444"                          # beside it in the Milky Way: stars enough to solve, and no cluster
+PLAIN = "IC444"                          # beside it, and no cluster
 TARGET, RA = "M35", 92.25               # opposite the Sun in winter, and full of stars
 PARTS = {"guided": -1, "moves": -1, "filters": -1, "refocus": -1, "meridian": -0.05, "ends": -1, "darks": -1, "others": -1, "tests": -1, "night": -1, "drift": -1}   # its hour angle, h
 BEST = 36700                            # the pretend focuser's sharpest
@@ -94,11 +94,11 @@ aperture_mm = 50
 focal_length_mm = 300
 [camera]
 backend = "ekos"
+[cameras.sim]
 bit_depth = 16
 pixel_size_um = 5.2
 width = 1280
 height = 1024
-[cameras.sim]
 mono = true
 cooled = true
 [trains.sim]
@@ -158,7 +158,7 @@ class Seen(threading.Thread):
             at = float(at["RA"]) * 15, float(at["DEC"])
             if last and math.hypot((at[0] - last[0] + 180) % 360 - 180, at[1] - last[1]) > self.JUMP:
                 self.moves.append(now)
-            last = at
+            last = self.at = at
             count = float(self.client.get(FOCUSER, "ABS_FOCUS_POSITION", "FOCUS_ABSOLUTE_POSITION"))
             if place is not None and count != place:
                 self.focuser.append((now, count))
@@ -326,16 +326,13 @@ def moves(rig):
 
 
 def drift(rig):
-    # Stars bright enough for a one second centring frame on an ordinary field. Not on M35: off the cluster the stars are fewer, and judged as cloud.
-    rig.sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_SATURATION=9)
-
     def knock(going):
         for after in (3, 6):
             rig.taken(after, going)
-            at = rig.sky.get(MOUNT, "EQUATORIAL_EOD_COORD")
+            ra, dec = rig.seen.at           # where it is now: the other client's word is as old as its last call
             rig.say("            the telescope slips 10' in Dec")
             rig.slips.append(time.time())
-            rig.ekos.goto(float(at["RA"]), float(at["DEC"]) + 1 / 6)
+            rig.ekos.goto(ra / 15, dec + 1 / 6)
     rig.slips = []
     began = time.time()
     code, text, rows, heads = rig.shoot("--frames", 14, "--no-refocus", meanwhile=knock, target=PLAIN)
@@ -393,7 +390,9 @@ def meridian(rig):
     places = rig.places(heads[:2] + heads[-2:])
     rig.step("the pictures turned with it, and are on the target", all(places) and abs(abs(places[0][2] - places[-1][2]) - 180) < 5
              and math.hypot(*places[-1][:2]) * 60 < 5, places)
-    rig.step("guided on both sides", heads and all(h.get("GUIDED") is True for _, h in heads[:3] + heads[-3:]))
+    # INDI's simulator now and then gives a picture its guide chip's exposure (docs/development/offering-to-indi.md): such a one can't be judged.
+    known = [h for _, h in heads if h["EXPTIME"] == 4]
+    rig.step("guided on both sides", len(known) > 50 and all(h.get("GUIDED") is True for h in known), f"{len(known)} of {len(heads)} with their own exposure in the header")
     rig.still()
 
 

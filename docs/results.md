@@ -40,6 +40,20 @@ yet found anything new.
 - **Record:** the roadmap, [Capture](roadmap.md#ekos-capture-on-simulators) and [Scheduler](roadmap.md#ekos-scheduler-on-simulators);
   [what is still to be tested](development/ekos-sky-test.md).
 
+## Can our own night's run take its pictures through Ekos? On simulators, 30 December 2026
+
+- **Evidence:** controlled software validation, on simulators. No telescope and no sky.
+- **Question:** does `shoot.py`, unchanged for the test, do a night's work when Ekos takes every frame: guiding, dithering, filters, refocusing, cloud, stopping, the meridian, a lost camera?
+- **Done with:** KStars 3.8.6, INDI's simulators, PHD2 guiding the pretend mount, ASTAP solving; `./ty ekosshoot`, 11 parts, frames of 4 and 8 s.
+- **Result:** guided 10 frames of 10, its dithers seen in the pictures by plate solve; L, Ha and L with the focuser moved by Ha's offset and back; stars widened to 5.9 pixels and brought back to 4.0 by Ekos;
+  three frames under cloud turned down and taken again; 60 of 60 across the meridian, half a turn round and on the target after it; the camera lost and cooled again with 12 frames of 12; darks found by what the
+  frames say. No move of the mount or focuser fell in an exposure in any part.
+  Slipped 20' off its target in two steps, the run saw it (33% of the frame) and went back to within 0.3'.
+- **Found on the way:** frames from the far side of the meridian could be lined up on nine chance matches, which made a false drift of 31%; mended (`stacking.line_up`), for any camera. INDI can write a guide chip's
+  exposure in a picture's header.
+- **Limits:** short frames and short runs. Nothing of it is on the real camera, wheel, focuser, guider or mount yet: that is [C12 and S12](development/ekos-sky-test.md).
+- **Record:** the roadmap, [Ekos Capture, on simulators](roadmap.md#ekos-capture-on-simulators).
+
 ## Can Ekos do the telescope's slewing and centring? 26 December 2026
 
 - **Evidence:** real-sky observation.

@@ -149,8 +149,9 @@ To read: `toupbase-headers` (`3c5ae68`) and `indi-temperature-ramp` (`0a176de`) 
 
 **Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
 - [ ] The warm start with about 30% kept passes, then C9, on the commit to be sent. If the code changes after either, what it changes is tried again.
-- [ ] **The makers' new library.** INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)); all our builds and runs are on 60.33015. The driver has to be built with it and
-      its checks passed, and the plunge and its cure seen on the camera with it, or the request says they were not. The header's changes are names and version only; what changed inside is not known.
+- [ ] **The makers' new library.** INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)), which leaves the driver's own source as it was; our runs on the camera are on 60.33015.
+      Built with the new one that day (`05345c8`, `~/kstars-dev/toupbase-build/lib62/`): no warnings, every call it makes is there, all the checks on the fake camera pass. The library itself is not in those checks, so the plunge and its cure
+      are still to be seen on the camera with it, or the request says they were not. The header's changes are names and version only; what changed inside is not known.
 - [ ] Both branches moved to INDI's newest master. On 30 December both merged with no conflict (`indi-3rdparty` `0add439` or later, `indi` `7e2806d` or later), not built there.
 - [ ] INDI's own driver on INDI's newest core still shows the faults.
 - [ ] Others' requests on the same files answered: [2577](https://github.com/indilib/indi/pull/2577), open, touches `indiccd.cpp`; none open touched `indi-toupbase` that day.
@@ -279,6 +280,14 @@ The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the 
   checks still pass, and all 11 brands compile. **On the real camera, two frames so far** (30 December, 00:02, taken by Ekos): both say READSPD 3 and SET-TEMP -5.0, as asked, the sensor at -5.3 and -5.4 °C. After a loss, and on every frame: C9 in [the outstanding tests](ekos-sky-test.md). Before it is offered: that, and the owner's go.
 - Rebuild: `~/kstars-dev/toupbase-build/candidate-headers.sh`, from `~/kstars-dev/toupbase-headers`; the build was `candidate-7425e60-core-7f2af4d/`, and is now the one below.
 
+### A frame that says another's exposure (found 30 December 2026, not begun)
+
+In INDI's core, not the Altair driver: `CCD::ExposureCompletePrivate` puts a finished frame's length and start in two members of the camera (`exposureDuration`, `exposureStartTime`), and the
+header is written from them. It runs in a thread for each frame, and a camera with a guide chip has two, so a guide frame that ends as a picture is being written gives the picture its own.
+Seen on INDI's CCD Simulator with PHD2 guiding by its guide chip, 1 s guide frames: 3 of 58 pictures of 4 and 8 s said EXPTIME 1.0, and one more in an earlier run, as bright as the ones beside it, had the guide frame's start as well. The same lines are in INDI's
+newest master (`a08ee54`); no report of it was found. Darks are matched by EXPTIME, so such a frame would be calibrated wrongly. The owner's cameras have no guide chip, so it does not touch this rig. A cure would carry
+the two values with the frame; it needs a test that makes the two end together.
+
 ### A temperature asked for as it connects
 
 `c743bff`, version 2.15, on top of it (30 December 2026). To read: `e3c8fd0`, on `toupbase-headers` in the private review repository. **Nothing offered.** It belongs with the failed-reading change (2.8), whose fault it mends, and goes in with that one.
@@ -286,7 +295,7 @@ The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the 
 - **What was wrong, and ours**: since 2.8 a temperature asked for before the camera had given its first reading was refused, and nothing asked again. INDI's own driver takes it (and starts the ramp from a false 0 °C).
   On the real camera, 30 December, 00:05:51, the first go at C9: put back after a disconnection, asked for -5 °C at once, refused, and left warm (`cache/ekoscold/20261229-234144`). Any client that sets a temperature on connecting would lose it.
 - **Now**: it is kept, told as Busy, and given with the first real reading, so the ramp starts from the sensor. A later request takes its place; turning the cooler off or disconnecting drops it. One out of range is refused at once, as before.
-- **Tested**: the fake camera, all the earlier checks and the new ones; all 11 brands compile. **Not tried on a real camera**: C9 does it.
+- **Tested**: the fake camera, all the earlier checks and the new ones; all 11 brands compile. Passed on the 183M on 30 December with 31% kept (the table above); C9 is the long run of it.
 - **The plunge of 30 December, 00:12:40** (`cache/ekoscold/20261230-001240`, driver `7425e60`): from about 21 °C to 16.0 in 15 s, the cooler at 31%, then on down to 10.3 with 21.1 °C asked for, where our guard shut it. **The cause, shown that morning on driver 2.16**: the camera started again with the power it had when it was lost cold, 32.8% ([why, and the test](cooler-plunge.md)). What the 183M was seen to do above, its 10 °C included, is to be read with that.
 - **INDI's ramp, asked again or cut off** (INDI core `ef5eb63`, on `ramp-from-last-step`, on top of `7f2af4d`; to read: `indi-temperature-ramp`, `0a176de`, in the private review repository). Three faults, each shown with the real driver on the fake camera before the change and gone after it:
   - asked twice, 2 s apart, it began again from the sensor and took a step at once: 20.3 and then 17.8 °C on the camera that night, at 1 °C a minute;
@@ -316,4 +325,4 @@ The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the 
   Taken over at -5 °C it stayed there; at 8 °C with far too much kept it was not taken over, and went 1.8 °C down. All 11 brands compile. **On the real camera: 2.18 once, with 11% kept** ([gentle, with little to spare](cooler-plunge.md)); **2.19 not yet.**
 - **Nothing told is not nothing kept, and it does not go while nothing is given** (both found on the camera's own readings by the session that ran the tests). 20 °C above the sensor hides about 17% of the power, and the camera tells its power up to 3 s late: 2.17 looked nearer once, too soon.
   2.18 looked for 7 s, but waited 30 s at 20 °C above between looks, and there the camera holds what is kept: 16% was back after one such wait. With the fake camera made to do the same, 2.18 failed at 5% and up. 2.19 steps nearer, so the cooler goes on giving a little.
-- **The build with all of it, for C9**: `candidate-05345c8-core-ef5eb63/`. All the driver's checks and the ramp's pass on it. **Not tried on a real camera**: 2.18 was, once. The changed ramp has not been shown on it either: C8 was on the one before.
+- **The build with all of it, for C9**: `candidate-05345c8-core-ef5eb63/`. All the driver's checks and the ramp's pass on it. Its start has passed on the 183M once, with 31% kept (the table above); its two cold hours, and the changed ramp over them, are C9's: C8 was on the one before.

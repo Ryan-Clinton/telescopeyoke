@@ -48,7 +48,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    (`./ty ekoscapture night`, 29 December 2026) has Ekos slew, solve, focus, guide through PHD2, change filters, dither, refocus and
    take darks, bias and flats; we judge each finished file and ask for as many more as were turned down
    ([what it showed](#ekos-capture-on-simulators)). `shoot.py` runs on Ekos's frames there
-   (`backend = "ekos"`). Next: its guided runs, a drift taken back and a filter change on them, then [everyone who borrows the camera](#who-borrows-the-camera).
+   (`backend = "ekos"`). Its guided runs, dithers, filter changes, refocusing and the meridian passed there on 30 December, and [everyone who borrows the camera](#who-borrows-the-camera) was tried. Next, on the real kit: C12 indoors, then S12 in clear gaps ([the outstanding tests](development/ekos-sky-test.md)).
 4. *Ekos Scheduler*, for the imaging steps only, developed on simulators beside the rest (`./ty ekosscheduler`, 29 December 2026,
    [what it showed](#ekos-scheduler-on-simulators)). It waits for 1 to 3 before a real night.
 5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
@@ -396,20 +396,22 @@ From the code, 29 December 2026: every script that opens the imaging camera itse
 security camera.)
 
 With `backend = "ekos"` every script that opens `camera.Camera` gets Ekos's finished files with no change of its own, one frame asked for at a
-time. Shown for `shoot.py` only; the rest are each tried before they are switched, and where the table names something better than that, it is still
-the aim. It has no cooling and no binning of its own.
+time. Every script here was run so on simulators on 30 December 2026 (`./ty ekosshoot`, parts `others`, `tests` and `darks`), and Ekos was left
+idle after each. It has no cooling and no binning of its own. Where the table names something better than one frame at a time, it is still the aim. Our own ways stay until the real camera has shown theirs.
 
-| Script | What it wants a frame for | Goes to |
-|---|---|---|
-| `shoot.py` | the night's frames | the same calls, answered by Ekos: `ekoscapture.EkosCamera`, chosen by `backend = "ekos"`. Its judging, stack, orders and log stay as they are |
-| `calibrate.py` | darks, bias, flats | a request: `ekoscapture.calibration`. Its check of each flat's level and its masters stay |
-| `mount.py` (centring), `solve.py` | one frame to solve | Ekos's Align. During a run, the last finished frame |
-| `focus.py`, `refocus.py` | focusing | Ekos's Focus, already; the by-hand aid is time of its own |
-| `skywatch.py` | are there stars yet | with the guide camera, PHD2's word, already. With the main camera: a one-frame request, judged from its file |
-| `liveview.py`, `snap.py` | a look | the last finished frame; with nothing running, a one-frame request |
-| `readiness.py`, `emergencypark.py`, `schedule.py` | no frame: the sensor's temperature, and the warm-up | INDI's figures; the warm-up as `indicam.py` does it |
-| `lucky.py`, `moon.py`, `planet.py` | video | time of its own |
-| `landmark.py`, `horizon.py`, `steer.py`, `polaris.py`, `collimation.py`, `corners.py`, `camera_test.py`, `camera_setup.py`, `darktest.py` | terrestrial views, mechanical and camera tests | time of its own |
+| Script | What it wants a frame for | On Ekos's frames | Better, where Ekos or INDI has it |
+|---|---|---|---|
+| `shoot.py` | the night's frames | works ([below](#ekos-capture-on-simulators)) | |
+| `calibrate.py` | darks, bias, flats | darks taken at the frames' own settings, and the next frames find the master. Bias refused for this camera, as before. Flats through a filter not run through `calibrate.py` itself | `ekoscapture.calibration` takes a set as one sequence |
+| `mount.py` (centring, sync), `solve.py` | one frame to solve | works, before and in the middle of a run | Ekos's Align |
+| `focus.py`, `refocus.py` | focusing | Ekos's Focus in the KStars already open, the camera not handed over; `--check` works. `focus.py --auto` whole: not run there, as it is refused on pretend devices | in use |
+| `snap.py`, `liveview.py`, `skywatch.py`, `corners.py`, `collimation.py` | a look | works | |
+| `planet.py` | short frames in a burst | works, about a second a frame: too slow for a sharp planet | a video, below |
+| `camera_test.py` | timing, gain sweep | works. Its tests of the cooler, the offsets and the readout speeds are refused in words | |
+| `darktest.py` | darks at several temperatures | refused in words: Ekos gives frames, not the cooler | |
+| `lucky.py`, `moon.py` with video | video | refused in words | INDI's own video stream, or Altair's library in time of its own: a real limit, as Ekos records video only as its own job |
+| `polaralign.py`, `polaris.py`, `landmark.py`, `horizon.py`, `steer.py` | a look, then a move | they use only `frame`, as those above do; asked near the pole, `polaralign.py` and `polaris.py` refused for reasons of their own and took none. A look of 2 ms by day is under what INDI's pretend camera can do | Ekos's polar alignment, already |
+| `readiness.py`, `emergencypark.py`, `schedule.py` | no frame: the sensor's temperature, and the warm-up | they know the camera is held by `./ty indicam night`, and end that hold, which closes Ekos and warms it slowly | |
 
 ## Ekos Capture, on simulators
 
@@ -434,7 +436,29 @@ star are not joined, so a dither is shown asked for and settled, not seen in the
   ended and started nothing; with the camera gone 30 s Ekos mended itself, and gone 75 s `shoot.py` opened it again, all seven frames taken both times.
   Not shown: dithers and moves in the middle of such a run, a filter change, the real camera.
 - **KStars asked to quit during a sequence stayed**, and outlived its run: Ekos is stopped first.
-- Not in it: focus offsets between filters, re-centring on a drift, a meridian flip, the cooler.
+
+**A night's run by `shoot.py`, 30 December 2026** (`./ty ekosshoot`, `scripts/ekosshoot.py`). Its own code, unchanged for the test, with settings of its own, on a sealed network: Ekos's
+frames, INDI's pretend mount, camera and focuser, a pretend wheel, PHD2's own guiding of that mount and ASTAP really solving. Unlike the night above, sky, mount and guider are joined,
+so a move is looked for in the pictures. In every part the mount and the focuser are watched, and must not move in an exposure.
+
+- **Guided and dithered:** 10 frames of 10, each covered by guide frames from end to end and begun after settling; three dithers of 14" to 30" in the pictures, none over 0.2" otherwise.
+- **Filters in turn, with their focus offsets:** L, Ha, L, as the wheel says; the focuser went by Ha's offset and back.
+- **Focused again as the stars widened:** 4.0 pixels to 5.9, Ekos's Focus in the same KStars, 4.0 after; 24 frames of 24.
+- **Cloud, stopping, being killed:** three frames turned down and taken again; `./ty run stop` and a stopped job leave Ekos stopped; after a kill the next run ends what was left running and takes its own.
+- **Darks matched:** taken through Ekos by `calibrate.py`, found by the next frames by what their headers say.
+- **The camera held cold as a night holds it** (`./ty indicam night`): cooled, Ekos opened, 12 frames of 12 with the camera lost after the third and cooled again, then three more within half a degree of
+  the target, and warmed. What starts it is new: until now nothing opened, cooled, held and warmed the camera for a whole evening on Ekos.
+- **Dithers by a small GoTo, and a plate solve every few frames:** each dither in the pictures (0.5' to 2'), 9 frames of 9; re-centred every three frames.
+- **A drift taken back:** the telescope slipped 10' twice; the pictures stood 10' and then 20' off, the run saw 33% of the frame, went back, and the last four were 0.3' from the target.
+- **Across the meridian:** 60 guided frames of 60. The first re-centring after it swung the tube over, solved and centred there, and PHD2 calibrated again; the pictures are half a turn round and within 0.3' of the target
+  before and after. Ekos's own flip is not used: `shoot.py` has none to hand over, as its GoTo does it. Five pictures had the guide chip's exposure in their header, [a fault of INDI's own](development/offering-to-indi.md#a-frame-that-says-anothers-exposure-found-30-december-2026-not-begun) for cameras with a guide chip; the other 55 all say guided.
+
+Found by it, and mended:
+- **Frames from the far side of the meridian could be lined up wrongly**, with any camera: nine chance matches of 300 stars passed as a fit, so the picture was not tried the other way up, and a drift of 31% was
+  "seen" and put right. Few matches among many stars now have the turned picture tried too (`stacking.line_up`; 289 matched).
+- **A camera that fails three exposures** is called "aborted" by Ekos, as a person's stop is, and would have ended the night. The cure is written and goes in once C9, which runs from the same files, has ended.
+
+Not shown: the real camera, wheel, focuser, guider and mount together ([S12](development/ekos-sky-test.md)), a night's length.
 
 ## Ekos Scheduler, on simulators
 

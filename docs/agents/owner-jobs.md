@@ -52,6 +52,8 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### The security camera's cloud map
 
+**SkyCam is parked** (the owner, 30 December 2026) until the camera is back: [the handover](../development/skycam-handover.md) has the order to take it up in.
+
 - **Waiting on the replacement camera**: the old one was returned for repair (the owner, 30 December 2026), so nothing here that uses it can be done until the new one arrives. Then, on the new one: its login and address in `.env`, and its hardware
   addresses where `reolink.py` looks for them; HTTPS, RTSP and ONVIF on; Wi-Fi on 2.4 GHz only (freqPolicy 4); spotlight and infrared off; the memory card in and tested (`./ty seccam card --test`), motion recording on; the saved
   framings made again ("telescope" 4, "sky" 5, "west" 7); then `./ty skycam calibrate --sky` under a clear sky, as the old calibration is the old camera's.
@@ -126,7 +128,7 @@ repository without the owner's word.
 |---|---|---|
 | 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure, then C9, then a night |
 | 2. The mount's limits | "Ekos Capture migration and camera ownership" | written and passed on simulators, both in INDI's own telescope class ([what it does](../development/offering-to-indi.md#the-mounts-limits)); next C11 on the mount, no stars needed |
-| 3. Ekos Capture | the same | `shoot.py`'s guided runs, a drift taken back, a filter change; then the others who borrow the camera |
+| 3. Ekos Capture | the same | written, and passed on simulators ([what it showed](../roadmap.md#ekos-capture-on-simulators)); next C12 indoors once C9 has passed, then S12 in clear gaps |
 | 4. Ekos Scheduler | "Ekos Scheduler migration" | waits for 1 to 3, then S10, with PHD2 and Auto star set in the rig's KStars profile first. Its [lost-device change for KStars](../development/offering-to-kstars.md#where-each-piece-stands) waits for C9, the owner's own try and their word |
 | 5. A whole night on it, then our code for each goes | "Ekos-sky-test" the night; each step's session its own code | waits for 1 to 4 |
 
