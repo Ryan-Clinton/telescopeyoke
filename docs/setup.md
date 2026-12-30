@@ -60,7 +60,7 @@ data for your site. The list is
 | Seen near the site | airport reports (the airports are found from your site) | none |
 | | Met Office radar (UK only) | none |
 | | Met Office DataHub's nearest station (UK only) | a free key |
-| | EUMETSAT's satellite (Europe, Africa and the Atlantic) | a free account, signed in to again every few days |
+| | EUMETSAT's satellite (Europe, Africa and the Atlantic) | a free account, signed in to again when it runs out |
 | At home | Telegram | a bot you make |
 | | Philips Hue, Google Home or Chromecast, a Reolink camera | your own ([Alerts](alerts.md)) |
 
@@ -70,8 +70,17 @@ page and says what to do there. The key is typed there, not shown, tried
 against the service, and kept in `config.toml` only if it works. Never paste a key into a
 conversation with an AI: it does not need it.
 
-"Answered" means the service gave data when last tried (within a month; a week for the rain radar), not that its data is
-fresh now; the commands that use it say how old theirs is. Missing or old data
+Three different things are told apart:
+
+| Question | Who answers | How long it counts |
+|---|---|---|
+| Was it set up, and did it work here? | `./ty services` | a month since the last test; a week for the rain radar, 4 days for EUMETSAT |
+| Is it working tonight? | `./ty readiness`: the rain watch running, its last look, and whether rain can be judged | that night |
+| Is this reading of now? | the command that shows it, which gives its age: `./ty rain` calls a radar picture over 30 minutes old stale | minutes |
+
+A test takes the whole way the data takes: the radar with its nowcast and the
+warning's own decision, a cloud mask downloaded and read over your site, a
+report from the nearest station. Missing or old data
 is "not known", never a clear or dry sky. Outside the UK there is no rain
 radar, so no rain warning: do not leave a telescope out on the strength of a forecast.
 
@@ -93,9 +102,10 @@ never "dry", and no rain warning can come.
 3. The cloud mask needs a free EUMETSAT account
    (<https://user.eumetsat.int>). Run `./ty services connect eumetsat`, sign in
    on the page it opens, press Copy there, and paste it within a minute.
-   EUMDAC renews the sign-in every 8 hours, but EUMETSAT has ended it sooner
-   than the 30 days hoped for: after 4 days 7 hours, the one time it was
-   measured (22 December 2026). `./ty services test eumetsat` says when it has run out; connect it again. Check with `./ty clouds --approach`: "clear and cloud by
+   EUMDAC renews the sign-in every 8 hours. How long that goes on is not
+   known: one sign-in ended after 4 days 7 hours, and the next was still
+   working after 8 days (30 December 2026). `./ty services` shows when you
+   signed in; `./ty services test eumetsat` says when it has run out. Connect it again then. Check with `./ty clouds --approach`: "clear and cloud by
    EUMETSAT's operational cloud mask".
 4. `./ty doctor` says whether the environment and the sign-in are there.
 

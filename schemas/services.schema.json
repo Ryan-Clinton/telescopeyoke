@@ -22,7 +22,9 @@
           "page",
           "steps",
           "kept",
-          "values"
+          "values",
+          "checks",
+          "signed_in"
         ],
         "properties": {
           "id": {
@@ -127,6 +129,39 @@
                 }
               }
             }
+          },
+          "checks": {
+            "type": "array",
+            "description": "Each step it takes, for a service that takes more than one.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "ok",
+                "detail"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "ok": {
+                  "type": "boolean"
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "signed_in": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When a person last signed in, where that is kept."
           }
         }
       }
@@ -137,10 +172,6 @@
     "of": {
       "type": "integer",
       "description": "Those that cover the site."
-    },
-    "rain_warning": {
-      "type": "boolean",
-      "description": "Whether the rain radar answered for this site when last tried."
     },
     "tested": {
       "type": "array",
@@ -161,9 +192,42 @@
           },
           "detail": {
             "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "description": "Each step it takes, for a service that takes more than one.",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "ok",
+                "detail"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "ok": {
+                  "type": "boolean"
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
           }
         }
       }
+    },
+    "rain_chain_tested": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When the radar, the nowcast and the warning's decision last all worked for this site, if within a week. Not whether a rain watch is running or can see now: that is ./ty readiness."
     }
   }
 }

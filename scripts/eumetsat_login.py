@@ -13,11 +13,11 @@ portal (with Google, say) gets the code at once.
                               itself (8 h access tokens, renewed by the refresh token)
 
 Run with the weather venv's Python (cache/weather-venv), which has EUMDAC.
-Needed again when EUMETSAT refuses the refresh token. The 30 days hoped for
-did not hold: signed in 18 December 00:40, renewed every 8 h until 21
-December 23:56, refused at 22 December 07:56 (HTTP 401), about 4 days 7 h.
-Why is not known (most likely the refresh token is tied to the sign-in
-session, which EUMETSAT ends sooner); the products job says so when it fails.
+Needed again when EUMETSAT refuses the refresh token. When that will be is
+not known: signed in 18 December 00:40, renewed every 8 h until 21
+December 23:56, refused at 22 December 07:56 (HTTP 401), about 4 days 7 h;
+signed in again 22 December 16:33 and still renewed on 30 December, over 8
+days. The products job says so when it fails.
 """
 import sys
 import webbrowser
@@ -35,6 +35,7 @@ AUTHORIZE = "https://user.eumetsat.int/cas/oidc/oidcAuthorize"
 TOKEN = "https://user.eumetsat.int/cas/oauth2.0/accessToken"
 CLIENT = "api-public-auth-code"
 REDIRECT = "https://api.eumetsat.int/cli"
+SIGNED_IN = DATA / "cache" / "eumetsat-signin.json"   # when a person last signed in: the tokens' own times are the renewals'
 PENDING = DATA / "cache" / "eumetsat-login.json"   # the PKCE verifier between the two steps
 
 
@@ -64,6 +65,7 @@ def finish(answer):
     path = eumdac_config.eumdac_home / "tokens"
     tokens.to_file(path)
     PENDING.unlink(missing_ok=True)
+    records.write(SIGNED_IN, {"at": datetime.now(tz=UTC).isoformat(timespec="seconds")})
     print(f"signed in: tokens kept in {path}, access until {tokens.expires:%H:%M} UT, renewed by EUMDAC")
 
 

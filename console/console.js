@@ -747,7 +747,7 @@ $("welcome-connect").addEventListener("submit", async (event) => {
 function drawServices() {
   const all = seen.onboard.services;
   $("welcome-services-count").textContent = `${all.ready} of ${all.of} answering.`
-    + (all.rain_warning ? "" : " No rain warning can come yet: do not leave a telescope outside on the strength of these.");
+    + (all.rain_chain_tested ? "" : " No rain warning has been shown to work here: do not leave a telescope outside on the strength of these.");
   fill($("welcome-services"), all.services.map((s) => {
     const good = s.state === "ready" || s.state === "set up", typed = s.account === "key" || s.account === "sign-in";
     const tries = ["untried", "ready", "failed", "old"].includes(s.state)
@@ -756,7 +756,7 @@ function drawServices() {
       ? el("button", { type: "button", text: s.state === "not set up" ? "Connect" : "Connect again", on: { click: () => openConnect(s) } }) : null;
     return el("div", { class: "step" }, el("span", { class: `mark ${good ? "good" : s.state === "not here" ? "" : "warn"}`, text: good ? "✓" : s.state === "not here" ? "-" : "!" }),
       el("span", { class: "name", text: s.name }),
-      el("span", { class: "what", text: `${upper(s.gives)}. ${upper(SERVICE_SAYS[s.state])}${s.tested ? ` ${s.tested.slice(0, 16).replace("T", " ")} UT: ${s.detail}` : ""}`
+      el("span", { class: "what", text: `${upper(s.gives)}. ${upper(SERVICE_SAYS[s.state])}${s.tested ? ` ${s.tested.slice(0, 16).replace("T", " ")} UT: ${s.detail}` : ""}${s.signed_in ? `. Signed in ${s.signed_in.slice(0, 10)}` : ""}`
         + (s.state === "not set up" && !joins && s.next ? `: ${s.next}` : "") }), [tries, joins]);
   }));
 }

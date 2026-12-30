@@ -10,7 +10,7 @@
 # steps     what they do there
 # values    what is asked for, as SECTION.KEY of config.toml; secret ones are never shown again
 # kept      where the credential is
-# lasts_days  how long an answer counts: a sign-in's life as measured, else 30 days
+# lasts_days  how long an answer counts as setting it up; 30 if not said. Never how fresh its data is tonight
 # command   for what is set up by a command of its own
 
 [[service]]
@@ -51,13 +51,13 @@ page = "https://aviationweather.gov"
 
 [[service]]
 id = "radar"
-name = "Met Office radar and rain chances"
+name = "Met Office radar and nowcast"
 kind = "observed"
 gives = "where rain is falling now, when it will arrive, and the rain warning"
 where = "uk"
 account = "none"
 page = "https://www.metoffice.gov.uk"
-lasts_days = 7        # a rain warning rests on it: an older answer does not count
+lasts_days = 7        # a rain warning rests on it
 weather_environment = true
 
 [[service]]
@@ -70,7 +70,7 @@ account = "sign-in"
 page = "https://user.eumetsat.int/register"
 steps = ["Make a free account and sign in.", "Press Sign in here; EUMETSAT's page opens. Press Copy there.", "Paste what it copied within a minute."]
 kept = "~/.eumdac/tokens"
-lasts_days = 4        # refused after 4 days 7 h on 22 December 2026 (eumetsat_login.py)
+lasts_days = 4        # how long a test counts: a sign-in has ended after 4 days, and gone on past 8 (eumetsat_login.py)
 weather_environment = true
 
 [[service]]

@@ -98,7 +98,7 @@ def test_no_rain_warning_outside_its_cover_and_none_from_an_old_picture(at_home,
     monkeypatch.setattr(services, "site", lambda: {"latitude": -33.9, "longitude": 151.2})
     assert not services.test("radar")["ok"]
     data = services.report()
-    assert next(s for s in data["services"] if s["id"] == "radar")["state"] == "not here" and not data["rain_warning"]
+    assert next(s for s in data["services"] if s["id"] == "radar")["state"] == "not here" and not data["rain_chain_tested"]
 
 
 def test_an_old_copy_is_not_an_answer(at_home, monkeypatch):
@@ -132,10 +132,10 @@ def test_an_old_answer_no_longer_counts(at_home):
     services.keep("radar", {"ok": True, "detail": "x"}, LONDON)
     radar = lambda d: next(s for s in d["services"] if s["id"] == "radar")      # noqa: E731
     services.WEATHER_PY.exists() or pytest.skip("no weather environment here")
-    assert services.report()["rain_warning"]
+    assert services.report()["rain_chain_tested"]
     records.change(services.RECORD, lambda r: r["radar"].update(at="2026-01-01T00:00:00+00:00"), empty={})
     data = services.report()
-    assert radar(data)["state"] == "old" and not data["rain_warning"] and radar(data)["next"]
+    assert radar(data)["state"] == "old" and not data["rain_chain_tested"] and radar(data)["next"]
 
 
 def test_the_sign_in_code_is_never_among_a_commands_words(at_home, monkeypatch):
@@ -149,3 +149,70 @@ def test_the_sign_in_code_is_never_among_a_commands_words(at_home, monkeypatch):
     with pytest.raises(interface.Refusal) as refused:
         services.sign_in(SECRET)
     assert SECRET not in str(ran) + str(refused.value)
+
+
+def test_a_radar_without_a_nowcast_is_no_rain_warning(at_home, monkeypatch):
+    import time
+
+    import rain
+    now = time.time()
+    look = {"picture": "12:00", "picture_at": now, "age_min": 5, "rain_here": False, "series": [0.0], "arrives_in_min": None}
+    monkeypatch.setattr(rain, "look", lambda at: look)
+    good = services.test("radar", {})
+    assert good["ok"] and [c["ok"] for c in good["checks"]] == [True, True, True]
+    look.update(series=None, nowcast_error="pySTEPS failed")
+    broken = services.test("radar", {})
+    assert not broken["ok"] and [c["ok"] for c in broken["checks"]] == [True, False, False] and "no rain warning" in broken["detail"]
+    look.update(series=[0.0], unknown_from_min=5)       # what is coming was not measured
+    assert not services.test("radar", {})["ok"]
+
+
+@pytest.mark.parametrize("lines, says, passed", [
+    ([], "could not be asked", []),
+    ([{"step": "sign-in", "ok": False, "kind": "HTTPError", "refused": True}], "run out", [False]),
+    ([{"step": "sign-in", "ok": False, "kind": "ConnectionError", "refused": False}], "not be reached", [False]),
+    ([{"step": "sign-in", "ok": True}], "no cloud mask", [True, False]),
+    ([{"step": "sign-in", "ok": True}, {"step": "mask", "ok": False, "kind": "OSError"}], "no cloud mask", [True, False]),
+    ([{"step": "sign-in", "ok": True}, {"step": "mask", "ok": True, "age": 20, "site": None}], "nothing of this site", [True, True, False]),
+    ([{"step": "sign-in", "ok": True}, {"step": "mask", "ok": True, "age": 100, "site": "clear"}], "min old", [True, True, True]),
+    ([{"step": "sign-in", "ok": True}, {"step": "mask", "ok": True, "age": 20, "site": "cloud"}], None, [True, True, True])])
+def test_the_satellite_is_ready_only_once_a_mask_is_read_here(at_home, monkeypatch, lines, says, passed):
+    import json
+    from datetime import datetime, timedelta, timezone
+    for row in lines:
+        if "age" in row:
+            row = row.update(scan_end=(datetime.now(timezone.utc) - timedelta(minutes=row["age"])).isoformat())
+    out = "".join("CHECK " + json.dumps(r) + "\n" for r in lines)
+    monkeypatch.setattr(services.subprocess, "run", lambda *a, **k: types.SimpleNamespace(stdout=out, stderr="", returncode=0))
+    answer = services.test("eumetsat", {})
+    assert [c["ok"] for c in answer["checks"]] == passed
+    assert answer["ok"] == (says is None) and (says is None or says in answer["detail"])
+
+
+def test_a_station_found_is_not_a_report_from_it(at_home, monkeypatch):
+    import requests
+    from datetime import datetime, timedelta, timezone
+    taken = [datetime.now(timezone.utc)]
+    reports = [[]]
+
+    def get(url, **kw):
+        body = [{"geohash": "gc", "area": "Kent"}] if url.endswith("nearest") else reports[0]
+        return types.SimpleNamespace(status_code=200, ok=True, json=lambda: body)
+    monkeypatch.setattr(requests, "get", get)
+    ask = lambda: services.test("metoffice", {"metoffice.key": SECRET})      # noqa: E731
+    assert not ask()["ok"] and "no report" in ask()["detail"]
+    reports[0] = [{"datetime": taken[0].isoformat(), "temperature": 5.0}]
+    assert ask()["ok"] and "5.0" in ask()["detail"]
+    reports[0] = [{"datetime": (taken[0] - timedelta(hours=9)).isoformat(), "temperature": 5.0}]
+    assert not ask()["ok"]
+    reports[0] = [{"datetime": taken[0].isoformat()}]
+    assert not ask()["ok"] and "empty" in ask()["detail"]
+
+
+def test_a_test_does_not_make_the_sign_in_younger(at_home, monkeypatch):
+    monkeypatch.setattr(config, "DATA", at_home)
+    (at_home / "cache").mkdir()
+    records.write(at_home / "cache" / "eumetsat-signin.json", {"at": "2026-12-22T16:33:00+00:00"})
+    services.keep("eumetsat", {"ok": True, "detail": "x", "checks": []}, LONDON)
+    row = next(s for s in services.report()["services"] if s["id"] == "eumetsat")
+    assert row["signed_in"] == "2026-12-22T16:33:00+00:00"

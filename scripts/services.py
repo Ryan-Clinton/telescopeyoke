@@ -14,9 +14,11 @@ The list is services.toml. `test telegram` sends one message, so it is only
 done when named; no other test sends or changes anything. A test that passed
 says the service answered then: how old the weather is now is said by the
 commands that use it, and missing data is never taken for a clear sky.
+Whether tonight's rain watch is running and can see is ./ty readiness.
 """
 import argparse
 import getpass
+import json
 import math
 import subprocess
 import sys
@@ -38,7 +40,12 @@ OLD_DAYS = 30        # an answer older than this no longer counts; services.toml
 
 
 class Failed(Exception):
-    """A service that did not give what it should, in words fit to show: never the address asked, which can hold a key."""
+    """A service that did not give what it should, in words fit to show: never the address asked, which can hold a key.
+    `checks` is what it did get to, for a service that takes more than one step."""
+
+    def __init__(self, says, checks=()):
+        super().__init__(says)
+        self.checks = list(checks)
 
 
 def items():
@@ -118,13 +125,19 @@ def report():
         elif state in ("untried", "old"):
             nxt = f"./ty services test {s['id']}"
         out.append({"id": s["id"], "name": s["name"], "kind": s["kind"], "gives": s["gives"], "account": s["account"],
-                    "state": state, "tested": tested, "detail": last.get("detail") if tested else None, "next": nxt,
+                    "state": state, "tested": tested, "detail": last.get("detail") if tested else None,
+                    "checks": last.get("checks", []) if tested else [], "signed_in": signed_in(s), "next": nxt,
                     "page": s.get("page"), "steps": s.get("steps", []), "kept": s.get("kept"),
                     "values": [{"setting": v["setting"], "label": v["label"], "secret": v["secret"], "optional": bool(v.get("optional"))}
                                for v in s.get("values", [])]})
     rain = next(s for s in out if s["id"] == "radar")
     return {"services": out, "ready": sum(s["state"] == "ready" for s in out), "of": sum(s["state"] != "not here" for s in out),
-            "rain_warning": rain["state"] == "ready"}
+            "rain_chain_tested": rain["tested"] if rain["state"] == "ready" else None}
+
+
+def signed_in(service):
+    """When a person last signed in, where that is kept: a test since then does not make the sign-in younger."""
+    return (records.read(config.DATA / "cache" / "eumetsat-signin.json", {}) or {}).get("at") if service["account"] == "sign-in" else None
 
 
 def where(at):
@@ -188,32 +201,55 @@ def test_airports(at, given):
 
 
 def test_radar(at, given):
+    """The whole chain a rain warning takes: a new picture that measures the site, the nowcast from it, and
+    rain.py's own decision with both. Any one missing and no warning could be trusted."""
     import rain
     seen = rain.look(at)
-    if seen.get("error"):
-        raise Failed(seen["error"])
-    if seen.get("stale") or seen.get("rain_here") is None:
-        raise Failed("its picture is old, or does not measure this site: rain here is not known")
-    return f"radar of {seen['picture']}: {'rain' if seen['rain_here'] else 'dry'} here"
+    picture = not seen.get("error") and not seen.get("stale") and seen.get("rain_here") is not None
+    checks = [step("radar picture of this site", picture, seen.get("error") or (f"of {seen.get('picture')}" + (", too old" if seen.get("stale") else "")))]
+    if not picture:
+        raise Failed(seen.get("error") or "its picture is old, or does not measure this site: rain here is not known", checks)
+    checks.append(step("nowcast", seen.get("series") is not None, seen.get("nowcast_error")))
+    state, why = rain.warning_state(seen)
+    checks.append(step("rain can be judged", state != "unknown", why))
+    if not all(c["ok"] for c in checks):
+        raise Failed(f"the radar answers, but no rain warning could be given: {why or seen.get('nowcast_error') or 'no nowcast'}", checks)
+    says = {"here": "rain here", "due": "rain due", "dry": "no rain due"}[state]
+    return f"radar of {seen['picture']}, the nowcast and the warning's decision: {says} then", checks
+
+
+def step(name, ok, detail=None):
+    return {"name": name, "ok": bool(ok), "detail": detail or None}
 
 
 def test_eumetsat(at, given):
-    ask = ("import eumdac\nfrom datetime import datetime, timedelta\n"
-           "s = eumdac.DataStore(eumdac.token.OAuth2Token())\n"
-           "import products\n"
-           "p = next(iter(s.get_collection(products.CLM).search(dtstart=datetime.utcnow() - timedelta(hours=2))), None)\n"
-           "print('SCAN', p.sensing_end.strftime('%H:%M') if p else '')")
+    """Signed in, then the newest cloud mask downloaded and read over the site: the catalogue alone proves neither."""
     try:
-        done = subprocess.run([str(WEATHER_PY), "-W", "ignore", "-c", ask], cwd=Path(__file__).parent, capture_output=True, text=True, timeout=90)
+        done = subprocess.run([str(WEATHER_PY), "-W", "ignore", str(Path(__file__).with_name("products.py")), "--check"],
+                              capture_output=True, text=True, timeout=150)
     except (OSError, subprocess.TimeoutExpired):
         raise Failed("the weather environment did not answer (./install.sh --weather)") from None
-    scan = next((ln.split()[1:] for ln in done.stdout.splitlines() if ln.startswith("SCAN")), None)
-    if scan is None:
-        refused = any(w in done.stderr for w in ("401", "400", "invalid_grant", "Unauthorized"))
-        raise Failed("the sign-in has run out: sign in again" if refused else "could not be asked")
-    if not scan:
-        raise Failed("signed in, but no scan in the last two hours")
-    return f"signed in; the newest cloud mask is of {scan[0]} UT"
+    got = {}
+    for line in done.stdout.splitlines():
+        if line.startswith("CHECK "):
+            row = json.loads(line[6:])
+            got[row["step"]] = row
+    entry, mask = got.get("sign-in"), got.get("mask", {})
+    if not entry:
+        raise Failed("could not be asked (./install.sh --weather mends its libraries)")
+    checks = [step("sign-in", entry["ok"], entry.get("kind"))]
+    if not entry["ok"]:
+        raise Failed("the sign-in has run out: sign in again" if entry["refused"] else "could not be reached", checks)
+    if not mask.get("ok"):
+        raise Failed(f"signed in, but no cloud mask could be read ({mask.get('kind', 'it stopped')})", [*checks, step("cloud mask", False, mask.get("kind"))])
+    age = round((datetime.now(timezone.utc) - datetime.fromisoformat(mask["scan_end"])).total_seconds() / 60)
+    known = mask["site"] in ("clear", "partly cloudy", "cloud", "dust", "ash", "snow or ice")
+    checks += [step("cloud mask", True, f"scan ended {age} min before"), step("this site read from it", known, mask["site"])]
+    if not known:
+        raise Failed("its cloud mask was read, but says nothing of this site", checks)
+    if age > 60:
+        raise Failed(f"its newest cloud mask was {age} min old", checks)
+    return f"cloud mask {age} min old then, read over this site: {mask['site']}", checks
 
 
 def test_meteosource(at, given):
@@ -226,13 +262,27 @@ def test_meteosource(at, given):
 
 
 def test_metoffice(at, given):
+    """The nearest station, and a report from it: finding one proves only the key."""
     import feeds
-    place = _get(feeds.OBS + "nearest", {"apikey": given.get("metoffice.key") or feeds.metoffice_key()},
-                 lat=round(at["latitude"], 2), lon=round(at["longitude"], 2))
+    key = {"apikey": given.get("metoffice.key") or feeds.metoffice_key()}
+    checks = []
     try:
-        return f"the nearest station is in {place.json()[0]['area']}"
+        place = _get(feeds.OBS + "nearest", key, lat=round(at["latitude"], 2), lon=round(at["longitude"], 2)).json()[0]
+        checks.append(step("nearest station", True, place["area"]))
+        last = max(_get(feeds.OBS + place["geohash"], key).json(), key=lambda o: o["datetime"])
+        taken = datetime.fromisoformat(last["datetime"])
     except (ValueError, KeyError, TypeError, IndexError):
-        raise Failed("answered, but named no station") from None
+        raise Failed("found a station, but no report from it" if checks else "answered, but named no station",
+                     [*checks, step("its report", False)]) from None
+    except Failed as problem:
+        raise Failed(str(problem), [*checks, step("its report", False)]) from None
+    age = round((datetime.now(timezone.utc) - taken).total_seconds() / 60)
+    seen = last.get("temperature") is not None or last.get("weather_code") is not None
+    checks.append(step("its report", seen and age <= 180, f"{age} min old"))
+    if not seen or age > 180:
+        raise Failed(f"the station in {place['area']} has " + ("nothing newer than " + f"{age} min" if seen else "sent an empty report"), checks)
+    warm = f"{last['temperature']} °C" if last.get("temperature") is not None else f"weather code {last['weather_code']}"
+    return f"the station in {place['area']} reported {warm} at {taken:%H:%M} UT", checks
 
 
 def _telegram(token, method, **params):
@@ -284,9 +334,11 @@ def test(name, given=None):
     if given is None and not set_up(service):
         return {"id": service["id"], "ok": False, "detail": SAYS["not set up"]}
     try:
-        answer = {"ok": True, "detail": TESTS[service["id"]](at, given if given is not None else {})}
+        said = TESTS[service["id"]](at, given if given is not None else {})
+        detail, checks = said if isinstance(said, tuple) else (said, [])
+        answer = {"ok": True, "detail": detail, "checks": checks}
     except Failed as problem:
-        answer = {"ok": False, "detail": str(problem)}
+        answer = {"ok": False, "detail": str(problem), "checks": problem.checks}
     if given is None:
         keep(service["id"], answer, at)
     return {"id": service["id"], **answer}
@@ -314,7 +366,7 @@ def connect(name, given):
     answer = test(name, given)
     if answer["ok"]:
         config.save({tuple(k.split(".")): v for k, v in given.items()})
-        keep(service["id"], {k: answer[k] for k in ("ok", "detail")}, site())
+        keep(service["id"], {k: answer[k] for k in ("ok", "detail", "checks")}, site())
     return dict(answer, saved=answer["ok"])
 
 
@@ -369,9 +421,11 @@ def show(data):
         print(title)
         for s in (s for s in data["services"] if s["kind"] == kind):
             print(f"  {marks.get(s['state'], '·')} {s['name']}: {s['gives']}\n      {SAYS[s['state']]}"
-                  + (f" {s['tested'][:16].replace('T', ' ')} UT: {s['detail']}" if s["tested"] else "") + (f". Next: {s['next']}" if s["next"] else ""))
-    print(f"\n{data['ready']} of {data['of']} answering." + ("" if data["rain_warning"] else
-          " No rain warning can come: do not leave a telescope outside on the strength of these."))
+                  + (f" {s['tested'][:16].replace('T', ' ')} UT: {s['detail']}" if s["tested"] else "")
+                  + (f". Signed in {s['signed_in'][:10]}" if s["signed_in"] else "") + (f". Next: {s['next']}" if s["next"] else ""))
+    print(f"\n{data['ready']} of {data['of']} answering." + (
+          f" The rain warning's parts all worked on {data['rain_chain_tested'][:10]}; whether one is watching now is ./ty readiness."
+          if data["rain_chain_tested"] else " No rain warning has been shown to work here: do not leave a telescope outside on the strength of these."))
 
 
 def main():

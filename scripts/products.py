@@ -57,8 +57,6 @@ def cloud_mask(say=print, at=None):
     """The newest Cloud Mask over the site (or the scan ending nearest `at`,
     a UTC datetime), kept as one row, or None."""
     import eumdac
-    import numpy as np
-    from satpy import Scene
     lat, lon = _site()
     store = eumdac.DataStore(eumdac.token.OAuth2Token())
     now = at or datetime.now(timezone.utc)
@@ -76,6 +74,18 @@ def cloud_mask(say=print, at=None):
     if str(product) in kept:
         say(f"Cloud Mask: {scan_end:%d %b %H:%M} UT already kept")
         return None
+    row = read_mask(product, lat, lon)
+    _append(CLOUDMASK, row)
+    say(f"Cloud Mask {scan_end:%H:%M} UT: site {row['site']}, clear within 10 km {row['clear_10km']}")
+    return row
+
+
+def read_mask(product, lat, lon):
+    """One Cloud Mask downloaded and read over the site: the row that is kept."""
+    import numpy as np
+    from satpy import Scene
+    scan_end = product.sensing_end
+    (config.DATA / "cache").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=config.DATA / "cache") as d:
         with product.open() as src:
             zipped = Path(d) / "clm.zip"
@@ -98,9 +108,30 @@ def cloud_mask(say=print, at=None):
         near = v[(km < r) & np.isfinite(v)]
         ok = near[(near >= 1) & (near <= 3)]
         row[f"clear_{r}km"] = round(float((ok == 1).mean()), 3) if ok.size else None
-    _append(CLOUDMASK, row)
-    say(f"Cloud Mask {scan_end:%H:%M} UT: site {row['site']}, clear within 10 km {row['clear_10km']}")
     return row
+
+
+def check():
+    """For ./ty services: signed in, then the newest mask downloaded and read. Each step it got to, one JSON
+    line; nothing is kept. What went wrong is said by its kind alone."""
+    def said(**row):
+        print("CHECK " + json.dumps(row), flush=True)
+    import eumdac
+    try:
+        store = eumdac.DataStore(eumdac.token.OAuth2Token())
+        now = datetime.now(timezone.utc)
+        product = next(iter(store.get_collection(CLM).search(dtstart=now - timedelta(hours=2), dtend=now)), None)
+    except Exception as e:     # noqa: BLE001 - whatever it was, it did not answer
+        return said(step="sign-in", ok=False, kind=type(e).__name__,
+                    refused=any(w in str(e) for w in ("401", "400", "invalid_grant", "Unauthorized")))
+    said(step="sign-in", ok=True)
+    if not product:
+        return said(step="mask", ok=False, kind="none in the last two hours")
+    try:
+        row = read_mask(product, *_site())
+    except Exception as e:     # noqa: BLE001
+        return said(step="mask", ok=False, kind=type(e).__name__)
+    said(step="mask", ok=True, scan_end=row["scan_end"], site=row["site"], clear_10km=row["clear_10km"])
 
 
 def _kept_rows():
@@ -281,7 +312,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--every", type=float, help="minutes between rounds, until stopped")
     ap.add_argument("--backfill", type=float, metavar="DAYS", help="the Cloud Mask at each kept sky look's time")
+    ap.add_argument("--check", action="store_true", help="for ./ty services: the sign-in and one mask tried; keeps nothing")
     args = ap.parse_args(argv)
+    if args.check:
+        check()
+        return 0
     if args.backfill:
         import activity
         with activity.job("products-backfill") as job:

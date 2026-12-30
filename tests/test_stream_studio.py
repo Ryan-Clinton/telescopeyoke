@@ -313,7 +313,7 @@ def test_parking_is_shown_as_moving():
 
     class Still(mount.Mount):
         def __init__(self):
-            self.s = self
+            self.s, self.demo = self, True
 
         def tracking(self, on):
             seen.append(activity.phase())
