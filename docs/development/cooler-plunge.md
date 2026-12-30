@@ -31,6 +31,8 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
   minute, asked for 1 °C below the sensor: settled in 151 s, at most 0.3 °C below its set point.
 - **2.18 had little to spare.** The power showed again at each look nearer, 16%, 5% and 13%, with half a minute of nothing between, so it hardly goes while the target is 20 °C above and nothing is given. It was gone at the look after. After four such rounds the driver starts whatever is left, so more kept
   is not shown to be safe: C9 leaves about 30%.
+- **2.19 does not wait at nothing** (30 December, after that): once power shows, its target comes nearer by steps, 20 to 2 °C above, so the cooler goes on giving a little, and what will not go in 10 minutes ends as an error, the cooler off. On a fake camera that holds what it keeps while it gives nothing,
+  2.18 failed from 5% kept up, and 2.19 started gently at 5 to 30% ([the figures](offering-to-indi.md#a-temperature-asked-for-as-it-connects)). **Not yet on the real camera.**
 - One run of each start, at 10% power and a small way below the room. That a big plunge is prevented the same way from 30% was shown once, by the start as found.
 
 ## What the records show
@@ -108,7 +110,7 @@ the cooler on, so it seems to have been known to do so before any software of ou
 - **A camera lost cold on a real night and started again plunges**, unless it is taken back while still cold. Driver 2.15 gives it its target the moment it is back, and C9 loses it cold
   twice on purpose, so C9 would probably have ended the same way again.
 - **The cure is in software**: bring the power down before the cooler is switched off, and where that could not be done (a camera lost), start by bringing it down. Shown to work here by our test's own code. The keeper does it at a warm start from 30 December
-  (`altair._let_power_go`; on the camera once with 8% kept; up to several minutes when much was kept, about 15 s when none was). Our INDI driver does it from 2.18, at the start
+  (`altair._let_power_go`; on the camera once with 8% kept; up to several minutes when much was kept, about 15 s when none was). Our INDI driver does it from 2.18, by steps from 2.19, at the start
   only, as switching off must stay immediate ([how, and what is untried](offering-to-indi.md#a-temperature-asked-for-as-it-connects)): on the camera once with 11% kept.
 - **A camera that only lost its USB has probably gone on cooling to its last target.** Back within minutes and still cold, it is best left on and taken over as it is: switching it off and on is what lets it warm with the power kept.
 - **Cutting the USB power is no emergency stop.** Taken out of our own shut-off the same day; the driver is told, then stopped, then the lights and the phone call for the 12 V lead.
