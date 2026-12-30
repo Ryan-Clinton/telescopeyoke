@@ -590,3 +590,71 @@ def test_a_camera_pulled_and_put_back(monkeypatch, tmp_path, how, wrong):
     assert heard[0][0] == "pull" and heard[-1][0] == ("failed" if wrong else "passed")
     if "back" in said:
         assert said["back"] - said["gone"] >= indicam.LEAD_OUT_S
+
+
+class Remembering:
+    """A camera whose controller adds up its error, as the 183M's figures fit (docs/development/cooler-plunge.md):
+    `keeps` says whether switching off leaves the sum, `cut_clears` whether a USB power cut does."""
+    room = 21.0
+
+    def __init__(self, keeps=True, cut_clears=False, sum=0.0):
+        self.keeps, self.cut_clears, self.sum = keeps, cut_clears, sum
+        self.t, self.now, self.aim, self.on, self.drive, self.props = 0.0, self.room, 10.0, False, 0.0, {}
+
+    def ask_again(self, device):
+        pass
+
+    def wait_for(self, *a):
+        pass
+
+    def pump(self, seconds):
+        for _ in range(max(1, round(seconds / 0.2))):
+            step = seconds / max(1, round(seconds / 0.2))
+            self.t += step
+            error = self.now - self.aim
+            if self.on:
+                self.drive = min(100.0, max(0.0, 0.85 * error + self.sum))
+                if 0 < self.drive < 100:                # held while the output is at its stop
+                    self.sum += 0.036 * error * step
+            else:
+                self.drive = 0.0
+            self.now += (self.room - 0.85 * self.drive - self.now) * step / 18
+
+    def get(self, device, name, element=None):
+        return {"CCD_TEMPERATURE": str(self.now), "CCD_COOLER_POWER": str(self.drive)}.get(name)
+
+    def set(self, device, name, **items):
+        if name == "CCD_COOLER":
+            self.on = False
+            if not self.keeps:
+                self.sum = 0.0
+        elif name == "CCD_TEMPERATURE":
+            self.aim = items["CCD_TEMPERATURE_VALUE"]
+            self.on = self.on or self.aim < self.now
+
+    def cut(self):
+        self.on = False
+        if self.cut_clears:
+            self.sum = 0.0
+
+
+@pytest.mark.parametrize("keeps, cut_clears, says", [
+    (True, False, {"remembers": True, "survives_power_cut": True, "cleared_by_unwinding": True}),
+    (True, True, {"remembers": True, "survives_power_cut": False, "cleared_by_unwinding": True}),
+    (False, True, {"remembers": False, "survives_power_cut": False, "cleared_by_unwinding": None})])
+def test_the_coolers_memory_is_told_from_none(monkeypatch, keeps, cut_clears, says):
+    d = Remembering(keeps, cut_clears)
+    monkeypatch.setattr(indicam, "aim", lambda client, cam, degrees: client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees))
+    check = indicam.Memory(d, CAM, lambda: None, lambda line: None, d.cut, clock=lambda: d.t)
+    check.run()
+    assert check.verdict() == says and d.t < 2700
+    assert min(row[2] for row in check.rows) > d.room - indicam.MEMORY_DEPTH_C - indicam.MEMORY_DIP_C
+
+
+def test_a_cooler_found_with_its_power_up_ends_the_check_early(monkeypatch):
+    d = Remembering(sum=31.0)           # as on 30 December 2026: held at -5 C, lost there, then started warm
+    monkeypatch.setattr(indicam, "aim", lambda client, cam, degrees: client.set(cam, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=degrees))
+    check = indicam.Memory(d, CAM, lambda: None, lambda line: None, d.cut, clock=lambda: d.t)
+    with pytest.raises(interface.Refusal, match="below its set point"):
+        check.run()
+    assert check.verdict()["remembers"] is None and check.rows[-1][2] > d.room - 7

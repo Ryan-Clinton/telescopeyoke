@@ -9,6 +9,8 @@ keeper.py (docs/roadmap.md, "Handing work to established software")?
     ./ty indicam bench --ekos     the same, every frame of the hold taken by Ekos Capture
     ./ty indicam handover         the keeper cold: the camera given to INDI and Ekos at the same
                                   temperature and taken back, no focus run (docs/camera-session.md)
+    ./ty indicam memory           does the cooler start again with the power it had when switched off?
+                                  about 25 min, never far below the room (docs/development/cooler-plunge.md)
     ./ty indicam replug           afterwards, warm: the USB lead out and in, and what comes back
 
 Needs the camera on INDI first, and no keeper:
@@ -1075,6 +1077,176 @@ def replug(args):
         sys.exit(1)
 
 
+MEMORY_DIP_C = 4.0       # memory(): this far below its set point twice running, the cooler goes off and the check ends
+MEMORY_WOUND = 10.0      # per cent of the cooler's power to be holding before it is switched off
+MEMORY_DEPTH_C = 10.0    # and never colder than this below where it began, whatever the power
+MEMORY_IDLE = 2.0        # per cent: unwound
+MEMORY_REST_S = 60.0
+
+
+class Memory:
+    """Does the camera's cooler take up again, when it is switched on, the power it had when it was switched off?
+    (docs/development/cooler-plunge.md.) Four starts, each half a degree below the sensor, and the power in the first
+    seconds of each: as found; after a minute off with the power up; after the same with the power first brought down;
+    after a USB power cut with the power up."""
+
+    def __init__(self, client, cam, guard, say, cut, clock=time.monotonic):
+        self.client, self.cam, self.guard, self.say, self.cut, self.clock = client, cam, guard, say, cut, clock
+        self.began, self.start, self.target, self.below = clock(), temperature(client, cam), None, 0
+        self.rows, self.starts = [], []
+
+    def look(self, phase):
+        self.client.ask_again(self.cam)         # the driver does not say a power within 1 % of the last one it said
+        self.client.pump(1)
+        now, drive = temperature(self.client, self.cam), power(self.client, self.cam) or 0.0
+        self.rows.append((round(self.clock() - self.began, 1), phase, now, self.target, round(drive, 1)))
+        self.guard()
+        self.below = self.below + 1 if self.target is not None and now < self.target - MEMORY_DIP_C else 0
+        if self.below >= 2:
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", f"{phase}: the sensor is at {now:.1f} °C, {self.target - now:.1f} °C below its "
+                                    f"set point, the cooler at {drive:.0f} %: stopped there")
+        return now, drive
+
+    def give(self, degrees):
+        self.target = round(degrees, 1)
+        aim(self.client, self.cam, self.target)
+
+    def off(self):
+        self.client.set(self.cam, "CCD_COOLER", COOLER_OFF="On")
+        self.target = None
+
+    def rest(self, phase, seconds=MEMORY_REST_S):
+        began = self.clock()
+        while self.clock() - began < seconds:
+            self.look(phase)
+
+    def begin(self, name, before):
+        """One start, watched for 40 s: the most power from 3 to 15 s after it, and how far the sensor went below its set point."""
+        self.give(self.look(name)[0] - FIRST_STEP_C)
+        began, seen = self.clock(), []
+        while self.clock() - began < 40:
+            now, drive = self.look(name)
+            seen.append((self.clock() - began, now, drive))
+        row = {"start": name, "power_before_off": before, "power_at_start": max(d for t, _, d in seen if 3 <= t <= 15),
+               "furthest_below_c": round(max(self.target - t for _, t, _ in seen), 1)}
+        self.starts.append(row)
+        self.say(f"start {len(self.starts)} of 4, {name}: {row['power_at_start']:.0f} % power (it had {before:.0f} % when switched off), "
+                 f"at most {row['furthest_below_c']} °C below its set point" if before is not None else
+                 f"start {len(self.starts)} of 4, {name}: {row['power_at_start']:.0f} % power, at most {row['furthest_below_c']} °C below its set point")
+
+    def wind(self):
+        """Slowly down until the cooler holds MEMORY_WOUND; the power then."""
+        stepped = self.clock()
+        while True:
+            _, drive = self.look("cooling")
+            if drive >= MEMORY_WOUND:
+                return drive
+            if self.clock() - stepped >= STEP_S:
+                if self.target - STEP_C < self.start - MEMORY_DEPTH_C:
+                    raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the cooler holds {MEMORY_DEPTH_C:g} °C down with {drive:.0f} % power, "
+                                            f"under the {MEMORY_WOUND:g} % this needs: nothing is shown either way")
+                self.give(self.target - STEP_C)
+                stepped = self.clock()
+
+    def unwind(self, limit_s=600.0):
+        """The power brought down with the cooler on, its target kept a little above the sensor; the power it ends on."""
+        began = idle = self.clock()
+        while self.clock() - began < limit_s:
+            now, drive = self.look("bringing the power down")
+            if drive > MEMORY_IDLE:
+                idle = self.clock()
+            elif self.clock() - idle >= 20:
+                return drive
+            if abs(self.target - (now + 2)) > 0.5:
+                self.give(now + 2)
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the power did not come down in {limit_s / 60:.0f} min")
+
+    def run(self):
+        self.off()
+        self.rest("as found, off", 20)
+        self.begin("as found", None)
+        before = self.wind()
+        self.off()
+        self.rest("off, the power up")
+        self.begin("after a minute off", before)
+        before = self.unwind()
+        self.off()
+        self.rest("off, the power down")
+        self.begin("after a minute off, the power brought down first", before)
+        before = self.wind()
+        self.off()
+        self.cut()
+        self.client.wait_for(self.cam, "CCD_TEMPERATURE", 30)
+        self.rest("the USB power back", 20)
+        self.begin("after a USB power cut", before)
+        self.unwind()
+
+    def verdict(self):
+        """What the starts show of the memory: True, False, or None where they do not settle it."""
+        if len(self.starts) < 4:
+            return {"remembers": None, "survives_power_cut": None, "cleared_by_unwinding": None}
+        _, off, down, cut = self.starts
+
+        def kept(row):
+            share = row["power_at_start"] / row["power_before_off"]
+            return True if share >= 0.6 else False if share <= 0.35 else None
+        return {"remembers": kept(off), "survives_power_cut": kept(cut),
+                "cleared_by_unwinding": None if not kept(off) else down["power_at_start"] <= 0.35 * off["power_before_off"] and down["furthest_below_c"] <= 1.5}
+
+
+def memory(args):
+    """Memory on the real camera, by a person's word and with them there."""
+    import keeper
+    import usbpower
+    if keeper.running():
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    path = config.DATA / "cache" / "indicam" / f"memory-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    client, cam = open_camera()
+    client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+
+    def say(line):
+        clocked(line, "%H:%M:%S")
+
+    def cut():
+        client.set(cam, "CONNECTION", DISCONNECT="On")
+        client.wait(lambda: client.get(cam, "CONNECTION", "CONNECT") == "Off", 20, "the camera to be disconnected")
+        if not usbpower.cycle(say=say)["back"]:
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera did not come back on USB after its power was cut")
+        client.pump(12)
+        client.wait_for(cam, "CONNECTION", 30)
+        join(client, cam)
+        client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
+    check, kept = None, {"camera": cam, "driver": client.get(cam, "DRIVER_INFO", "DRIVER_VERSION"), "ended": None}
+    try:
+        if not watched():
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", "the INDI service is not watching the cooler: "
+                                    "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+        client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
+        check = Memory(client, cam, Guard(client, cam), say, cut)
+        with activity.job("cooler memory", steps=["four starts of the cooler"]) as job:
+            job.expect(2700, "four starts of the cooler")
+            check.run()
+        kept["ended"] = "all four starts"
+    except BaseException as ended:
+        kept["ended"] = str(ended) or type(ended).__name__
+        raise
+    finally:
+        try:
+            client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+            client.pump(1)
+        except (OSError, indi.IndiError) as problem:
+            say(f"the cooler was told to go off and the link had gone ({problem}): the service's watch turns it off")
+        AIM_FILE.unlink(missing_ok=True)
+        if check:
+            kept |= {"start_c": check.start, "starts": check.starts, "verdict": check.verdict(), "rows": check.rows}
+            say(f"{kept['verdict']}")
+        records.write(path, kept, stamp=True)
+        say(f"{kept['ended']}; kept in {path}")
+        client.close()
+
+
 def look():
     client, _ = open_camera(connect=False)
     cam = next((d for d in client.devices() if client.get(d, "CCD_TEMPERATURE")), None)
@@ -1089,7 +1261,7 @@ def look():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("look", "bench", "handover", "replug"))
+    ap.add_argument("command", choices=("look", "bench", "handover", "replug", "memory"))
     ap.add_argument("--hold", type=float, default=120, help="minutes of frames, cold (default 120)")
     ap.add_argument("--exposure", type=float, default=60)
     ap.add_argument("--gain", type=int, default=800)
@@ -1104,7 +1276,13 @@ def main():
     args = ap.parse_args()
     if args.target < TEC_LOWEST:
         ap.error(f"never below {TEC_LOWEST:g} °C")
-    if args.dry_run:
+    if args.command == "memory" and args.dry_run:
+        print(f"Four starts of the cooler, about 25 min, a person there: never more than {MEMORY_DEPTH_C:g} °C below the room, no frames, "
+              f"nothing moves. Off, and ended, {MEMORY_DIP_C:g} °C below a set point. The camera's USB power is cut once. First its "
+              "12 V out for a minute, by hand, so the first start is from nothing.")
+    elif args.command == "memory":
+        memory(args)
+    elif args.dry_run:
         print(f"Cap on. Cool to {args.target:g} °C at {SLOPE:g} °C a minute, {args.hold:g} min of {args.exposure:g} s "
               f"frames at gain {args.gain}, offset {args.offset}, {'all taken by Ekos' if args.ekos else 'Ekos opened and closed half way'}, then a slow "
               f"warm-up: about {(args.hold + 60) / 60:.1f} h. Nothing moves; three frames are kept.")

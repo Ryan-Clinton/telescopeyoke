@@ -112,6 +112,8 @@ yet found anything new.
   -4.9 °C with each (-5.6 °C at the coldest between them), and it stayed connected and warmed gently. The frames do not say their readout speed or set temperature, which darks are matched by. Once, indoors; a night on the sky is not shown.
 - **29 December: unplugged while warm, the camera is found again.** Once by a USB power cut, once by the lead pulled by hand: INDI found it by itself, and
   once connected by us its cooler stayed off and it gave a frame. Its gain has to be set again. A loss while cold or in the middle of a frame is not shown.
+- **30 December 2026: the likelier cause, from all the starts together.** The camera's controller seems to start again with the power it had when it was switched off, so a cooler cut off cold plunges at its next warm start: eight starts of
+  eight followed one, and every start after a slow warm-up was gentle. That would make the 10 °C, the 30 s rest and the USB power cut above beside the point. Inferred, not tested: [the evidence and the test](development/cooler-plunge.md).
 - **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).
 
 ## A GoTo that finds its own way: M27, 3 October 2026

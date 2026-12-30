@@ -463,8 +463,9 @@ def run(rig, home, bands, args, say):
 
 
 def fresh(maker, say, cycle=None):
-    """The camera closed, its USB power cut and given back, before it is opened: every gentle start of its cooler followed a fresh
-    opening; the one that plunged (30 December 2026) had been open for 7 minutes. Whether that is why is not shown."""
+    """The camera closed, its USB power cut and given back, before it is opened, so it begins as a camera just plugged in. No
+    protection from a plunge: starts after a USB power cut plunged too, where the cooler had last been cut off cold
+    (docs/development/cooler-plunge.md)."""
     import usbpower
     indicam.no_fault("its USB power is not cut and it is not connected")
     client = indi.Indi("127.0.0.1", indicam.PORT)

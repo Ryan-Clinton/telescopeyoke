@@ -256,14 +256,15 @@ Reporting a dip is a person's.
 
 `darktest.py [--plan]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). However it ends the sensor is left cold, so more temperatures are just another run.
 
-`indicam.py look | bench [--ekos] [--dry-run] | replug` is the bench check of the cooled camera kept by INDI's driver (cap on,
+`indicam.py look | bench [--ekos] [--dry-run] | replug | memory` is the bench check of the cooled camera kept by INDI's driver (cap on,
 about 3 hours, nothing moves), with `./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera` running and no keeper. That
 service watches the cooler for as long as a camera is on it, whoever is using it, and shuts it off if the sensor runs away
 or stops being read; with a fault kept nothing connects the camera or sets a temperature through INDI until
 `./ty keeper start --after-fault`. The check ends, warming slowly, if the driver's ramp loses more than 2.5 °C in a minute
 or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own. `replug` (warm, about a minute, a hand on the
 camera's USB lead) passes when INDI takes the camera away with the lead, finds it again by itself, and, connected again by this
-command, it has its cooler off and gives a frame.
+command, it has its cooler off and gives a frame. `memory` (about 25 minutes, a person there, never aimed more than 10 °C below the room) asks whether the
+cooler starts again with the power it had when it was switched off ([why](../development/cooler-plunge.md)).
 
 `calibrate.py dark --for-flats L R` makes the flat-darks still missing for the flats the science would use, and `--for-frames PATH` every
 dark those frames still need. What is missing, and at what settings, is said by the matcher that calibrates the science
