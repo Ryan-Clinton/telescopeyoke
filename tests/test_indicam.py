@@ -807,3 +807,31 @@ def test_a_warm_start_with_much_power_kept(monkeypatch, driver, cured):
     print(check.starts, round(d.t / 60), round(min(r[2] for r in check.rows), 1), round(d.now, 1))
     assert check.unsafe != cured and min(r[2] for r in check.rows) >= -6
     assert check.cured() is True if cured else d.now > 10
+
+
+@pytest.mark.parametrize("falls, held", [
+    ([(0, 22.6), (45, 19.9), (105, 19.0), (165, 18.0)], True),              # C9's start, 30 December 2026, at 3 % power
+    ([(0, 21.0), (15, 16.0)], False),                                       # that night's plunge
+    ([(0, 22.0), (300, 17.0), (600, 12.0), (640, 9.2)], False)])            # well under way, the closer limit
+def test_a_start_that_wanders_is_told_from_a_plunge(monkeypatch, falls, held):
+    clock, at = [0.0], iter(falls)
+    now = [next(at)[1]]
+
+    class Falls:
+        props = {}
+
+        def pump(self, seconds):
+            clock[0], now[0] = next(at)
+
+        def set(self, *a, **k):
+            pass
+    monkeypatch.setattr(indicam, "aim", lambda *a: None)
+    monkeypatch.setattr(indicam, "temperature", lambda *a: now[0])
+
+    def run():
+        return indicam.go(Falls(), CAM, falls[-1][1], lambda line: None, lambda t: None, clock=lambda: clock[0])
+    if held:
+        assert run()
+    else:
+        with pytest.raises(interface.Refusal, match="did not hold"):
+            run()

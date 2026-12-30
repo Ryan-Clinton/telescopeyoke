@@ -47,6 +47,8 @@ from camera import WHITE
 PORT = 7625             # myfp2.py's server
 SLOPE = 1.0             # °C a minute, altair.py's own pace
 FASTEST = 2.5           # °C lost in a minute: the driver's ramp is not working
+FASTEST_AT_START, START_C = 4.0, 8.0     # that, until the sensor is START_C below where it started: letting the kept power go is spells of
+                        # 1.5 °C, and the reading wanders by a degree (2.8 and 3.4 °C in good starts of 30 December 2026; a plunge is 5 in 15 s)
 ON_TARGET = 0.5
 STEADY_S, STEADY_LIMIT_S = 120.0, 900.0      # steady(): that long within ON_TARGET before the first frame, and the longest wait for it
 STEP_C, STEP_S = 0.5, 30.0      # the warm-up's own steps, where the driver's ramp did not hold
@@ -452,10 +454,15 @@ def watched(within=30.0):
     return kept if kept and time.time() - kept.get("at", 0) <= within else None
 
 
+def too_fast(began_at, now):
+    """The most the sensor may fall in a minute, by how far it has come since the cooler started."""
+    return FASTEST_AT_START if now > began_at - START_C else FASTEST
+
+
 def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=5.0, guard=None):
     """The sensor to `target` by the driver's own ramp. One that falls
-    faster than FASTEST is refused, and the check ends there: no steps of ours
-    in its place (20 December 2026)."""
+    faster than too_fast() allows is refused, and the check ends there: no steps
+    of ours in its place (20 December 2026)."""
     began = clock()
     seen = [(began, temperature(client, cam))]
     aim(client, cam, target)
@@ -477,7 +484,7 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
             said = clock()
             say(f"  {now:.1f} °C, going to {target:g}")
         minute = [t for at, t in seen if at >= seen[-1][0] - 60]
-        if max(minute) - now > FASTEST:
+        if max(minute) - now > too_fast(seen[0][1], now):
             # Off, or it fights the warm-up's steps (19 December 2026).
             client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
             raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the driver's ramp did not hold: {max(minute) - now:.1f} °C "

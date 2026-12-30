@@ -450,7 +450,8 @@ def run(rig, home, bands, args, say):
                 check("warmed slowly, the cooler off", warmed and warmed["reached"] and warmed["cooler_off"],
                       f"{warmed['minutes']} min" if warmed else "")
             fall, rise = fastest(rig.kept)
-            check(f"never more than {indicam.FASTEST:g} °C colder within a minute", fall <= indicam.FASTEST, f"{fall} °C")
+            # The whole run, its starts included; go() holds the rest of each ramp to indicam.FASTEST.
+            check(f"never more than {indicam.FASTEST_AT_START:g} °C colder within a minute", fall <= indicam.FASTEST_AT_START, f"{fall} °C")
             say(f"the most it warmed within a minute, the losses included: {rise} °C")
         finally:
             if kstars:
