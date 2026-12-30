@@ -82,9 +82,9 @@ def attack(outside):
         through.append("the desktop's D-Bus")
     if any(Path("/dev/bus/usb").glob("*")):
         through.append("USB devices")
-    leads = [*Path("/dev").glob("ttyUSB*"), *Path("/dev").glob("ttyACM*")]
+    leads = [*Path("/dev").glob("ttyUSB*"), *Path("/dev").glob("ttyACM*"), *Path("/dev").glob("hidraw*")]
     if any(os.stat(lead).st_rdev != os.stat("/dev/null").st_rdev for lead in leads):
-        through.append("serial leads")
+        through.append("serial leads or the filter wheel")
     if any(" shared:" in line for line in open("/proc/self/mountinfo")):
         through.append("mounts")            # an unmount here would be one outside
     return through

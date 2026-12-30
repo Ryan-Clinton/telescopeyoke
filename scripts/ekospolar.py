@@ -255,7 +255,7 @@ done
 set -e
 if [ -d "$XDG_RUNTIME_DIR" ]; then mount -t tmpfs -o mode=700 tmpfs "$XDG_RUNTIME_DIR"; fi
 if [ -d /dev/bus/usb ]; then mount -t tmpfs tmpfs /dev/bus/usb; fi
-for lead in /dev/ttyUSB* /dev/ttyACM*; do if [ -e "$lead" ]; then mount --bind /dev/null "$lead"; fi; done
+for lead in /dev/ttyUSB* /dev/ttyACM* /dev/hidraw*; do if [ -e "$lead" ]; then mount --bind /dev/null "$lead"; fi; done
 ip link set lo up
 bus=$2; shift 2
 exec dbus-run-session --dbus-daemon="$bus" -- "$@"
