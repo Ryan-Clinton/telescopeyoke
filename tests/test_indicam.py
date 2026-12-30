@@ -6,6 +6,7 @@ import indicam
 import interface
 
 CAM = "Cam"
+CALL = indicam.pull_lead        # the real one: every test has it stubbed
 
 
 @pytest.fixture(autouse=True)
@@ -14,6 +15,7 @@ def own_records(monkeypatch, tmp_path):
     monkeypatch.setattr(indicam, "WATCH_FILE", tmp_path / "watch.json")
     monkeypatch.setattr(indicam, "CONNECT_FILE", tmp_path / "connect.json")
     monkeypatch.setattr(indicam, "fault_latched", lambda: None)     # never this rig's own kept fault
+    monkeypatch.setattr(indicam, "pull_lead", lambda why: None)     # nor the room's lights and the phone
     monkeypatch.setattr("usbpower.cycle", lambda **_: {"back": True})       # never this rig's own hub
 
 
@@ -675,7 +677,7 @@ def test_what_is_not_read_or_not_obeyed_ends_the_check_unsafe(monkeypatch, fault
     check = remembering(monkeypatch, d)
     with pytest.raises(interface.Refusal, match=said):
         check.run()
-    assert check.unsafe
+    assert check.unsafe and check.runs_on == (fault == "off")
     if fault == "CCD_COOLER_POWER":             # unknown, never taken for nothing
         assert all(row[4] is None for row in check.rows if row[0] > 152)
 
@@ -705,11 +707,28 @@ def test_the_check_ends_when_the_services_watch_does(monkeypatch):
 
 
 @pytest.mark.parametrize("works, said", [(True, "was cut and given back"), (False, "could not be cut either")])
-def test_a_camera_nothing_else_closes_has_its_usb_power_cut(latched, works, said):
-    d, cuts = Watched(obeys=False), []
+def test_a_camera_nothing_else_closes_has_its_usb_power_cut(latched, monkeypatch, works, said):
+    d, cuts, called = Watched(obeys=False), [], []
+    monkeypatch.setattr(indicam, "pull_lead", called.append)
 
     def cut():
         cuts.append(1)
         if not works:
             raise RuntimeError("no hub")
-    assert said in indicam.shut(d, CAM, "a runaway", stop_driver=lambda: None, cut_power=cut) and cuts
+    assert said in indicam.shut(d, CAM, "a runaway", stop_driver=lambda: None, cut_power=cut) and cuts and called == ["a runaway"]
+
+
+def test_the_call_for_the_lead_goes_on_when_the_phone_or_a_light_fails(monkeypatch):
+    lit = []
+
+    def broken(*_, **__):
+        raise OSError("no network")
+
+    def flash(room, colour):
+        lit.append(colour)
+        raise OSError("bridge gone")
+    monkeypatch.setattr("notify.send", broken)
+    monkeypatch.setattr("alert.settings", lambda: {"call_room": "Room"})
+    monkeypatch.setattr("alert.flash", flash)
+    CALL("a runaway")
+    assert lit == ["Red"] * 6        # two rooms, three times

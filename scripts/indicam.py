@@ -285,6 +285,23 @@ ASK_AGAIN_S = 20.0      # no reading for this long: asked for
 LONGEST_BLIND_S = 900.0 # and never longer than this, exposure or not
 
 
+def pull_lead(why, times=3):
+    """The room's lights red and the phone told: only a hand on the camera's 12 V lead can be sure to stop the cooler now
+    (the owner, 30 December 2026: "flash the lights if you need me to pull a lead in an emergency"). Never raises."""
+    try:
+        import notify
+        notify.send(f"PULL THE CAMERA'S 12 V LEAD NOW. Its cooler could not be confirmed off: {why}")
+    except Exception as failed:
+        print(f"the phone was not told ({failed})", flush=True)
+    for _ in range(times):
+        for room in ("Living room", None):      # by day and by night
+            try:
+                import alert
+                alert.flash(room or alert.settings().get("call_room", "Living room"), "Red")
+            except Exception as failed:
+                print(f"the lights did not flash ({failed})", flush=True)
+
+
 def shut(client, cam, why, kind=RUNAWAY, stop_driver=None, wait=10.0, cut_power=None):
     """The cooler off, the camera disconnected, the fault kept; then whether
     the driver says it let go; failing that its process is stopped; failing
@@ -327,6 +344,7 @@ def shut(client, cam, why, kind=RUNAWAY, stop_driver=None, wait=10.0, cut_power=
             also = "its USB power was cut and given back, not shown to stop a cooler"
         except (OSError, RuntimeError) as failed:
             also = f"its USB power could not be cut either ({failed})"
+        pull_lead(why)
         return f"{why}: NOT CONFIRMED OFF ({problem}); {also}. Take the 12 V lead out of the camera's cooler"
 
 
@@ -1109,7 +1127,7 @@ class Memory:
 
     def __init__(self, client, cam, guard, say, cut, clock=time.monotonic, watching=lambda: True):
         self.client, self.cam, self.guard, self.say, self.cut, self.clock = client, cam, guard, say, cut, clock
-        self.watching, self.unsafe = watching, False
+        self.watching, self.unsafe, self.runs_on = watching, False, False
         self.began, self.start, self.target, self.due, self.below = clock(), temperature(client, cam), None, None, 0
         self.heard, self.lately, self.rows, self.starts, self.after_cut = {}, [], [], [], None
 
@@ -1174,6 +1192,7 @@ class Memory:
                 continue
             said = said or drive is not None and drive <= 1
             if (drive or 0) > 1 or lowest is not None and now < lowest - 1.5:
+                self.runs_on = True
                 self.stop(f"{phase}: switched off, and it goes on cooling ({now:.1f} °C, "
                           f"{'power not said' if drive is None else f'{drive:.0f} % power'})")
             if said and until is not None and now >= until:
@@ -1312,7 +1331,7 @@ def memory(args):
     import usbpower
     if keeper.running():
         raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")
-    if not watched():
+    if not serving():
         raise interface.Refusal("CAMERA_NOT_CONNECTED", "the INDI service is not up to watch the cooler: "
                                 "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
     if args.after_fault:
@@ -1323,8 +1342,23 @@ def memory(args):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     path = config.DATA / "cache" / "indicam" / f"memory-{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
+    no_fault("not connected")
+    try:
+        listed(wait=5)
+    except interface.Refusal:                   # with a fault kept the service leaves the camera's driver out
+        import ekos
+        ekos.camera_driver("start")
+        listed()
+    began = time.time()
     client, cam = open_camera()
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")
+    while not (seen := watched()) or seen["at"] < began:        # the service's own watch, seen on this camera, before any cooling
+        if time.time() - began > 40:
+            client.set(cam, "CONNECTION", DISCONNECT="On")
+            client.pump(1)
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", "the INDI service is not watching the cooler: "
+                                    "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+        client.pump(1)
 
     def say(line):
         clocked(line, "%H:%M:%S")
@@ -1356,6 +1390,8 @@ def memory(args):
         if not plain and not faulted():
             kept["shut"] = shut(client, cam, f"the cooler check ended: {kept['ended']}", OTHER)
             say(kept["shut"])
+            if check and check.runs_on and "NOT CONFIRMED OFF" not in kept["shut"]:
+                pull_lead(kept["ended"])        # let go, but it had just ignored being switched off
         raise
     finally:
         try:
