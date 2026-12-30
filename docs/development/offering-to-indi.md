@@ -269,6 +269,21 @@ The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the 
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
 - Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-2a5cde2-core-7f2af4d/`, with `BUILD.txt`.
 
+## The filter wheel's driver: a wheel that lost its power
+
+`indi_sx_wheel` (Starlight Xpress), found by [C9's seventh go](cooler-plunge.md) on 30 December 2026: the USB power cut took the wheel with the camera, and no filter could be changed for 24 minutes, until the driver was started again.
+Its source says why, the same in INDI's master that day (`0add439`). After a failed write it keeps the dead handle, asks it four times a second for good, and stays connected, so no program knows to connect it again. No report or open request of it was found at INDI.
+
+Two more found in reading it, shown on the fake wheel only:
+- **A wrong filter in silence.** A wheel that loses its power standing still goes back to filter 1, and the driver goes on saying the filter it had been on.
+- **The filter names lost.** In the turn it makes as its power comes on the wheel says it has 0 filters. Connected then, INDI cuts the saved names down to none, and saves that.
+
+**The change** (`fb577d5`, version 1.16, branch `sx-wheel-lost` in `~/kstars-dev/sxwheel` and, as `e958135`, in the review repository): a wheel that does not answer is opened again once, and said to be disconnected if that fails; standing still it is asked where it is every 2 seconds, and turned back to the filter asked for if it lost its power; 0 filters is not believed, and connecting waits for the first turn, up to 30 seconds.
+
+- **Tested**: `tests/wheel_lost.py`, ten checks on a fake wheel, about 12 seconds. INDI's own driver fails all ten (`moves` only because it never asks a wheel that stands still). The test fails with each of nine safeguards taken out (`~/kstars-dev/sxwheel-build/mutants.py`). No warnings; INDI's style check passes.
+- **Taken from our notes and INDI's driver, not from the maker's protocol**: that the first turn ends on filter 1, and that a filter asked for during it is not turned to. If it is, asking again does no harm.
+- **Owed**: the real wheel, its USB power cut while it stands still, while it turns, and gone long enough to be said gone, with Ekos connecting it again: with the camera's runs, by the session that has the kit. Build: `~/kstars-dev/sxwheel-build/candidate-fb577d5/`. Then INDI's newest core, their manual's page if it says anything of this, and the owner's go.
+
 ## Two settings missing from the frames
 
 `7425e60`, version 2.14, on `toupbase-headers` (29 December 2026), on top of the cooler's changes; the same Altair driver. To read: `toupbase-headers` in the private review repository (`a9027c8`). **Nothing offered.**
