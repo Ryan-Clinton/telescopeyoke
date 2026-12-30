@@ -451,7 +451,7 @@ so a move is looked for in the pictures. In every part the mount and the focuser
 - **Dithers by a small GoTo, and a plate solve every few frames:** each dither in the pictures (0.5' to 2'), 9 frames of 9; re-centred every three frames.
 - **A drift taken back:** the telescope slipped 10' twice; the pictures stood 10' and then 20' off, the run saw 33% of the frame, went back, and the last four were 0.3' from the target.
 - **Across the meridian:** 60 guided frames of 60. The first re-centring after it swung the tube over, solved and centred there, and PHD2 calibrated again; the pictures are half a turn round and within 0.3' of the target
-  before and after. Ekos's own flip is not used: `shoot.py` has none to hand over, as its GoTo does it. Five pictures had the guide chip's exposure in their header, [a fault of INDI's own](development/offering-to-indi.md#a-frame-that-says-anothers-exposure-found-30-december-2026-not-begun) for cameras with a guide chip; the other 55 all say guided.
+  before and after. Ekos's own flip is not used: `shoot.py` has none to hand over, as its GoTo does it. A second run took 40 of 40. In the first, five pictures had the guide chip's exposure in their header (two of 40 in the second), [a fault of INDI's own](development/offering-to-indi.md#a-frame-that-says-anothers-exposure-found-30-december-2026-not-begun) for cameras with a guide chip; all the others say guided.
 
 Found by it, and mended:
 - **Frames from the far side of the meridian could be lined up wrongly**, with any camera: nine chance matches of 300 stars passed as a fit, so the picture was not tried the other way up, and a drift of 31% was

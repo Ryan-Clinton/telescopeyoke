@@ -51,7 +51,7 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 
 **What go 5 found.** INDI's ramp takes its first step from the sensor as it reconnects (17.8, so 16.8 °C) and never raises a step. While the driver lets the kept power go the sensor warms to 21 or 22 °C, and the driver then gives the camera the old step
 at once, 4.5 °C below. Go 4: first reading 17.3, cooling from 20.3 °C, about 2.3 °C a minute. The drop is as large as the warming in between, so a camera back while still cold could fall much further; that is from reading the code, not seen. The warm start with 31%
-did not show it, having no ramp to follow. To be mended in the driver before C9 goes again; the test's limit stays.
+did not show it, having no ramp to follow. Mended in 2.21, on a fake camera so far ([how](offering-to-indi.md#a-temperature-asked-for-as-it-connects)); the test's limit stays.
 
 In go 4 Ekos took nine more pictures after the loss, all at 15 to 20 °C, so none counts. The limits changed after goes 3 and 4 are the test's own (`b7b36b2d`, `8b5bae72`): 4 °C a minute for the first 8 °C, then 2.5 as before, and a stall counted from the
 warmest reading. The plunge of go 2 is still refused by them (`tests/test_indicam.py`), and the shut-offs in the service, which stopped it, were not touched.
