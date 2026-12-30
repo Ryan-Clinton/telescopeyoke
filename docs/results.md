@@ -112,8 +112,9 @@ yet found anything new.
   -4.9 °C with each (-5.6 °C at the coldest between them), and it stayed connected and warmed gently. The frames do not say their readout speed or set temperature, which darks are matched by. Once, indoors; a night on the sky is not shown.
 - **29 December: unplugged while warm, the camera is found again.** Once by a USB power cut, once by the lead pulled by hand: INDI found it by itself, and
   once connected by us its cooler stayed off and it gave a frame. Its gain has to be set again. A loss while cold or in the middle of a frame is not shown.
-- **30 December 2026: the likelier cause, from all the starts together.** The camera's controller seems to start again with the power it had when it was switched off, so a cooler cut off cold plunges at its next warm start: eight starts of
-  eight followed one, and every start after a slow warm-up was gentle. That would make the 10 °C, the 30 s rest and the USB power cut above beside the point. Inferred, not tested: [the evidence and the test](development/cooler-plunge.md).
+- **30 December 2026, the cause shown: the camera keeps its old cooling power.** Tested on the 183M, 11:11 to 11:36, indoors, driver 2.16. Eleven hours after a plunge its cooler started at 18 to 21% with the target 10 °C above the sensor; brought down by
+  software first, the next start was at 0%; switched off for a minute at 11.5% it started at 9.8%, and after a USB power cut at 11.5%. So the 10 °C, the 30 s rest and the USB power cut above are beside the point. The cut did not stop the running cooler either,
+  by the sensor's temperature. Once each: [the evidence and the test](development/cooler-plunge.md). Not shown: a cure in INDI's driver or the keeper.
 - **Record:** [Validation](validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault).
 
 ## A GoTo that finds its own way: M27, 3 October 2026

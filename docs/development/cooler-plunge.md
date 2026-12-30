@@ -2,11 +2,28 @@
 
 [All docs](../README.md) · [Validation](../validation.md#20-december-2026-the-183ms-cooler-at-a-cold-start-and-after-a-fault) · [Offering to INDI](offering-to-indi.md#the-altair-driver-the-cooler)
 
-30 December 2026, from the records kept since 19 November; nothing was cooled for this page.
+30 December 2026, from the records kept since 19 November and one test on the camera that morning.
 
-**Most likely: the camera's own controller starts again with the power it had when it was switched off.** Switched off cold and started warm, it
-cools at the old power, whatever target it is given, and lets that power go only slowly. It is not making for its own 10 °C. **Inferred from
-the figures, not yet tested**: `./ty indicam memory` tests it (below). C9 is held until then.
+**Shown: the camera starts its cooler again with the power it had when it was switched off.** Switched off cold and started warm, it
+cools at the old power, whatever target it is given, and lets that power go only slowly. It is not making for its own 10 °C. **Software can bring the power down**, and the start after that is gentle.
+Cutting the USB power neither clears it nor, it appears, stops a running cooler. C9 is held until something acts on this.
+
+## The test's result, 30 December, 11:11 to 11:36
+
+`./ty indicam memory`, driver 2.16, 12 V in throughout, nothing shut off ([every reading](../nights/2026-12-30/cooler-memory.json)). Expected beforehand, from the figures below: about 18% as found.
+
+| Start | Power when it stopped | First power | Furthest below its set point |
+|---|---|---|---|
+| as found, eleven hours after the plunge of 00:12, target 10 °C **above** the sensor | about 31% | **18 to 21%** | let go in nine short spells, 3 °C at the deepest |
+| the power brought down first | nothing | **0%** | 0.7 °C |
+| a minute off with the power up | 11.5% | **9.8%** | 1.2 °C, ended at once |
+| a USB power cut with the power up | 11.5% | **11.5%** | none, ended at once |
+
+- **It is kept in the camera, and for hours**: the cooler was not used between the two runs. That the 12 V stayed in overnight is as far as is known; nobody recorded it.
+- **Let go by software**: with the cooler on and its target above the sensor, the power fell from 18% to nothing in under a minute of cooling, in spells over three minutes. It falls while the cooler is on: off, little or none is lost.
+- **The USB power cut did not stop the cooler, by the temperature**: 17.6 °C before it and 16.1 °C at the first reading 27 s later, still at its 16.8 °C target; switched off, it warmed about 3 °C in that time earlier in the
+  test. One cut, and the camera could not be read during it.
+- One run of each start, at 10% power and a small way below the room. That a big plunge is prevented the same way from 30% was shown once, by the start as found.
 
 ## What the records show
 
@@ -63,7 +80,7 @@ the cooler on, so it seems to have been known to do so before any software of ou
 - 17 to 28 December: hand-overs at 0 °C, taken back within minutes still cold. The sensor was near its target, so little could show; several dipped 2 to 3 °C.
 - **None is recorded with the 12 V known to have stayed in and the sensor warm.**
 
-**Limits:** these logs mostly give a reading a minute, so a dip of a few seconds could be missed before 20 December; and most of November's power figures were not kept. That the controller remembers is still inferred.
+**Limits:** these logs mostly give a reading a minute, so a dip of a few seconds could be missed before 20 December; and most of November's power figures were not kept. That the camera remembers was tested afterwards (above).
 
 ## What this rules out, and what it does not
 
@@ -78,11 +95,14 @@ the cooler on, so it seems to have been known to do so before any software of ou
 - **Not ruled out:** that 12 V in while the cooler is on winds it up the same way, which would explain [18 and 19 November](../nights/2026-11-19/cooler.md); that the controller is kept alive by the 12 V when only USB is cut, which would
   explain why pulling both cleared it that night; and a wrong temperature reading, which nothing here measures apart from the camera's own.
 
-## What follows, if it is so
+## What follows
 
 - **A camera lost cold on a real night and started again plunges**, unless it is taken back while still cold. Driver 2.15 gives it its target the moment it is back, and C9 loses it cold
   twice on purpose, so C9 would probably have ended the same way again.
-- The cure would be to bring the power down before the cooler is switched off, and, where that could not be done, to start by bringing it down. Not written: the test says first whether it works.
+- **The cure is in software**: bring the power down before the cooler is switched off, and where that could not be done (a camera lost), start by bringing it down. Shown to work here by our test's own code; not yet in INDI's driver or
+  the keeper.
+- **A camera that only lost its USB has probably gone on cooling to its last target.** Back within minutes and still cold, it is best left on and taken over as it is: switching it off and on is what lets it warm with the power kept.
+- **Cutting the USB power is no emergency stop.** Taken out of our own shut-off the same day; the driver is told, then stopped, then the lights and the phone call for the 12 V lead.
 - INDI's ramp starting afresh when asked again (`7f2af4d`) is mended (`ef5eb63`, 30 December; fake camera only), so that C9 runs on [what is to be offered](offering-to-indi.md#a-temperature-asked-for-as-it-connects).
 
 ## The test: `./ty indicam memory`
@@ -99,24 +119,28 @@ by `--after-fault`, on the owner's word only, and the 12 V stays in: what the ca
 
 A start ends as soon as it has shown its power. The USB power is cut with the cooler running, so the sensor's temperature after it says whether the cut itself stops the cooler.
 
-**What shuts it off**, each shown on pretend cameras (`tests/test_indicam.py`), none yet on the real one: 4 °C below what the sensor is due; a fall of 5 °C in 10 s; 1 °C past the 10 °C limit; more than 25%
+**What shuts it off**, each shown on pretend cameras (`tests/test_indicam.py`), none needed on the real one: 4 °C below what the sensor is due; a fall of 5 °C in 10 s; 1 °C past the 10 °C limit; more than 25%
 power; the sensor or the power unread for 10 s (unknown, never taken for nothing); the cooler told to stop and not seen to, by its power and the sensor; the service's own watch gone. The camera is then disconnected
-and the fault kept, so nothing starts it again. The service, a separate program, watches the sensor too, and turns the cooler off if the test dies. Where the driver does not confirm it let go, its process is stopped, and failing that the USB power is cut.
+and the fault kept, so nothing starts it again. The service, a separate program, watches the sensor too, and turns the cooler off if the test dies. Where the driver does not confirm it let go, its process is stopped, and failing that the room's lights flash red and the phone is told to pull the 12 V lead.
 
-**What is left:** nothing here can switch the 12 V. If the driver did not answer and the USB cut did not stop the cooler, only its 12 V lead would.
+**What is left:** nothing here can switch the 12 V. If the driver did not answer, only its 12 V lead would stop the cooler.
 
 ## For Altair: a draft, not sent
 
-Sent only on the owner's go, and after the test, which may change it.
+Sent only on the owner's go. The test's figures are in it.
 
 > Camera: Hypercam 183M Pro TEC (AA183MPROTEC), firmware 1.5.1.20180613, Linux x64, libaltaircam 60.31589.20260531 and 60.33015.20261024.
 >
 > When the cooler is switched off while cold (`OPTION_TEC` 0, or the camera is disconnected) and switched on again once the sensor has warmed, `OPTION_TEC_VOLTAGE` returns within seconds to about its earlier value and the sensor
 > falls far below the target. Example: 2.0 V at -5.4 °C, disconnected, cooler off for seven minutes; switched on with the target 1 °C below the sensor, 1.9 V at once, and the sensor went from about 21 to 10.3 °C in under a minute
-> with the target at 21.1 °C. After a slow warm-up to room temperature the same start is gentle. Cutting the USB power for 8 seconds, the 12 V left in, did not prevent it.
+> with the target at 21.1 °C. After a slow warm-up to room temperature the same start is gentle.
 >
-> 1. Does the camera's temperature controller keep its integral term when `OPTION_TEC` is set to 0, when the camera is closed, and when USB power is lost with 12 V present?
-> 2. Is there a supported way to reset it?
+> Tested on 30 December 2026: eleven hours after that run, switched on with the target 10 °C above the sensor, the cooler still started at 18 to 21% of its power. Left on with the target above the sensor it fell to nothing in under a minute of
+> running, and the next start was at 0%. Switched off at 11.5% for a minute, it started again at 9.8%. With the USB power cut for 8 seconds at 11.5%, the 12 V left in, it started again at 11.5%, and the sensor had stayed at its target meanwhile,
+> so the cooler seems to run on without USB.
+>
+> 1. Does the camera's temperature controller keep its integral term when `OPTION_TEC` is set to 0, when the camera is closed, and when USB power is lost with 12 V present? Is the cooler meant to run on without USB?
+> 2. Is there a supported way to reset it, other than running the cooler with the target above the sensor?
 > 3. What order of `put_Temperature` and `OPTION_TEC` do you recommend, and is lowering `OPTION_TEC_VOLTAGE_MAX` for the start safe?
 > 4. Why is the cooler on, with a target of 10 °C, each time the camera is opened?
 > 5. Is there firmware for this camera that changes any of this?

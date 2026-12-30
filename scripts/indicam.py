@@ -302,10 +302,10 @@ def pull_lead(why, times=3):
                 print(f"the lights did not flash ({failed})", flush=True)
 
 
-def shut(client, cam, why, kind=RUNAWAY, stop_driver=None, wait=10.0, cut_power=None):
+def shut(client, cam, why, kind=RUNAWAY, stop_driver=None, wait=10.0):
     """The cooler off, the camera disconnected, the fault kept; then whether
     the driver says it let go; failing that its process is stopped; failing
-    that the camera's USB power is cut, which asks nothing of the driver. The sentence to say. Asking is not doing: what is confirmed is said apart."""
+    that the person is called to the 12 V lead (cutting the USB power leaves the cooler running, 30 December 2026). The sentence to say. Asking is not doing: what is confirmed is said apart."""
     kept = fault_latched()
     if not kept or kept.get("cleared_at"):      # one already kept stays as it is, its rest not begun again
         latch_fault(why, kind=kind)
@@ -336,16 +336,8 @@ def shut(client, cam, why, kind=RUNAWAY, stop_driver=None, wait=10.0, cut_power=
                     wait, "the camera's driver to end")
         return f"{why}: the driver did not confirm the disconnection, so it was stopped, which closed the camera"
     except (OSError, RuntimeError, indi.IndiError) as problem:
-        try:
-            if cut_power is None:
-                import usbpower
-                cut_power = usbpower.cycle
-            cut_power()
-            also = "its USB power was cut and given back, not shown to stop a cooler"
-        except (OSError, RuntimeError) as failed:
-            also = f"its USB power could not be cut either ({failed})"
         pull_lead(why)
-        return f"{why}: NOT CONFIRMED OFF ({problem}); {also}. Take the 12 V lead out of the camera's cooler"
+        return f"{why}: NOT CONFIRMED OFF ({problem}). Take the 12 V lead out of the camera's cooler"
 
 
 class Guard:
@@ -1320,7 +1312,8 @@ class Memory:
         return {"remembers": remembers, "survives_power_cut": kept(by.get("after a USB power cut")),
                 "cleared_by_unwinding": None if not (remembers and down) else
                 down["power_at_start"] <= MEMORY_LOST * MEMORY_WOUND and down["furthest_below_c"] <= 1.5,
-                "power_cut_stops_cooler": True if cut and cut["after_c"] >= cut["before_c"] + 2 else None}
+                "power_cut_stops_cooler": None if not cut else True if cut["after_c"] >= cut["before_c"] + 2 else
+                False if cut["after_c"] <= cut["before_c"] + 1 else None}      # off, it warms 3 °C in the half minute it is away
 
 
 def memory(args):

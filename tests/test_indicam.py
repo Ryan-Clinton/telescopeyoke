@@ -16,7 +16,6 @@ def own_records(monkeypatch, tmp_path):
     monkeypatch.setattr(indicam, "CONNECT_FILE", tmp_path / "connect.json")
     monkeypatch.setattr(indicam, "fault_latched", lambda: None)     # never this rig's own kept fault
     monkeypatch.setattr(indicam, "pull_lead", lambda why: None)     # nor the room's lights and the phone
-    monkeypatch.setattr("usbpower.cycle", lambda **_: {"back": True})       # never this rig's own hub
 
 
 class Cold:
@@ -600,6 +599,7 @@ class Remembering:
     `keeps` says whether switching off leaves the sum, `cut_clears` whether a USB power cut does. `fault` is what goes
     wrong from `at` seconds on."""
     room = 21.0
+    runs_through = False                # the cooler on through a USB power cut, as the 183M's is
 
     def __init__(self, keeps=True, cut_clears=False, sum=0.0, fault=None, at=0.0):
         self.keeps, self.cut_clears, self.sum, self.fault, self.at = keeps, cut_clears, sum, fault, at
@@ -643,10 +643,11 @@ class Remembering:
             self.on = self.on or self.aim < self.now
 
     def cut(self):
-        self.on = False
+        self.on = self.on and self.runs_through
         if self.cut_clears:
             self.sum = 0.0
         self.pump(20)
+        self.on = False                 # joined again, and switched off as it is
 
 
 def remembering(monkeypatch, d, **more):
@@ -706,16 +707,11 @@ def test_the_check_ends_when_the_services_watch_does(monkeypatch):
     assert check.unsafe
 
 
-@pytest.mark.parametrize("works, said", [(True, "was cut and given back"), (False, "could not be cut either")])
-def test_a_camera_nothing_else_closes_has_its_usb_power_cut(latched, monkeypatch, works, said):
-    d, cuts, called = Watched(obeys=False), [], []
+def test_a_camera_nothing_closes_calls_for_its_lead(latched, monkeypatch):
+    called = []
     monkeypatch.setattr(indicam, "pull_lead", called.append)
-
-    def cut():
-        cuts.append(1)
-        if not works:
-            raise RuntimeError("no hub")
-    assert said in indicam.shut(d, CAM, "a runaway", stop_driver=lambda: None, cut_power=cut) and cuts and called == ["a runaway"]
+    assert "NOT CONFIRMED OFF" in indicam.shut(Watched(obeys=False), CAM, "a runaway", stop_driver=lambda: None)
+    assert called == ["a runaway"]
 
 
 def test_the_call_for_the_lead_goes_on_when_the_phone_or_a_light_fails(monkeypatch):
@@ -732,3 +728,11 @@ def test_the_call_for_the_lead_goes_on_when_the_phone_or_a_light_fails(monkeypat
     monkeypatch.setattr("alert.flash", flash)
     CALL("a runaway")
     assert lit == ["Red"] * 6        # two rooms, three times
+
+
+def test_a_cooler_that_runs_through_the_power_cut_is_told(monkeypatch):
+    d = Remembering()
+    d.runs_through = True
+    check = remembering(monkeypatch, d)
+    check.run()
+    assert check.verdict()["power_cut_stops_cooler"] is False and not check.unsafe
