@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/guiding.schema.json",
+  "title": "Guiding",
+  "description": "What PHD2 is doing now and how its newest session went (ty livestate guiding).",
+  "type": "object",
+  "required": [
+    "asked_at",
+    "now",
+    "last_session",
+    "note"
+  ],
+  "properties": {
+    "asked_at": {
+      "type": "string"
+    },
+    "now": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "live",
+            "stale",
+            "unavailable"
+          ],
+          "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "age_s": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      }
+    },
+    "last_session": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "live",
+            "stale",
+            "unavailable"
+          ],
+          "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "age_s": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  }
+}

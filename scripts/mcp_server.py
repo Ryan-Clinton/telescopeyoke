@@ -64,9 +64,18 @@ TOOLS = {
          "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50}}, [],
         lambda a: agent.session(a.get("include_frames", False), a.get("limit", 50)), False),
     "get_observing_state": (
-        "One snapshot of what bears on the picture: sky, focus, tracking and the imaging run, "
+        "One snapshot of what bears on the picture: sky (the forecast for now; get_sky_now is what is seen), focus, tracking and the imaging run, "
         "with notes naming the likely cause when quality is falling (cloud, focus, tracking).",
         DEMO, [], lambda a: agent.observing(a.get("demo", False)), True),
+    "get_sky_now": (
+        "Is it clouded out, clear or raining at the telescope right now, and is the telescope outside. Observed, not "
+        "forecast: satellite, nearby airports, rain radar, the security camera and the telescope's own camera, each "
+        "marked live, stale or unavailable with its age.",
+        {}, [], lambda a: _live("sky"), True),
+    "get_guiding": (
+        "How the guiding is (PHD2): what it is doing now, and its newest session's error in arcseconds ten minutes at a "
+        "time with lost stars, so a change during the night can be found. Marked live, stale or unavailable.",
+        {}, [], lambda a: _live("guiding"), False),
     "simulate_goto": (
         "Check a GoTo without moving anything: is the target high enough and within the "
         "mount's limits, which side of the mount, and any warnings. This never moves the "
@@ -91,6 +100,11 @@ def _night(demo=False):
     return {k: v for k, v in agent.night(demo).items() if k != "papers"}
 
 
+def _live(what):
+    import livestate
+    return getattr(livestate, what)()
+
+
 def _simulate(name):
     import config
     import mount
@@ -104,7 +118,7 @@ def _simulate(name):
 OUTPUT = {"get_agent_context": "context", "get_capabilities": "capabilities", "get_status": "status",
           "get_night_plan": "night", "list_targets": "targets", "get_target": "target",
           "get_current_session": "image-session", "get_observing_state": "observing",
-          "simulate_goto": "goto-plan"}
+          "simulate_goto": "goto-plan", "get_sky_now": "sky-now", "get_guiding": "guiding"}
 SCHEMAS = config.ROOT / "schemas"
 
 

@@ -105,6 +105,9 @@ COMMANDS = {
     "liveview.py": ("hardware", {}, {}),
     "live.py": ("local_write", {}, {}),           # settings a run going reads; moves nothing itself
     "mcp_server.py": ("read_only", {}, {}),
+    "livestate.py": ("read_only", {}, {}),      # the sky's and the guiding's readings, with their ages
+    "chatlink.py": ("external", {"status": "read_only", "log": "read_only", "off": "local_write"}, {}),   # on, code: let a chat read this telescope
+    "relay.py": ("external", {}, {}),           # runs on a web server, never beside the telescope
     "mosaic.py": ("local_write", {}, {}),
     "mount.py": ("hardware", {"status": "read_only", "link": "local_write"}, DRY),
     "notify.py": ("external", {}, {}),

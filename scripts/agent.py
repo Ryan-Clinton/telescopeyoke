@@ -1440,7 +1440,7 @@ def observing(demo=False):
         weather = _report(demo)["weather"]
         if weather:
             now = min(weather["hours"], key=lambda h: abs(h["time"].timestamp() - time.time()))
-            out["sky"] = {"verdict": weather["verdict"], "cloud_percent": now["cloud"],
+            out["sky"] = {"source": "forecast", "verdict": weather["verdict"], "cloud_percent": now["cloud"],
                           "seeing": now["seeing"], "transparency": now["transparency"],
                           "humidity_percent": now["humidity"],
                           "dew_margin_c": round(now["temp"] - now["dew_point"], 1)}

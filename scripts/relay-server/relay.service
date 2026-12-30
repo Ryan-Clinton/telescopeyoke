@@ -1,0 +1,37 @@
+# relay.ryanclinton.uk: /etc/systemd/system/telescopeyoke-relay.service on brokerblitzer.
+# One file, relay.py, and its records in /var/lib/telescopeyoke-relay: the only place it can write.
+[Unit]
+Description=TelescopeYoke relay: between an AI chat and someone's telescope
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=telescopeyoke-relay
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -I /opt/telescopeyoke-relay/relay.py --db /var/lib/telescopeyoke-relay/relay.db serve --port 8099 --origin https://relay.ryanclinton.uk
+Restart=always
+RestartSec=5
+MemoryMax=256M
+TasksMax=300
+Nice=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+# It answers nginx on this machine and calls nobody.
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

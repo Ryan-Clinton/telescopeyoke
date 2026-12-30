@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/sky-now.schema.json",
+  "title": "Sky now",
+  "description": "What each source sees over the telescope now, with its time (ty livestate sky).",
+  "type": "object",
+  "required": [
+    "asked_at",
+    "telescope_is",
+    "satellite",
+    "airports",
+    "radar",
+    "security_camera",
+    "telescope_camera",
+    "note"
+  ],
+  "properties": {
+    "asked_at": {
+      "type": "string"
+    },
+    "telescope_is": {
+      "type": "object"
+    },
+    "satellite": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "live",
+            "stale",
+            "unavailable"
+          ],
+          "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "age_s": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      }
+    },
+    "airports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "live",
+              "stale",
+              "unavailable"
+            ],
+            "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+          },
+          "observed_at": {
+            "type": "string"
+          },
+          "age_s": {
+            "type": "integer"
+          },
+          "says": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "radar": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "live",
+            "stale",
+            "unavailable"
+          ],
+          "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "age_s": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      }
+    },
+    "security_camera": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "live",
+            "stale",
+            "unavailable"
+          ],
+          "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "age_s": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      }
+    },
+    "telescope_camera": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "live",
+            "stale",
+            "unavailable"
+          ],
+          "description": "live: recent enough to be so now; stale: the last there is, too old to say what it is like now; unavailable: none, see why"
+        },
+        "observed_at": {
+          "type": "string"
+        },
+        "age_s": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      }
+    },
+    "note": {
+      "type": "string"
+    }
+  }
+}

@@ -15,6 +15,10 @@
     "sky": {
       "type": "object",
       "properties": {
+        "source": {
+          "const": "forecast",
+          "description": "a forecast's figures for this hour, not what is seen: ty livestate sky"
+        },
         "verdict": {
           "enum": [
             "GO",
