@@ -1589,6 +1589,8 @@ def night(args):
             if state:
                 kept["state"] = state
                 job.expect({"cooling": 3600, "warming": 2800}.get(state, 16 * 3600), state)
+            if state == "ready":            # what a job queued `--after ekos-night:ready` starts from
+                job.milestone("ready: Ekos has the camera cold", name="ready", wake=False)
             now = time.time()
             if state or now - kept.get("at", 0) >= 10:
                 kept.update(at=now, sensor_c=rig.sensor() if state != "ended" else kept.get("sensor_c"), **more)
