@@ -133,7 +133,7 @@ speaks to KStars over D-Bus (`tests/test_ekos.py` fails if a script does).
 | The cooled camera handed over and taken back | `ekos.with_camera` | in use, for focusing |
 | Autofocus | `ekos.focus` | in use |
 | Slew and centring, polar alignment, true home | `ekosmount.py`, by the person or agent at the time | used, not by the night's schedule |
-| Frames, calibration frames, a sequence stopped and gone on with | `ekoscapture.py` | simulators; four warm frames on the 183M |
+| Frames, calibration frames, a sequence stopped and gone on with | `ekoscapture.py` | simulators; indoors on the 183M, 120 one-minute frames at -5 °C |
 | A night's targets: given, changed, stopped, taken up again | `ekosscheduler.py` | simulators only |
 
 Polar alignment is the one thing not on D-Bus in KStars, so `ekospolar.Live` answers as KStars's own remote app does.

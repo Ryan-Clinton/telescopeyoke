@@ -40,7 +40,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    [what it is](development/offering-to-indi.md#the-altair-driver-the-cooler)). On the camera that night it was not enough: two starts of three still fell too fast, and the other stuck at -0.9 °C. With the cooler switched on at the sensor's temperature, and INDI's ramp stepping from its last target, it went gently to -5 °C, once. The finished version also stops the cooling the camera
    starts by itself after a power cut: three starts of three were gentle, down to -5 °C and back (29 December). Two hours cold, with Ekos opened and closed half way, came next: every frame arrived, but the first was 0.1 °C outside the limit, so it is not a pass.
    The camera's USB lead, pulled and put back by hand while warm, passed. Then Ekos itself took the pictures for two hours: all 120 arrived, the sensor within 0.4 °C of -5 °C
-   at each, though 0.6 °C out at times between and just after them. Not a full pass: the frames do not say their readout speed or set temperature, which darks are matched by ("What the frames say", below).
+   at each, though 0.6 °C out at times between and just after them. Not a full pass: the frames did not say their readout speed or set temperature, which darks are matched by ("What the frames say", below). The driver writes both from version 2.14, and the first real frames have them; every frame of a full run is C9's to show.
    Next is Ekos's Scheduler with the camera lost part way (C9 in [the outstanding tests](development/ekos-sky-test.md)), then a night.
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.

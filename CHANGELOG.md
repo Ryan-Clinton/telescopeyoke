@@ -23,7 +23,7 @@ Work since 0.5.0, to 29 December 2026. How far each is proven is in [Validation]
   real kit. The telescope has focused through it ([result](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026)).
 - **Ekos slews and centres** (`./ty ekosmount goto`), and its own log is on the status page and the stream.
 - **Written for KStars and INDI**, and offered to them on 28 December: the polar error and star size said aloud, and
-  two mends to EQMod. More is being tested, among it a refocus that waits for cloud and a gentler start for Altair's coolers ([where each stands](README.md#kstars-and-indi)).
+  two mends to EQMod, which INDI merged on the 29th. More is being tested, among it a refocus that waits for cloud and a gentler start for Altair's coolers ([where each stands](README.md#kstars-and-indi)).
 - **A tube put home by hand** with the mount left on: `./ty indimount serve --at-home`, with our build of EQMod 1.7.
 - **Focus** is called good against what our own check reads after a good focus, within 20%.
 - **Pictures:** one gain's frames alone (`--gain`), frames a run turned down left out, and the background model a
