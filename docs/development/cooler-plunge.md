@@ -60,6 +60,20 @@ warmest reading. The plunge of go 2 is still refused by them (`tests/test_indica
 **What a pass takes:** good pictures after each loss, not a cold sensor alone. A picture counts when it was taken within 1 °C of the target. `./ty ekoscold look FOLDER` then opens each one: whole, not blank, not full, no two the same, and at least one after every loss. The cap is on, so a pass says nothing about
 stars.
 
+## A fault of its own: the start that never cooled
+
+30 December, 16:48, go 6 above. **Not explained, and not taken to be part of the plunge.** On a real night it would be a warm camera and no usable pictures, so the driver is not ready to offer until it is explained and a check covers it, whether or not C9 passes.
+
+| Known | Not known |
+|---|---|
+| Driver 2.21, started two minutes before; its first connection, after the check's 8 s USB power cut. -5 °C asked for with INDI's ramp at 1 °C a minute | whether the driver took the target and switched the cooler on: what it said was lost |
+| 25.4 °C at the first reading, 24.2 °C 20 s later, then 24.0 to 24.5 for 12 minutes; power 0 at every reading | whether that first fall was a moment's cooling or only the sensor settling |
+| At 17:01 INDI said: temperature Idle, cooler off, connected | what put them so: the letting go of the kept power ending with an error does (by reading), and so does a cooler-off from a client |
+| The same driver process, at its second connection, cooled as it should at 17:03 | whether the first connection matters: once each |
+| | whether an older build of ours, or INDI's own driver, does it too: a fault found, or one we made |
+
+Being looked for on the fake camera, on this build, the earlier ones and INDI's own. From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`); before that Ekos or any other program would have been told nothing.
+
 ## What the records show
 
 The power is the cooler's own figure, as a share of its most. "First power" is the first one read above nothing after the start.
