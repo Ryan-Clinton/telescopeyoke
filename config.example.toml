@@ -53,7 +53,8 @@ setup = "default"
 # device = 0. Its cooling stays with the driver's own program; frames wait
 # for the sensor to reach the driver's target. Tried on ASCOM's simulator only.
 # "ekos": Ekos takes the frames, KStars already open on its own profile with
-# the camera connected. It cools nothing. Tried on INDI's simulators only.
+# the camera connected; ./ty indicam night cools a camera, opens Ekos on it and
+# holds both. Tried on INDI's simulators only.
 # With the "altair" backend only:
 # serial = "..."          which camera to use when more than one is plugged in
 # readout_speed = 1       the camera's readout speed level; unset leaves it as it is

@@ -1805,7 +1805,7 @@ def dawn_flats(popen=subprocess.Popen):
     for gain, bands in sorted(others.items()):
         last = jobs.launch(f"dawn-flats-gain{gain}", [*flats[:-len(wanted)], *bands, "--gain", str(gain)],
                            after=[f"{last}:ended"], why=f"flats at gain {gain}, as tonight's frames were taken", cwd=config.ROOT)
-    jobs.launch("keeper-stop", [*keeper_stop(), "--after-job", last], after=[f"{last}:ended"],
+    jobs.launch("keeper-stop", keeper_stop(after=last), after=[f"{last}:ended"],
                 why="the night's one slow warm-up, after the flats", cwd=config.ROOT)
     supervisor = (jobs.look(flats_job).get("supervisor"))
     if supervisor:
@@ -1815,12 +1815,29 @@ def dawn_flats(popen=subprocess.Popen):
             "leave the camera, wheel and focus as they are until then.")
 
 
-def keeper_stop():
-    """The command that ends the cold session there is now, and no later one."""
+def camera_held():
+    """Whether a session has the cooled camera: the keeper's, or the night's hold on Ekos's frames (indicam.py)."""
+    import indicam
     import keeper
+    return keeper.running() or bool(indicam.night_now())
+
+
+def camera_ended(since):
+    """How the session that ended after `since` left the camera, whichever it was, or None."""
+    import indicam
+    import keeper
+    return keeper.ended_since(since) or indicam.night_ended(since)
+
+
+def keeper_stop(after=None):
+    """The command that ends the cold session there is now, and no later one. `after`: the job it waited for."""
+    import indicam
+    import keeper
+    if indicam.night_now():
+        return [sys.executable, str(Path(__file__).with_name("indicam.py")), "night-end"]
     session = keeper.session_id()
     return [sys.executable, str(Path(__file__).with_name("keeper.py")), "stop",
-            *(["--of", str(session)] if session else ["--now", "the night's end"])]
+            *(["--of", str(session)] if session else ["--now", "the night's end"]), *(["--after-job", after] if after else [])]
 
 
 def ready_to_come_in():
@@ -1837,7 +1854,7 @@ def release_camera(popen=subprocess.Popen, night=True):
     slowly and let it go (in the background: the warm-up takes minutes).
     `night` False: the night ended before, and the person was told then."""
     import keeper
-    if not keeper.running() and not keeper.recovering():
+    if not camera_held() and not keeper.recovering():
         return False
     import jobs
     asked = time.time()
@@ -1877,9 +1894,8 @@ def come_in_words(state, keeper_holds, ending=None):
 
 
 def come_in_check(since=0, send=None, run=subprocess.run):
-    import keeper
     import notify
-    words = come_in_words(mount_state(run), keeper.running(), keeper.ended_since(since))
+    words = come_in_words(mount_state(run), camera_held(), camera_ended(since))
     (send or notify.send)(words)
     print(words)
     return words.startswith("Parked")
@@ -2558,14 +2574,14 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     # the mount tracking towards its limit: the camera kept counts as a
     # night too (12 November 2026: nothing kept all night, nothing would
     # have parked it).
-    if not sessions and not keeper.running() and not keeper.recovering():
+    if not sessions and not camera_held() and not keeper.recovering():
         return "nothing imaged tonight and the camera not kept"
     if sessions and now - max(s[2] for s in sessions) < IDLE_MINUTES * 60:
         return "still imaging"
     if now - last_activity() < IDLE_MINUTES * 60:
         return "the telescope was in use within the last half hour"
     ended = at is not None
-    if ended and not keeper.running():
+    if ended and not camera_held():
         return "already ended"
     if going:
         return "the schedule is running"
@@ -2577,7 +2593,8 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
         return used
     import kitwatch
     kit = kitwatch.status()
-    if kit.get("state") == "in" and (keeper.began() or 0) > float(kit.get("since") or 0):
+    import indicam
+    if kit.get("state") == "in" and (keeper.began() or (indicam.night_now() or {}).get("began") or 0) > float(kit.get("since") or 0):
         return "the camera's cold session began indoors: not the night's to end"
     if ended:
         # Its own warm-up was put off (the flats stopped, another job at the camera) and nothing has used it since.

@@ -95,7 +95,8 @@ def on_their_word(message, now=None, start=subprocess.Popen, unreachable=None):
     log = config.DATA / "cache" / "emergency-park.log"
     if log.exists() and now - log.stat().st_mtime < AGAIN_S:
         return f"THE OWNER SAYS RAIN. The emergency park is already under way or just done: read {log} and say how it stands. {reply}"
-    cold = keeper.running()
+    import indicam
+    cold = keeper.running() or bool(indicam.night_now())
     if (unreachable or no_way_to_the_mount)() and not cold:
         return ("THE OWNER SAYS RAIN. Nothing was started: the mount's lead is already out of the laptop and no keeper holds the "
                 f"camera. Say so. {reply}")
@@ -114,6 +115,10 @@ def warm(say):
     import keeper
     try:
         if not keeper.running():
+            import indicam
+            if indicam.end_night():
+                say("camera: Ekos is being closed and the warming starts")
+                return True
             say("camera: no keeper has it, nothing to warm yet")
             return False
         keeper.ask(("stop", True))

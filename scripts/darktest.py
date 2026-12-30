@@ -23,6 +23,7 @@ import numpy as np
 
 import activity
 import calibrate
+import camera
 import config
 import keeper
 import records
@@ -131,6 +132,8 @@ def take(cam, args, target, start, rows, path, job):
 
 
 def run(args):
+    if camera.BACKEND == "ekos":
+        raise SystemExit("Ekos gives frames, not the cooler: this test needs [camera] backend = \"altair\", with no night on Ekos running.")
     stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
     path = config.DATA / "cache" / "darktest" / f"{stamp}.json"
     rows = []

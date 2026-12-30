@@ -1370,19 +1370,22 @@ def line_up(rgb, lum, stars, reference, moved=(0.0, 0.0)):
     centre = (lum.shape[1] / 2, lum.shape[0] / 2)
     r, t, matched, residual = align(stars, reference["stars"], rough, centre)
     flipped = False
-    if matched < LINED_UP or residual is None or residual > FLIP_RESIDUAL:
+    poor = residual is None or residual > FLIP_RESIDUAL
+    if matched < LINED_UP or poor or matched < min(len(stars), len(reference["stars"])) / 3:
         # Taken on the other side of the meridian, the picture is upside
         # down: the tube swung over the pole in between. Turn it and retry.
         # A dense field gives eight or more chance matches to an upside-down
         # frame, so a poor fit is enough to try: on 14 October 2026 all but
         # 8 of 226 frames from the far side of M31 were stacked unturned,
-        # 7.7 pixels out, and the galaxy came out twice.
+        # 7.7 pixels out, and the galaxy came out twice. The chance matches may
+        # even fit well (30 December 2026: 9 stars of 300, 1.6 pixels out, where
+        # turned 290 matched), so few of the stars matching is enough to try too.
         turned = np.ascontiguousarray(rgb[::-1, ::-1])
         turned_lum = turned.sum(axis=2)
         turned_stars = find_stars(turned_lum)
         rough = offset(reference["square"], centre_square(turned_lum))
         again = align(turned_stars, reference["stars"], (rough[0] + moved[1], rough[1] + moved[0]), centre)
-        if again[2] >= LINED_UP and (again[2] > matched or (again[3] is not None and (residual is None or again[3] < residual))):
+        if again[2] >= LINED_UP and (again[2] > matched or (poor and again[3] is not None and (residual is None or again[3] < residual))):
             rgb, flipped = turned, True
             r, t, matched, residual = again
     return rgb, r, t, matched, residual, flipped

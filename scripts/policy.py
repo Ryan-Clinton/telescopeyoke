@@ -125,6 +125,7 @@ COMMANDS = {
     "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "strength": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2
     "indimount.py": ("local_write", {"serve": "hardware", "limits": "motion"}, DRY),   # serve: EQMod on the real mount; limits: moves it; sim: EQMod's simulator
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
+    "ekosshoot.py": ("local_write", {}, {}),     # shoot.py on Ekos's frames, every device pretend, in a network of its own
     "ekoscold.py": ("local_write", {"bench": "hardware"}, DRY),   # bench: the 183M cooled, the wheel turned; sim: simulators
     "ekosscheduler.py": ("local_write", {"stop": "hardware"}, {}),   # stop: ends an exposure; sim: simulators; write, clear: files only
     "simulator.py": ("local_write", {}, {}),     # sky: the demo's pretend sky (refused outside the demo)

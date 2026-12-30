@@ -8,7 +8,8 @@ filter's focus moved about 80 half-steps for each °C the focuser cooled.
 What it does to a night:
 
 - Framing: the mount is not moved, and guiding carries on.
-- The sensor stays cold: the camera goes to Ekos and back at the keeper's own
+- The sensor stays cold: with the frames taken by Ekos (`backend = "ekos"`)
+  the camera never changes hands; else it goes to Ekos and back at the keeper's own
   temperature, with KStars's newer driver. With any other driver the keeper
   would have to warm it first, so a run does not refocus itself then (blocked).
 - The minutes: about 2 for a focus from near focus (20 December 2026), at most
@@ -76,6 +77,8 @@ def blocked(args):
         return "--focus-as-is"
     if getattr(args, "block_frames", None):
         return "the sub-length ladder compares its frames' stars"
+    if camera.BACKEND == "ekos":
+        return None         # the KStars that takes the frames focuses too: nothing changes hands
     if not camera.kept():
         return "the camera keeper is not holding the camera, so a focus could let the sensor warm"
     if ekos.driver_name() != str(ekos.NEWER):

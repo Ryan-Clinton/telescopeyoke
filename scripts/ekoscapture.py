@@ -27,6 +27,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 import config
 import ekos
+import records
 
 # Ekos::CaptureState (kstars/ekos/ekos.h, 3.8.6).
 IDLE, CAPTURING, SUSPENDED, ABORTED, COMPLETE = 0, 2, 5, 6, 19
@@ -387,6 +388,7 @@ class EkosCamera:
         self.many, self.asked, self.left = 1, None, 0
         self.folder = Path(folder or os.environ.get("TY_EKOS_FRAMES") or config.DATA / "cache" / "ekos-frames" / str(os.getpid()))
         self.alone = ekos.only_one()
+        self.ours = config.DATA / "cache" / "ekos-asked.json"        # the command whose sequence Ekos has
         try:
             self._open(Refusal)
         except BaseException:
@@ -401,10 +403,19 @@ class EkosCamera:
             raise Refusal("CAMERA_NOT_CONNECTED", f"Ekos does not answer: {str(problem)[:200]}") from None
         if not self.name:
             raise Refusal("CAMERA_NOT_CONNECTED", "Ekos has no camera.")
-        if busy:
+        if busy and self._left_behind():
+            print("  Ekos was still taking frames for a command that has died: stopped", flush=True)
+            stop()
+        elif busy:
             raise Refusal("CAMERA_BUSY", "Ekos is taking a sequence already.")
         shutil.rmtree(self.folder, ignore_errors=True)
         self.folder.mkdir(parents=True)
+
+    def _left_behind(self):
+        """Whether what Ekos is taking was asked for by a command of ours that ended without stopping it (killed, or a
+        crash): up to 500 frames nobody would read. Anything else is a person's, or another program's, and is left."""
+        kept = records.read(self.ours, empty=None) or {}
+        return bool(kept) and kept.get("boot") == ekos.boot() and ekos.started(kept["pid"]) != kept["began"]
 
     def __enter__(self):
         return self
@@ -415,6 +426,7 @@ class EkosCamera:
     def close(self):
         try:
             self.pause()
+            self.ours.unlink(missing_ok=True)
             shutil.rmtree(self.folder, ignore_errors=True)
         finally:
             self.alone.release()
@@ -454,12 +466,14 @@ class EkosCamera:
         return data, header
 
     def _ask(self, seconds):
-        camera = config.hardware()["camera"]
+        from camerainfo import SETTINGS         # calibrate.py changes these for darks at older frames' settings
+        camera = SETTINGS["camera"]
         job = {"exposure": seconds, "count": self.many, "gain": self.gain, "offset": camera.get("offset"), "speed": camera.get("readout_speed")}
         asked = self.folder.with_suffix(".esq")
         asked.write_text(sequence([job], self.folder))
         load(asked)
         asked.unlink()
+        records.write(self.ours, {"pid": os.getpid(), "began": ekos.started(os.getpid()), "boot": ekos.boot()})
         start()
         until(lambda: status() not in STOPPED or frames(self.folder), 30, "the exposure to begin")
         self.asked, self.left = (seconds, self.gain), self.many

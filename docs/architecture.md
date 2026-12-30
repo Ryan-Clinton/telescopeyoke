@@ -392,7 +392,7 @@ a missed one fails only when that line runs.
 | [`camera_test.py`](../scripts/camera_test.py) | Finds good camera settings |
 | [`camera_probe.py`](../scripts/camera_probe.py) | Records a camera losing frames |
 | [`darktest.py`](../scripts/darktest.py) | Dark frames by temperature |
-| [`indicam.py`](../scripts/indicam.py) | The bench check: can INDI's driver keep the cooled camera all evening |
+| [`indicam.py`](../scripts/indicam.py) | The cooled camera held by INDI: the bench check, and `night`, which holds it cold with Ekos open on it for a night's run |
 | [`snap.py`](../scripts/snap.py) | One frame |
 | [`liveview.py`](../scripts/liveview.py) | A fresh frame every few seconds |
 | [`sxwheel.py`](../scripts/sxwheel.py) | The filter wheel |
@@ -400,6 +400,7 @@ a missed one fails only when that line runs.
 | [`focuser.py`](../scripts/focuser.py) | The focuser's motor |
 | [`ekos.py`](../scripts/ekos.py) | The one way into KStars/Ekos ([above](#the-way-into-ekos)), and Ekos's autofocus through INDI: the focusing engine since 18 December 2026 |
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; `EkosCamera` gives its frames to `camera.py` (`backend = "ekos"`). Shown on simulators, not in a night's run |
+| [`ekosshoot.py`](../scripts/ekosshoot.py) | A night's run by `shoot.py`, and every other user of the camera, on Ekos's frames with all devices pretend |
 | [`ekoscold.py`](../scripts/ekoscold.py) | The Scheduler's list run on the cooled camera indoors, the camera lost and cooled again; its trial, not a night's work |
 | [`ekosscheduler.py`](../scripts/ekosscheduler.py) | A night's targets given to Ekos's own Scheduler, its frames judged by us, the plan changed as it runs; being tried on simulators, not in a night's run |
 | [`ekossim.py`](../scripts/ekossim.py) | Tries the seal round pretend runs on throwaway programs, and `ekos.py`'s own session on simulators |

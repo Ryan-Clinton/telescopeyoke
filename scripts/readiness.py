@@ -87,6 +87,10 @@ def check_camera(status=None):
     try:
         import keeper
         s = status if status is not None else (keeper.ask(("status",), quiet=True) if keeper.running() else None)
+        if status is None and not s:
+            import indicam
+            held = indicam.night_now()          # the night's hold on Ekos's frames
+            s = held and dict(held, ready=held["state"] == "ready")
     except Exception:       # noqa: BLE001 - not known
         s = None
     if not s:

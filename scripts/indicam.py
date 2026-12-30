@@ -13,6 +13,10 @@ keeper.py (docs/roadmap.md, "Handing work to established software")?
                                   about 35 min, never far below the room, nobody needed (docs/development/cooler-plunge.md)
     ./ty indicam replug           afterwards, warm: the USB lead out and in, and what comes back
 
+    ./ty indicam night            the camera for a night on Ekos's frames, in place of the keeper: cooled, Ekos
+                                  opened on it, both held until night-end or the night's end, then warmed slowly
+    ./ty indicam night-end        that ended: Ekos closed and the camera warmed; returns once it is
+
 Needs the camera on INDI first, and no keeper:
     ./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera
 
@@ -1456,6 +1460,127 @@ def memory(args):
         client.close()
 
 
+NIGHT_FILE = config.DATA / "cache" / "indi-night.json"      # the camera held for a night on Ekos's frames, and who holds it
+NIGHT_SAID_S = 600      # the sensor said this often
+
+
+def night_now():
+    """The night's hold that is running, as it last wrote itself, or None."""
+    kept = records.read(NIGHT_FILE, empty=None) or {}
+    return kept if jobs.running(kept.get("pid"), kept.get("pid_start"), kept.get("boot")) else None
+
+
+def night_ended(since):
+    """The hold that ended after `since`, its warm-up finished or not (`warmed`, as keeper.ended_since says it), or None."""
+    kept = records.read(NIGHT_FILE, empty=None) or {}
+    return kept if kept.get("state") == "ended" and kept.get("at", 0) >= since else None
+
+
+def end_night(wait=0):
+    """The hold told to close Ekos and warm the camera, which takes it up to 45 minutes. False: there is none."""
+    if not (kept := night_now()):
+        return False
+    if kept["state"] != "warming":
+        os.kill(kept["pid"], signal.SIGTERM)
+    end = time.monotonic() + wait
+    while night_now() and time.monotonic() < end:
+        time.sleep(2)
+    return True
+
+
+def hold(rig, say, note, begin, up, close, over=lambda: False):
+    """The camera cooled, Ekos opened on it, and both kept so until `over` or a stop: then Ekos closed and the camera warmed.
+    A camera that came back from a loss is cooled again; a KStars that ended is opened again."""
+    try:
+        note("cooling")
+        rig.cool()
+        steady(rig.client, rig.cam, rig.target, rig.note, guard=rig.guard)
+        begin()
+        note("ready")
+        say("ready: Ekos has the camera cold. ./ty shoot takes its frames there with [camera] backend = \"ekos\"")
+        said, tried, away = time.monotonic(), 0.0, False
+        while not over():
+            rig.look()
+            now = time.monotonic()
+            if not rig.connected():
+                if not away:
+                    note("the camera is away")
+                    say("THE CAMERA IS AWAY from INDI: Ekos connects it again by itself if it comes back within about half a minute")
+                away = True
+                if now - tried >= 60:           # said by KStars's own loss code too, but not by every version of it
+                    tried = now
+                    try:
+                        join(rig.client, rig.cam)
+                    except (OSError, indi.IndiError) as problem:
+                        say(f"  not back yet: {str(problem)[:120]}")
+            elif away or rig.client.get(rig.cam, "CCD_COOLER", "COOLER_ON") == "Off":
+                say("the camera is back: cooled again, its frames warm until it is there")
+                note("cooling")
+                rig.cool()
+                note("ready")
+                away = False
+            if not up() and now - tried >= 60:
+                tried = now
+                say("KStars has ended: opened again")
+                try:
+                    begin()
+                except (interface.Refusal, SystemExit, RuntimeError, OSError) as problem:
+                    say(f"  not opened: {str(problem)[:160]}")
+            if now - said >= NIGHT_SAID_S:
+                said = now
+                say(f"sensor {rig.sensor()} °C, cooler {power(rig.client, rig.cam)} %")
+            note(None)
+    finally:
+        note("warming")
+        try:
+            close()
+        except (Exception, SystemExit) as problem:      # noqa: BLE001 - said; the camera is warmed whatever it was
+            say(f"Ekos did not close: {str(problem)[:200]}")
+        done = rig.warm()
+        rig.client.close()
+        note("ended", warmed=bool(done and done["reached"] and done["cooler_off"]))
+
+
+def night(args):
+    """The camera for a night on Ekos's frames, in place of keeper.py: cooled by INDI's ramp, Ekos open on it, held until `night-end`,
+    a stop of this job, or the night's end; then warmed slowly."""
+    import ekos
+    import ekoscold
+    import keeper
+    if keeper.running():
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera keeper has the camera: ./ty keeper stop --session-goes-on first")
+    if night_now():
+        raise interface.Refusal("CAMERA_BUSY", "the camera is held for the night already: ./ty indicam night-end ends it")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    kept = {"pid": os.getpid(), "pid_start": jobs.started_at(os.getpid()), "boot": jobs.boot_id(), "began": time.time(), "target_c": args.target}
+
+    def begin():
+        ekos.start()
+        ekos.SESSION.release()          # KStars stays; whoever takes frames or focuses has it in turn
+        ekos.SESSION = None
+
+    with activity.job("Camera on Ekos", steps=["cooling", "held cold, Ekos open", "warming"]) as job:
+        rig = ekoscold.Rig(ekoscold.REAL, args.target, clocked)
+        if not watched():
+            rig.client.set(rig.cam, "CCD_COOLER", COOLER_OFF="On")
+            rig.client.close()
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler: "
+                                    "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+
+        def note(state, **more):
+            if state == "warming":          # told twice, it still warms slowly
+                signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            if state:
+                kept["state"] = state
+                job.expect({"cooling": 3600, "warming": 2800}.get(state, 16 * 3600), state)
+            now = time.time()
+            if state or now - kept.get("at", 0) >= 10:
+                kept.update(at=now, sensor_c=rig.sensor() if state != "ended" else kept.get("sensor_c"), **more)
+                records.write(NIGHT_FILE, kept)
+        controls(rig.client, rig.cam, args.gain, args.offset, args.speed)
+        hold(rig, clocked, note, begin, lambda: bool(ekos.ours()), lambda: ekos.stop(anyone=True))
+
+
 def look():
     client, _ = open_camera(connect=False)
     cam = next((d for d in client.devices() if client.get(d, "CCD_TEMPERATURE")), None)
@@ -1470,7 +1595,7 @@ def look():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("look", "bench", "handover", "replug", "memory"))
+    ap.add_argument("command", choices=("look", "night", "night-end", "bench", "handover", "replug", "memory"))
     ap.add_argument("--hold", type=float, default=120, help="minutes of frames, cold (default 120)")
     ap.add_argument("--exposure", type=float, default=60)
     ap.add_argument("--gain", type=int, default=800)
@@ -1502,12 +1627,25 @@ def main():
                   + (f" At most {MEMORY_DEEP_C:g} °C below the room and never under {TEC_LOWEST:g} °C." if deep else ""))
     elif args.command == "memory":
         memory(args)
+    elif args.dry_run and args.command.startswith("night"):
+        print(f"Cool to {args.target:g} °C at {SLOPE:g} °C a minute, open Ekos on the camera and hold both until night-end or the "
+              "night's end; then a slow warm-up. Nothing moves.")
     elif args.dry_run:
         print(f"Cap on. Cool to {args.target:g} °C at {SLOPE:g} °C a minute, {args.hold:g} min of {args.exposure:g} s "
               f"frames at gain {args.gain}, offset {args.offset}, {'all taken by Ekos' if args.ekos else 'Ekos opened and closed half way'}, then a slow "
               f"warm-up: about {(args.hold + 60) / 60:.1f} h. Nothing moves; three frames are kept.")
     elif args.command == "look":
         look()
+    elif args.command == "night":
+        night(args)
+    elif args.command == "night-end":
+        # Waited for: what follows it at the night's end tells the person whether the camera is warm.
+        asked = time.time()
+        print("closing Ekos and warming the camera: about 30 minutes", flush=True)
+        if not end_night(wait=3600):
+            print("no night's hold is running")
+        elif not (night_ended(asked) or {}).get("warmed"):
+            sys.exit("the camera is NOT known to be warm: ./ty indicam look")
     elif args.command == "bench":
         bench(args)
     elif args.command == "handover":

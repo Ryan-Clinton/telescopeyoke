@@ -450,8 +450,9 @@ SETTINGS = (
      "0.9 for the coma corrector) multiplies it; the plate solver, the framing and every scale use the result "
      "with the sensor of the camera in use.", {"min": 50, "max": 20000}),
     ("camera", "backend", "Camera read through", "choice",
-     "indi: the INDI driver (Linux). altair: Altair's own library, the only way on Windows. Blank: the usual one for this system.",
-     {"choices": ["indi", "altair"], "optional": True}),
+     "indi: the INDI driver (Linux). altair: Altair's own library, the only way on Windows. ekos: Ekos takes the frames, "
+     "its camera held by ./ty indicam night. Blank: the usual one for this system.",
+     {"choices": ["indi", "altair", "ekos"], "optional": True}),
     ("camera", "driver", "INDI driver", "text", "Used when the camera is read through INDI.", {}),
     ("camera", "bit_depth", "Sensor bit depth", "whole", "", {"min": 8, "max": 16}),
     ("camera", "pixel_size_um", "Pixel size", "number", "Micrometres.", {"min": 0.5, "max": 30}),

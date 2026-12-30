@@ -1083,7 +1083,8 @@ def run_ekos(args):
     if args.dry_run:
         return {"would": "hand the camera to INDI cold, focus with Ekos from where the focuser is, hand it back",
                 "settings": ekos.SETTINGS}
-    result = ekos.with_camera(say=progress)
+    import camera
+    result = (ekos.in_place if camera.BACKEND == "ekos" else ekos.with_camera)(say=progress)
     in_filter = keep_filter_focus(result)
     if not result.get("verified"):
         raise interface.Refusal("FOCUS_UNKNOWN", "Ekos did not verify focus: " + (

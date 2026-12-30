@@ -59,8 +59,8 @@ KEEP_DRIVERS = {"neverLoadConfig": "true", "loadConfigOnConnection": "false", "l
 KSTARS = (["flatpak", "run", "--no-documents-portal", "--env=QT_QPA_PLATFORM=offscreen", f"--filesystem={config.DATA}", "org.kde.kstars"]
           if FLATPAK else ["kstars"])
 APP = "org.kde.kstars"
-INDI_PORT = 7625
-FOCUSER = "MyFocuserPro2"
+INDI_PORT = config.hardware().get("focuser", {}).get("indi_port", 7625)
+FOCUSER = config.hardware().get("focuser", {}).get("indi_device", "MyFocuserPro2")
 
 # The run that focused on M45 on 18 December 2026 (14371, HFR 2.14): 2 s at
 # gain 1500, sweep positions 100 counts apart, four out; 100 counts of slack
@@ -522,14 +522,14 @@ def follow(begin, timeout, say=print, final=(COMPLETE, FAILED, ABORTED, WAITING)
     return state, points, lines
 
 
-def focus(timeout=900, say=print):
-    """One Ekos autofocus. The filter the drawtube is focused for is unknown
+def focus(timeout=900, say=print, ready=None):
+    """One Ekos autofocus, once `ready` (start) has Ekos up. The filter the drawtube is focused for is unknown
     from before it starts, whatever ends it; put back only when the focuser
     is confirmed back at its start. A verified focus is recorded by
     focus.keep_filter_focus, once the wheel has said which filter."""
     import filters
     import records
-    start()
+    (ready or start)()
     began = indi_count()
     say(f"Ekos autofocus from {began}")
     result = {"start": began, "began_at": time.time(), "settings": SETTINGS}
@@ -676,6 +676,30 @@ def shown(what, say):
         stopped = False
     finally:
         activity.clear(key, stopped=stopped)
+
+
+def in_place(say=print):
+    """A focus by the KStars that has the camera already (`[camera] backend = "ekos"`): nothing is handed over, and it is
+    not started again for a different sweep, as that would let go of a cold camera."""
+    from interface import Refusal
+
+    def ready():
+        if get("Capture", "status") not in (0, 6, 19):          # idle, aborted, complete (ekoscapture.STOPPED)
+            raise EkosError("Ekos is taking pictures")
+        focus_call("setAutoFocusParameters", 64, SETTINGS["focusTicks"], SETTINGS["focusMaxTravel"], float(SETTINGS["focusTolerance"]))
+        if indi_count() is None or focus_call("canAutoFocus") is not True:
+            raise EkosError("Ekos has no camera and focuser to focus with")
+    try:
+        mine = only_one()
+    except Refusal as why:
+        return {"verified": False, "why": why.message}
+    try:
+        with shown("Focusing with Ekos", say) as told:
+            return focus(say=told, ready=ready)
+    except (EkosError, OSError, subprocess.SubprocessError) as why:
+        return {"verified": False, "why": str(why)}
+    finally:
+        mine.release()
 
 
 def with_camera(say=print, run=None, what="Focusing with Ekos"):

@@ -1222,6 +1222,10 @@ def run(args):
                 if args.trail else "Takes frames; the mount is not touched.")
         print(("Would stop the mount's tracking for one frame. " if args.trail else "Would not move the mount. ") + note)
         return {"would_move": False, "safe": True, "tracking_interrupted": bool(args.trail)}, [note]
+    if BACKEND == "ekos" and (args.capabilities or args.cooler is not None or args.offset_sweep or args.banding or args.speed_ladder
+                              or args.watch_cooler or args.cooler_on_test or args.cooldown):
+        raise interface.Refusal("INVALID_REQUEST", "Ekos gives frames, not the camera's controls or its cooler: this test needs "
+                                "[camera] backend = \"altair\", with no night on Ekos running.")
     if args.capabilities:
         with Camera(gain=args.gain) as cam:
             found = cam.details() if SDK else capabilities(cam)

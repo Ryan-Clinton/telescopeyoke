@@ -232,3 +232,34 @@ def test_the_bench_has_ekos_before_it_touches_the_camera(monkeypatch, tmp_path):
     for bench in (ekoscapture.bench, indicam.bench):
         with pytest.raises(Refusal, match="Ekos is in use"):
             bench(None)
+
+
+def test_a_sequence_left_by_a_command_that_died_is_stopped_and_any_other_is_left_alone(monkeypatch, tmp_path):
+    from interface import Refusal
+    ekos, cam = opened(monkeypatch, tmp_path)
+    cam.ahead(5)
+    cam.frame(1)
+    kept = cam.ours
+    asked = kept.read_text()
+    assert not cam._left_behind()           # this command's own, and it is running
+    monkeypatch.setattr(ekoscapture.ekos, "started", lambda pid: "another process's start")
+    assert cam._left_behind()
+    cam.close()
+    assert not kept.exists()                # ended properly: nothing is ours any more
+    monkeypatch.setattr(ekoscapture, "status", lambda: ekoscapture.CAPTURING)
+    stopped = []
+    monkeypatch.setattr(ekoscapture, "stop", lambda: stopped.append(1))
+    with pytest.raises(Refusal, match="taking a sequence already"):
+        ekoscapture.EkosCamera(folder=tmp_path / "f")
+    assert not stopped
+    kept.write_text(asked)
+    ekoscapture.EkosCamera(folder=tmp_path / "f")
+    assert stopped
+
+
+def test_an_ekos_frames_guiding_is_judged_over_the_frame_and_not_from_when_it_was_asked_for():
+    import shoot
+    cam = object.__new__(ekoscapture.EkosCamera)
+    began, ended = shoot.exposed_over(cam, {"DATE-OBS": "2026-12-30T15:00:00.500", "EXPTIME": 8.0}, 5.0)
+    assert ended - began == 8 and abs(began - 1798642800.5) < 0.01
+    assert shoot.exposed_over(object(), {}, 5.0)[0] == 5.0

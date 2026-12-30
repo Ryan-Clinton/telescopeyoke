@@ -331,8 +331,8 @@ class IndiFocuser:
     and a move that fails or times out forgets our position: an unexpected
     restart may have lost it."""
 
-    def __init__(self, client, scale, reference=None):
-        self.client, self.scale, self.reference = client, float(scale), reference
+    def __init__(self, client, scale, reference=None, device=DEVICE):
+        self.client, self.scale, self.reference, self.device = client, float(scale), reference, device
 
     @classmethod
     def open(cls, port=None, full=True, ms=None):
@@ -340,18 +340,19 @@ class IndiFocuser:
         settings = config.hardware().get("focuser", {})
         try:
             client = indi.Indi(port=settings.get("indi_port", INDI_PORT))
-            client.wait_for(DEVICE, "ABS_FOCUS_POSITION")
+            device = settings.get("indi_device", DEVICE)
+            client.wait_for(device, "ABS_FOCUS_POSITION")
         except (OSError, indi.IndiError) as problem:
             raise RuntimeError(f"no myFocuserPro2 on INDI ({problem}): "
                                "./ty bg myfp2 -- ./ty myfp2 serve") from None
-        return cls(client, settings.get("indi_scale", -3.125), settings.get("indi_reference"))
+        return cls(client, settings.get("indi_scale", -3.125), settings.get("indi_reference"), device)
 
     def count(self):
         self.client.pump(0.6)       # the driver asks the Nano every 500 ms
-        return int(float(self.client.get(DEVICE, "ABS_FOCUS_POSITION", "FOCUS_ABSOLUTE_POSITION")))
+        return int(float(self.client.get(self.device, "ABS_FOCUS_POSITION", "FOCUS_ABSOLUTE_POSITION")))
 
     def busy(self):
-        return (self.client.props.get((DEVICE, "ABS_FOCUS_POSITION")) or {}).get("state") == "Busy"
+        return (self.client.props.get((self.device, "ABS_FOCUS_POSITION")) or {}).get("state") == "Busy"
 
     def move(self, steps, clock=time.monotonic):
         n = round(steps * self.scale)
@@ -362,12 +363,12 @@ class IndiFocuser:
             # more than 5, so a move this small could never be seen to arrive.
             raise ValueError(f"a move of {n} counts is below what the driver reports (6 or more); nothing moved")
         target = self.count() + n
-        top = int(float(self.client.get(DEVICE, "FOCUS_MAX", "FOCUS_MAX_VALUE") or 0))
+        top = int(float(self.client.get(self.device, "FOCUS_MAX", "FOCUS_MAX_VALUE") or 0))
         if target < 0 or (top and target > top):
             raise ValueError(f"the focuser's travel is 0 to {top}: a move to {target} is outside it; nothing moved")
         end = clock() + abs(n) * STEP_DELAY_US / 1e6 * 1.5 + 30
         try:
-            self.client.set(DEVICE, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
+            self.client.set(self.device, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
             # The count first: it reads what the driver has sent, which busy() only looks at.
             while (self.count(), self.busy()) != (target, False):
                 if clock() > end:
@@ -376,7 +377,7 @@ class IndiFocuser:
             # Any failure (a timeout, the link gone, an interrupt): stop it and
             # take the position as unknown until a focus finds it again.
             try:
-                self.client.set(DEVICE, "FOCUS_ABORT_MOTION", ABORT="On")
+                self.client.set(self.device, "FOCUS_ABORT_MOTION", ABORT="On")
             except Exception:
                 pass
             focuser.forget_position()
@@ -410,7 +411,7 @@ class IndiFocuser:
             return None
         self.client.pump(0.6)
         try:
-            degrees = float(self.client.get(DEVICE, "FOCUS_TEMPERATURE", "TEMPERATURE"))
+            degrees = float(self.client.get(self.device, "FOCUS_TEMPERATURE", "TEMPERATURE"))
         except (TypeError, ValueError):
             return None
         return None if degrees == NO_PROBE_C or not -40 < degrees < 80 else degrees

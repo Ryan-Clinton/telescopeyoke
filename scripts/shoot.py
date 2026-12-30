@@ -70,6 +70,7 @@ WEB = config.DATA / "web"
 # as a fraction of the frame's height. The drift up to then is welcome: it
 # spreads the sensor's fixed pattern around, which averaging then removes.
 DRIFT_LIMIT = 0.2
+SETTLED_AT_ONCE_S = 1.0     # a guider that needed longer than this to settle had been in trouble
 DITHER_SETTLE_S = 10  # seconds after an open-camera dither or plain GoTo back before the next frame
 REFERENCE_FEW = 30   # a live reference with fewer stars is replaced when clearer frames will not line up on it
 UNSOLVED = [False]   # the last plate-solved centring found no solution (cloud): tried again when stars come
@@ -1835,6 +1836,16 @@ def held(args):
             raise
 
 
+def exposed_over(cam, header, asked):
+    """(start, end) of a frame, for its guiding: from its own header where Ekos took it, as its frames begin as the one
+    before ends, not when they are asked for; else from when it was `asked` for until now."""
+    if isinstance(cam, EkosCamera):
+        from astropy.time import Time
+        began = Time(header["DATE-OBS"]).unix
+        return began, began + float(header["EXPTIME"])
+    return asked, time.time()
+
+
 def guide_cards(went, settled, waited=None):
     """A guided frame's header cards, {card: (value, comment)} in their order,
     from how guiding `went` (Supervisor.during), whether it had `settled`, and
@@ -2112,6 +2123,8 @@ def image(args, session, exposure, moving, holding, tracker):
                         asked_at = time.time()
                         settled = supervisor.settle() if supervisor else None
                         exposed = time.time()
+                        if supervisor and exposed - asked_at > SETTLED_AT_ONCE_S:
+                            pause()         # Ekos's frame under way began before guiding had settled
                         try:
                             mosaic, header = cam.frame(exposure)
                             if focus_watch and focus_watch.last_c is not None:
@@ -2140,7 +2153,7 @@ def image(args, session, exposure, moving, holding, tracker):
                             in_path = in_the_path({"position": in_path[0], "name": in_path[1]})
                         sxwheel.cards(header, in_path)
                         if supervisor:
-                            went = supervisor.during(exposed, time.time())
+                            went = supervisor.during(*exposed_over(cam, header, exposed))
                             for card, value in guide_cards(went, settled, exposed - asked_at).items():
                                 header[card] = value
                         if getattr(args, "focus_fixed", None):

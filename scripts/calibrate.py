@@ -435,7 +435,9 @@ def off_air(args):
     asked = getattr(args, "for_flats", None) or getattr(args, "for_frames", None)
     if asked:
         import altair
-        if not like_owed(args, altair.SETTINGS["camera"]):
+        import camera
+        import camerainfo
+        if not like_owed(args, (camerainfo if camera.BACKEND == "ekos" else altair).SETTINGS["camera"]):
             return {"kind": "dark", "files": []}
     steps = ([f"{e:g} s darks" for e in args.exposure] if args.kind == "dark"
              else list(args.filters or []) if args.kind == "flat" else None)
