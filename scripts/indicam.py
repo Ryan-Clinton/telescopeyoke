@@ -439,9 +439,15 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
     began = clock()
     seen = [(began, temperature(client, cam))]
     aim(client, cam, target)
-    said, falling = began, (began, seen[0][1])
+    said, falling, refused = began, (began, seen[0][1]), 0
     while clock() - began < limit_s:
         client.pump(wait)
+        # Just connected, the driver has no reading yet: it refuses a target and does not come back to it (30 December 2026: the
+        # camera stayed warm for want of a second asking). Only a refused one: two targets close together came before a plunge that night.
+        if (client.props.get((cam, "CCD_TEMPERATURE")) or {}).get("state") == "Alert" and refused < 6:
+            refused += 1
+            say("the driver did not take the temperature asked for: asked again")
+            aim(client, cam, target)
         now = temperature(client, cam)
         seen.append((clock(), now))
         note(now)

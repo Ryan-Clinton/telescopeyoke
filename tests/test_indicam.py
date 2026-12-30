@@ -93,6 +93,7 @@ class Driver:
 
     def __init__(self, rate, start=20.0):
         self.rate, self.t, self.now, self.goal, self.aims = rate, 0.0, start, start, []
+        self.props = {}
 
     def pump(self, seconds):
         self.t += seconds
@@ -140,6 +141,22 @@ def test_the_first_frame_waits_for_a_sensor_that_goes_a_little_past():
     d.get = lambda device, name, element=None: "-5.8"
     with pytest.raises(interface.Refusal, match="did not steady"):
         indicam.steady(d, CAM, -5, lambda t: None, clock=lambda: d.t)
+
+
+def test_a_refused_target_is_asked_for_again_and_a_taken_one_is_not():
+    d = Driver(rate=1.0)
+    prop, take = {"state": "Alert"}, d.set
+    d.props = {(CAM, "CCD_TEMPERATURE"): prop}
+
+    def refuses_the_first(device, name, **items):
+        take(device, name, **items)
+        if name == "CCD_TEMPERATURE":
+            if len(d.aims) == 1:
+                d.goal = d.now
+            else:
+                prop["state"] = "Busy"
+    d.set = refuses_the_first
+    assert indicam.go(d, CAM, -5, lambda s: None, lambda t: None, clock=lambda: d.t) and d.aims == [-5, -5]
 
 
 def test_a_ramp_that_does_not_hold_ends_the_check():
