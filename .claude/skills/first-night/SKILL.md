@@ -14,7 +14,7 @@ to telescopes, say what each step is for, once, in a line, the first time
 it comes up.
 
 On Windows `./ty` is `.\ty` (`ty.cmd`): `.\ty doctor ...` wherever this says
-`./ty doctor ...`. In release 0.4.2 and earlier the scripts are beside it, and
+`./ty doctor ...`; from Git Bash, which Claude Code uses there, `./ty.cmd doctor ...`. In release 0.4.2 and earlier the scripts are beside it, and
 it is `python doctor.py ...`.
 
 This is not the owner's rig: `docs/agents/owner-rig.md` is not about it.

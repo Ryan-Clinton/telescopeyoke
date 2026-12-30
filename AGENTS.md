@@ -104,7 +104,8 @@ given out point there (the owner, 8 December 2026).
 The scripts are in `scripts/` (since 22 December 2026); the root keeps `ty`,
 the installers, the project files and each install's data. Every script runs
 as `./ty NAME` (`./ty mount status` is `scripts/mount.py status`), which is
-how to type them and how the docs give them. `config.ROOT` is the checkout,
+how to type them and how the docs give them. On Windows it is `.\ty NAME`, and
+`./ty.cmd NAME` from Git Bash (there `./ty` looks for a python3 that Windows' Python does not have). `config.ROOT` is the checkout,
 `config.SRC` the scripts' folder.
 
 The full list of modules is `docs/architecture.md`; what an agent needs
