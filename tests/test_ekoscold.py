@@ -237,3 +237,14 @@ def test_a_wheel_still_said_to_be_in_place_after_its_power_went_has_not_passed(m
         return SimpleNamespace(is_alive=lambda: False)
     got = ec.wheel_cut(client, wheel, 3, False, cut, lambda line: None, clock=lambda: clock[0])
     assert (got["noticed"], got["said_gone"], got["in_place"], got["names_kept"]) == (mended, mended, True, True)
+
+
+def test_a_wheel_not_yet_on_usb_is_asked_again_and_its_answers_kept():
+    clock, said = [0.0], [[0, 0], [1, 7]]
+
+    def open_wheel():
+        if clock[0] < 1:
+            raise OSError("open failed")
+        return SimpleNamespace(write=lambda two: 2, read=lambda n, ms: said[clock[0] >= 2], close=lambda: None)
+    got = ec.answers(open_wheel, 2.5, lambda: clock[0], lambda s: clock.__setitem__(0, clock[0] + s))
+    assert got == [(0.0, None, None), (0.5, None, None), (1.0, 0, 0), (1.5, 0, 0), (2.0, 1, 7)]

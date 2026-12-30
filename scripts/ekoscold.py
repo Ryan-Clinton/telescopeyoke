@@ -712,6 +712,7 @@ def wheel(args):
     import usbpower
     if keeper.running() or ekos.running():
         raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera, whose USB power is the wheel's: close it first")
+    indicam.no_fault("its USB power is not cut")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     rig = Rig.__new__(Rig)          # its wheel alone: the camera is not opened
     rig.names, wrong, kept = dict(REAL, program=str(args.wheel_driver or REAL["program"])), [], []
@@ -751,6 +752,66 @@ def wheel(args):
     finally:
         mine.release()
     return wrong
+
+
+def answers(open_wheel, seconds=25.0, clock=time.monotonic, sleep=time.sleep):
+    """What the wheel answers every half second from now on, only asked: [(seconds, filter, how many filters)], None while it is not on
+    USB. Opened plainly: sxwheel's own opening would switch the hub's port for a wheel it does not find."""
+    began, out, device = clock(), [], None
+    while clock() - began < seconds:
+        at = round(clock() - began, 1)
+        try:
+            device = device or open_wheel()
+            device.write([0, 0])
+            said = device.read(2, 500)
+            out.append((at, *([int(b) for b in said[:2]] if len(said) >= 2 else [None, None])))
+        except (OSError, ValueError):
+            device = None
+            out.append((at, None, None))
+        sleep(0.5)
+    if device:
+        device.close()
+    return out
+
+
+def firstturn(args):
+    """The turn the wheel makes as its power comes on, and where that ends, from filter 4 and from 6, with no driver asking it for one.
+    It judges nothing: []."""
+    import keeper
+    import sxwheel
+    import usbpower
+    if keeper.running() or ekos.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera, whose USB power is the wheel's: close it first")
+    indicam.no_fault("its USB power is not cut")
+    client, kept, mine = indi.Indi("127.0.0.1", indicam.PORT), [], ekos.only_one()
+
+    def plainly():
+        device = sxwheel._hid().device()
+        device.open(sxwheel.VENDOR, sxwheel.PRODUCT)
+        return device
+    try:
+        devices = client.devices()
+        if REAL["wheel"] in devices:
+            raise Refusal("CAMERA_NOT_CONNECTED", "INDI has the wheel's driver open, and would ask it for a filter")
+        for camera in [d for d in devices if d.startswith(REAL["camera"] + " ")]:
+            if (indicam.power(client, camera) or 0) > 0:
+                raise Refusal("CAMERA_NOT_CONNECTED", "the camera is being cooled: its USB power is not cut")
+            let_go(client, camera)
+        for place in (4, 6):
+            with sxwheel.Wheel.open() as one:
+                one.move(place)
+            indicam.clocked(f"on filter {place}; its USB power cut")
+            usbpower.cycle(say=indicam.clocked)
+            said = answers(plainly)
+            kept.append({"from": place, "answers": said})
+            for n, (at, *now) in enumerate(said):
+                if not n or now != list(said[n - 1][1:]):
+                    indicam.clocked(f"  {at:.1f} s: {'not on USB' if now[0] is None else f'filter {now[0]} of {now[1]}'}")
+        records.write(here() / (time.strftime("%Y%m%d-%H%M%S") + "-firstturn") / "record.json", {"cuts": kept}, stamp=True)
+    finally:
+        mine.release()
+        client.close()
+    return []
 
 
 def bench(args):
@@ -814,7 +875,7 @@ def sim(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel"])
+    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel", "firstturn"])
     parser.add_argument("--wheel-driver", type=Path, help="bench, wheel: this program for the wheel, and not started again after a power cut")
     parser.add_argument("--times", type=int, default=3, help="starts: how many")
     parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
@@ -846,6 +907,10 @@ def main():
         parser.error(f"no changed KStars in {args.changed}: ./ty kstarsdev install puts one there, or --kstars installed")
     if args.wheel_driver and not os.access(args.wheel_driver, os.X_OK):
         parser.error(f"no program {args.wheel_driver}")
+    if args.dry_run and args.command == "firstturn":
+        print("The filter wheel turned to 4 and to 6, its USB power (the camera's and focuser's with it) cut for a few seconds at each, then only "
+              "asked where it is. About two minutes; the camera is let go, no cooling.")
+        return
     if args.dry_run and args.command == "wheel":
         print("The filter wheel alone, the camera not opened: turned, and its USB power cut (the camera's and focuser's with it) standing, "
               "turning, and for 30 s. About four minutes; no cooling.")
@@ -864,7 +929,7 @@ def main():
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), sim_home(args.kstars)))
     kstarsdev.APP = args.changed
     try:
-        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "bench": bench}[args.command](args)
+        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "firstturn": firstturn, "bench": bench}[args.command](args)
     except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError, indi.IndiError) as why:
         sys.exit(f"FAILED: {getattr(why, 'message', why)}")
     print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)
