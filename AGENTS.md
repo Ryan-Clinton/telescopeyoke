@@ -83,7 +83,9 @@ TelescopeYoke for my telescope"):
 4. Keep apart what was detected, measured, set, and said by them; `./ty onboard`
    says which. `--confirm`, `--goal` and `--experience` are their word only.
    A test is passed on its evidence, never because it was run.
-5. Installing says first what it changes; the first moves are with them beside
+5. "Running now" in `./ty onboard` (KStars/Ekos, INDI, PHD2, N.I.N.A.) means it may be
+   observing: install nothing and open no device until they say it is free.
+6. Installing says first what it changes; the first moves are with them beside
    the mount ("Safety invariants").
 
 ## Public home

@@ -62,7 +62,9 @@ packages+=(python3-astroquery)
 packages+=(python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1)
 if ! $planner_only; then
     # uhubctl: ./ty camera_test --power-cycle cuts the camera's power at the hub's port
-    packages+=(indi-bin astap-cli ffmpeg speech-dispatcher uhubctl)
+    packages+=(astap-cli ffmpeg speech-dispatcher uhubctl)
+    # An INDI already here (KStars/Ekos's own) is left as it is: naming it would move it to another version.
+    command -v indiserver >/dev/null || packages+=(indi-bin)
     # sxwheel.py: the Starlight Xpress filter wheel, a USB HID device
     packages+=(python3-hid)
 fi

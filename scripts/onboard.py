@@ -36,6 +36,7 @@ from pathlib import Path
 
 import config
 import filepaths
+import host
 import interface
 import records
 
@@ -64,6 +65,7 @@ EXPERIENCE = {
     "experienced": "experienced: no explanations unless asked",
     "ekos": "already using KStars/Ekos: start from its profile, no explanations unless asked",
 }
+OBSERVATORY = {"kstars": "KStars/Ekos", "indiserver": "an INDI server", "phd2": "PHD2", "phd2.bin": "PHD2", "nina": "N.I.N.A."}
 # KStars's own file, as KDE's Flatpak keeps it and as the distro's build does.
 KSTARS = tuple(Path.home() / place / "kstars/userdb.sqlite"
                for place in (".var/app/org.kde.kstars/data", ".local/share"))
@@ -113,7 +115,8 @@ def confirm(step):
     elif step == "camera":
         entry["settings"] = camera()
     elif step in ("frame", "first-light"):
-        entry["light_path"] = list(config.light_path())
+        # The camera's own figures too: a new camera put in the same profile keeps its name.
+        entry["light_path"], entry["settings"] = list(config.light_path()), camera()
     elif step == "moves":
         entry["mount"] = mount_identity()
 
@@ -160,7 +163,8 @@ def ekos_profiles(books=None):
                 # opticaltrains came with KStars 3.6.1; without it the drivers still say something.
                 rows = {t: [dict(r) for r in db.execute(f"select * from {t}")] if t in tables else []
                         for t in ("profile", "driver", "telescope", "opticaltrains")}
-        except (sqlite3.Error, OSError):
+        except (sqlite3.Error, OSError):        # KStars writing it, or damaged: not the same as having none
+            out.append({"profile": f"{book}: could not be read just now", "drivers": [], "trains": []})
             continue
         scopes = {}
         for s in rows["telescope"]:
@@ -193,9 +197,16 @@ def seen_here():
     """What is here, looked at without asking the person or any device:
     detected, not confirmed. Nothing of the real kit in the demo."""
     if config.DEMO:
-        return {"usb": [], "ekos": []}
+        return {"usb": [], "ekos": [], "running": []}
     import newhardware
-    return {"usb": newhardware.usb_inventory(), "ekos": ekos_profiles()}
+    return {"usb": newhardware.usb_inventory(), "ekos": ekos_profiles(), "running": running()}
+
+
+def running():
+    """The observatory software going now, whose devices are not to be
+    touched: by its processes' names, asking it nothing."""
+    names = {Path(words[0]).name.lower().removesuffix(".exe") for _, words in host.processes() if words}
+    return [shown for name, shown in OBSERVATORY.items() if name in names]
 
 
 def own_site():
@@ -301,13 +312,18 @@ def steps(check=True):
         if step == "moves":
             # Given for one mount: another lead, address or link is another mount.
             return entry.get("at") if entry.get("mount") == mount_identity() else None
-        return entry.get("at") if not bound or entry.get("light_path") == path else None
+        if bound and (entry.get("light_path") != path or entry.get("settings", camera()) != camera()):
+            return None
+        return entry.get("at")
 
     # The frames by the light path in use, newest first: its camera and focal
     # length, and its train when the frame names one (frames before
     # TELESCOP was written count by the first two).
+    # A frame bigger than the sensor in the settings came from another camera.
+    now = camera()
     mine = [(place, more) for place, made_with, more in sessions()
-            if made_with == path and more["train"] in (None, train())]
+            if made_with == path and more["train"] in (None, train())
+            and more["size"][0] <= (now["width"] or 0) and more["size"][1] <= (now["height"] or 0)]
 
     out = []
 
@@ -427,6 +443,9 @@ def main():
     print(f"\nKit{' (the example settings, not theirs yet)' if k['source'] == 'example' else ''}: the {k['camera']} "
           f"({'cooled' + (', kept cold by keeper.py' if k['keeper'] else ', not by keeper.py') if k['cooled'] else 'not cooled'}, "
           f"{'mono' if k['mono'] else 'colour'}), {'a' if k['filter_wheel'] else 'no'} filter wheel, {focuser}.")
+    if data["found"]["running"]:
+        print(f"\nRunning now: {', '.join(data['found']['running'])}. It may be observing: open no camera, mount or "
+              "focuser from here, and install nothing, until the person says it is free.")
     if data["found"]["usb"] or data["found"]["ekos"]:
         print("\nFound here (not confirmed as theirs):")
     for d in data["found"]["usb"]:

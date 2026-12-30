@@ -200,6 +200,13 @@
               }
             }
           }
+        },
+        "running": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Observatory software going now, whose devices are not to be touched."
         }
       }
     },

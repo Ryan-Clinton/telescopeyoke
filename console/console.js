@@ -726,8 +726,9 @@ function drawOnboard() {
          [focuser("By hand", "manual-focuser"), focuser("The project's motor focuser", "motor-focuser")]),
     line("Location", step("site").done ? "your own" : "still the example's", step("site").done, change())]);
   const seenHere = [
+    ...setup.found.running.map((name) => ["Running now", `${name}: leave its camera and mount alone until it has finished`]),
     ...setup.found.usb.map((d) => ["USB", `${d.kind} (${d.name || "no name"}): ${d.support}`]),
-    ...setup.found.ekos.map((p) => ["Ekos profile", `${p.profile}: ${p.drivers.map((d) => `${d.role} ${d.driver}`).join(", ")}`
+    ...setup.found.ekos.map((p) => ["Ekos profile", [p.profile, p.drivers.map((d) => `${d.role} ${d.driver}`).join(", ")].filter(Boolean).join(": ")
       + p.trains.map((t) => t.sample ? "; its telescope is KStars's own sample, not set" : `; ${t.telescope}`).join("")])];
   fill($("welcome-found"), seenHere.length ? seenHere.map(([name, text]) => el("div", { class: "step" },
        el("span", { class: "name", text: name }), el("span", { class: "what", text }))) : "Nothing recognised is plugged in, and no Ekos profile was found.");

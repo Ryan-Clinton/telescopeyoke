@@ -1,14 +1,18 @@
 """What onboarding finds and keeps: an Ekos profile read from KStars's own
 file, whose sample telescope is never taken for the person's; and their
 answers kept for the next session."""
+import os
 import sqlite3
+import subprocess
 import sys
+import types
 from contextlib import closing
 
 import pytest
 
 import config
 import doctor
+import host
 import interface
 import newhardware
 import onboard
@@ -46,10 +50,11 @@ def test_ekos_profiles_and_the_sample_telescope(book, tmp_path):
     assert book.read_bytes() == before
 
 
-def test_an_unreadable_file_is_no_profile(tmp_path):
+def test_an_unreadable_file_is_said(tmp_path):
     bad = tmp_path / "userdb.sqlite"
     bad.write_text("not a database, and long enough to be looked at as one")
-    assert onboard.ekos_profiles([bad]) == []
+    only, = onboard.ekos_profiles([bad])
+    assert "could not be read" in only["profile"] and not only["drivers"]
 
 
 def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
@@ -66,7 +71,7 @@ def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
 
 def test_the_demo_says_nothing_of_the_real_kit(monkeypatch):
     monkeypatch.setattr(config, "DEMO", True)
-    assert onboard.seen_here() == {"usb": [], "ekos": []}
+    assert onboard.seen_here() == {"usb": [], "ekos": [], "running": []}
 
 
 def test_the_183m_is_known_by_its_own_number():
@@ -95,3 +100,53 @@ def test_how_the_camera_is_read_is_never_a_question():
     done, _, _ = onboard.settings_step("camera", dict(example, camera="533mc", pixel_size_um=3.76), example, {})
     assert done
     assert not onboard.settings_step("camera", dict(example, camera="533mc"), example, {})[0]
+
+
+@pytest.mark.skipif(host.WINDOWS, reason="Windows refuses a second opener by itself")
+def test_a_lead_is_asked_nothing_on_a_new_install_or_while_another_program_has_it(monkeypatch):
+    """30 December 2026: the example's settings match any FTDI lead, and the check wrote to it: with Ekos
+    driving a mount through that lead, its motor board would have been sent the handset's questions."""
+    ours, theirs = os.openpty()
+    port = os.ttyname(theirs)
+    opened = []
+    monkeypatch.setitem(sys.modules, "serial", types.SimpleNamespace(
+        Serial=lambda *a, **k: opened.append(a) or (_ for _ in ()).throw(OSError("opened"))))
+    monkeypatch.setattr(doctor, "find_serial_port", lambda: port)
+    monkeypatch.setattr(doctor, "mount_link", lambda: "handset")
+    monkeypatch.setattr(doctor, "check_site_for_moves", lambda: (doctor.FAIL, "the example's"))
+    assert "not asked" in doctor.check_handset()[1] and doctor.handset_identity() == (None, None, None)
+    monkeypatch.setattr(doctor, "check_site_for_moves", lambda: (doctor.OK, "their own"))
+    other = subprocess.Popen([sys.executable, "-c", f"f = open({port!r}, 'rb+', buffering=0); print('has it', flush=True); input()"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        other.stdout.readline()
+        assert "has the mount's lead open" in doctor.check_handset()[1] and not opened
+    finally:
+        other.communicate(b"\n")
+    doctor.check_handset()
+    assert len(opened) == 1         # theirs, and free: asked as before
+    os.close(ours)
+    os.close(theirs)
+
+
+def test_a_new_camera_in_the_same_profile_undoes_what_was_said_of_the_old(tmp_path, monkeypatch):
+    cam = {"camera": "183c", "pixel_size_um": 2.4, "width": 5440, "height": 3648, "backend": "indi"}
+    monkeypatch.setattr(onboard, "RECORD", tmp_path / "onboard.json")
+    monkeypatch.setattr(onboard, "camera", lambda cfg=None: dict(cam))
+    monkeypatch.setattr(onboard, "sessions", lambda: [(tmp_path, list(config.light_path()), {"train": None, "size": (5440, 3648)})])
+    (tmp_path / "final.jpg").touch()
+    for step in ("camera", "frame", "first-light", "manual-focuser"):
+        onboard.confirm(step)
+
+    def done():
+        return {s["step"] for s in onboard.steps(check=False) if s["done"]}
+    assert {"camera", "camera frame", "first light"} <= done()
+    cam.update(pixel_size_um=3.76, width=3008, height=3008)
+    assert not {"camera frame", "first light"} & done()
+    assert "manual-focuser" in onboard.kept()["confirmed"]      # the focuser is the same one
+
+
+def test_a_camera_alone_is_ready_without_a_mount():
+    ok, bad = [(doctor.OK, "")], [(doctor.FAIL, "")]
+    ready = doctor.ready({"planner": ok, "mount": bad, "camera": ok, "imaging": ok})
+    assert ready["camera"] and ready["imaging"] and not ready["mount"] and not ready["goto"]

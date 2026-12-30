@@ -281,6 +281,8 @@ def check_direct():
     where = find_serial_port()
     if not where:
         return FAIL, "motor board not checked: no link to the mount"
+    if mount_link() == "eqdir" and (why := not_asked(where)):
+        return FAIL, why
     try:
         link = direct.Udp(where) if mount_link() == "wifi" else direct.Serial(where, config.hardware()["mount"].get("baud", 9600))
         try:
@@ -330,6 +332,18 @@ def check_serial_lead():
     return OK, f"{lead} ({Path(port).name})"
 
 
+def not_asked(port):
+    """Why the mount's port is not to be opened by a check, or None. On a new
+    install the settings are the example's, and its adapter's name (FTDI)
+    fits many a lead that is no handset; and a port another program has open
+    (Ekos's mount driver, say) is that program's alone."""
+    if check_site_for_moves()[0] != OK:
+        return ("a lead is there and was not asked anything: the settings are still the example's, so whose it is "
+                "is not known (./ty doctor --probe PORT asks one port, which only reads)")
+    user = host.port_user(port)
+    return f"not asked: {user} has the mount's lead open" if user else None
+
+
 def check_handset():
     if _demo():
         return OK, "simulated handset, set up (demo)"
@@ -343,6 +357,8 @@ def check_handset():
     port = find_serial_port()
     if not port:
         return FAIL, "handset not checked: no serial lead"
+    if why := not_asked(port):
+        return FAIL, why
     try:
         import serial
         with serial.Serial(port, 9600, timeout=2) as s:
@@ -656,7 +672,7 @@ def handset_identity():
             link = simulator.SimulatedHandset()
             return (*identity(link), gives_position(link))
         port = find_serial_port() if mount_link() == "handset" else None
-        if not port:
+        if not port or not_asked(port):
             return None, None, None
         import serial
         with serial.Serial(port, 9600, timeout=2) as link:

@@ -326,6 +326,24 @@ def serial_port(match):
     return None
 
 
+def port_user(port):
+    """The name of another program that has this serial port open, or None.
+    Linux lets two programs open one port, and what one sends the other's
+    device hears; Windows refuses the second by itself."""
+    if WINDOWS:
+        return None
+    real = os.path.realpath(port)
+    for pid in glob.glob("/proc/[0-9]*"):
+        if pid == f"/proc/{os.getpid()}":
+            continue
+        try:
+            if any(os.path.realpath(fd) == real for fd in glob.glob(f"{pid}/fd/*")):
+                return Path(pid, "comm").read_text().strip()
+        except OSError:         # gone, or another user's
+            continue
+    return None
+
+
 def serial_fallback():
     """The port to try when no lead matched. Windows has none: a guessed COM
     port could be anything."""
