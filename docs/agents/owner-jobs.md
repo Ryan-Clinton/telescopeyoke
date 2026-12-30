@@ -22,10 +22,7 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
   and Ha 76 of 150 min (68 of 26 December, 8 of the 16th). OIII at gain 800: none that can be used
   (17 December's 30 min was aimed 26' east of the nebula, marked `not-for-pictures`), so OIII starts from nothing, moonless.
   The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
-- **The mount's old count** (the session's job, nothing for the owner): the tube was put home by hand on 27 December.
-  Read `./ty mount status` before any move, then polar and true home as in every setup.
-- **`./ty emergency-park` on the real mount**, to the end, with a run going and another job queued behind it. Its first real use (28 December, 05:36, "rain again. park it") started the moment the owner said it, and 15 s into the drive a queued `mount home`, refused as the mount was in use, sent its own clean-up stop and stopped the park, which waited on without noticing; the leads came out 32 s later. Mended the same morning (`mount.Held`, `indimount.PARK_LOST_S`, `emergencypark.drop_queued_moves`): tests only so far, not the mount.
-- **The emergency park's warm-up while KStars has the camera** (needs the camera plugged in, no sky). On 28 December the run was ended by force, so it never gave the camera back, no keeper took it, and no warm-up was started. `warm_when_back` also waits only after a park that succeeds. Wanted: the camera taken back and warmed whatever became of the run and the move.
+- **The emergency park's warm-up while KStars has the camera** (needs the camera plugged in, no sky). On 28 December the run was ended by force, so it never gave the camera back, no keeper took it, and no warm-up was started. On 29 December, 17:36, Ekos's focus gave it back after the park and it was warmed, 21 s later. `warm_when_back` still waits only after a park that succeeds, and a run ended by force is not shown. Wanted: the camera taken back and warmed whatever became of the run and the move.
 - **`./ty indimount serve --at-home` on the real mount** (needs it powered): after a tube put home by hand with the mount left on,
   the counts set to home without a power cycle. Passed on EQMod's simulator, 27 December 2026.
 
@@ -198,18 +195,6 @@ its job comes off this list.
 
 ## By day, with the kit (indoors or out)
 
-- **The 183M kept by INDI all evening** ([why](../roadmap.md#handing-work-to-established-software)). Indoors, its 12 V and
-  USB in, cap on, no keeper: `./ty myfp2 serve --camera` as a job, then `./ty indicam bench` (3 hours: the cooling ramp,
-  two hours of cold 60 s frames, their headers, Ekos opened and closed half way, the warm-up) and `./ty indicam replug`.
-  First run 19 December 2026, stopped: the driver's ramp and our own steps were both steering the cooler, and the sensor
-  stuck at -0.9 °C. Run again the same night: 120 of 120 frames, steady at -5.5 to -4.9 °C for the first hour, then NOT PASSED: Ekos's
-  visit stopped the cooler (mended in `ekos.py`; [what it was](../roadmap.md#handing-work-to-established-software)), and
-  the second hour was warm. The driver's own ramp fell 6 °C in the first minute, so the cooling is by our steps.
-  Ekos Capture as the only exposer then PASSED on the camera, warm (`./ty ekoscapture bench`). A short cold run
-  after the mend was stopped by the guard as it began to cool (02:13, 20 December: 12.5 °C with 19.9 °C asked), and the
-  fault was cleared that morning with no hands. Still owed: KStars's own newer driver on the bench beside ours
-  (the roadmap, "A newer driver first", with the order to check it in); if it cools gently, the two
-  hours cold with Ekos's visit in it, and `replug`, which needs hands on the USB lead.
 - **EQMod's 20° floor on the real mount**: `./ty indimount serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./ty indimount sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Tabby's watch moved onto `photometry.py`** (no kit needed): the Photutils measurement is written and tried on the five
@@ -379,7 +364,7 @@ the commands are in that README.
 ### Faults in what is in use now
 
 - **INDI 2.2.6 and EQMod 1.8 on the kit**: tried on the mount, the focuser and the guide camera on 27 December 2026 (C1 of [the test plan](../development/ekos-sky-test.md));
-  a real session with guiding is owed (S8). INDI is from its own apt repository `ppa:mutlaqja/ppa`, its packages held (`apt-mark unhold` to update). What was
+  the real session (S8) was closed on 28 December, all passed but the guiding figures. INDI is from its own apt repository `ppa:mutlaqja/ppa`, its packages held (`apt-mark unhold` to update). What was
   replaced is kept in `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
   way back to EQMod 1.2 run on that.
 
@@ -688,7 +673,6 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 - Ubuntu's waiting updates on the laptop, which want a restart: once the builds are through.
 - Delete `polaris.py` (daytime Polaris, 1,052 lines, its screens and docs)? Recommended, as Polaris is behind the house from
   ralphie-side. Put to the owner on 19 and 20 December 2026, no answer; it stays, unused, until they say.
-- `./ty indicam replug` needs their hands on the camera's USB lead, at a time that suits them.
 
 ## Settled, not to be done
 

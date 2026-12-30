@@ -194,6 +194,14 @@ The experiments listed when most of the code had met only a simulated sky.
 
 ## Night by night, newest first
 
+### The evening of 29 December 2026: `./ty emergency-park` on the real mount, four times
+
+On the owner's word "rain", with the tube away from home: 17:35:38 to 17:36:03, 18:44:03 to 18:44:34, 20:06, and 23:19:46 to 23:19:52, parked at home each time.
+At 18:44 five true home jobs were waiting and were taken off the queue first, so none moved the mount afterwards; at 20:06 a true home run was half way
+through and was stopped. This closes what failed on 28 December, 05:36, when a queued job's clean-up stopped the park. The camera was warmed afterwards at 17:36, where
+Ekos gave it back. **Not shown:** the camera warmed when the run holding it had to be ended by force; the mount's link lost during a park.
+Record: `cache/emergency-park.log` keeps only the last; the times of 17:36 and 18:44 are from the session's record.
+
 ### 30 December 2026: the telescope asked from outside
 
 The relay on its public address, the owner's telescope joined to it (indoors, PHD2 off), and a script signing in as a

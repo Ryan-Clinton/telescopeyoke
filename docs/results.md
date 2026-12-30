@@ -19,6 +19,15 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Does one word park the telescope when it rains? 29 December 2026
+
+- **Evidence:** instrument characterisation, on the real mount outside.
+- **Question:** does `./ty emergency-park` reach home whatever is running or queued?
+- **Done with:** the EQ3 Pro on EQMod, `emergencypark.py`, on the word "rain" from the person at the telescope.
+- **Result:** parked at home four times out of four that evening, in 6 to 31 s where it was timed; once with five jobs queued, taken off first, and once with a true home run half way through.
+- **Does not show:** the camera warmed after a run that had to be ended by force, or a lead lost during the park.
+- **Record:** [validation](validation.md#the-evening-of-29-december-2026-ty-emergency-park-on-the-real-mount-four-times).
+
 ## Can Ekos run a whole night's imaging for TelescopeYoke? On simulators, 29 December 2026
 
 - **Evidence:** controlled software validation, on simulators. No telescope and no sky.
