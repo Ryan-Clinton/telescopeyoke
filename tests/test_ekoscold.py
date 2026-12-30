@@ -40,6 +40,9 @@ class Rig:
     def cool(self):
         self.did.append("cooled")
 
+    def wheel_again(self, filters):
+        self.did.append("wheel again")
+
 
 @pytest.mark.parametrize("says_gone", [True, False])
 def test_the_camera_is_lost_both_ways_and_a_silent_driver_is_a_failure(says_gone):
@@ -70,6 +73,8 @@ def test_the_camera_is_lost_both_ways_and_a_silent_driver_is_a_failure(says_gone
     after(1)
     assert [lost["by"] for lost in losses.all] == ["our watch", "KStars itself"]
     assert len(losses.all) == 2 and rig.did[-1] == "cooled"
+    # Its power went with the camera's; a loss in INDI alone leaves the wheel be.
+    assert rig.did.count("wheel again") == 1 and rig.did[-2] == "wheel again"
 
 
 def test_a_camera_that_never_comes_back_ends_the_run():

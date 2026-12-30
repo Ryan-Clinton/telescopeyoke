@@ -208,6 +208,15 @@ class Rig:
         with open(self.fifo(), "w") as pipe:
             pipe.write(f"{action} {self.names['program']}\n")
 
+    def wheel_again(self, filters):
+        """The wheel's driver started again. The camera's socket on the hub carries the wheel too, and INDI's SX driver goes on writing
+        to the wheel that went: no filter could be changed for 24 minutes, until this (30 December 2026)."""
+        for action in ("stop", "start"):
+            self.wheel(action)
+            self.client.pump(3)
+        self.name_filters(filters)
+        self.say("the wheel's driver started again: the wheel lost its power with the camera")
+
     def name_filters(self, filters):
         """The wheel connected, and told what its places hold: Ekos asks for a filter by name."""
         wheel = self.names["wheel"]
@@ -246,8 +255,8 @@ class PretendRig(Rig):
 class Losses:
     """The camera lost each way in turn while Ekos works, then connected again by whoever does that, and cooled again by us."""
 
-    def __init__(self, rig, target, clock=time.monotonic):
-        self.rig, self.target, self.clock, self.all = rig, target, clock, []
+    def __init__(self, rig, target, clock=time.monotonic, bands=()):
+        self.rig, self.target, self.clock, self.bands, self.all = rig, target, clock, bands, []
 
     def __call__(self, night):
         self.rig.look()
@@ -269,6 +278,8 @@ class Losses:
             if self.rig.connected():
                 lost.update(back=now, back_at=time.time(), by="our watch" if night.stalls > lost["stalls"] else "KStars itself")
                 self.rig.say(f"the camera is connected again, {now - lost['gone']:.0f} s after")
+                if lost["how"] == "power":
+                    self.rig.wheel_again(self.bands)
                 self.rig.cool()
                 lost["cold"] = True
                 night.moved = time.monotonic()      # nobody looked for frames while it cooled
@@ -379,7 +390,7 @@ def part(kind, rig, folder, bands, args, check):
     # Close to the pole, so up at any hour; no step but the frames.
     first, second, third = ({"name": name, "ra": 38, "dec": 89, "steps": [], "frames": frames(counts)} for name, counts in
                             (("first", [(bands[0], 6), (bands[1], 3)]), ("second", [(bands[0], 4)]), ("third", [(bands[0], 4)])))
-    losses, bits = Losses(rig, first), {}
+    losses, bits = Losses(rig, first, bands=bands), {}
 
     def session(jobs, folder=folder):
         return es.Night(folder, jobs, judging(rig, rig.say, bits), PROFILE, horizon=False, say=rig.say,
