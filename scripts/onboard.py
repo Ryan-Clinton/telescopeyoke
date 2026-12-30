@@ -454,7 +454,8 @@ def main():
         print(f"  Ekos profile \"{p['profile']}\": " + ", ".join(f"{d['role']} {d['driver']}" for d in p["drivers"]))
         for t in p["trains"]:
             print(f"    {t['name']}: " + ("telescope not set (KStars's own sample)" if t["sample"] else
-                                         f"{t['telescope']}, reducer {t['reducer']}"))
+                                         f"{t['telescope']}, reducer {t['reducer']}")
+                  + "".join(f", {t[k]}" for k in ("mount", "camera", "focuser", "filterwheel") if t[k]))
     asked = data["about"]
     print(f"\nWants: {GOALS.get(asked['goal'], 'not asked yet (--goal)')}. "
           f"Explain: {EXPERIENCE.get(asked['experience'], 'not asked yet (--experience)')}.")

@@ -234,6 +234,10 @@ you choose to reach your ASCOM drivers through Alpaca ([Hardware](hardware.md#al
 has and has not been proven there is in [the table](validation.md#what-has-been-proven-feature-by-feature) and, in full, in
 [validation.md](validation.md#what-has-and-has-not-been-proven-in-full).
 
+**Ubuntu inside Windows (WSL)** runs the planner and the demo's commands, tried on 30 December 2026. It sees no USB device unless
+each is passed through from Windows (`usbipd`), which nobody has tried with a camera or mount here: for the telescope
+itself, use Windows as below or a computer running Ubuntu.
+
 **Typing the commands.** These documents write them for Linux, as `./ty NAME`.
 On Windows, in the project folder:
 
