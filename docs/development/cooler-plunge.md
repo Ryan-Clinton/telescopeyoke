@@ -78,7 +78,7 @@ What was known and not known before that:
 | The same driver process, at its second connection, cooled as it should at 17:03 | whether the first connection matters: once each |
 | | whether an older build of ours, or INDI's own driver, does it too: a fault found, or one we made |
 
-From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`). What Ekos would have shown is not known.
+From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`): for this fault that is after the driver's 10 minutes, not at once. What Ekos would have shown is not known.
 
 ## What the records show
 
