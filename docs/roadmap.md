@@ -368,6 +368,8 @@ Later, if people ask for them:
 
 - Raspberry Pi or other small computer strapped to the telescope.
 - Controls on the web page, behind a login.
+- The read-only MCP server reached from an ordinary Claude or ChatGPT chat, for people with no
+  coding agent ([what is missing](agents/mcp.md#from-an-ordinary-claude-or-chatgpt-chat-planned-not-built)).
 - Letting an agent request a move over MCP, carried out only after a person
   approves that exact move (designed in `docs/agents/safety.md`, not built).
 - The MCP server moved onto the official MCP Python SDK, once MCP is a feature people

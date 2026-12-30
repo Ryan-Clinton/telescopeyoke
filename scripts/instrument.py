@@ -37,6 +37,7 @@ PATROL_GAIN = 800        # Altair's for the 183M (12 December 2026; was the 183C
 # (1 e-/ADU; AAVSO's CMOS photometry advice is 1 to 5). Altair's gain is percent of 1x, and the IMX183's
 # 15,000 e- over 12 bits is 3.66 e-/ADU at 1x, so unity is about 370 (a 183C owner measured 398).
 PHOTOMETRY_GAIN = 400
+_missing = {}              # missing_calibration's answers, by the settings asked for and the library's state
 COOL_RATE = 1.0            # °C a minute: the cooler's ramp (altair.py, never one jump)
 
 
@@ -68,7 +69,13 @@ def missing_calibration(cfg, exposure, gain, band):
              "OFFSET": cfg["camera"].get("offset"), "TELESCOP": cfg["train"]["name"], "XBINNING": 1}
     if band:
         cards["FILTER"] = band
-    return list(stacking.MatchedCalibration(exposure, gain, header=cards).missing)
+    # Every answer reads whole masters, and one night's plan asks the same few 60 times over: kept until
+    # the library's folder changes (a master is only ever added: stacking.keep_master).
+    folder = stacking.library(camera)
+    key = (str(folder), folder.stat().st_mtime_ns if folder.exists() else None, tuple(sorted(cards.items(), key=str)))
+    if key not in _missing:
+        _missing[key] = tuple(stacking.MatchedCalibration(exposure, gain, header=cards).missing)
+    return list(_missing[key])
 
 
 def references_in(field, band, mosaic=None):

@@ -3,7 +3,7 @@
 
     ./ty mcp_server            speaks the Model Context Protocol on stdin/stdout
 
-For Claude Code:   claude mcp add telescopeyoke -- /path/to/telescopeyoke/mcp_server.py
+For Claude Code:   claude mcp add telescopeyoke -- /path/to/telescopeyoke/ty mcp_server
 Other MCP hosts take the same command in their own configuration.
 
 It offers the night plan, targets, the hardware's state, the current imaging
@@ -42,7 +42,7 @@ TOOLS = {
     "get_night_plan": (
         "Tonight in brief: GO / MARGINAL / NO-GO, the clear window, darkness, the Moon, and "
         "the three best targets now.",
-        DEMO, [], lambda a: agent.night(a.get("demo", False)), True),
+        DEMO, [], lambda a: _night(a.get("demo", False)), True),
     "list_targets": (
         "The best targets tonight, best first, with when and where each is best and why it "
         "ranks as it does.",
@@ -78,11 +78,17 @@ TOOLS = {
 RESOURCES = {
     "telescope://status": ("Hardware and imaging state", lambda: agent.status()),
     "telescope://capabilities": ("What can be done right now", lambda: agent.capabilities()),
-    "telescope://night": ("Tonight in brief", lambda: agent.night()),
+    "telescope://night": ("Tonight in brief", lambda: _night()),
     "telescope://session/current": ("The newest imaging run", lambda: agent.session()),
     "telescope://observing": ("Sky, focus, tracking and imaging in one snapshot",
                               lambda: agent.observing()),
 }
+
+
+def _night(demo=False):
+    """agent.night() without the papers' own text: that was 73,000 of its 131,000 characters, over what
+    Claude Code takes from a tool and close to claude.ai's limit. How many are unread is in `research`."""
+    return {k: v for k, v in agent.night(demo).items() if k != "papers"}
 
 
 def _simulate(name):

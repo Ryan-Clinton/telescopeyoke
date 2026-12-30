@@ -8,6 +8,8 @@ proven is `docs/validation.md` ("Current conclusions").
 
 Work since 0.5.0, to 29 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
 
+- **The night's plan comes in about half the time or less**, and the observing snapshot says when its focus or imaging
+  figures are from another night.
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
   once, whatever the schedule is doing.
 - **The security camera says when the sky is clearing** ([spec](docs/skycam-spec.md)): a look a minute, the schedule

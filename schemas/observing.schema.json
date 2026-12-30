@@ -136,6 +136,13 @@
         "reasons": {
           "type": "object"
         },
+        "age_s": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "seconds since the run's newest frame"
+        },
         "trend": {
           "type": "object"
         }

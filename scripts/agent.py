@@ -1421,6 +1421,13 @@ def discovery(hours=14, now=None, data=None):
             "open_candidates": open_}
 
 
+OLD_READING_S = 12 * 3600     # older than this, a reading is another night's
+
+
+def _how_old(seconds):
+    return f"{seconds / 86400:.0f} days" if seconds >= 2 * 86400 else f"{seconds / 3600:.0f} hours"
+
+
 def observing(demo=False):
     """One read-only snapshot of everything that bears on the picture: the
     sky, the focus, the tracking and the imaging run, with a plain-words note
@@ -1448,6 +1455,9 @@ def observing(demo=False):
         out["optics"] = {"hfr": reading["hfr"], "best_hfr": reading["best_hfr"],
                          "stars": reading["stars"], "age_s": round(time.time() - reading["saved"]),
                          "focus_state": "good" if good else "soft"}
+        if out["optics"]["age_s"] > OLD_READING_S:
+            out["notes"].append(f"The focus reading is {_how_old(out['optics']['age_s'])} old: "
+                                "it says nothing about the focus now.")
 
     if mount.DRIFT_FILE.exists():
         model = tracking.Model(mount.DRIFT_FILE)
@@ -1464,6 +1474,10 @@ def observing(demo=False):
     kept = [f for f in log if f["accepted"]]
     out["imaging"] = {k: run.get(k) for k in ("state", "name", "captured", "accepted",
                                               "acceptance_rate", "median_fwhm", "reasons")}
+    out["imaging"]["age_s"] = run.get("age")
+    if (run.get("age") or 0) > OLD_READING_S:
+        out["notes"].append(f"The newest imaging run ({run['name']}) ended {_how_old(run['age'])} ago: "
+                            "its figures, the drift among them, are not tonight's.")
     trend = _trend(kept)
     if trend:
         out["imaging"]["trend"] = trend
