@@ -1298,6 +1298,39 @@ class Memory:
         self.begin("after a USB power cut", before)
         self.unwind()
 
+    def asked(self, name, before, limit_s=360.0):
+        """A temperature 1 °C below the sensor asked for, and nothing else: the driver starts the cooler its own way. Until
+        the sensor has been within half a degree of it for 20 s; how far below it went, and the most power on the way."""
+        self.give(self.look(name)[0] - 1)
+        self.due = self.target
+        began, lowest, most, near = self.clock(), self.due, 0.0, None
+        while near is None or self.clock() - near < 20:
+            if self.clock() - began > limit_s:
+                self.stop(f"{name}: not settled at {self.target:g} °C in {limit_s / 60:.0f} min")
+            now, drive = self.look(name)
+            lowest, most = min(lowest, now), max(most, drive or 0.0)
+            near = None if abs(now - self.target) > 1 or not drive else near or self.clock()
+        row = {"start": name, "power_before_off": before, "most_power": round(most, 1),
+               "furthest_below_c": round(self.due - lowest, 1), "settled_s": round(self.clock() - began)}
+        self.starts.append(row)
+        self.say(f"{name}: settled in {row['settled_s']} s, {row['furthest_below_c']} °C below its set point at most, {most:.0f} % power at most")
+
+    def run_cure(self):
+        """A driver that lets the kept power go by itself (2.17): started, wound up, off for a minute, and asked again."""
+        self.off()
+        self.rest("before anything, off", 20)
+        self.asked("first start", None)
+        before = self.wind()
+        self.off()
+        self.rest("off, the power up")
+        self.asked("warm start, the power kept", before)
+        self.unwind()
+
+    def cured(self):
+        """Whether the warm start with power kept stayed within 2 °C of its set point; None where there was none."""
+        row = next((r for r in self.starts if r["start"] == "warm start, the power kept"), None)
+        return row and row["furthest_below_c"] <= 2
+
     def verdict(self):
         """What the starts show: True, False, or None where they do not settle it."""
         by = {row["start"]: row for row in self.starts}
@@ -1374,7 +1407,7 @@ def memory(args):
         check = Memory(client, cam, Guard(client, cam), say, cut, watching=watched)
         with activity.job("cooler memory", steps=["the cooler's starts"]) as job:
             job.expect(2700, "the cooler's starts")
-            check.run()
+            check.run_cure() if args.cure else check.run()
         kept["ended"] = "all the starts"
     except BaseException as ended:
         kept["ended"] = str(ended) or type(ended).__name__
@@ -1394,7 +1427,8 @@ def memory(args):
             say(f"the cooler was told to go off and the link had gone ({problem}): the service's watch turns it off")
         AIM_FILE.unlink(missing_ok=True)
         if check:
-            kept |= {"start_c": check.start, "starts": check.starts, "after_cut": check.after_cut, "verdict": check.verdict(),
+            kept |= {"start_c": check.start, "starts": check.starts, "after_cut": check.after_cut,
+                     "verdict": {"cured": check.cured()} if args.cure else check.verdict(),
                      "rows": check.rows}
             say(f"{kept['verdict']}")
         records.write(path, kept, stamp=True)
@@ -1428,6 +1462,8 @@ def main():
                     "hold it there this many seconds before the ramp")
     ap.add_argument("--ekos", action="store_true", help="bench: every frame of the hold asked of Ekos Capture, none by us")
     ap.add_argument("--after-fault", action="store_true", help="memory: the kept cooler fault cleared first, on the owner's word")
+    ap.add_argument("--cure", action="store_true", help="memory: one warm start with 10 %% power kept, on a driver that lets it go "
+                    "by itself (2.17 on); no USB power cut")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     if args.target < TEC_LOWEST:
@@ -1437,6 +1473,8 @@ def main():
               f"frames, nothing moves. Shut off, and the fault kept, {MEMORY_DIP_C:g} °C below what the sensor is due, at a fall of "
               f"{MEMORY_FALL_C:g} °C in {MEMORY_FALL_S:g} s, or with a reading missing {MEMORY_UNREAD_S:g} s. The camera's USB power is "
               "cut once. A kept fault refuses it without --after-fault.")
+        if args.cure:
+            print("With --cure: about 15 min, two starts and no USB power cut: wound to 10 %, off a minute, asked for 1 °C below the sensor.")
     elif args.command == "memory":
         memory(args)
     elif args.dry_run:

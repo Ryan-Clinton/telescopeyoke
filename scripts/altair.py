@@ -57,9 +57,10 @@ COOL_POLL_S = 5.0
 COOLER_REST_S = 30.0   # a cooler already running by itself is left off this long before ours starts it
 POWER_GONE_S = 15.0    # the cooler drawing nothing this long, with the air warmer than its target: no 12 V
 POWER_SETTLE_S = 60.0  # ...judged only once the cooler has been on this long (19 November 2026)
-LET_GO_ABOVE_C = 10.0  # the target this far above a warm sensor while the cooler's kept power is let go
+LET_GO_ABOVE_C = (10.0, 5.0, 2.0)    # the target this far above a warm sensor while the cooler's kept power is let go: nearer
+                       # by stages, as far above it reads nothing with 11 % still kept (30 December 2026)
 LET_GO_DIP_C = 1.5     # each spell of that ended this far down
-LET_GO_IDLE_S = 8.0    # this long at nothing: let go (the camera takes 2 to 3 s to show its power)
+LET_GO_IDLE_S = 5.0    # this long at nothing, at each: let go (the camera takes 2 to 3 s to show its power)
 LET_GO_LIMIT_S = 900.0
 RUNAWAY_BELOW_C = 5.0  # the sensor this far below the set point twice running: a runaway (19 November 2026)
 RUNAWAY_POWER = 0.5    # ...with the cooler at this share of its power or more
@@ -666,15 +667,15 @@ class AltairCamera:
         cut clears that (shown 30 December 2026,
         docs/development/cooler-plunge.md); run with the target above the
         sensor it lets go in under a minute, here in spells of LET_GO_DIP_C.
-        A start with none kept takes LET_GO_IDLE_S. Raises, the cooler off,
+        A start with none kept takes LET_GO_IDLE_S for each stage. Raises, the cooler off,
         where a figure is missing or it does not let go."""
         on = self.lib.ALTAIRCAM_OPTION_TEC
         if self.tec_power() is None:        # a camera that never says its power: started as before
             return
-        began, most, done = clock(), 0.0, False
+        began, most, stages, done = clock(), 0.0, list(LET_GO_ABOVE_C), False
         try:
             while not done:
-                self._set_point(min(start + LET_GO_ABOVE_C, 35.0))
+                self._set_point(min(start + stages[0], 35.0))
                 self.handle.put_Option(on, 1)
                 idle = clock()
                 while True:
@@ -685,8 +686,12 @@ class AltairCamera:
                     most = max(most, power[0])
                     if power[0] > 0.15:
                         idle = clock()
-                    if done := clock() - idle >= LET_GO_IDLE_S:
-                        break
+                    if clock() - idle >= LET_GO_IDLE_S:
+                        stages.pop(0)
+                        if done := not stages:
+                            break
+                        self._set_point(min(start + stages[0], 35.0))
+                        idle = clock()
                     if now < start - LET_GO_DIP_C or clock() - began > LET_GO_LIMIT_S:
                         break
                 self.handle.put_Option(on, 0)

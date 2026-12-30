@@ -264,7 +264,7 @@ or stops being read; with a fault kept nothing connects the camera or sets a tem
 or Ekos leaves the camera disconnected or its cooler off: it never cools by steps of its own. `replug` (warm, about a minute, a hand on the
 camera's USB lead) passes when INDI takes the camera away with the lead, finds it again by itself, and, connected again by this
 command, it has its cooler off and gives a frame. `memory` (about 35 minutes, nobody needed, never aimed more than 10 °C below the room) asks whether the
-cooler starts again with the power it had when it was switched off ([why](../development/cooler-plunge.md)).
+cooler starts again with the power it had when it was switched off ([why](../development/cooler-plunge.md)). With `--cure`, about 15 minutes: whether a driver that lets that power go first starts gently.
 
 `calibrate.py dark --for-flats L R` makes the flat-darks still missing for the flats the science would use, and `--for-frames PATH` every
 dark those frames still need. What is missing, and at what settings, is said by the matcher that calibrates the science

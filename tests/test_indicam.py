@@ -736,3 +736,51 @@ def test_a_cooler_that_runs_through_the_power_cut_is_told(monkeypatch):
     check = remembering(monkeypatch, d)
     check.run()
     assert check.verdict()["power_cut_stops_cooler"] is False and not check.unsafe
+
+
+class Curing(Remembering):
+    """A driver that lets the power go as it starts: the target above the sensor by each of `stages`, off for a moment
+    1.5 °C down, then what was asked for. One stage of 20 °C (2.17) reads nothing while 10 % is still kept."""
+    stages = (10, 5, 2)
+    letting, wanted, idle, resting = None, None, 0.0, False
+
+    def set(self, device, name, **items):
+        if name == "CCD_TEMPERATURE" and (not self.on or self.letting is not None):
+            self.wanted = items["CCD_TEMPERATURE_VALUE"]
+            if self.letting is None:
+                self.letting, self.idle, self.on = self.now, 0.0, True
+                self.left = list(self.stages)
+                self.aim = self.letting + self.left[0]
+            return
+        if name == "CCD_COOLER":
+            self.letting, self.resting = None, False
+        super().set(device, name, **items)
+
+    def pump(self, seconds):
+        for _ in range(max(1, round(seconds / 0.2))):
+            super().pump(0.2)
+            if self.letting is None:
+                continue
+            if self.resting:
+                self.resting = self.now < self.letting - 0.5
+                self.on = not self.resting
+            elif self.now < self.letting - 1.5:
+                self.resting, self.on = True, False
+            self.idle = self.idle + 0.2 if self.on and self.drive <= 0 else 0.0
+            if self.idle >= 5:
+                self.left.pop(0)
+                self.idle, self.aim = 0.0, self.letting + self.left[0] if self.left else self.wanted
+                self.letting = self.letting if self.left else None
+
+
+class CuringOnce(Curing):
+    stages = (20,)
+
+
+@pytest.mark.parametrize("driver, cured", [(Curing, True), (CuringOnce, False), (Remembering, False)])
+def test_a_driver_that_lets_the_power_go_is_told_from_one_that_does_not(monkeypatch, driver, cured):
+    d = driver()
+    check = remembering(monkeypatch, d)
+    check.run_cure()
+    print(check.starts, round(d.t / 60))
+    assert check.cured() is cured

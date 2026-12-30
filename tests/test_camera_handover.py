@@ -296,9 +296,20 @@ def test_the_power_kept_from_the_last_cooling_is_let_go_first(monkeypatch, tmp_p
             c.sleep(60)
             print(room, on, round(c.t), round(c.coldest, 1), round(c.sum, 2))
             assert c.coldest > room - 5 and c.sum < 0.4 and c.on
+    after = []
+    for stages in (altair.LET_GO_ABOVE_C, (10.0,)):     # 10 % kept, which reads as nothing with the target far above the sensor
+        with monkeypatch.context() as m:
+            m.setattr(altair, "LET_GO_ABOVE_C", stages)
+            some = Remembers(21.0, sum=0.6)
+            cooled(m, tmp_path, some)
+        some.coldest = some.now
+        some.sleep(60)
+        after.append(some.held / 10 - some.coldest)     # how far below its set point the start itself goes
+    print([round(a, 1) for a in after])
+    assert after[0] < 1.5 and after[1] > 2.5
     plain = Remembers(21.0)
     cooled(monkeypatch, tmp_path, plain)
-    assert plain.t < 12 and plain.coldest > 20          # none kept: seconds
+    assert plain.t < 18 and plain.coldest > 20          # none kept: seconds
     cold = Remembers(21.0, sum=1.7, now=-4.6, on=1)
     cooled(monkeypatch, tmp_path, cold)
     assert cold.starts == [] and cold.t < 3             # handed over cold: left on, its power kept

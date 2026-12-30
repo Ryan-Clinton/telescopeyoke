@@ -6,7 +6,7 @@
 
 **Shown: the camera starts its cooler again with the power it had when it was switched off.** Switched off cold and started warm, it
 cools at the old power, whatever target it is given, and lets that power go only slowly. It is not making for its own 10 °C. **Software can bring the power down**, and the start after that is gentle.
-Cutting the USB power neither clears it nor, it appears, stops a running cooler. C9 is held until driver 2.17, which acts on this, has been tried on the camera.
+Cutting the USB power neither clears it nor, it appears, stops a running cooler. C9 is held until INDI's driver acts on this and has been tried on the camera (2.17 does in part: below).
 
 ## The test's result, 30 December, 11:11 to 11:36
 
@@ -23,6 +23,9 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 - **Let go by software**: with the cooler on and its target above the sensor, the power fell from 18% to nothing in under a minute of cooling, in spells over three minutes. It falls while the cooler is on: off, little or none is lost.
 - **The USB power cut did not stop the cooler, by the temperature**: 17.6 °C before it and 16.1 °C at the first reading 27 s later, still at its 16.8 °C target; switched off, it warmed about 3 °C in that time earlier in the
   test. One cut, and the camera could not be read during it.
+- **Nothing read is not nothing kept.** With the target 10 °C above the sensor the power read 0%, and three seconds later, the target 2 to 5 °C above, 6.6 to 11.5% again (11:26:48, 11:34:52). So a start that waits for 0% at one target
+  far above is fooled by about 10% kept: on a pretend camera with these figures, driver 2.17 (one target, 20 °C above) goes 3.1 °C below its set point, as a driver with no cure does. Brought nearer by stages (10, 5, 2 °C) it does not.
+  `./ty indicam memory --cure` is that start on the real camera, with the same guards; not run yet.
 - One run of each start, at 10% power and a small way below the room. That a big plunge is prevented the same way from 30% was shown once, by the start as found.
 
 ## What the records show
@@ -100,7 +103,7 @@ the cooler on, so it seems to have been known to do so before any software of ou
 - **A camera lost cold on a real night and started again plunges**, unless it is taken back while still cold. Driver 2.15 gives it its target the moment it is back, and C9 loses it cold
   twice on purpose, so C9 would probably have ended the same way again.
 - **The cure is in software**: bring the power down before the cooler is switched off, and where that could not be done (a camera lost), start by bringing it down. Shown to work here by our test's own code. The keeper does it at a warm start from 30 December
-  (`altair._let_power_go`; pretend camera only, up to several minutes when much was kept, 8 s when none was). Our INDI driver does it from 2.17, at the start
+  (`altair._let_power_go`; pretend camera only, up to several minutes when much was kept, about 15 s when none was). Our INDI driver does it from 2.17, at the start
   only, as switching off must stay immediate ([how, and what is untried](offering-to-indi.md#a-temperature-asked-for-as-it-connects)): fake camera only.
 - **A camera that only lost its USB has probably gone on cooling to its last target.** Back within minutes and still cold, it is best left on and taken over as it is: switching it off and on is what lets it warm with the power kept.
 - **Cutting the USB power is no emergency stop.** Taken out of our own shut-off the same day; the driver is told, then stopped, then the lights and the phone call for the 12 V lead.
