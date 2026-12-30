@@ -248,16 +248,20 @@ polar error at 20° steps, so guiding and Dec creep are off while it measures.
 |---|---|
 | 20° least altitude | EQMod's own floor, set and read back by `indimount.py serve`; Ekos Mount's altitude limit |
 | The measured skyline | not EQMod's: home is behind the house, and it would stop the mount there (below) |
-| 7.5 h from the meridian, either side | not held. Ekos's hour-angle limit, set to 2 h, let a GoTo to 4 h west go and tracked on there, and one to 5 h east (simulator, 29 December 2026): it is about a tube that should have flipped, and has no east side. EQMod has none |
-| 40° from the Sun | none, by INDI's and KStars's source (29 December 2026). KStars warns in a window, only when the Sun itself is picked on its map |
+| 7.5 h from the meridian, either side | not held. Ekos's hour-angle limit, set to 2 h, let a GoTo to 4 h west go and tracked on there, and one to 5 h east (simulator, 29 December 2026): it is about a tube that should have flipped, and has no east side. EQMod has none. **Ours, in INDI's own telescope class (`TELESCOPE_LIMITS`): held for every program, on the simulator** (below) |
+| 40° from the Sun | none, by INDI's and KStars's source (29 December 2026). KStars warns in a window, only when the Sun itself is picked on its map. **The same change of ours holds it, on the simulator** |
 | The lock file; one command at a time; home recorded; pointing in doubt | none, by the same source |
 | Tracking on after the program that asked for it has died | INDI's Watchdog driver parks the mount when its client falls silent, and KStars already sends it the heartbeat. To be tried on simulators: it parks past `mount.py`, and must be off before KStars is closed on purpose |
 
 Ekos's altitude limit does refuse a GoTo below it (20° asked for, a place 13° up refused, the same simulator run).
 
-What that leaves to be written, and where: *an hour-angle limit each side of the meridian* that refuses the GoTo and stops tracking, in EQMod beside its
-horizon limits, as it holds whichever program asks; and *a distance from the Sun*, which any mount could use, in INDI's own telescope class. Both are
-written to [INDI's rules](development/offering-to-indi.md) from the first line. The lock file and home in doubt are this observatory's own.
+**Both are written, in INDI's own telescope class** (30 December 2026), not the hour angle in EQMod as planned here before: every GoTo a client asks for and every position a
+driver reports pass through that class, so one piece of code holds for any mount and any program. Past the hour angle a GoTo is refused, either side; tracking stops
+at it in the west; a hand slew further out is stopped, except within 10° of the pole, where polar alignment turns the axis. Within the distance from the Sun, while it is up,
+a GoTo is refused, and one whose path nears it is aborted, as is a hand slew. Tracking near the Sun is only warned of: stopped, a tube west of the Sun would have it drift in. The way
+back is always open, and a park or a search for home is left to end. Both limits are off until set. The code, its tests and what is not shown: [offering to INDI](development/offering-to-indi.md#the-mounts-limits).
+`./ty indimount serve` sets 7.5 h and 40° where the driver has them, reads them back and disconnects if they are not kept; with today's driver it says that only `mount.py` holds them.
+**Not on the mount yet**: `eqmod_driver` in `config.toml` still names the build without them (C11 of [the outstanding tests](development/ekos-sky-test.md)). The lock file and home in doubt are this observatory's own.
 
 EQMod's horizon limits were tried on its simulator (`./ty indimount sim`, 19
 December 2026), asked past `mount.py` as Ekos or PHD2 would: it refused a GoTo
@@ -280,12 +284,12 @@ What that floor is worth, case by case. It is one limit, not the mount's safety,
 | Fixed-rate (hand) slew past it | not stopped | simulator |
 | A GoTo whose path dips below it | not stopped (left off on purpose) | not tried |
 | Guide pulses near it | not known | not tried |
-| Past the meridian, towards the tripod | no limit in EQMod | - |
+| Past the meridian, towards the tripod | no limit in EQMod; INDI's class, with our change: GoTo refused, tracking and a hand slew stopped | simulator |
 | Home, behind the house | allowed: 51° up, and the skyline is not given to it | simulator |
 | The link lost and found again | our `serve` sets it as it starts; a reconnect by another program is not known | not tried |
 
 So the limits on where the tube goes may move to EQMod, which holds them
-whichever program asks. Fixed-rate slews, the Sun and the last row would still
+whichever program asks. Fixed-rate slews past the floor and the last row would still
 need a check of ours first.
 
 **Three kinds of limit, kept apart.** *Observing* (20° up, the skyline): what is worth

@@ -98,6 +98,7 @@ MIN_ALTITUDE = 20
 # in its rings, and the RA clutch slipped about 50° unnoticed
 # (docs/nights/2026-11-11/mount-collision.md).
 MAX_HOUR_ANGLE = 7.5
+SUN_DISTANCE = 40        # degrees, while the Sun is up
 # The clearance test may go this far, and no further, to find where it is.
 # 9 h from 3 December 2026 (the owner watching): a light 18.6 m away low in
 # the north-east, 8.4 h out, for measuring the Dec slack under cloud. That
@@ -2090,8 +2091,8 @@ def direction(azimuth, altitude, site):
     frame = AltAz(obstime=now, location=here)
     spot = SkyCoord(az=azimuth * u.deg, alt=altitude * u.deg, frame=frame)
     sun = get_sun(now).transform_to(frame)
-    if sun.alt.deg > -1 and spot.separation(sun).deg < 40:
-        raise Refusal("TARGET_NEAR_SUN", "That is within 40° of the Sun; not slewing.")
+    if sun.alt.deg > -1 and spot.separation(sun).deg < SUN_DISTANCE:
+        raise Refusal("TARGET_NEAR_SUN", f"That is within {SUN_DISTANCE}° of the Sun; not slewing.")
     hadec = spot.transform_to(HADec(obstime=now, location=here))
     return hadec.ha.deg, hadec.dec.deg
 
@@ -2107,8 +2108,8 @@ def refuse_near_sun(hour_angle, dec, site):
     now, here = Time.now(), location(site)
     spot = SkyCoord(ha=hour_angle * u.deg, dec=dec * u.deg, frame=HADec(obstime=now, location=here))
     sun = get_sun(now).transform_to(AltAz(obstime=now, location=here))
-    if sun.alt.deg > -1 and spot.transform_to(sun.frame).separation(sun).deg < 40:
-        raise Refusal("TARGET_NEAR_SUN", "That is within 40° of the Sun; not slewing.")
+    if sun.alt.deg > -1 and spot.transform_to(sun.frame).separation(sun).deg < SUN_DISTANCE:
+        raise Refusal("TARGET_NEAR_SUN", f"That is within {SUN_DISTANCE}° of the Sun; not slewing.")
 
 
 STILL = 3.0              # arcsec/s: an axis turning no faster than this reads as still (state)

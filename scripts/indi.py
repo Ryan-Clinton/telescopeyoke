@@ -73,6 +73,8 @@ class Indi:
             # report from the same cached one read twice.
             prop["updates"] = prop.get("updates", 0) + 1
             prop["state"] = el.get("state", prop.get("state"))
+            if "answers" in prop:       # a caller waits for the answer to its own send (indimount._set)
+                prop["answers"].append(prop["state"])
             for one in el:
                 prop["items"][one.get("name")] = (one.text or "").strip()
                 # A definition also says what the element is called and, for

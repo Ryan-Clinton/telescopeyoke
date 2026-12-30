@@ -48,6 +48,28 @@ def handset(props, reports=(), fail=None):
     return hand
 
 
+def test_a_refusal_is_seen_though_the_next_report_says_ok():
+    """EQMod tracking: Alert, then the position report's Ok before anyone looked."""
+    import xml.etree.ElementTree as ET
+
+    import indi
+    client = object.__new__(indi.Indi)
+    client.props, client.messages, client.blobs = {}, ["Goto refused: past the limit"], []
+
+    def says(state):
+        client._handle(ET.fromstring(f'<setNumberVector device="{DEV}" name="EQUATORIAL_EOD_COORD" state="{state}"/>'))
+    says("Ok")
+    answers = ["Alert", "Ok"]
+    client._send = lambda text: None
+    client.pump = lambda seconds: [says(answers.pop(0)) for _ in list(answers)]
+    hand = object.__new__(indimount.IndiHandset)
+    hand.c, hand.device = client, DEV
+    with pytest.raises(Refusal, match="past the limit"):
+        hand._set("EQUATORIAL_EOD_COORD", RA="1", DEC="2")
+    answers[:] = ["Busy"]
+    hand._set("EQUATORIAL_EOD_COORD", RA="1", DEC="2")
+
+
 def name_key(name):
     return (DEV, name)
 

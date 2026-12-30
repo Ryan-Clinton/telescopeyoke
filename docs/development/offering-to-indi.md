@@ -137,14 +137,15 @@ To read: `toupbase-headers` (`3c5ae68`) and `indi-temperature-ramp` (`0a176de`) 
 | Readout speed and set temperature in the header, the same branch | `7425e60` (2.14) | a request of its own; its test needs the cooler's fake camera |
 | INDI's ramp, `indi`, `ramp-from-last-step` | `7f2af4d`, `ef5eb63` | the driver's cold starts were all judged with it, so the two requests name each other. The first alone still steps again when asked twice |
 
-**What is shown on the camera, and on which build.** None of it was on the build to be sent:
+**What is shown on the camera, and on which build.** Only the last line was on the build to be sent:
 
 | Shown | Build | So for the one to be sent |
 |---|---|---|
 | Three gentle cold starts of three (C6) | 2.11, ramp `7f2af4d` | how it starts was changed by 2.17 to 2.19: to be shown again |
 | Two hours cold; unplugged warm, twice; Ekos's two hours (C7, C8) | 2.13, ramp `7f2af4d` | C9 is the next long run; what it does not cover is said in the request |
 | The header's two settings, two frames | 2.14 | the rest by C9 |
-| Kept power let go, 11% kept, once | 2.18, ramp `ef5eb63` | 2.19 on the fake camera only; about 30% on it was under way as this was written, the warm restart that decides it not yet made |
+| Kept power let go, 11% kept, once | 2.18, ramp `ef5eb63` | shown again on 2.19 with more kept, next line |
+| Kept power let go, 31% kept, once: asked for 21.6 at 22.6 °C, 20.0 at the lowest, settled in 202 s (`docs/nights/2026-12-30/cooler-cure-2.19.json`); 2.16 had fallen to 10.3 °C | **2.19, ramp `ef5eb63`: the build to be sent** | C9, begun on it that afternoon |
 
 **Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
 - [ ] The warm start with about 30% kept passes, then C9, on the commit to be sent. If the code changes after either, what it changes is tried again.
@@ -158,6 +159,22 @@ To read: `toupbase-headers` (`3c5ae68`) and `indi-temperature-ramp` (`0a176de`) 
 - [ ] A manual page for `drivers-docs` for what a user will see: a start that waits while kept power is let go, and its error after 10 minutes.
 - [ ] That error, the cooler switched off after 10 minutes, seen in a test: it is checked by reading only.
 - [ ] A second reader, INDI's own rules read again, then the owner's go. No `./ty offer` record is begun for any of these yet.
+
+### The mount's limits
+
+30 December 2026. INDI core, branch `telescope-limits` (`d001415`, on their master `a08ee54`) in `~/kstars-dev/indi-core/limits`; to read: `indi-mount-limits` in the private review repository. Nothing is offered, and it is not part of the cooler's requests.
+
+- **What was missing.** No client can hold a limit for the others, or for itself once it has crashed. INDI has only settings that a few mounts keep in their own hardware (iOptron v3, 10micron, ATCS, TYR). A distance from the Sun was found nowhere in it.
+- **Asked for before, and what was said.** A meridian limit for EQMod was requested in 2018 ([556](https://github.com/indilib/indi/issues/556)) and written ([612](https://github.com/indilib/indi/pull/612), by encoder counts, closed in 2019 unmerged). EQMod's author thought it belonged "at the telescope
+  class level", if not with the clients; INDI's maintainer thought with the clients. One of KStars's developers answered that a client can't be trusted for safety. **So the request may be turned down on that ground; it is to be asked about before it is sent.**
+  Their testers' faults with 612 are answered here: off until set, no warnings when unset, and the way back open.
+- **What it does**: [the roadmap](../roadmap.md), "The mount's limits". One new property, `TELESCOPE_LIMITS`, saved with the driver's settings.
+- **Tested.** 19 tests against a pretend mount: both sides, either side of each limit, no location, the Sun down, tracking that will not stop, a way back, near the pole, a park and a search for home, kept for the next start. Seen to fail with each of 18 safeguards taken out, but for one:
+  "with no location the Sun is taken to be up" can show only while the Sun is down at longitude 0. INDI's own tests of parking, the simulator and coordinates pass. `limits-mutants.py` and `conf-limits.sh` in `~/kstars-dev/indi-core`.
+- **The real EQMod on its simulator** (`candidate-limits.sh` in `~/kstars-dev/eqmod` builds it; `./ty indimount sim --driver FILE`): GoTos 7.6 h west and east refused, 7.3 h west allowed, tracking stopped, a hand slew further out stopped and one back let go on, a GoTo 30° from the Sun refused.
+- **Found beside it, ours**: a refused GoTo's answer was missed when the next position report came within a third of a second (`indimount._set`). Mended, with a test.
+- **Not shown**: a real mount; a GoTo whose path nears the Sun, outside the pretend mount; a hand slew aborted near the Sun on EQMod; other drivers (all share the class, none tried).
+- **Known limits of it.** It judges by where the driver says it points, so an unsynced mount is judged wrongly. The hour angle does not say which side of the pier the tube is on. A slew is seen once a poll, so it overshoots by up to a poll's movement.
 
 ### How it came about
 

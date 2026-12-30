@@ -12,6 +12,9 @@ checked against this computer's before a GoTo, and nothing else of its own.
                           through mount.py: GoTo, tracking, a slew, stop, park.
                           No mount, no serial port.
 
+  ./ty indimount limits   INDI's own hour angle and Sun limits tried on the
+                          real mount, with serve running (--dry-run first).
+
   ./ty indimount serve    EQMod on the real mount, for PHD2 (docs/autoguiding.md).
 
 The slow rates (the Dec creep) and the board-level commands (directions, jog,
@@ -85,13 +88,16 @@ class IndiHandset:
     def _set(self, name, **items):
         """Send, then wait for the driver's own answer to this send (its next
         set of the property), so a refusal that comes late is still seen and
-        an old Alert is never read as the answer."""
+        an old Alert is never read as the answer. A GoTo's every answer is looked at:
+        a tracking mount's next position report puts a refused GoTo's Alert
+        back to Ok within a fraction of a second (30 December 2026)."""
         prop = self.c.wait_for(self.device, name)
-        prop["state"] = "Sent"
+        prop["state"], prop["answers"] = "Sent", []
         self.c.set(self.device, name, **items)
-        state = self.c.wait(lambda: prop.get("state") != "Sent" and prop.get("state"), 5,
-                            f"the driver's answer to {name}")
-        if state == "Alert":
+        self.c.wait(lambda: prop.get("state") != "Sent" and prop.get("state"), 5,
+                    f"the driver's answer to {name}")
+        answers = prop.pop("answers")
+        if "Alert" in (answers if name == "EQUATORIAL_EOD_COORD" else answers[-1:]):
             raise Refusal("GOTO_REFUSED", f"The INDI driver refused {name}: " +
                           (self.c.messages[-1] if self.c.messages else "no reason given"))
 
@@ -631,6 +637,21 @@ def kept_floor(client, height):
         raise Refusal("HANDSET_NOT_SET_UP", f"EQMod did not keep the {height:g}° floor it was told: it reads back {read}.")
 
 
+def kept_limits(client, hours, sun):
+    """INDI told the hour angle and the distance from the Sun as limits of
+    its own, for every program that moves the mount through it, and read back.
+    False where this INDI has none (TELESCOPE_LIMITS is ours, not in a release
+    yet). Raises where what it reads back is not what it was told."""
+    if client.get(DEVICE, "TELESCOPE_LIMITS") is None:
+        return False
+    client.set(DEVICE, "TELESCOPE_LIMITS", HOUR_ANGLE=hours, SUN_DISTANCE=sun)
+    client.pump(0.5)
+    read = [float(client.get(DEVICE, "TELESCOPE_LIMITS", x)) for x in ("HOUR_ANGLE", "SUN_DISTANCE")]
+    if any(abs(a - b) > 0.01 for a, b in zip(read, (hours, sun))):
+        raise Refusal("HANDSET_NOT_SET_UP", f"INDI did not keep the limits it was told ({hours:g} h, {sun:g}°): it reads back {read}.")
+    return True
+
+
 def native_limits(client, hand, m, mount, site, step):
     """What EQMod's horizon limits do by themselves (docs/roadmap.md, "The
     mount's limits"): asked of the driver directly, past mount.py's checks,
@@ -665,6 +686,12 @@ def native_limits(client, hand, m, mount, site, step):
     settle()
     moved = max(abs((a - b + 180) % 360 - 180) for a, b in zip(hand.axes(), before))
     step("EQMod itself refuses a GoTo under its floor", moved < 1, f"moved {moved:.1f}°; {refused}")
+    if kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE):
+        step("INDI keeps the hour angle and Sun limits serve gives it", True)
+        far_limits(client, hand, mount, site, step, to, settle, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
+        far_limits(client, hand, mount, site, step, to, settle, 2, 75)      # as `limits` does on the real mount
+    else:
+        step("INDI's hour angle and Sun limits", True, "this INDI has none: only mount.py holds them")
     to(-2, 40)
     settle()
     was = tracking()
@@ -687,6 +714,111 @@ def native_limits(client, hand, m, mount, site, step):
     finally:
         client.set(DEVICE, "HORIZONLIMITSMANAGE", HORIZONLIMITSLISTCLEAR="On")
         hand._stop()
+
+
+def far_limits(client, hand, mount, site, step, to, settle, hours, nearest):
+    """INDI's own hour angle and Sun limits, asked past mount.py as Ekos would: a GoTo past each refused, one inside allowed,
+    tracking and a fixed-rate turn stopped. Set to `hours` and `nearest` for it, and put back to mount.py's own after."""
+    from astropy.coordinates import get_sun
+    from astropy.time import Time
+
+    def tracking():
+        return hand._get("TELESCOPE_TRACK_STATE", "TRACK_ON") == "On"
+
+    def refused(label, *place):
+        before = hand.axes()
+        try:
+            to(*place)
+            said = "no answer of its own"
+        except Refusal as refusal:
+            said = refusal.message
+        settle()
+        moved = max(abs((a - b + 180) % 360 - 180) for a, b in zip(hand.axes(), before))
+        step(label, moved < 1 and "Goto refused" in said, f"moved {moved:.1f}°; {said}")
+    try:
+        kept_limits(client, hours, 0)
+        refused(f"INDI itself refuses a GoTo {hours + 0.1:g} h west", hours + 0.1, 60)
+        refused(f"INDI itself refuses a GoTo {hours + 0.1:g} h east", -hours - 0.1, 60)
+        to(hours - 0.2, 60)
+        settle()
+        ha = ((mount.true_sidereal(site) - hand.pointing()[0]) / 15 + 12) % 24 - 12
+        step(f"and allows one {hours - 0.2:g} h west", abs(ha - hours + 0.2) < 0.05, f"it stands {ha:.2f} h west")
+        was = tracking()
+        kept_limits(client, ha - 0.01, 0)       # the limit brought to the tube, not hours waited for the sky
+        client.pump(3)
+        step("INDI itself stops tracking at the hour angle", was and not tracking(), f"tracking {was} -> {tracking()}")
+        ended = {}
+        for rate in (1.0, -1.0):
+            start = hand.pointing()[0]
+            hand._rate(RA, rate)
+            client.pump(3)
+            turned = (hand.pointing()[0] - start + 180) % 360 - 180
+            ended["out" if turned < 0 else "back"] = not hand._slewing()
+            hand._rate(RA, 0)
+            client.pump(1)
+        step("INDI itself stops a fixed-rate turn further out, and lets one back", ended == {"out": True, "back": False}, str(ended))
+        sun = get_sun(Time.now())
+        ha = ((mount.true_sidereal(site) - sun.ra.deg) / 15 + 12) % 24 - 12
+        kept_limits(client, 0, nearest)
+        lat, dec, h = (math.radians(x) for x in (site["latitude"], sun.dec.deg, ha * 15))
+        if math.sin(lat) * math.sin(dec) + math.cos(lat) * math.cos(dec) * math.cos(h) > 0:
+            refused(f"INDI itself refuses a GoTo {nearest - 10:g}° from the Sun", ha, sun.dec.deg + nearest - 10)
+        else:
+            step("INDI's Sun limit", True, "NOT TRIED: the Sun is down there now")
+    except Refusal as refusal:
+        step("INDI's own limits, to the end", False, refusal.message)
+    finally:
+        hand._stop()
+        kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
+
+
+def limits(dry_run=False, say=print):
+    """INDI's own hour angle and Sun limits on the real mount, `serve` running on the build that has them. They are set to 2 h
+    and 75° for it, so that every place asked for is one mount.py allows too: a limit that failed would let the tube go
+    somewhere safe. Then parked."""
+    import mount
+    site = config.load()["site"]
+    places = "GoTos 2.1 h west, 2.1 h east, 1.8 h west at Dec +60°, a 3 s turn of RA out and back, then 65° north of the Sun; then home"
+    if dry_run:
+        for hours in (2.1, -2.1, 1.8):
+            mount.check_target({"ra": (mount.true_sidereal(site) - hours * 15) % 360, "dec": 60}, site, f"{hours:+g} h, Dec +60°")
+        say(f"DRY RUN: {places}. All are inside mount.py's limits; nothing sent.")
+        return True
+    if not mount.eqmod_serving():
+        raise Refusal("MOUNT_NOT_CONNECTED", "EQMod is not being served: ./ty indimount serve first, on the build with the limits.")
+    m = mount.Mount(watch=False)
+    hand, client = m.s, m.s.c
+    if client.get(DEVICE, "TELESCOPE_LIMITS") is None:
+        raise Refusal("HANDSET_NOT_SUPPORTED", "This INDI has no limits of its own: [mount] eqmod_driver in config.toml names another build.")
+    steps = []
+
+    def step(what, ok, detail=""):
+        steps.append(ok)
+        say(f"  {'ok  ' if ok else 'FAIL'} {what}{': ' + detail if detail else ''}")
+
+    def to(hours, dec):
+        target = {"ra": (mount.true_sidereal(site) - hours * 15) % 360, "dec": dec}
+        mount.check_target(target, site, f"{hours:+.1f} h, Dec {dec:+.0f}°")
+        m.may_move()
+        hand._goto(target["ra"], dec)
+        client.pump(1.0)
+
+    def settle(seconds=120):
+        end = time.monotonic() + seconds
+        while hand._slewing():
+            m.still_allowed()
+            if time.monotonic() > end:
+                raise Refusal("SLEW_TIMED_OUT", "Still moving after two minutes.")
+            client.pump(0.5)
+    m.may_move()
+    say(places)
+    with m.stopped_if_it_fails():
+        far_limits(client, hand, mount, site, step, to, settle, 2, 75)
+    m.may_move()
+    hand.go_home(timeout=180)
+    step("parked at home", hand.parked())
+    say("PASSED" if all(steps) else "NOT PASSED")
+    return all(steps)
 
 
 REAL_HOME = config.DATA / "cache" / "indi-eqmod-home"
@@ -874,6 +1006,13 @@ def serve(port=7624, say=print, at_home=False):
             client.set(DEVICE, "CONNECTION", DISCONNECT="On")       # nothing may move it without
             raise
         say(f"EQMod refuses a GoTo below {mount.MIN_ALTITUDE}° itself, and stops tracking there; read back")
+        try:
+            far = kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
+        except (Refusal, indi.IndiError):
+            client.set(DEVICE, "CONNECTION", DISCONNECT="On")
+            raise
+        say(f"INDI holds {mount.MAX_HOUR_ANGLE:g} h from the meridian and {mount.SUN_DISTANCE}° from the Sun itself; read back" if far else
+            f"INDI has no hour angle or Sun limit: {mount.MAX_HOUR_ANGLE:g} h and {mount.SUN_DISTANCE}° are held by mount.py alone, not for Ekos or PHD2")
         if camera.exists():
             _warm_camera(client, say)
         client.close()
@@ -983,7 +1122,8 @@ def _warm_camera(client, say, frames=6):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["sim", "serve"])
+    ap.add_argument("command", choices=["sim", "serve", "limits"])
+    ap.add_argument("--dry-run", action="store_true", help="limits: say what it would do and send nothing")
     ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try")
     ap.add_argument("--at-home", action="store_true", help="serve: the owner has said the tube is at home, so the mount "
                     "counts from there whatever it reads (put home by hand, left switched on)")
@@ -992,6 +1132,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.command == "serve":
         sys.exit(serve(at_home=args.at_home))
+    if args.command == "limits":
+        sys.exit(0 if limits(args.dry_run) else 1)
     if args.command == "sim":
         os.environ.setdefault("TY_NO_WATCH", "1")
         sys.exit(0 if sim(driver=args.driver) else 1)
