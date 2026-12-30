@@ -6,7 +6,7 @@
 
 **Shown: the camera starts its cooler again with the power it had when it was switched off.** Switched off cold and started warm, it
 cools at the old power, whatever target it is given, and lets that power go only slowly. It is not making for its own 10 °C. **Software can bring the power down**, and the start after that is gentle.
-Cutting the USB power neither clears it nor, it appears, stops a running cooler. C9 is held until something acts on this.
+Cutting the USB power neither clears it nor, it appears, stops a running cooler. C9 is held until driver 2.17, which acts on this, has been tried on the camera.
 
 ## The test's result, 30 December, 11:11 to 11:36
 
