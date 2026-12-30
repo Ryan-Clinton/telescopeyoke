@@ -456,7 +456,7 @@ so a move is looked for in the pictures. In every part the mount and the focuser
 Found by it, and mended:
 - **Frames from the far side of the meridian could be lined up wrongly**, with any camera: nine chance matches of 300 stars passed as a fit, so the picture was not tried the other way up, and a drift of 31% was
   "seen" and put right. Few matches among many stars now have the turned picture tried too (`stacking.line_up`; 289 matched).
-- **A camera that fails three exposures** is called "aborted" by Ekos, as a person's stop is, and would have ended the night. The cure is written and goes in once C9, which runs from the same files, has ended.
+- **A camera that fails three exposures** is called "aborted" by Ekos, as a person's stop is, and would have ended the night. It is a camera error now, as with our own capture, and the run goes on or recovers as it does for one.
 
 Not shown: the real camera, wheel, focuser, guider and mount together ([S12](development/ekos-sky-test.md)), a night's length.
 

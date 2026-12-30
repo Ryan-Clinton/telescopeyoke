@@ -80,6 +80,13 @@ def log_text():
     return "\n".join(ekos.get("Capture", "logText"))
 
 
+def gave_up(said):
+    """Whether Ekos ended the sequence itself after failed exposures, from what Capture `said`, newest first: it calls that
+    "aborted" as it does a person's stop. After the last failure it says at most that it has stopped; a failure it tries
+    again is followed by more. Its words are English; in another language this is a person's stop."""
+    return any("Capture failed" in line or "Too many" in line for line in said.splitlines()[:2])
+
+
 def until(test, timeout, what, every=0.3):
     end = time.monotonic() + timeout
     while not (value := test()):
@@ -491,6 +498,8 @@ class EkosCamera:
                     return read[1], read[0]
             if over and status() == ABORTED:
                 self.asked = None
+                if gave_up(log_text()):
+                    raise RuntimeError("Ekos gave up after failed exposures")
                 raise StoppedInEkos("stopped in Ekos")
             if time.monotonic() > end:
                 raise TimeoutError(f"no frame from Ekos in {seconds + self.SLOW:g} s: {log_text()[:300]}")

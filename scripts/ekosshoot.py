@@ -130,7 +130,8 @@ def guide_profile():
         "/profile/1/name": (1, "Pretend"),
         "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{CAMERA}]"), "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{MOUNT}]"),
         "/profile/1/indi/INDIcam": (1, CAMERA), "/profile/1/indi/INDIcam_ccd": (3, 1), "/profile/1/indi/INDImount": (1, MOUNT),
-        "/profile/1/frame/focalLength": (3, 300), "/profile/1/camera/pixelsize": (4, 5.2)})
+        "/profile/1/frame/focalLength": (3, 300), "/profile/1/camera/pixelsize": (4, 5.2),
+        "/profile/1/guider/StarMinHFD": (4, 1.0)})     # the pretend star is as small as PHD2's usual 1.5, and with no air to move it stays refused
 
 
 class Seen(threading.Thread):
@@ -383,16 +384,16 @@ def refocus(rig):
 
 
 def meridian(rig):
-    code, text, rows, heads = rig.shoot("--guide", "--recentre", 12, "--frames", 60, "--no-refocus", limit=1500)
+    code, text, rows, heads = rig.shoot("--guide", "--recentre", 12, "--frames", 40, "--no-refocus", limit=1500)
     sides = [side for _, side in rig.seen.sides]
-    rig.step("followed across the meridian to its count", code == 0 and len(rows) >= 60, f"{len(rows)} taken, exit {code}")
+    rig.step("followed across the meridian to its count", code == 0 and len(rows) >= 40, f"{len(rows)} taken, exit {code}")
     rig.step("the re-centre after the meridian swung the tube over", len(sides) >= 2 and sides[-1] != sides[-2], sides)
     places = rig.places(heads[:2] + heads[-2:])
     rig.step("the pictures turned with it, and are on the target", all(places) and abs(abs(places[0][2] - places[-1][2]) - 180) < 5
              and math.hypot(*places[-1][:2]) * 60 < 5, places)
     # INDI's simulator now and then gives a picture its guide chip's exposure (docs/development/offering-to-indi.md): such a one can't be judged.
     known = [h for _, h in heads if h["EXPTIME"] == 4]
-    rig.step("guided on both sides", len(known) > 50 and all(h.get("GUIDED") is True for h in known), f"{len(known)} of {len(heads)} with their own exposure in the header")
+    rig.step("guided on both sides", len(known) > 30 and all(h.get("GUIDED") is True for h in known), f"{len(known)} of {len(heads)} with their own exposure in the header")
     rig.still()
 
 

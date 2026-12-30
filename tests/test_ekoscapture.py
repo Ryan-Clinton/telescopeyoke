@@ -190,6 +190,20 @@ def test_a_stop_in_ekos_is_not_a_camera_error_and_a_silent_camera_is(monkeypatch
         cam.frame(1)
 
 
+def test_exposures_that_failed_are_the_cameras_error_not_a_persons_stop(monkeypatch, tmp_path):
+    from indi import IndiError
+    failed, again = "2026 Capture failed. Check INDI Control Panel for details.", "2026 Restarting capture attempt #1"
+    assert ekoscapture.gave_up(f"{failed}\n{failed}") and ekoscapture.gave_up(f"2026 Camera capture stopped\n{failed}")
+    assert ekoscapture.gave_up("2026 Camera capture stopped\n2026 Exposure timeout. Too many. Aborting...")
+    assert not ekoscapture.gave_up(f"2026 Camera capture stopped\n2026 Capturing 4.000-second L image...\n{again}\n{failed}")
+    ekos, cam = opened(monkeypatch, tmp_path, stops=(1,))
+    cam.ahead(5)
+    cam.frame(1)
+    monkeypatch.setattr(ekoscapture, "log_text", lambda: failed)
+    with pytest.raises(IndiError, match="failed exposures"):
+        cam.frame(1)
+
+
 def test_frames_nobody_keeps_are_not_asked_for_for_ever(monkeypatch, tmp_path):
     ekos = Ekos(monkeypatch, tmp_path / "f")
     assert quietly(tmp_path / "f", lambda *args: False) == ({"L": 0, "R": 0}, "too many turned down")
