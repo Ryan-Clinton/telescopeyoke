@@ -239,6 +239,49 @@ def test_a_wheel_still_said_to_be_in_place_after_its_power_went_has_not_passed(m
     assert (got["noticed"], got["said_gone"], got["in_place"], got["names_kept"]) == (mended, mended, True, True)
 
 
+@pytest.mark.parametrize("fault, failed", [(None, []), ("deaf", ["said to be gone"]), ("names", ["the lead out and in"])])
+def test_what_a_person_at_the_wheel_is_told_and_what_fails(fault, failed):
+    """The hands are the pretend person's: the lead goes out and in as it is said aloud."""
+    clock, wheel, told = [0.0], "SX Wheel", []
+
+    class Client:
+        messages, props = [], {(wheel, "FILTER_SLOT"): {"state": "Ok"}, (wheel, "FILTER_NAME"): {"items": {"FILTER_SLOT_NAME_1": "L"}}}
+        on, slot, out = "On", 1, None
+
+        def set(self, device, name, **values):
+            self.slot = values.get("FILTER_SLOT_VALUE", self.slot)
+            if "DISCONNECT" in values:
+                self.on = "Off"
+            if "CONNECT" in values:
+                self.on = "Off" if self.out is not None else "On"
+                self.messages += ["[ERROR] Filter wheel not connected."] if self.out is not None else []
+
+        def pump(self, seconds):
+            clock[0] += seconds
+            if self.out is not None and clock[0] - self.out > 30 and fault != "deaf":
+                self.on = "Off"
+            self.props[wheel, "FILTER_SLOT"]["state"] = "Busy" if self.out is not None else "Ok"
+
+        def get(self, device, name, element=None):
+            return self.on if name == "CONNECTION" else self.slot
+
+        def limits(self, *_):
+            return 1.0, 7.0
+    client = Client()
+
+    def say(line, aloud):
+        told.append(line) if aloud else None
+        if "Pull out" in line:
+            client.out = clock[0]
+        if "Put it back" in line:
+            client.out = None
+            if fault == "names":
+                client.props[wheel, "FILTER_NAME"] = {"items": {}}
+    wrong = ec.Hand(client, wheel, say, lambda: None, clock=lambda: clock[0]).run()
+    assert len(wrong) == len(failed) and all(any(part in one for one in wrong) for part in failed), wrong
+    assert sum("Pull out" in line for line in told) == sum("Put it back" in line for line in told) == 2
+
+
 def test_a_wheel_not_yet_on_usb_is_asked_again_and_its_answers_kept():
     clock, said = [0.0], [[0, 0], [1, 7]]
 

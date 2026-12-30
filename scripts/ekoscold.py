@@ -6,6 +6,7 @@
   ./ty ekoscold bench               on the 183M and the filter wheel, after C7 and C8
   ./ty ekoscold starts --times 3    the cooler started again and again as a night starts it, each second kept; --exposing: while it
                                     takes pictures. A few minutes each, never far below the room (cooler-plunge.md)
+  ./ty ekoscold hand                the filter wheel's driver with someone beside it, told aloud what to do (INDI asks for a person)
   ./ty ekoscold look FOLDER         a run's pictures opened again: whole, no two alike, and the good ones after each loss
 
 The camera is cooled once, by INDI's own ramp (indicam.py), and a list with two filters is run twice:
@@ -754,6 +755,185 @@ def wheel(args):
     return wrong
 
 
+HAND_WAIT_S = 180.0         # for a person to pull a lead or put it back
+
+
+class Hand:
+    """The wheel's driver through what INDI asks a person to see and hear (their AGENTS.md, 5.3): each step is said aloud, the hands
+    are noticed from the driver's own answers, and nothing has to be typed. `say(line, aloud)`."""
+
+    def __init__(self, client, wheel, say, restart, clock=time.monotonic):
+        self.client, self.wheel, self.say, self.restart, self.clock = client, wheel, say, restart, clock
+        self.kept, self.began, self.heard = [], clock(), len(client.messages)
+
+    def seen(self):
+        slot = self.client.props.get((self.wheel, "FILTER_SLOT")) or {}
+        return (self.client.get(self.wheel, "CONNECTION", "CONNECT"), self.client.get(self.wheel, "FILTER_SLOT", "FILTER_SLOT_VALUE"),
+                slot.get("state"))
+
+    def on(self, place=None):
+        on, slot, state = self.seen()
+        return on == "On" and state == "Ok" and slot is not None and place in (None, float(slot))
+
+    def until(self, true, seconds):
+        ends = self.clock() + seconds
+        while not true():
+            if self.clock() > ends:
+                return False
+            self.client.pump(0.25)
+        return True
+
+    def names(self):
+        return dict((self.client.props.get((self.wheel, "FILTER_NAME")) or {}).get("items") or {})
+
+    def connection(self, on):
+        self.client.set(self.wheel, "CONNECTION", **{"CONNECT" if on else "DISCONNECT": "On"})
+
+    def step(self, name, good, **figures):
+        lines = self.client.messages[self.heard:]
+        self.heard = len(self.client.messages)
+        self.kept.append({"step": name, "at_s": round(self.clock() - self.began, 1), "passed": bool(good), **figures,
+                          "now": self.seen(), "driver_said": lines})
+        self.say(f"{'ok  ' if good else 'FAIL'} {name}", False)
+        return good
+
+    def turns(self):
+        """Every place, both ways of turning: a person hears it start and stop."""
+        for way in ("UNIDIRECTIONAL", "BIDIRECTIONAL"):
+            self.client.set(self.wheel, "MOVEMENT", **{way: "On"})
+            top = self.client.limits(self.wheel, "FILTER_SLOT", "FILTER_SLOT_VALUE")
+            places = [*range(1, int(top[1]) + 1), 1] if way == "BIDIRECTIONAL" else [3, 1]
+            self.say(f"The wheel will turn {len(places)} times. Listen for each.", True)
+            took = []
+            for place in places:
+                began = self.clock()
+                self.client.set(self.wheel, "FILTER_SLOT", FILTER_SLOT_VALUE=place)
+                if not self.until(lambda place=place: self.on(place), 30):
+                    break
+                took.append(round(self.clock() - began, 1))
+                self.client.pump(2)
+            self.step(f"turned to each place, {way.lower()}", len(took) == len(places), places=places, seconds=took)
+
+    def quiet(self, name, do, place):
+        """Connected without a turn: the driver says where the wheel stands, and it is not to be heard."""
+        self.say("The wheel should stay quiet now, for ten seconds.", True)
+        self.client.pump(3)
+        before = self.names()
+        do()
+        self.until(lambda: self.on(), 40)
+        self.client.pump(7)
+        self.step(name, self.on(place) and self.names() == before, place=place)
+
+    def again(self):
+        """Connected again, as often as it takes a person to put the lead back."""
+        ends = self.clock() + HAND_WAIT_S
+        while not self.on() and self.clock() < ends:
+            self.connection(True)
+            self.until(self.on, 12)
+
+    def lead(self, name, short):
+        """The wheel's lead pulled by hand: put back at once, or left out until the driver says the wheel is gone. Where it stands
+        afterwards is kept, not judged: that is the wheel's doing, and the driver has only to say it."""
+        names, place = self.names(), 5 if short else 2
+        self.client.set(self.wheel, "FILTER_SLOT", FILTER_SLOT_VALUE=place)
+        self.until(lambda: self.on(place), 30)
+        self.say("Pull out the wheel's U S B lead now." + ("" if short else " Leave it out until I say."), True)
+        out = self.until(lambda: not self.on(), HAND_WAIT_S)
+        if short:
+            self.say("Put it back in now.", True)
+            self.until(lambda: self.on() or self.seen()[0] == "Off", HAND_WAIT_S)
+            slow = self.seen()[0] == "Off"          # out for more than the driver's 30 seconds
+            if slow:
+                self.again()
+            self.step(name, out and self.on() and self.names() == names, asked=place, noticed=out, said_gone=slow)
+            return
+        gone = out and self.until(lambda: self.seen()[0] == "Off", 60)
+        self.step(name + ": said to be gone", gone, noticed=out)
+        self.connection(True)
+        refused = self.until(lambda: any("not connected" in line for line in self.client.messages[self.heard:]), 20)
+        self.step("connecting with the lead out is refused, the driver still there", refused and self.seen()[0] == "Off")
+        self.say("Put it back in now.", True)
+        self.again()
+        self.step("the lead back in: connected again", self.on() and self.names() == names, asked=place)
+
+    def run(self):
+        self.turns()
+        self.client.set(self.wheel, "FILTER_SLOT", FILTER_SLOT_VALUE=4)
+        self.until(lambda: self.on(4), 30)
+
+        def reconnect():
+            self.connection(False)
+            self.until(lambda: self.seen()[0] == "Off", 10)
+            self.connection(True)
+        self.quiet("disconnected and connected again: no turn", reconnect, 4)
+        self.client.set(self.wheel, "CONFIG_PROCESS", CONFIG_SAVE="On")
+
+        def restarted():
+            self.restart()
+            self.client.set(self.wheel, "CONFIG_PROCESS", CONFIG_LOAD="On")
+        # INDI saves the filter with the settings and asks for it again as they are loaded, for every wheel: the same one here.
+        self.quiet("settings saved, the driver started again, settings loaded: names kept, no turn", restarted, 4)
+        self.lead("the lead out and in", short=True)
+        self.lead("the lead left out", short=False)
+        self.say("Last one. The wheel will turn once.", True)
+        self.client.set(self.wheel, "FILTER_SLOT", FILTER_SLOT_VALUE=1)
+        self.step("turned afterwards", self.until(lambda: self.on(1), 30))
+        self.say("Finished. Thank you.", True)
+        return [one["step"] for one in self.kept if not one["passed"]]
+
+
+def hand(args):
+    """The real wheel's driver with a person beside it. [what went wrong]."""
+    import activity
+    import host
+    import keeper
+    import sxwheel
+    if keeper.running() or ekos.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera and the wheel: close it first")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    rig = Rig.__new__(Rig)          # its wheel alone: the camera is not opened
+    rig.names = dict(REAL, program=str(args.wheel_driver or REAL["program"]))
+    out, mine = here() / (time.strftime("%Y%m%d-%H%M%S") + "-hand"), ekos.only_one()
+    try:
+        with activity.job("ekoscold hand") as job:
+            def say(line, aloud=False):
+                indicam.clocked(line)
+                job.reading(str(line))
+                if aloud:
+                    host.speak(line)
+                    if rig.client:
+                        rig.client.pump(1 + len(line) / 14)     # said before what it tells of begins
+            rig.say, rig.client = say, indi.Indi("127.0.0.1", indicam.PORT)
+
+            def restart():
+                rig.wheel("stop")
+                rig.client.wait(lambda: rig.names["wheel"] not in rig.client.devices(), 15, "the wheel's driver to end")
+                rig.wheel("start")
+                rig.client.wait_for(rig.names["wheel"], "CONNECTION", 20)
+                rig.client.connect(rig.names["wheel"], 45)
+            rig.wheel("start")
+            try:
+                rig.name_filters(sxwheel.names())
+                rig.client.pump(3)
+                trial = Hand(rig.client, rig.names["wheel"], say, restart)
+                try:
+                    return trial.run()
+                finally:
+                    records.write(out / "record.json", {"driver": rig.names["program"], "version": rig.client.get(
+                        rig.names["wheel"], "DRIVER_INFO", "DRIVER_VERSION"), "sha256": sha256(rig.names["program"]),
+                        "steps": trial.kept}, stamp=True)
+            finally:
+                rig.wheel("stop")
+                rig.client.close()
+    finally:
+        mine.release()
+
+
+def sha256(program):
+    import hashlib
+    return hashlib.sha256(Path(shutil.which(program) or program).read_bytes()).hexdigest()
+
+
 def answers(open_wheel, seconds=25.0, clock=time.monotonic, sleep=time.sleep):
     """What the wheel answers every half second from now on, only asked: [(seconds, filter, how many filters)], None while it is not on
     USB. Opened plainly: sxwheel's own opening would switch the hub's port for a wheel it does not find."""
@@ -888,8 +1068,8 @@ def sim(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel", "firstturn"])
-    parser.add_argument("--wheel-driver", type=Path, help="bench, wheel: this program for the wheel, and not started again after a power cut")
+    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel", "hand", "firstturn"])
+    parser.add_argument("--wheel-driver", type=Path, help="bench, wheel, hand: this program for the wheel, and not started again after a power cut")
     parser.add_argument("--times", type=int, default=3, help="starts: how many")
     parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
     parser.add_argument("folder", type=Path, nargs="?", help="look: the run's folder in cache/ekoscold")
@@ -929,6 +1109,10 @@ def main():
         print("The filter wheel alone, the camera not opened: turned, and its USB power cut (the camera's and focuser's with it) standing, "
               "turning, and for 30 s. About four minutes; no cooling.")
         return
+    if args.dry_run and args.command == "hand":
+        print("The filter wheel alone, the camera not opened, someone beside it: it turns to every place, stays quiet as it is connected, and "
+              "its USB lead is pulled twice when the laptop says so. About five minutes; no cooling.")
+        return
     if args.dry_run and args.command == "starts":
         print(f"{args.times} starts of the cooler, its USB power cut before each: asked for {args.target:g} °C at {indicam.SLOPE:g} °C a minute, "
               f"stopped {RAMP_SEEN_S:g} s after the target is given or at {START_LIMIT_S:g} s, then warmed. Nothing turns.")
@@ -943,7 +1127,7 @@ def main():
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), sim_home(args.kstars)))
     kstarsdev.APP = args.changed
     try:
-        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "firstturn": firstturn, "bench": bench}[args.command](args)
+        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "hand": hand, "firstturn": firstturn, "bench": bench}[args.command](args)
     except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError, indi.IndiError) as why:
         sys.exit(f"FAILED: {getattr(why, 'message', why)}")
     print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)
