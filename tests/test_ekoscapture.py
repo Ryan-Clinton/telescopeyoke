@@ -277,3 +277,10 @@ def test_an_ekos_frames_guiding_is_judged_over_the_frame_and_not_from_when_it_wa
     began, ended = shoot.exposed_over(cam, {"DATE-OBS": "2026-12-30T15:00:00.500", "EXPTIME": 8.0}, 5.0)
     assert ended - began == 8 and abs(began - 1798642800.5) < 0.01
     assert shoot.exposed_over(object(), {}, 5.0)[0] == 5.0
+
+
+def test_a_frame_taken_through_another_filter_than_asked_is_asked_for_again(monkeypatch, tmp_path):
+    ekos, folder = Ekos(monkeypatch, tmp_path / "f"), tmp_path / "f"
+    folder.mkdir()
+    (folder / "Red_L_1.fits").touch()
+    assert quietly(folder) == ({"L": 3, "R": 2}, "done") and ekos.asked == [[("L", 3), ("R", 2)]]

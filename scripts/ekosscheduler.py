@@ -320,7 +320,13 @@ class Night:
                 if job["name"] not in self.judges:
                     self.judges[job["name"]] = self.judge(job["name"])
                 good = bool(self.judges[job["name"]](path, *read))
-                known[path.name] = [key(read[0].get("FILTER"), read[0]["EXPTIME"]), good]
+                band = read[0].get("FILTER")
+                asked = ekoscapture.asked_through(path, {f.get("filter") for f in job["frames"]}) or band
+                if asked != band:
+                    self.say(f"  {path.name} was asked for in {asked} and taken in {band}: turned down")
+                    good = False
+                # Under the filter asked for: Ekos counts its files by their names, so that is where one more is wanted.
+                known[path.name] = [key(asked, read[0]["EXPTIME"]), good]
                 new, self.moved = new + 1, time.monotonic()
                 self.passes = 0 if good else self.passes
                 short = short or not good

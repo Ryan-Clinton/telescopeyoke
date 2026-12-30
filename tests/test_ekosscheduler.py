@@ -206,3 +206,12 @@ def test_guide_frames_with_the_star_lost_are_counted(tmp_path):
     (tmp_path / "PHD2_GuideLog_5_2026-12-29_020000.txt").write_text(
         'Frame,Time,mount\n1,1.0,"Mount",0.1\n2,2.0,"DROP",,,"Star lost - low mass"\nINFO: SET LOCK POSITION\n3,3.0,"Mount",0.1\n')
     assert es.guide_frames(tmp_path) == (3, 1)
+
+
+def test_a_frame_taken_through_another_filter_than_asked_is_turned_down_and_asked_for_again(tmp_path, ekos):
+    one = job()
+    night = night_of(tmp_path, [one])
+    night.submit()
+    for n, band in enumerate(("L", "R")):         # the second: the wheel had moved by itself
+        fits.writeto(night.frames(one) / f"Light_L_4_secs_{n:03}.fits", np.ones((2, 2), "f4"), fits.Header({"FILTER": band, "EXPTIME": 4.0}))
+    assert night.look() == 2 and night.owed(one) == {"L 4": 2} and asked(night, one) == "4"

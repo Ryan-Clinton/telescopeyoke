@@ -216,6 +216,12 @@ def whole(path):
         return None
 
 
+def asked_through(path, bands):
+    """The filter Ekos asked for, which is in the name it gives the file (None: no filter there). The header has the one the wheel's
+    driver said. They differ when the wheel moved by itself: its driver started again, or its power lost (30 December 2026)."""
+    return next((band for band in sorted(filter(None, bands), key=len, reverse=True) if f"_{band}_" in path.name), None)
+
+
 class Judge:
     """Our own word on each finished file, by the rule an imaging run uses (stacking.judge)."""
 
@@ -285,6 +291,9 @@ def _take(wanted, folder, judge, seen, refocus, go_on, stopped, say, quiet, hear
             if path not in judged and (read := whole(path)):
                 judged.add(path)
                 kept, band = judge(path, *read), read[0]["FILTER"]
+                if (asked := asked_through(path, good) or band) != band:
+                    say(f"  {path.name} was asked for in {asked} and taken in {band}: turned down")
+                    kept, band = False, asked
                 good[band] += kept
                 seen(path, kept)
 
