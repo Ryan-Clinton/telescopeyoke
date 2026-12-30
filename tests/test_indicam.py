@@ -809,9 +809,21 @@ def test_a_warm_start_with_much_power_kept(monkeypatch, driver, cured):
     assert check.cured() is True if cured else d.now > 10
 
 
+# The camera back at 18 °C after a loss, 30 December 2026, 15:31, the first reading still the last before it: driver 2.19 lets
+# 38 % go, then cools.
+BACK = [
+    (-4, -5.4),
+    (0, 17.3), (10, 17.5), (21, 18.4), (31, 17.0), (42, 17.1), (52, 18.8), (62, 17.4), (73, 16.9), (83, 17.3),
+    (94, 18.4), (104, 17.9), (114, 18.8), (125, 19.0), (135, 19.1), (146, 19.4), (156, 20.5), (166, 20.1),
+    (177, 20.1), (187, 19.7), (198, 18.4), (208, 18.7), (218, 17.7), (229, 17.2), (239, 17.7), (250, 16.7),
+    (260, 16.8), (270, 16.0), (281, 15.3), (291, 15.0)]
+
+
 @pytest.mark.parametrize("falls, held", [
+    (BACK + [(320, 14.5)], True),
     ([(0, 22.6), (45, 19.9), (105, 19.0), (165, 18.0)], True),              # C9's start, 30 December 2026, at 3 % power
     ([(0, 21.0), (15, 16.0)], False),                                       # that night's plunge
+    ([(n * 30, 15.0) for n in range(12)] + [(400, -5.0)], False),           # going nowhere, still told
     ([(0, 22.0), (300, 17.0), (600, 12.0), (640, 9.2)], False)])            # well under way, the closer limit
 def test_a_start_that_wanders_is_told_from_a_plunge(monkeypatch, falls, held):
     clock, at = [0.0], iter(falls)
@@ -833,5 +845,5 @@ def test_a_start_that_wanders_is_told_from_a_plunge(monkeypatch, falls, held):
     if held:
         assert run()
     else:
-        with pytest.raises(interface.Refusal, match="did not hold"):
+        with pytest.raises(interface.Refusal, match="did not hold|has stayed at"):
             run()

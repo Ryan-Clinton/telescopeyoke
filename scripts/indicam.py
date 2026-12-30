@@ -53,6 +53,7 @@ ON_TARGET = 0.5
 STEADY_S, STEADY_LIMIT_S = 120.0, 900.0      # steady(): that long within ON_TARGET before the first frame, and the longest wait for it
 STEP_C, STEP_S = 0.5, 30.0      # the warm-up's own steps, where the driver's ramp did not hold
 FIRST_STEP_C = 0.5      # settle(): altair.py's own first step
+LET_GO_S = 660.0        # the driver may be letting the power kept from the last cooling go this long, the sensor warming meanwhile
 STALL_S, STALL_C = 300.0, 0.3   # no colder than this in this long, well short of the target: it will not get there
 CLOCK_S = 5.0           # a frame's DATE-OBS this far from when it was asked for is wrong
 LATE_S = 15.0           # a frame this much over its exposure is late
@@ -484,7 +485,8 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
             said = clock()
             say(f"  {now:.1f} °C, going to {target:g}")
         minute = [t for at, t in seen if at >= seen[-1][0] - 60]
-        if max(minute) - now > too_fast(seen[0][1], now):
+        # The first reading may be the last one before a loss (30 December 2026: -5.4 °C with the camera back at 18).
+        if max(minute) - now > too_fast(max(t for _, t in seen), now):
             # Off, or it fights the warm-up's steps (19 December 2026).
             client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)
             raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the driver's ramp did not hold: {max(minute) - now:.1f} °C "
@@ -492,7 +494,7 @@ def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=
         # Judged after the rate: a sensor that fell straight there did not ramp.
         if abs(now - target) <= ON_TARGET:
             return True
-        if now <= falling[1] - STALL_C:
+        if now <= falling[1] - STALL_C or now > falling[1] and clock() - began < LET_GO_S:
             falling = (clock(), now)
         elif clock() - falling[0] >= STALL_S:
             raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the sensor has stayed at {now:.1f} °C for "
