@@ -52,6 +52,9 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
 
 ### The security camera's cloud map
 
+- **Waiting on the replacement camera**: the old one was returned for repair (the owner, 30 December 2026), so nothing here that uses it can be done until the new one arrives. Then, on the new one: its login and address in `.env`, and its hardware
+  addresses where `reolink.py` looks for them; HTTPS, RTSP and ONVIF on; Wi-Fi on 2.4 GHz only (freqPolicy 4); spotlight and infrared off; the memory card in and tested (`./ty seccam card --test`), motion recording on; the saved
+  framings made again ("telescope" 4, "sky" 5, "west" 7); then `./ty skycam calibrate --sky` under a clear sky, as the old calibration is the old camera's.
 - `skycam.py` against the telescope's own frames: after a night with both going through patchy cloud, compare `cache/skycam.jsonl`
   with the frames' star counts when the target was inside the camera's view (bearing 170-270°, `toward`). Until then it is evidence
   only, with one use: a step of the schedule that failed is put down to cloud on its word, ahead of the satellite (`schedule.lost_to_cloud`); a star
