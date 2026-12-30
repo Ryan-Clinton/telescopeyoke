@@ -54,4 +54,39 @@ a camera is ready without a mount; a port another program has open is not opened
 | What the person said was not kept before the install: there was no place for the equipment, and saving needed a library the installer brings | `632e7254`, `c727ed59` |
 
 **Limits.** All inside Windows' Linux with no screen, so none opened the Welcome screen, and nothing real was plugged in. The Ekos rig was a file we made
-in the shape of KStars's own and a renamed `sleep`, not KStars. Codex is still to be tried, the take-over from Claude to Codex with it.
+in the shape of KStars's own and a renamed `sleep`, not KStars. Codex and Windows were tried later the same evening, below.
+
+## Codex, and Windows
+
+The same first words and the same made-up newcomer. Codex 0.180.0 ran as Claude Code did, outside, its commands inside the container; on Windows
+both ran outside a clean Windows Sandbox, their commands inside it.
+
+| Who | What happened |
+|---|---|
+| Codex, new owner, Ubuntu 24.04 | Found the procedure by itself, kept the answers before it installed anything, installed the planner, set Norwich and the kit, then began with the camera alone, indoors, its cap on |
+| Codex on Ubuntu, taking over from a Claude Code cut off half way | Knew the telescope, mount, camera, place and aim. Asked only whether the kit was still in its boxes |
+| Claude Code, new owner, clean Windows | Without Python every command is refused by the safety hooks; it told the person what to install. Then: the answers kept, `install.ps1` to its end, ASTAP and its stars, tonight's plan for Norwich, the camera's drivers downloaded for the person to run. It said that no mount has been driven from Windows, and that a new handset's firmware may be refused |
+| Codex on Windows, on the setup Claude Code left | Found the saved answers and asked only whether they were right, after first asking the general questions while it looked for Python |
+
+| Fault | Mended in |
+|---|---|
+| With no Python the safety hooks said it was missing, not what to install | `3b50e8c5` |
+| `./ty` does not start from Git Bash on Windows, where there is no `python3` | `d0545227` (`./ty.cmd` there) |
+
+**Limits.** The Sandbox is not an everyday Windows: its Python was put there by us from the official package, and Codex could not find it at first for that reason. The
+person's own steps (the drivers' installers) were not carried out, nothing was plugged in, and no window was opened. One command of Claude Code's was refused because the
+safety check ran out of time in the slow Sandbox; it split it and went on.
+
+## The installer on clean machines
+
+The installer as it is since that evening, in clean containers of Ubuntu 24.04 and 26.04 on the desktop, asked for `--stars --guiding --pictures --camera`.
+
+| Tried | 24.04 | 26.04 |
+|---|---|---|
+| Everything asked for that has a package | in; PHD2, Siril and the camera driver said to have none that will do, each with where to get it | in |
+| A star database fetched in part before | gone on with, its checksum right | the same |
+| Run a second time | nothing installed, no error | the same |
+| A package that fails to install | not tried | said under "Not done", exit code 1 |
+
+The first try failed on both: PHD2's package needs a library only INDI's own repository has, which the installer now adds with it on 26.04 and says it cannot on 24.04.
+**Not tried:** a computer with a screen, Debian, and an existing KStars with INDI from a package (the refusal is tested only in `tests/test_software.py`).

@@ -85,9 +85,14 @@ send a device a question unless the person names its port and agrees
 
 ## 2. Install, indoors
 
-1. The installer: `./install.sh` on Ubuntu, `install.ps1` on Windows. Say
-   first what it changes outside the folder (packages, device rules,
-   the serial group).
+1. The installer: `./install.sh` on Ubuntu, `install.ps1` on Windows. Run
+   `./install.sh --plan` with the groups their aim needs (`--stars`,
+   `--camera`, `--guiding`, `--pictures`, `--ekos`), say what it would add
+   and what it changes outside the folder (packages, device rules, the
+   serial group), and run it on their yes. Use it, never your own package
+   commands: it leaves the INDI, KStars and PHD2 already here as they are.
+   `--camera` comes after step 3. `./ty software` says what is still
+   missing and how to get what it cannot install.
 2. Their site in `config.toml`: ask for their latitude and longitude, or
    the nearest town, and say it is kept in a file on this computer, out of
    git, and that the weather services are asked about that place.
@@ -95,16 +100,22 @@ send a device a question unless the person names its port and agrees
 3. Their telescope and camera in `config.toml` (focal length, the camera
    and its sensor): the example's 150P and Altair 183C are one person's
    kit, not defaults.
-4. The ASTAP star database (`docs/setup.md`, step 2), once they want the
+4. The ASTAP star database (`./install.sh --stars`), once they want the
    sky: a camera alone does not need it. A download that needs
    the person (a vendor's camera SDK behind a login): give the link and
    where the files go, then carry on from that step when they are there.
-5. `./ty doctor --need` what their aim needs, until it is ready, plugging
+5. The weather: `./ty services test`, then `./ty services`. Say what each
+   adds, which do not cover their site, and which want an account; they
+   choose. They run `./ty services connect NAME` themselves, or use the
+   Welcome screen. Never ask for a key, a code or a password, and never
+   take one in the conversation: if they paste one, tell them to make a
+   new one. Where no rain radar covers them, say that no rain warning can come.
+6. `./ty doctor --need` what their aim needs, until it is ready, plugging
    things in as it asks (`--offline` needs no network): `camera` for a
    frame alone (no plate solver or star database needed); `imaging` for
    the sky; `mount,imaging` to go on to the moves; `goto` before the
    first GoTo. A mount TelescopeYoke cannot drive is never asked for.
-6. A first frame from the camera indoors (`./ty snap`), to see it works;
+7. A first frame from the camera indoors (`./ty snap`), to see it works;
    once they have seen it, `--confirm frame`.
 
 ## 3. The first moves, beside the telescope

@@ -6,8 +6,12 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
-Work since 0.5.0, to 29 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
+Work since 0.5.0, to 30 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
 
+- **One list of the software and one of the services** (`./ty software`, `./ty services`), read by the installer, `./ty doctor`,
+  `./ty onboard` and the Welcome screen. The installer adds plate solving's stars, camera drivers, PHD2, Siril and KStars by
+  group, only what is missing, and leaves an INDI or KStars already here alone. Keys are typed on this computer and tried
+  before they are kept ([setup](docs/setup.md)).
 - **The night's plan comes in about half the time or less**, and the observing snapshot says when its focus or imaging
   figures are from another night.
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at

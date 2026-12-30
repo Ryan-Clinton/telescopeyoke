@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/services.schema.json",
+  "title": "Services",
+  "description": "data of: services.py --json (ty services --json), and onboard.py's services. The outside services (scripts/services.toml), how each stands, and how to connect it. No credential is ever in it.",
+  "type": "object",
+  "properties": {
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "gives",
+          "account",
+          "state",
+          "tested",
+          "detail",
+          "next",
+          "page",
+          "steps",
+          "kept",
+          "values"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "forecast",
+              "observed",
+              "here"
+            ],
+            "description": "A model's forecast, seen near the site, or seen or told at the site and at home."
+          },
+          "gives": {
+            "type": "string"
+          },
+          "account": {
+            "enum": [
+              "none",
+              "key",
+              "sign-in",
+              "own"
+            ]
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "set up",
+              "untried",
+              "not set up",
+              "failed",
+              "old",
+              "not here",
+              "no site"
+            ],
+            "description": "ready: it answered when last tried (tested); not here: it does not cover the site."
+          },
+          "tested": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kept": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where its credential is kept."
+          },
+          "values": {
+            "type": "array",
+            "description": "What the person types, never what they typed.",
+            "items": {
+              "type": "object",
+              "required": [
+                "setting",
+                "label",
+                "secret",
+                "optional"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "setting": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "secret": {
+                  "type": "boolean"
+                },
+                "optional": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ready": {
+      "type": "integer"
+    },
+    "of": {
+      "type": "integer",
+      "description": "Those that cover the site."
+    },
+    "rain_warning": {
+      "type": "boolean",
+      "description": "Whether the rain radar answered for this site when last tried."
+    },
+    "tested": {
+      "type": "array",
+      "description": "With test: each one asked.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "ok",
+          "detail"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

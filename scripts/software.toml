@@ -1,0 +1,243 @@
+# The software TelescopeYoke uses, in one list. Read by ./ty software, ./ty doctor, ./ty onboard, the
+# Welcome screen, install.sh and, through its test, pyproject.toml. Nothing here is installed by being listed.
+#
+# group    what it is for; install.sh takes core, window and telescope by itself, the rest when asked (--stars,
+#          --camera, --guiding, --pictures, --ekos)
+# why      what TelescopeYoke does with it
+# found by module (Python), program (on PATH), flatpak (an application's ID) or files (a pattern; {database} is
+#          the plate solver's folder)
+# apt      Ubuntu's or Debian's package: installing it needs administrator rights, and so does everything but pip and flatpak
+# ppas     its makers' repositories that package comes from, where Ubuntu has none, and the first Ubuntu they
+#          have it for (since): on 30 December 2026 INDI's had no drivers for 24.04, nor the library PHD2's needs
+# pip      the same for Windows, with the oldest version known to work
+# least    the oldest version that will do, where Ubuntu's may be older
+# tried    what TelescopeYoke has been used with; how far is docs/validation.md
+# by_hand  what to do where nothing above can
+
+[[software]]
+name = "astropy"
+group = "core"
+why = "where things are in the sky, and reading frames"
+module = "astropy"
+apt = "python3-astropy"
+pip = "astropy>=6.0"
+
+[[software]]
+name = "numpy"
+group = "core"
+why = "every measurement"
+module = "numpy"
+apt = "python3-numpy"
+pip = "numpy>=1.26"
+
+[[software]]
+name = "scipy"
+group = "core"
+why = "fits and filters"
+module = "scipy"
+apt = "python3-scipy"
+pip = "scipy>=1.11"
+
+[[software]]
+name = "Pillow"
+group = "core"
+why = "pictures"
+module = "PIL"
+apt = "python3-pil"
+pip = "pillow>=10.1"
+
+[[software]]
+name = "requests"
+group = "core"
+why = "the forecast and the catalogues"
+module = "requests"
+apt = "python3-requests"
+pip = "requests>=2.31"
+
+[[software]]
+name = "pySerial"
+group = "core"
+why = "the mount's lead and the motor focuser"
+module = "serial"
+apt = "python3-serial"
+pip = "pyserial>=3.5"
+
+[[software]]
+name = "jsonschema"
+group = "core"
+why = "every kept record is checked before it is written"
+module = "jsonschema"
+apt = "python3-jsonschema"
+pip = "jsonschema>=4.10"
+
+[[software]]
+name = "sgp4"
+group = "core"
+why = "satellites, for streaks in frames"
+module = "sgp4"
+apt = "python3-sgp4"
+pip = "sgp4>=2.20"
+
+[[software]]
+name = "OpenCV"
+group = "core"
+why = "the skyline and the security camera"
+module = "cv2"
+apt = "python3-opencv"
+pip = "opencv-python-headless>=4.6"
+
+[[software]]
+name = "photutils"
+group = "core"
+why = "measuring stars' brightness"
+module = "photutils"
+apt = "python3-photutils"
+pip = "photutils>=1.11"
+
+[[software]]
+name = "astroquery"
+group = "core"
+why = "TESS's light curves (./ty archive tess)"
+module = "astroquery"
+apt = "python3-astroquery"
+pip = "astroquery>=0.4.6"
+extra = "archive"
+
+[[software]]
+name = "GTK"
+group = "window"
+why = "the application's own window"
+module = "gi"
+apt = "python3-gi"
+linux_only = true
+
+[[software]]
+name = "GTK 3 for Python"
+group = "window"
+why = "the application's own window"
+typelib = "Gtk-3.0"
+apt = "gir1.2-gtk-3.0"
+linux_only = true
+
+[[software]]
+name = "WebKit view"
+group = "window"
+why = "the application's own window"
+typelib = "WebKit2-4.1"
+apt = "gir1.2-webkit2-4.1"
+linux_only = true
+
+[[software]]
+name = "ASTAP"
+group = "telescope"
+why = "finds where the telescope points, from the stars in a frame"
+program = "{solver}"
+apt = "astap-cli"
+tried = "2025.10.08"
+by_hand = "astap_cli.exe, the command-line program, from https://www.hnsky.org/astap.htm, into C:/Program Files/astap"
+
+[[software]]
+name = "INDI server"
+group = "telescope"
+why = "the camera, and any device reached through INDI"
+program = "indiserver"
+apt = "indi-bin"
+tried = "1.9.9 and 2.2"
+linux_only = true
+
+[[software]]
+name = "FFmpeg"
+group = "telescope"
+why = "the webcam and the security camera"
+program = "ffmpeg"
+apt = "ffmpeg"
+tried = "8.0"
+by_hand = "https://ffmpeg.org/download.html, with its folder on PATH"
+
+[[software]]
+name = "Speech"
+group = "telescope"
+why = "the spoken focusing and bolt aids"
+program = "spd-say"
+apt = "speech-dispatcher"
+linux_only = true
+
+[[software]]
+name = "uhubctl"
+group = "telescope"
+why = "switches the camera's USB power off and on"
+program = "uhubctl"
+apt = "uhubctl"
+linux_only = true
+
+[[software]]
+name = "hidapi"
+group = "telescope"
+why = "the Starlight Xpress filter wheel"
+module = "hid"
+apt = "python3-hid"
+pip = "hidapi>=0.14"
+extra = "wheel"
+
+[[software]]
+name = "Python venv"
+group = "telescope"
+why = "./install.sh --weather makes its own environment with it"
+module = "ensurepip"
+apt = "python3-venv"
+linux_only = true
+
+[[software]]
+name = "ASTAP star database"
+group = "stars"
+why = "the stars ASTAP compares a frame with (D20, about 400 MB)"
+files = "{database}/d20_*"
+url = "https://downloads.sourceforge.net/project/astap-program/star_databases/d20_star_database.deb"
+sha256 = "9ae31902423ed51bbab431db78f703b77a44169b76a66789f5dbf65e83f3baa7"
+tried = "D20 of March 2023"
+by_hand = "the D20 database from https://sourceforge.net/projects/astap-program/files/star_databases/, into the plate solver's folder"
+
+[[software]]
+name = "Camera driver"
+group = "camera"
+why = "INDI's driver for the camera in the settings"
+program = "{driver}"
+apt = "indi-3rdparty-drivers"
+ppas = ["ppa:mutlaqja/ppa"]
+since = "26.04"
+tried = "Altair's, built here; none of the packaged ones"
+linux_only = true
+by_hand = "there is no package of it for this system: docs/setup.md, step 3"
+
+[[software]]
+name = "PHD2"
+group = "guiding"
+why = "guiding: the only guider TelescopeYoke uses"
+program = "phd2"
+apt = "phd2"
+ppas = ["ppa:mutlaqja/ppa", "ppa:pch/phd2"]
+since = "26.04"
+tried = "2.6.14"
+linux_only = true
+by_hand = "there is no package of it for this system that will install: https://openphdguiding.org/downloads/"
+
+[[software]]
+name = "Siril"
+group = "pictures"
+why = "finished pictures from the night's stacks"
+program = "siril-cli"
+apt = "siril"
+least = "1.4"
+tried = "1.4.0-rc2 and 1.4.5"
+linux_only = true
+by_hand = "Siril 1.4 or later from https://siril.org/download/ (this system's package is older); TY_SIRIL names its siril-cli when it is not on PATH"
+
+[[software]]
+name = "KStars and Ekos"
+group = "ekos"
+why = "the motor focuser, and working with your own Ekos set-up"
+program = "kstars"
+flatpak = "org.kde.kstars"
+tried = "3.8.6 (Flatpak) and 3.6.2"
+linux_only = true
+by_hand = "https://kstars.kde.org"

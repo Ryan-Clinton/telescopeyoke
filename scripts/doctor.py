@@ -23,14 +23,13 @@ import tomllib
 from pathlib import Path
 
 import host
+import software
 from interface import Refusal
 
 import config  # noqa: E402
 ROOT = config.ROOT
 OK, WARN, FAIL = "ok", "warn", "fail"
 MARK = {OK: "✓", WARN: "!", FAIL: "✗"}
-LIBRARIES = {"astropy": "astropy", "numpy": "numpy", "scipy": "scipy", "PIL": "pillow",
-             "requests": "requests", "serial": "pyserial"}
 
 
 def check_python():
@@ -41,15 +40,15 @@ def check_python():
 
 
 def check_libraries():
-    missing = []
-    for module, package in LIBRARIES.items():
+    missing, libraries = [], [(i["module"], i["name"]) for i in software.items() if i["group"] == "core"]
+    for module, package in libraries:
         try:
             importlib.import_module(module)
         except ImportError:
             missing.append(package)
     if missing:
         return FAIL, "Python libraries missing: " + ", ".join(missing)
-    return OK, "Python libraries (" + ", ".join(LIBRARIES.values()) + ")"
+    return OK, "Python libraries (" + ", ".join(name for _, name in libraries) + ")"
 
 
 def check_catalogue():

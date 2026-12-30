@@ -41,6 +41,8 @@ import filepaths
 import host
 import interface
 import records
+import services
+import software
 
 RECORD = config.DATA / "cache" / "onboard.json"
 CONFIRMABLE = {
@@ -420,7 +422,7 @@ def report(check=True):
     waiting = next((s for s in found if not s["done"]), None)
     return {"steps": found, "done": sum(s["done"] for s in found), "of": len(found), "checked": check,
             "next": waiting and {"step": waiting["step"], "do": waiting["next"]}, "kit": kit(),
-            "about": about(), "found": seen_here(),
+            "about": about(), "found": seen_here(), "software": software.report(), "services": services.report(),
             "equipment": {"telescope": telescope(), "camera": camera()}}
 
 
@@ -454,6 +456,14 @@ def main():
     print(f"\nKit{' (the example settings, not theirs yet)' if k['source'] == 'example' else ''}: the {k['camera']} "
           f"({'cooled' + (', kept cold by keeper.py' if k['keeper'] else ', not by keeper.py') if k['cooled'] else 'not cooled'}, "
           f"{'mono' if k['mono'] else 'colour'}), {'a' if k['filter_wheel'] else 'no'} filter wheel, {focuser}.")
+    parts = data["software"]
+    lacking = [s["name"] for s in parts["software"] if s["needed"] and s["state"] in ("missing", "too old")]
+    print(f"\nSoftware: {parts['installed']} of {parts['of']} installed" + (f"; missing: {', '.join(lacking)}" if lacking else "")
+          + (f". Next: {parts['command']}" if parts["command"] else "") + ". All of it: ./ty software.")
+    outside = data["services"]
+    waiting = [s["name"] for s in outside["services"] if s["next"] and s["account"] != "own"]
+    print(f"Weather, accounts and messages: {outside['ready']} of {outside['of']} answering" + (f"; not yet: {', '.join(waiting)}" if waiting else "")
+          + ". Each, and how to connect it: ./ty services.")
     if data["found"]["running"]:
         print(f"\nRunning now: {', '.join(data['found']['running'])}. It may be observing: open no camera, mount or "
               "focuser from here, and install nothing, until the person says it is free.")

@@ -8,7 +8,7 @@ portal (with Google, say) gets the code at once.
 
   ./ty eumetsat_login         opens EUMETSAT's sign-in in the default browser (and prints it)
   ./ty eumetsat_login URL     the page it lands on (https://api.eumetsat.int/cli#code=...),
-                              or the code alone: exchanged for tokens, kept where EUMDAC
+                              or the code alone, or - to read it from stdin: exchanged for tokens, kept where EUMDAC
                               keeps its own (~/.eumdac/tokens), so EUMDAC renews them
                               itself (8 h access tokens, renewed by the refresh token)
 
@@ -68,4 +68,7 @@ def finish(answer):
 
 
 if __name__ == "__main__":
-    finish(sys.argv[1]) if len(sys.argv) > 1 else start()
+    if len(sys.argv) > 1:
+        finish(sys.stdin.read().strip() if sys.argv[1] == "-" else sys.argv[1])
+    else:
+        start()

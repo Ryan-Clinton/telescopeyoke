@@ -2,14 +2,31 @@
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
-1. `./install.sh` installs the packaged software and creates `config.toml`
-   from the example. Put in your location, and your camera's INDI driver and
-   sensor details if they differ. Run `./ty doctor` (or `./install.sh
-   --check`) at any point to see what is still missing.
-2. Install the ASTAP D20 star database (about 400 MB) from
-   <https://sourceforge.net/projects/astap-program/files/star_databases/>;
-   it installs into `/opt/astap`.
-3. If your camera's INDI driver is not packaged, build it from the
+1. `./install.sh` installs what the core needs and creates `config.toml`
+   from the example. Put in your location, telescope and camera.
+2. `./ty software` lists every program and library TelescopeYoke uses, what
+   each is for, whether it is here, and how to get the ones that are not.
+   The installer adds the rest by group:
+
+   | Option | What it adds |
+   |---|---|
+   | `--stars` | ASTAP's D20 star database for plate solving (393 MB; a broken download goes on from where it stopped, and its checksum is checked) |
+   | `--camera` | INDI's drivers for other makers' cameras, once your camera is in `config.toml` |
+   | `--guiding` | PHD2 |
+   | `--pictures` | Siril |
+   | `--ekos` | KStars and Ekos, from Flathub, for you alone |
+   | `--weather` | the rain radar's and satellite's libraries ([below](#rain-and-cloud)) |
+   | `--all` | all but `--weather` |
+
+   `./install.sh --plan --all` says what would be added and changes nothing.
+   It can be run again at any time and adds only what is missing. It
+   rehearses each group first, and leaves that group out, saying why, if the
+   KStars, PHD2, Siril or ASTAP already here would change, or an INDI that
+   KStars or a driver you built depends on. It asks for the
+   administrator's password itself; do not run it with `sudo`.
+3. On Ubuntu 24.04 there are no packages of INDI's camera drivers or of PHD2
+   that install, and Siril's is too old; `./ty software` gives the pages to
+   get them from. A camera driver that is not packaged is built from the
    [indi-3rdparty](https://github.com/indilib/indi-3rdparty) repository at
    the tag matching your installed INDI (`indiserver --version`). How it was
    done for the Altair driver on one machine is under
@@ -21,11 +38,43 @@
    start and restart it themselves. Leave it off if a guider, focuser or
    filter wheel shares the server, because a restart cuts them all off.
 
-5. Before leaving a telescope outside: [Rain and cloud](#rain-and-cloud) below.
+5. The weather, accounts and messages: [Services](#services) below.
+6. Before leaving a telescope outside: [Rain and cloud](#rain-and-cloud) below.
 
 On Ubuntu and Debian, `install.sh` takes the Python libraries from the
-distribution's own packages. `pyproject.toml` lists the same libraries with
-the oldest versions known to work, and is what `pip install .` uses.
+distribution's own packages. The one list of them is
+[`scripts/software.toml`](../scripts/software.toml), which the installer,
+`./ty doctor`, `./ty software` and the Welcome screen all read;
+`pyproject.toml` has the same libraries for `pip install .`, and a test keeps the two alike.
+
+## Services
+
+`./ty services` lists the outside services: what each adds, whether it
+covers your site, and how it stands. `./ty services test` asks each for real
+data for your site. The list is
+[`scripts/services.toml`](../scripts/services.toml).
+
+| Kind | Which | Account |
+|---|---|---|
+| Forecasts | Open-Meteo, 7Timer | none |
+| | Meteosource | a free key |
+| Seen near the site | airport reports (the airports are found from your site) | none |
+| | Met Office radar (UK only) | none |
+| | Met Office DataHub's nearest station (UK only) | a free key |
+| | EUMETSAT's satellite (Europe, Africa and the Atlantic) | a free account, signed in to again every few days |
+| At home | Telegram | a bot you make |
+| | Philips Hue, Google Home or Chromecast, a Reolink camera | your own ([Alerts](alerts.md)) |
+
+To connect one, run `./ty services connect NAME` yourself in a terminal, or
+press Connect on the application's Welcome screen. It opens the service's own
+page and says what to do there. The key is typed there, not shown, tried
+against the service, and kept in `config.toml` only if it works. Never paste a key into a
+conversation with an AI: it does not need it.
+
+"Answered" means the service gave data when last tried (within a month; a week for the rain radar), not that its data is
+fresh now; the commands that use it say how old theirs is. Missing or old data
+is "not known", never a clear or dry sky. Outside the UK there is no rain
+radar, so no rain warning: do not leave a telescope out on the strength of a forecast.
 
 ## Rain and cloud
 
@@ -43,11 +92,11 @@ never "dry", and no rain warning can come.
    the last half hour, a line from the pySTEPS nowcast, and the blend's
    chances by the hour.
 3. The cloud mask needs a free EUMETSAT account
-   (<https://user.eumetsat.int>). Run
-   `cache/weather-venv/bin/python scripts/eumetsat_login.py`, sign in on the page it
-   opens, press Copy there, and run it again with the code after it within a
-   minute. EUMDAC renews the sign-in itself; it is needed again only after 30
-   days unused. Check with `./ty clouds --approach`: "clear and cloud by
+   (<https://user.eumetsat.int>). Run `./ty services connect eumetsat`, sign in
+   on the page it opens, press Copy there, and paste it within a minute.
+   EUMDAC renews the sign-in every 8 hours, but EUMETSAT has ended it sooner
+   than the 30 days hoped for: after 4 days 7 hours, the one time it was
+   measured (22 December 2026). `./ty services test eumetsat` says when it has run out; connect it again. Check with `./ty clouds --approach`: "clear and cloud by
    EUMETSAT's operational cloud mask".
 4. `./ty doctor` says whether the environment and the sign-in are there.
 

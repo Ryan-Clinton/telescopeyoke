@@ -338,6 +338,8 @@ a missed one fails only when that line runs.
 | [`diagnose.py`](../scripts/diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |
 | [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |
+| [`software.py`](../scripts/software.py), `software.toml` | The one list of the programs and libraries used, what is here, and what the installer would add |
+| [`services.py`](../scripts/services.py), `services.toml` | The one list of the outside services, how each stands, trying and connecting them |
 | [`newhardware.py`](../scripts/newhardware.py) | Notices and identifies new devices |
 | [`emergencypark.py`](../scripts/emergencypark.py) | "Park it": stops the schedule and whatever holds the mount, tells the camera to warm without waiting for it, and sends the mount home at once; says so, here and on the phone, when it cannot. Jobs queued to move the mount are taken off; the schedule's steps stay queued |
 | [`kitwatch.py`](../scripts/kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word (and then stops the outdoor watchers), and nothing else |

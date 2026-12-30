@@ -695,6 +695,72 @@ function drawWelcome() {
   drawOnboard();
 }
 
+$("welcome-software-command").addEventListener("focus", (event) => event.target.select());    // ready to copy
+
+const upper = (text) => text[0].toUpperCase() + text.slice(1);
+const SERVICE_SAYS = { ready: "answered", "set up": "set up", untried: "not tried yet", "not set up": "not set up", failed: "did not answer", old: "answered too long ago to count",
+  "not here": "does not cover your site", "no site": "waits for your location" };
+let connecting = null;      // the service whose form is open
+async function askService(what) {
+  const reply = await ask("/api/services", what);
+  if (!reply.ok) { notice(reply.errors[0].message, "failed"); return false; }
+  seen.onboard.services = reply.data;
+  drawServices();
+  const did = reply.data.did;
+  if (did && did.detail) notice(`${reply.data.services.find((s) => s.id === did.id).name}: ${did.detail}`, did.ok ? "" : "failed");
+  return did ? did.ok !== false : true;
+}
+
+function openConnect(service) {
+  connecting = service;
+  const signs = service.account === "sign-in";
+  $("welcome-connect").hidden = false;
+  $("welcome-connect-title").textContent = `Connect ${service.name}`;
+  fill($("welcome-connect-steps"), service.steps.map((text) => el("li", { text })));
+  fill($("welcome-connect-open"), [
+    el("button", { type: "button", text: signs ? "Make an account" : "Open its page", on: { click: () => askService({ service: service.id, do: "page" }) } }),
+    signs ? el("button", { type: "button", text: "Sign in", on: { click: () => askService({ service: service.id, do: "sign-in" }) } }) : null]);
+  const fields = signs ? [{ setting: "code", label: "What the page copied", secret: true }] : service.values;
+  fill($("welcome-connect-values"), fields.map((v) => el("label", {}, el("span", { text: `${v.label} ` }),
+    el("input", { type: v.secret ? "password" : "text", name: v.setting, autocomplete: "off", spellcheck: "false" }))));
+  $("welcome-connect-kept").textContent = signs ? "The sign-in is kept on this computer only." :
+    "It is tried first, and kept on this computer only if it works. Do not paste it into a conversation with an AI.";
+  $("welcome-connect").scrollIntoView({ block: "nearest" });
+}
+
+function closeConnect() {
+  connecting = null;
+  fill($("welcome-connect-values"), []);      // what was typed goes with it
+  $("welcome-connect").hidden = true;
+}
+$("welcome-connect-close").addEventListener("click", closeConnect);
+$("welcome-connect").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const typed = Object.fromEntries(new FormData(event.target)), button = $("welcome-connect-try");
+  button.disabled = true;
+  const done = await askService(connecting.account === "sign-in" ? { service: connecting.id, do: "sign-in", code: typed.code }
+                                                                : { service: connecting.id, do: "connect", values: typed });
+  button.disabled = false;
+  if (done) closeConnect();
+});
+
+function drawServices() {
+  const all = seen.onboard.services;
+  $("welcome-services-count").textContent = `${all.ready} of ${all.of} answering.`
+    + (all.rain_warning ? "" : " No rain warning can come yet: do not leave a telescope outside on the strength of these.");
+  fill($("welcome-services"), all.services.map((s) => {
+    const good = s.state === "ready" || s.state === "set up", typed = s.account === "key" || s.account === "sign-in";
+    const tries = ["untried", "ready", "failed", "old"].includes(s.state)
+      ? el("button", { type: "button", text: s.id === "telegram" ? "Send a test message" : "Try it", on: { click: (event) => { event.target.disabled = true; askService({ service: s.id, do: "test" }).finally(() => { event.target.disabled = false; }); } } }) : null;
+    const joins = typed && ["not set up", "failed", "ready", "untried", "old"].includes(s.state) && !(s.next || "").startsWith("./install.sh")
+      ? el("button", { type: "button", text: s.state === "not set up" ? "Connect" : "Connect again", on: { click: () => openConnect(s) } }) : null;
+    return el("div", { class: "step" }, el("span", { class: `mark ${good ? "good" : s.state === "not here" ? "" : "warn"}`, text: good ? "✓" : s.state === "not here" ? "-" : "!" }),
+      el("span", { class: "name", text: s.name }),
+      el("span", { class: "what", text: `${upper(s.gives)}. ${upper(SERVICE_SAYS[s.state])}${s.tested ? ` ${s.tested.slice(0, 16).replace("T", " ")} UT: ${s.detail}` : ""}`
+        + (s.state === "not set up" && !joins && s.next ? `: ${s.next}` : "") }), [tries, joins]);
+  }));
+}
+
 let told = 0;       // an answer read before the person's last press is out of date: not drawn over it
 async function tellOnboard(what) {
   told += 1;
@@ -733,6 +799,14 @@ function drawOnboard() {
       + p.trains.map((t) => t.sample ? "; its telescope is KStars's own sample, not set" : `; ${t.telescope}, reducer ${t.reducer}`).join("")])];
   fill($("welcome-found"), seenHere.length ? seenHere.map(([name, text]) => el("div", { class: "step" },
        el("span", { class: "name", text: name }), el("span", { class: "what", text }))) : "Nothing recognised is plugged in, and no Ekos profile was found.");
+  const soft = setup.software, short = soft.software.filter((s) => s.state !== "installed");
+  $("welcome-software-count").textContent = `${soft.installed} of the ${soft.of} things a night's imaging needs are installed.`;
+  fill($("welcome-software"), short.map((s) => el("div", { class: "step" },
+    el("span", { class: `mark ${s.needed ? "warn" : ""}`, text: s.needed ? "!" : "·" }), el("span", { class: "name", text: s.name }),
+    el("span", { class: "what", text: `${s.needed ? "" : "If you want it: "}${s.why}. ${s.how || ""}` }))));
+  $("welcome-software-get").hidden = !soft.command;
+  $("welcome-software-command").value = soft.command || "";
+  drawServices();
   const choices = (node, words, now, key) => fill(node, Object.entries(words).map(([value, text]) =>
     el("button", { type: "button", class: value === now ? "primary" : "", text, on: { click: () => tellOnboard({ [key]: value }) } })));
   choices($("welcome-goal"), setup.goals, setup.about.goal, "goal");

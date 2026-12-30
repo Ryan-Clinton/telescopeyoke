@@ -228,6 +228,26 @@
           "type": "object"
         }
       }
+    },
+    "software": {
+      "type": "object",
+      "description": "The software it uses and what of it is here: software.schema.json.",
+      "required": [
+        "software",
+        "installed",
+        "of",
+        "command"
+      ]
+    },
+    "services": {
+      "type": "object",
+      "description": "The outside services and how each stands: services.schema.json.",
+      "required": [
+        "services",
+        "ready",
+        "of",
+        "rain_warning"
+      ]
     }
   }
 }

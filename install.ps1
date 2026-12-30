@@ -92,6 +92,10 @@ if ($Demo) {
     exit $LASTEXITCODE
 }
 
+# What is here now, and how to get the rest (scripts\software.toml).
+Write-Host ""
+.\ty.cmd software
+
 Write-Host @"
 
 Done. Still to do by hand:

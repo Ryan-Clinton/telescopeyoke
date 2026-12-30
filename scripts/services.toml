@@ -1,0 +1,146 @@
+# The outside services TelescopeYoke uses, in one list: the weather, the sky's catalogues that need an
+# account, and what tells a person. Read by ./ty services, ./ty onboard and the Welcome screen. The software
+# they run on is software.toml.
+#
+# kind      forecast (a model's), observed (seen, near the site), here (seen or told at the site) or science
+# gives     what it adds
+# where     "world", "uk", or "meteosat" (what the satellite over 0 degrees sees: Europe, Africa, the Atlantic)
+# account   none, key, sign-in (in a browser, renewed now and then) or own (something of the person's at home)
+# page      where the person signs up or in
+# steps     what they do there
+# values    what is asked for, as SECTION.KEY of config.toml; secret ones are never shown again
+# kept      where the credential is
+# lasts_days  how long an answer counts: a sign-in's life as measured, else 30 days
+# command   for what is set up by a command of its own
+
+[[service]]
+id = "open-meteo"
+name = "Open-Meteo"
+kind = "forecast"
+gives = "the forecast, and the Met Office, ECMWF, DWD and NOAA models side by side"
+where = "world"
+account = "none"
+page = "https://open-meteo.com"
+
+[[service]]
+id = "7timer"
+name = "7Timer ASTRO"
+kind = "forecast"
+gives = "the seeing: how steady the air will be"
+where = "world"
+account = "none"
+page = "https://www.7timer.info"
+
+[[service]]
+id = "light-pollution"
+name = "Light pollution atlas"
+kind = "observed"
+gives = "how dark the sky over the site is"
+where = "world"
+account = "none"
+page = "https://djlorenz.github.io/astronomy/lp/"
+
+[[service]]
+id = "airports"
+name = "Airport weather reports"
+kind = "observed"
+gives = "the cloud seen at the airports within 150 km, found from the site (METAR, by NOAA's Aviation Weather Center)"
+where = "world"
+account = "none"
+page = "https://aviationweather.gov"
+
+[[service]]
+id = "radar"
+name = "Met Office radar and rain chances"
+kind = "observed"
+gives = "where rain is falling now, when it will arrive, and the rain warning"
+where = "uk"
+account = "none"
+page = "https://www.metoffice.gov.uk"
+lasts_days = 7        # a rain warning rests on it: an older answer does not count
+weather_environment = true
+
+[[service]]
+id = "eumetsat"
+name = "EUMETSAT"
+kind = "observed"
+gives = "the satellite's cloud mask: where the clear sky is, and which way it moves"
+where = "meteosat"
+account = "sign-in"
+page = "https://user.eumetsat.int/register"
+steps = ["Make a free account and sign in.", "Press Sign in here; EUMETSAT's page opens. Press Copy there.", "Paste what it copied within a minute."]
+kept = "~/.eumdac/tokens"
+lasts_days = 4        # refused after 4 days 7 h on 22 December 2026 (eumetsat_login.py)
+weather_environment = true
+
+[[service]]
+id = "meteosource"
+name = "Meteosource"
+kind = "forecast"
+gives = "a fifth forecast beside the four"
+where = "world"
+account = "key"
+page = "https://www.meteosource.com/client/sign-up"
+steps = ["Make a free account.", "Copy the API key its dashboard shows."]
+values = [{ setting = "meteosource.key", label = "API key", secret = true }]
+kept = "config.toml"
+
+[[service]]
+id = "metoffice"
+name = "Met Office DataHub"
+kind = "observed"
+gives = "the nearest weather station's last hour"
+where = "uk"
+account = "key"
+page = "https://datahub.metoffice.gov.uk/"
+steps = ["Make a free account.", "Subscribe to Land Observations, the free plan.", "Copy that subscription's API key."]
+values = [{ setting = "metoffice.key", label = "API key", secret = true }]
+kept = "config.toml"
+
+[[service]]
+id = "telegram"
+name = "Telegram"
+kind = "here"
+gives = "messages and pictures on your phone"
+where = "world"
+account = "key"
+page = "https://t.me/BotFather"
+steps = ["In Telegram, send BotFather /newbot and answer its two questions.", "Copy the token it gives.",
+         "Send your new bot any message, so that it may write to you."]
+values = [{ setting = "telegram.token", label = "The bot's token", secret = true },
+          { setting = "telegram.chat", label = "Your chat number (blank: found from your message to the bot)", secret = false, optional = true }]
+kept = "config.toml"
+sends = true
+
+[[service]]
+id = "hue"
+name = "Philips Hue"
+kind = "here"
+gives = "a light that changes colour when cloud or rain comes"
+where = "world"
+account = "own"
+command = "./ty alert pair"
+steps = ["Press the round button on the bridge.", "Within half a minute, run ./ty alert pair.", "Name the light in config.toml: [alerts] light."]
+kept = "cache/hue.json"
+
+[[service]]
+id = "speaker"
+name = "Google Home or Chromecast"
+kind = "here"
+gives = "the same said aloud"
+where = "world"
+account = "own"
+command = "./ty alert speakers"
+steps = ["sudo apt install python3-pychromecast python3-gtts", "Run ./ty alert speakers, and name one in config.toml: [alerts] speaker."]
+
+[[service]]
+id = "skycam"
+name = "Reolink security camera"
+kind = "here"
+gives = "cloud seen from the site, star by star, in the part of the sky it looks at"
+where = "world"
+account = "own"
+command = "./ty skycam calibrate"
+steps = ["Put REOLINK_HOST, REOLINK_USER and REOLINK_PASSWORD in the file .env in TelescopeYoke's folder.",
+         "On a clear night run ./ty skycam calibrate, then ./ty skycam watch."]
+kept = ".env"

@@ -1,22 +1,37 @@
 #!/usr/bin/env bash
 # Set up telescopeyoke on Ubuntu or Debian.
 #
-#   ./install.sh            everything that can be installed from packages
+#   ./install.sh            what the planner, the application and a telescope need
 #   ./install.sh --planner  only what the night planner and demo need
 #   ./install.sh --demo     the same as --planner, then opens TelescopeYoke (demo)
 #   ./install.sh --weather  only the weather environment (cache/weather-venv): the rain
 #                           watch and the cloud mask need it (docs/setup.md, "Rain and cloud")
 #   ./install.sh --check    install nothing; report what is present and connected
+#   ./install.sh --plan ... install nothing; say what it would add with the options after it
 #
-# Python libraries come from the distribution's packages (python3-astropy and
-# so on), which is the simplest route on Ubuntu and Debian. pyproject.toml
-# lists the same libraries with the oldest versions known to work; it is what
-# "pip install ." uses (the Windows installer).
+# Added to the first, as many as are wanted (what each is: ./ty software):
+#   --stars     ASTAP's star database, about 400 MB
+#   --camera    INDI's driver for the camera in config.toml
+#   --guiding   PHD2          --pictures  Siril          --ekos  KStars, from Flathub
+#   --all       the five above
+#   --no-window on a computer with no screen: leaves out the application's window
 #
-# It does not build a camera driver or download the plate solver's star
-# database; it prints what is left to do at the end.
+# What is needed is one list, scripts/software.toml. Only what is missing is
+# installed. A KStars, PHD2, Siril or ASTAP already here is never moved to
+# another version, nor an INDI that KStars or a driver built here depends on: a
+# group that would do that is left out, and said. Run again after a
+# break, it goes on from where it was. Run it as yourself: it asks for
+# administrator rights (sudo) only for the steps that need them. It never opens
+# or moves the telescope.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ]; then
+    echo "Run this as yourself, without sudo: your settings and pictures would belong to root. It asks for sudo where it needs it." >&2
+    exit 1
+fi
+step="starting"
+trap 'echo "The installer stopped while $step. What was done stays; run it again and it goes on from there." >&2' ERR
 
 if [ "${1:-}" = "--check" ]; then
     exec ./ty doctor
@@ -43,37 +58,103 @@ if [ "${1:-}" = "--weather" ]; then
     "$venv/bin/pip" install --no-input -r requirements-weather.txt
     echo
     echo "Done. Rain (UK, no account):  ./ty rain"
-    echo "Cloud mask, once, with a free EUMETSAT account:  $venv/bin/python scripts/eumetsat_login.py"
+    echo "Cloud mask, once, with a free EUMETSAT account:  ./ty services connect eumetsat"
     echo "then:  ./ty clouds --approach"
     exit 0
 fi
 
 planner_only=false
 open_demo=false
-case "${1:-}" in
-    --planner) planner_only=true ;;
-    --demo) planner_only=true; open_demo=true ;;
-esac
-
-packages=(python3-astropy python3-scipy python3-numpy python3-pil python3-requests python3-serial python3-jsonschema python3-sgp4 python3-opencv python3-photutils)
-# archive.py tess: TESS's light curves from MAST.
-packages+=(python3-astroquery)
-# The application's own window: GTK with a WebKit view.
-packages+=(python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1)
-if ! $planner_only; then
-    # uhubctl: ./ty camera_test --power-cycle cuts the camera's power at the hub's port
-    packages+=(astap-cli ffmpeg speech-dispatcher uhubctl)
-    # An INDI already here (KStars/Ekos's own) is left as it is: naming it would move it to another version.
-    command -v indiserver >/dev/null || packages+=(indi-bin)
-    # sxwheel.py: the Starlight Xpress filter wheel, a USB HID device
-    packages+=(python3-hid)
-    # ./install.sh --weather makes its own environment with it
-    packages+=(python3-venv)
+plan=false
+window=(window)
+extras=()
+for option in "$@"; do
+    case "$option" in
+        --planner) planner_only=true ;;
+        --demo) planner_only=true; open_demo=true ;;
+        --plan) plan=true ;;
+        --no-window) window=() ;;
+        --stars|--camera|--guiding|--pictures|--ekos) extras+=("${option#--}") ;;
+        --all) extras=(stars camera guiding pictures ekos) ;;
+        *) echo "Not an option of this installer: $option (they are at the top of install.sh)" >&2; exit 2 ;;
+    esac
+done
+if $plan; then
+    exec python3 scripts/software.py --plan ${extras[@]+"${extras[@]}"}
 fi
+groups=(core ${window[@]+"${window[@]}"})
+$planner_only || groups+=(telescope)
+wants() { [[ " ${extras[*]-} " == *" $1 "* ]]; }
 
-echo "Installing: ${packages[*]}"
-sudo apt-get update
-sudo apt-get install -y "${packages[@]}"
+# add GROUP...: the packages these need that are not here. Rehearsed first:
+# nothing an observatory here already runs on may change. Fails, with the
+# reason in $why, where that cannot be done; $why alone names what no package
+# brings. Each step has its own check: set -e is off inside a function whose
+# result is tested.
+add() {
+    local packages rehearsal changed
+    why=""
+    if ! packages="$(python3 scripts/software.py --packages "$@" 2>cache/install-by-hand.txt)"; then
+        why="$*: what to install could not be worked out: $(tail -1 cache/install-by-hand.txt)"
+        return 1
+    fi
+    if [ -s cache/install-by-hand.txt ]; then why="$(cat cache/install-by-hand.txt)"; fi
+    [ -n "$packages" ] || { [ -z "$why" ]; return; }
+    # shellcheck disable=SC2086  # a list of package names, one word each
+    if ! rehearsal="$(LC_ALL=C apt-get -s install $packages 2>&1)"; then
+        why="$*: nothing installed, as the packages do not go together on this system: $(grep -E 'Depends|E:' <<<"$rehearsal" | head -2 | tr -s ' \n' ' ')"
+        return 1
+    fi
+    if ! changed="$(python3 scripts/software.py --disturbed <<<"$rehearsal")"; then
+        why="$*: nothing installed, as what it would change here could not be checked"
+        return 1
+    fi
+    if [ -n "$changed" ]; then
+        why="$*: nothing installed, as it would change or remove what is already here: $changed"
+        return 1
+    fi
+    echo "Installing: ${packages//$'\n'/ }"
+    # shellcheck disable=SC2086
+    if ! sudo apt-get install -y $packages; then
+        why="$*: installing the packages failed (see above). Run this again"
+        return 1
+    fi
+}
+
+mkdir -p cache
+skipped=()
+failed=false        # an extra was tried and did not go in: the last line and the exit code say so
+extra=()
+for group in ${extras[@]+"${extras[@]}"}; do
+    case "$group" in stars|ekos) continue ;; esac       # not packages: below
+    why="$(python3 scripts/software.py --refused "$group")"
+    if [ -n "$why" ]; then skipped+=("$why"); else extra+=("$group"); fi
+done
+
+missing="$(python3 scripts/software.py --missing "${groups[@]}" ${extra[@]+"${extra[@]}"})"
+if [ -n "$missing" ]; then
+    echo "Missing here: ${missing//$'\n'/, }"
+    step="reading the list of packages (is there a network?)"
+    sudo apt-get update
+    # The makers' own repositories first, so that INDI comes from one place only.
+    ppas=""
+    [ ${#extra[@]} = 0 ] || ppas="$(python3 scripts/software.py --ppas "${extra[@]}")"
+    if [ -n "$ppas" ]; then
+        step="adding ${ppas//$'\n'/ and }"
+        command -v add-apt-repository >/dev/null || sudo apt-get install -y software-properties-common
+        for ppa in $ppas; do sudo add-apt-repository -y "$ppa"; done
+    fi
+    step="installing the packages"
+    if ! add "${groups[@]}"; then
+        echo "Stopped. $why" >&2
+        exit 1
+    fi
+    [ -z "$why" ] || skipped+=("$why")
+    for group in ${extra[@]+"${extra[@]}"}; do
+        add "$group" || failed=true
+        [ -z "$why" ] || skipped+=("$why")
+    done
+fi
 
 # Settings: an install that has them in this folder keeps them here, as
 # before. A fresh one keeps them, and every file made from them, in a folder
@@ -96,6 +177,7 @@ else
 fi
 
 # TelescopeYoke and its demo in the applications menu.
+step="making the applications menu's entries"
 ./ty app --install-launcher
 
 if $planner_only; then
@@ -111,6 +193,7 @@ if $planner_only; then
     exit 0
 fi
 
+step="adding the device rules"
 if [ -d /etc/udev/rules.d ] && command -v udevadm >/dev/null; then
     # The filter wheel's /dev/hidraw is root's alone unless a rule opens it.
     echo 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1278", ATTRS{idProduct}=="0920", MODE="0666"' |
@@ -126,23 +209,55 @@ else
 fi
 
 # Serial access to the mount's handset.
+step="giving access to the serial ports"
 if ! id -nG "$USER" | grep -qw dialout; then
     sudo usermod -aG dialout "$USER"
     echo "Added $USER to the dialout group. Log out and back in for it to take effect."
 fi
 
+# The star database: ASTAP's own package, checked against the sum in software.toml.
+if wants stars && [ -n "$(python3 scripts/software.py --missing stars)" ]; then
+    step="fetching the star database"
+    read -r url sum < <(python3 -c 'import sys; sys.path.insert(0, "scripts"); import software
+print(*next((i["url"], i["sha256"]) for i in software.items() if i["group"] == "stars"))')
+    command -v curl >/dev/null || sudo apt-get install -y --no-upgrade --no-remove curl
+    mkdir -p cache
+    file=cache/d20_star_database.deb
+    # A part fetched before is gone on with; the whole of it is not fetched twice.
+    echo "$sum  $file" | sha256sum -c --status 2>/dev/null || curl -fL --retry 3 -C - -o "$file" "$url"
+    if ! echo "$sum  $file" | sha256sum -c --status; then
+        rm -f "$file"
+        echo "The star database did not arrive whole, or is not the one TelescopeYoke has used: not installed. Run this again, or see docs/setup.md, step 2." >&2
+        exit 1
+    fi
+    step="installing the star database"
+    sudo dpkg -i "$file"
+    rm -f "$file"
+fi
+
+# KStars as KDE builds it, for this user alone; one already here is left as it is.
+if wants ekos && [ -n "$(python3 scripts/software.py --missing ekos)" ]; then
+    step="installing KStars from Flathub"
+    command -v flatpak >/dev/null || sudo apt-get install -y --no-upgrade --no-remove flatpak
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install --user -y --noninteractive flathub org.kde.kstars
+fi
+
+step="checking what is here now"
+echo
+python3 scripts/software.py
+for why in ${skipped[@]+"${skipped[@]}"}; do echo; echo "Not done: $why"; done
+echo
+./ty doctor --offline --skip-handset || true
+
 cat <<'NEXT'
 
 Done. Still to do by hand:
 
-  1. Edit config.toml: your location, and your camera's driver and sensor.
-  2. Star database for plate solving (about 400 MB): install the D20 database
-     from https://sourceforge.net/projects/astap-program/files/star_databases/
-     so that it sits in /opt/astap.
+  1. Edit config.toml: your location, your telescope, and your camera's driver and sensor.
+  2. Whatever is marked missing above, each with how to get it.
   3. The rain watch and cloud mask, before leaving a telescope outside:
      ./install.sh --weather (docs/setup.md, "Rain and cloud").
-  4. Camera driver: if your camera's INDI driver is not packaged for your
-     system, build it; the README has the steps used for the Altair driver.
 
 Then try, with nothing plugged in:
     ./ty tonight --demo
@@ -151,3 +266,9 @@ Then try, with nothing plugged in:
 and check what is ready with:
     ./ty doctor
 NEXT
+if $failed; then
+    echo
+    echo "Not everything asked for went in: see \"Not done\" above. Run it again once that is put right." >&2
+    trap - ERR
+    exit 1
+fi

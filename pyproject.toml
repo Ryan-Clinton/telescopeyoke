@@ -5,7 +5,7 @@ description = "Makes an ordinary Sky-Watcher SynScan telescope smarter by measur
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
-# The oldest versions known to work. install.sh uses the distribution's
+# The oldest versions known to work, the same as in scripts/software.toml. install.sh uses the distribution's
 # packages instead; "pip install ." uses these.
 dependencies = [
     "astropy>=6.0",
@@ -18,6 +18,9 @@ dependencies = [
     "jsonschema>=4.10",
     # Satellites' orbits, for streak.py only.
     "sgp4>=2.20",
+    # The skyline and the security camera; stars' brightness.
+    "opencv-python-headless>=4.6",
+    "photutils>=1.11",
     # Windows has no time zone database of its own.
     "tzdata; sys_platform == 'win32'",
 ]

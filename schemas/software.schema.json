@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/software.schema.json",
+  "title": "Software",
+  "description": "data of: software.py --json (ty software --json), and onboard.py's software. The software TelescopeYoke uses (scripts/software.toml), what of it is here, and how to get the rest.",
+  "type": "object",
+  "required": [
+    "software",
+    "installed",
+    "of",
+    "command",
+    "groups"
+  ],
+  "properties": {
+    "software": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "group",
+          "why",
+          "state",
+          "version",
+          "tried",
+          "needed",
+          "how",
+          "administrator"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "description": "What TelescopeYoke does with it."
+          },
+          "state": {
+            "enum": [
+              "installed",
+              "missing",
+              "too old",
+              "not known"
+            ],
+            "description": "not known: the camera's driver while the settings are still the example's."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where that is quick to know."
+          },
+          "tried": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The versions TelescopeYoke has been used with; how far is docs/validation.md."
+          },
+          "needed": {
+            "type": "boolean",
+            "description": "Needed for a night's imaging; false: only for those who want what it does."
+          },
+          "how": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How to get it here: the installer's command, or what to do by hand."
+          },
+          "administrator": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether installing it asks for administrator rights; null when there is nothing to install."
+          }
+        }
+      }
+    },
+    "installed": {
+      "type": "integer"
+    },
+    "of": {
+      "type": "integer",
+      "description": "How many are needed for a night's imaging."
+    },
+    "command": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The one command that gets what is needed and missing, or null."
+    },
+    "groups": {
+      "type": "object",
+      "description": "Each group's title."
+    }
+  }
+}

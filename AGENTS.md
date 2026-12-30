@@ -86,8 +86,11 @@ TelescopeYoke for my telescope"):
    A test is passed on its evidence, never because it was run.
 5. "Running now" in `./ty onboard` (KStars/Ekos, INDI, PHD2, N.I.N.A.) means it may be
    observing: install nothing and open no device until they say it is free.
-6. Installing says first what it changes; the first moves are with them beside
-   the mount ("Safety invariants").
+6. Install with `./install.sh` (Windows: `install.ps1`), never your own package commands: `--plan` (Ubuntu) says what it
+   would add, they say yes, then it is run. `./ty software` and `./ty services` are the lists of
+   what TelescopeYoke uses. The person types keys and codes themselves (`./ty services connect NAME`,
+   in their own terminal, or the Welcome screen), never into the conversation. The first moves are
+   with them beside the mount ("Safety invariants").
 
 ## Public home
 

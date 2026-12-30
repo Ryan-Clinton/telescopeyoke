@@ -180,6 +180,25 @@
       <div id="welcome-equipment"></div>
       <h2>Found on this computer</h2>
       <div id="welcome-found"></div>
+      <h2>Software</h2>
+      <p id="welcome-software-count" class="quiet"></p>
+      <div id="welcome-software"></div>
+      <div id="welcome-software-get" hidden>
+        <p class="quiet">Copy this into a terminal in TelescopeYoke's folder. It installs only what is missing, and asks for your password only where it has to.</p>
+        <input id="welcome-software-command" type="text" readonly aria-label="The command that installs what is missing">
+      </div>
+      <h2>Weather, accounts and messages</h2>
+      <p id="welcome-services-count" class="quiet"></p>
+      <div id="welcome-services"></div>
+      <form id="welcome-connect" hidden autocomplete="off">
+        <h3 id="welcome-connect-title"></h3>
+        <ol id="welcome-connect-steps"></ol>
+        <div class="buttons" id="welcome-connect-open"></div>
+        <div id="welcome-connect-values"></div>
+        <p class="quiet" id="welcome-connect-kept"></p>
+        <div class="buttons"><button type="submit" class="primary" id="welcome-connect-try">Try it and keep it</button>
+          <button type="button" id="welcome-connect-close">Close</button></div>
+      </form>
       <h2>What would you like to do?</h2>
       <div class="buttons" id="welcome-goal"></div>
       <h2>How much should be explained?</h2>

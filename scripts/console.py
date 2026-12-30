@@ -873,6 +873,13 @@ class Reader:
             raise interface.Refusal("INVALID_REQUEST", "Setting up is done in the TelescopeYoke application.")
         return dict(onboard.report(check=False), goals=onboard.GOALS, experiences=onboard.EXPERIENCE)
 
+    def services(self):
+        """The outside services and how each stands, for the Welcome screen. No key is ever in it."""
+        import services
+        if self.mode != "app":
+            raise interface.Refusal("INVALID_REQUEST", "Setting up is done in the TelescopeYoke application.")
+        return services.report()
+
     def discovery(self):
         """The patrol programmes, the newest patrol's answer, and the
         candidates still open, for the Discovery screen."""
@@ -957,6 +964,7 @@ class Reader:
             "landmarks": (self.landmarks, 2),
             "settings": (self.settings, 0),
             "onboard": (self.onboard, 0),
+            "services": (self.services, 0),
             "system": (self.system, 10),
             "gallery": (self.gallery, 10),
             "rigs": (agent.rigs, 5),
@@ -1142,6 +1150,34 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(str(refusal))
         return self.reader.onboard()
 
+    def save_services(self, params):
+        """Try one service, open its page or its sign-in, or try and keep the
+        key the person typed on the Welcome screen. Only the application's
+        window may, and what was typed is never sent back."""
+        import services
+        self.jobs.allowed_here("open-settings")
+        if self.jobs.demo:
+            raise Refused("The demo asks no outside service.", code="DEMO_UNSUPPORTED")
+        name, does = params.get("service"), params.get("do")
+        try:
+            service = services.named(str(name))
+            if does == "page":
+                webbrowser.open(service["page"])
+                return dict(self.reader.services(), did=None)
+            if does == "sign-in" and service["account"] == "sign-in":
+                did = services.sign_in(params.get("code"))
+            elif does == "test":
+                did = services.test(name)
+            elif does == "connect" and isinstance(params.get("values"), dict):
+                did = services.connect(name, params["values"])
+            else:
+                raise Refused("That cannot be done from this screen.")
+        except interface.Refusal as refusal:
+            raise Refused(str(refusal))
+        except (ValueError, KeyError, OSError) as problem:      # its kind only: its words could hold what was typed
+            raise Refused(f"That failed on this computer ({type(problem).__name__}); nothing typed was kept.", 500, "INTERNAL_ERROR")
+        return dict(self.reader.services(), did={k: did.get(k) for k in ("id", "ok", "detail")})
+
     def open_settings(self):
         """Open config.toml in the system's own editor, making it from the
         example first if there is none. Only the application's window may."""
@@ -1190,6 +1226,8 @@ class Handler(BaseHTTPRequestHandler):
                 data = self.save_settings(params)
             elif name == "onboard":
                 data = self.save_onboard(params)
+            elif name == "services":
+                data = self.save_services(params)
             elif name == "stop":
                 data = jobs.stop()
             elif name == "finish":
