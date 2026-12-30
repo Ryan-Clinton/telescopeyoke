@@ -48,7 +48,7 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 | [3](../nights/2026-12-30/c9-3-test-stopped-at-start.json), 30 Dec 14:52 | 2.19 | **the test** | stopped at 19.9 °C for falling 2.7 °C in a minute, its limit 2.5; the power never read above 3%, and starts that passed that day fell 2.8 and 3.4 | no plunge; too short to show more |
 | [4](../nights/2026-12-30/c9-4-test-stopped-after-loss.json), 30 Dec 14:57 | 2.19 | **the test** | 21.8 to -5 °C in 29 minutes, two good pictures, lost at -5.4 °C with 38% power, back three minutes later at about 18 °C, no plunge, cooling again and at 15 to 16 °C when the test stopped it: it had taken -5.4, the last reading before the loss, for the first one after it, so nothing counted as colder | that start did not plunge; **not** that it gets cold again, or that good pictures follow |
 | [5](../nights/2026-12-30/c9-5-old-step.json), 30 Dec 15:47 | 2.19 | **the driver**, in a small way | 23.3 to -5 °C in 31 minutes, two good pictures, lost at about -5.5 °C, back three minutes later at 17.8 °C, its power let go in four minutes, then 21.3 to 17.9 °C in 47 s at 5 to 8% power: the test stopped it at 4.1 °C in a minute | no plunge, but faster than the 1 °C a minute asked for; go 4 did the same, unnoticed |
-| [6](../nights/2026-12-30/c9-6-target-dropped.json), 30 Dec 16:48 | 2.21, just started | **not known yet** | asked for -5 °C, it stayed at 24 °C for 12 minutes, the cooler off and nothing under way by the driver's own word; stopped by hand. What the driver said was lost: the record kept 60 lines, all the focuser's. The same start a quarter of an hour later cooled as it should | nothing: it never cooled |
+| [6](../nights/2026-12-30/c9-6-target-dropped.json), 30 Dec 16:48 | 2.21, just started | **the driver**: [our cure](#a-fault-of-its-own-the-start-that-never-cooled), on a sensor that began warmer than it settles | asked for -5 °C, it stayed at 24 °C for 12 minutes, the cooler off and nothing under way by the driver's own word; stopped by hand. What the driver said was lost: the record kept 60 lines, all the focuser's. The same start a quarter of an hour later cooled as it should | nothing: it never cooled |
 
 **What go 5 found.** INDI's ramp takes its first step from the sensor as it reconnects (17.8, so 16.8 °C) and never raises a step. While the driver lets the kept power go the sensor warms to 21 or 22 °C, and the driver then gives the camera the old step
 at once, 4.5 °C below. Go 4: first reading 17.3, cooling from 20.3 °C, about 2.3 °C a minute. The drop is as large as the warming in between, so a camera back while still cold could fall much further; that is from reading the code, not seen. The warm start with 31%
@@ -62,7 +62,13 @@ stars.
 
 ## A fault of its own: the start that never cooled
 
-30 December, 16:48, go 6 above. **Not explained, and not taken to be part of the plunge.** On a real night it would be a warm camera and no usable pictures, so the driver is not ready to offer until it is explained and a check covers it, whether or not C9 passes.
+30 December, 16:48, go 6 above. **Explained, by driver and by build, on the fake camera; ours, not INDI's; not yet shown on the real one.** Not part of the plunge: our cure for the plunge brought it in. On a real night it would be a warm camera and no usable pictures, so the driver is not ready to offer until the mended start has been shown on the camera too.
+
+**The cause.** While the kept power is let go, a fall of 1.5 °C switches the cooler off until the sensor is back within 0.5 °C of where it began. This start began at about 25.7 °C, warmer than the room keeps the sensor, which then settled at 24.0 to 24.5, so that never came. After 10 minutes the
+driver ended it as an error, shown for half a second. It needs no kept power, only a sensor that falls by itself. **Whose:** of 12 starts on each build, 2.14 and 2.16 always cooled, as did INDI's own; 2.17 failed from the warmest; 2.18, 2.19 and 2.21 failed 5 ([every start](../nights/2026-12-30/cooler-start-by-build.txt)). 2.22 cooled in all 12, and leaves a failed start in Alert until
+it is asked again. **Open in 2.22:** it takes the sensor for settled when its reading keeps within 0.2 °C for 20 s, and with Ekos taking pictures the real readings jump by 0.5 °C and up to 2.3; put back to its author.
+
+What was known and not known before that:
 
 | Known | Not known |
 |---|---|
@@ -72,10 +78,7 @@ stars.
 | The same driver process, at its second connection, cooled as it should at 17:03 | whether the first connection matters: once each |
 | | whether an older build of ours, or INDI's own driver, does it too: a fault found, or one we made |
 
-**Likely, by reading and by this record; not yet shown (17:10):** our own cure. While the kept power is let go, a fall of 1.5 °C switches the cooler off until the sensor is back within 0.5 °C of where it began. This start began at about 25.7 °C, warmer than the
-room keeps the sensor, which then settled at 24.0 to 24.5, so that never came. After 10 minutes the driver ended it as an error, shown for one second. A start from cold, as after a loss, warms and would not meet it.
-
-Being looked for on the fake camera, on this build, the earlier ones and INDI's own. From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`). What Ekos would have shown is not known.
+From this go on the check says the driver's own lines, and ends about 15 s after a target is let go (`9ac6aee6`). What Ekos would have shown is not known.
 
 ## What the records show
 
