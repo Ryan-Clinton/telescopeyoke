@@ -12,7 +12,7 @@
 # Added to the first, as many as are wanted (what each is: ./ty software):
 #   --stars     ASTAP's star database, about 400 MB
 #   --camera    INDI's driver for the camera in config.toml
-#   --guiding   PHD2          --pictures  Siril          --ekos  KStars, from Flathub
+#   --guiding   PHD2          --pictures  Siril, from Flathub          --ekos  KStars, from Flathub
 #   --all       the five above
 #   --no-window on a computer with no screen: leaves out the application's window
 #
@@ -126,7 +126,7 @@ skipped=()
 failed=false        # an extra was tried and did not go in: the last line and the exit code say so
 extra=()
 for group in ${extras[@]+"${extras[@]}"}; do
-    case "$group" in stars|ekos) continue ;; esac       # not packages: below
+    case "$group" in stars|pictures|ekos) continue ;; esac       # not packages: below
     why="$(python3 scripts/software.py --refused "$group")"
     if [ -n "$why" ]; then skipped+=("$why"); else extra+=("$group"); fi
 done
@@ -235,13 +235,15 @@ print(*next((i["url"], i["sha256"]) for i in software.items() if i["group"] == "
     rm -f "$file"
 fi
 
-# KStars as KDE builds it, for this user alone; one already here is left as it is.
-if wants ekos && [ -n "$(python3 scripts/software.py --missing ekos)" ]; then
-    step="installing KStars from Flathub"
+# Siril and KStars as their own makers build them, for this user alone; one already here is left as it is.
+for group in pictures ekos; do
+    wants $group && [ -n "$(python3 scripts/software.py --missing $group)" ] || continue
+    case $group in pictures) app=org.siril.Siril ;; ekos) app=org.kde.kstars ;; esac
+    step="installing $app from Flathub"
     command -v flatpak >/dev/null || sudo apt-get install -y --no-upgrade --no-remove flatpak
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    flatpak install --user -y --noninteractive flathub org.kde.kstars
-fi
+    flatpak install --user -y --noninteractive flathub $app
+done
 
 step="checking what is here now"
 echo

@@ -25,8 +25,7 @@
    KStars or a driver you built depends on. It asks for the
    administrator's password itself; do not run it with `sudo`.
 3. On Ubuntu 24.04 there are no packages of INDI's camera drivers or of PHD2
-   that install, and Siril's is too old; `./ty software` gives the pages to
-   get them from. A camera driver that is not packaged is built from the
+   that install; `./ty software` gives the pages to get them from. A camera driver that is not packaged is built from the
    [indi-3rdparty](https://github.com/indilib/indi-3rdparty) repository at
    the tag matching your installed INDI (`indiserver --version`). How it was
    done for the Altair driver on one machine is under

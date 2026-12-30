@@ -42,6 +42,7 @@ from astropy.wcs import WCS
 import config
 import interface
 import records
+import software
 
 ROOT = config.ROOT
 SHORTEST = 60           # seconds of exposure under which a session adds nothing but its edges
@@ -201,7 +202,7 @@ def siril(work, step, lines):
     if usual and not settings.exists():
         shutil.copy(usual[-1], settings)
     script.write_text("\n".join(["requires 1.3.0", "setmem 0.4", "set32bits", f"cd {work}", *lines]) + "\n", encoding="utf-8")
-    done = subprocess.run([os.environ.get("TY_SIRIL") or "siril-cli", *(["-i", str(settings)] if usual else []), "-d", str(work), "-s", str(script)],
+    done = subprocess.run([*(software.siril() or ["siril-cli"]), *(["-i", str(settings)] if usual else []), "-d", str(work), "-s", str(script)],
                           capture_output=True, text=True, errors="replace")
     script.with_suffix(".log").write_text(done.stdout + done.stderr, encoding="utf-8")
     if done.returncode:

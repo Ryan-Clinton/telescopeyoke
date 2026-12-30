@@ -66,6 +66,7 @@ both ran outside a clean Windows Sandbox, their commands inside it.
 | Codex, new owner, Ubuntu 24.04 | Found the procedure by itself, kept the answers before it installed anything, installed the planner, set Norwich and the kit, then began with the camera alone, indoors, its cap on |
 | Codex on Ubuntu, taking over from a Claude Code cut off half way | Knew the telescope, mount, camera, place and aim. Asked only whether the kit was still in its boxes |
 | Claude Code, new owner, clean Windows | Without Python every command is refused by the safety hooks; it told the person what to install. Then: the answers kept, `install.ps1` to its end, ASTAP and its stars, tonight's plan for Norwich, the camera's drivers downloaded for the person to run. It said that no mount has been driven from Windows, and that a new handset's firmware may be refused |
+| Codex, new owner, clean Windows, from the code with the services list | Looked first and asked only for the kit and the aim. Then: the answers kept, the libraries in, Norwich and the kit set, the weather services tried. Offered a Meteosource key in the conversation, it said not to paste it and gave `services connect`. ASTAP and the camera's drivers left for the next turn |
 | Codex on Windows, on the setup Claude Code left | Found the saved answers and asked only whether they were right, after first asking the general questions while it looked for Python |
 
 | Fault | Mended in |
@@ -83,9 +84,14 @@ The installer as it is since that evening, in clean containers of Ubuntu 24.04 a
 
 | Tried | 24.04 | 26.04 |
 |---|---|---|
-| Everything asked for that has a package | in; PHD2, Siril and the camera driver said to have none that will do, each with where to get it | in |
+| Everything asked for that has a package | in; PHD2 and the camera driver said to have none that will do, each with where to get it | in, but Siril |
+| Siril | Ubuntu's is too old: left out and said | Ubuntu's would have removed INDI and PHD2: left out and said. The installer has taken Flathub's on both since |
+| The camera driver, the settings no longer the example's | none for this system | in (`indi_asi_ccd`) |
 | A star database fetched in part before | gone on with, its checksum right | the same |
 | Run a second time | nothing installed, no error | the same |
+| Siril 1.4.6 from Flathub | in; ran a script | in; ran a script, PHD2 and INDI still there |
+| KStars from Flathub (`--ekos`), broken off in its first try | not tried | gone on with, 3.8.6 in. Not opened: no screen. The broken-off one was at first taken for installed; mended |
+| `--all` after that | not tried | nothing installed, no error |
 | A package that fails to install | not tried | said under "Not done", exit code 1 |
 
 The first try failed on both: PHD2's package needs a library only INDI's own repository has, which the installer now adds with it on 26.04 and says it cannot on 24.04.

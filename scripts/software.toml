@@ -225,12 +225,14 @@ by_hand = "there is no package of it for this system that will install: https://
 name = "Siril"
 group = "pictures"
 why = "finished pictures from the night's stacks"
+# Not Ubuntu's package: 24.04's is too old, and on 26.04 it removes INDI and PHD2 when INDI is from its own
+# repository (libxisf0 against libxisf, seen in apt's rehearsal on 30 December 2026).
 program = "siril-cli"
-apt = "siril"
+flatpak = "org.siril.Siril"
 least = "1.4"
-tried = "1.4.0-rc2 and 1.4.5"
+tried = "1.4.5"
 linux_only = true
-by_hand = "Siril 1.4 or later from https://siril.org/download/ (this system's package is older); TY_SIRIL names its siril-cli when it is not on PATH"
+by_hand = "Siril 1.4 or later from https://siril.org/download/; TY_SIRIL names its siril-cli when it is not on PATH"
 
 [[software]]
 name = "KStars and Ekos"

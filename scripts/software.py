@@ -59,7 +59,25 @@ def fill(text):
 
 def flatpak(app):
     homes = (os.environ.get("FLATPAK_USER_DIR") or Path.home() / ".local/share/flatpak", "/var/lib/flatpak")
-    return any((Path(h) / "app" / app).exists() for h in homes)
+    # "current" is linked last: an install broken off leaves the app's folder without it.
+    return any((Path(h) / "app" / app / "current").exists() for h in homes)
+
+
+def siril():
+    """The words that start Siril without its window: TY_SIRIL's, the one on the PATH, or Flathub's. None without one."""
+    named = os.environ.get("TY_SIRIL") or shutil.which("siril-cli")
+    item = next(i for i in items() if i["name"] == "Siril")
+    if flatpak(item["flatpak"]) and not os.environ.get("TY_SIRIL") and (not named or older(version_of(named), item["least"])):
+        return ["flatpak", "run", "--command=siril-cli", item["flatpak"]]
+    return [named] if named else None
+
+
+def version_of(program):
+    try:
+        said = subprocess.run([program, "--version"], capture_output=True, text=True, timeout=10).stdout
+        return (re.search(r"\d+\.\d+(\.\d+)?", said) or [None])[0]
+    except (OSError, subprocess.TimeoutExpired):
+        return None
 
 
 def here(item):
@@ -81,14 +99,7 @@ def here(item):
     program = shutil.which(fill(item["program"]))
     if item["name"] == "Siril" and not program:
         program = shutil.which(os.environ.get("TY_SIRIL") or "")
-    version = None
-    if program and item.get("least"):
-        try:
-            said = subprocess.run([program, "--version"], capture_output=True, text=True, timeout=10).stdout
-            version = (re.search(r"\d+\.\d+(\.\d+)?", said) or [None])[0]
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-    return bool(program), version
+    return bool(program), version_of(program) if program and item.get("least") else None
 
 
 def wanted(item):
@@ -107,7 +118,7 @@ def how(item, state="missing"):
         return item.get("by_hand") or f"this system's sources have no {item.get('apt')} (on Ubuntu, turn on \"universe\")"
     if item["group"] in ALWAYS:
         return (r".\install.ps1" if item.get("pip") else item.get("by_hand")) if WINDOWS else "./install.sh"
-    if WINDOWS or (item["name"] == "Siril" and not packaged(item)) or (item.get("since") and (not ubuntu() or older(ubuntu(), item["since"]))):
+    if WINDOWS or (item.get("since") and (not ubuntu() or older(ubuntu(), item["since"]))):
         return item.get("by_hand")
     return f"./install.sh --{item['group']}"
 
@@ -146,16 +157,20 @@ def report():
 # --- for install.sh ---------------------------------------------------------------
 
 def packaged(item):
-    """Whether this system's packages have it, new enough."""
+    """Whether this system's packages have it."""
     if not item.get("apt") or not shutil.which("apt-cache"):
         return False
     said = subprocess.run(["apt-cache", "policy", item["apt"]], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"}).stdout
     candidate = re.search(r"Candidate: (?:\d+:)?(\S+)", said)
-    return bool(candidate) and candidate[1] != "(none)" and not older(candidate[1], item.get("least"))
+    return bool(candidate) and candidate[1] != "(none)"
 
 
 def missing(groups):
-    return [i for i in items() if i["group"] in groups and wanted(i) and not here(i)[0]]
+    """What is not here; and what is here too old, where a newer one can go in beside it (Flathub's)."""
+    def lacks(item):
+        found, version = here(item)
+        return not found or bool(item.get("flatpak") and older(version, item.get("least")))
+    return [i for i in items() if i["group"] in groups and wanted(i) and lacks(i)]
 
 
 def ubuntu():
@@ -199,8 +214,6 @@ def refused(group):
     """Why a group cannot be put in here, or None. Known before anything is changed, a repository included."""
     for item in missing([group]):
         if item.get("since") and (not ubuntu() or older(ubuntu(), item["since"])):
-            return f"{item['name']}: {item['by_hand']}"
-        if item.get("least") and item.get("apt") and not packaged(item):
             return f"{item['name']}: {item['by_hand']}"
         if group == "camera" and example_camera():
             return "Camera driver: the camera in the settings is still the example's. Put yours in config.toml first."

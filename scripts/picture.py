@@ -37,6 +37,7 @@ from astropy.io import fits
 
 import config
 import records
+import software
 import stacking
 from planning import pictures
 
@@ -58,6 +59,13 @@ def program(name, env, default):
     if not found:
         raise SystemExit(f"{name} not found: set {env} or put {default} on the PATH")
     return found
+
+
+def siril_words():
+    words = software.siril()
+    if not words:
+        raise SystemExit("Siril not found: ./install.sh --pictures, or set TY_SIRIL to its siril-cli")
+    return words
 
 
 def turned_down(session):
@@ -144,7 +152,7 @@ def siril(script, folder, say):
     """Run a Siril script; its log kept beside it."""
     path = folder / f"step-{int(time.time() * 1000)}.ssf"
     path.write_text("requires 1.3.0\nsetmem 0.5\n" + script)   # setmem: leave the desktop usable while it runs
-    done = subprocess.run([program("Siril", "TY_SIRIL", "siril-cli"), "-d", str(folder), "-s", str(path)],
+    done = subprocess.run([*siril_words(), "-d", str(folder), "-s", str(path)],
                           capture_output=True, text=True)
     path.with_suffix(".log").write_text(done.stdout + done.stderr)
     if done.returncode:
@@ -467,7 +475,7 @@ def main(argv=None):
     out.parent.mkdir(exist_ok=True)
     shutil.copy(picture, out)
     shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
-    version = subprocess.run([program("Siril", "TY_SIRIL", "siril-cli"), "--version"], capture_output=True, text=True)
+    version = subprocess.run([*siril_words(), "--version"], capture_output=True, text=True)
     record = {"name": args.name, "palette": args.palette, "picture": str(out), "work": str(work),
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}
                                  for g in chosen[band]] for band in bands},

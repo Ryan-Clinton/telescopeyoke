@@ -120,3 +120,30 @@ sudo() {{ echo SUDO >> ran; [ {broken} != sudo ]; }}
                           cwd=tmp_path, capture_output=True, text=True)
     assert says in done.stdout and "WENT ON" not in done.stdout, done
     assert (tmp_path / "ran").exists() == (broken == "sudo")
+
+
+def test_siril_is_the_named_one_then_the_paths_then_flathubs(monkeypatch):
+    flathub = ["flatpak", "run", "--command=siril-cli", "org.siril.Siril"]
+    monkeypatch.setattr(software, "flatpak", lambda app: True)
+    monkeypatch.setattr(software.shutil, "which", lambda name: "/usr/bin/siril-cli")
+    monkeypatch.setattr(software, "version_of", lambda program: "1.2.1")
+    monkeypatch.delenv("TY_SIRIL", raising=False)
+    assert software.siril() == flathub                                  # the PATH's is too old
+    monkeypatch.setattr(software, "version_of", lambda program: "1.4.5")
+    assert software.siril() == ["/usr/bin/siril-cli"]
+    monkeypatch.setenv("TY_SIRIL", "/opt/siril-cli")
+    assert software.siril() == ["/opt/siril-cli"]
+    monkeypatch.delenv("TY_SIRIL")
+    monkeypatch.setattr(software.shutil, "which", lambda name: None)
+    assert software.siril() == flathub
+    monkeypatch.setattr(software, "flatpak", lambda app: False)
+    assert software.siril() is None
+
+
+def test_a_flatpak_broken_off_half_way_is_not_here(tmp_path, monkeypatch):
+    monkeypatch.setenv("FLATPAK_USER_DIR", str(tmp_path))
+    app = tmp_path / "app" / "org.example.Nothing"
+    (app / "x86_64").mkdir(parents=True)
+    assert not software.flatpak("org.example.Nothing")
+    (app / "current").symlink_to("x86_64")
+    assert software.flatpak("org.example.Nothing")
