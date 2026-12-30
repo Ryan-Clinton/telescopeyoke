@@ -23,6 +23,7 @@ in line for the processor: with the internet gone it tries again, and the
 night goes on.
 """
 import argparse
+import contextlib
 import getpass
 import hashlib
 import json
@@ -30,7 +31,9 @@ import os
 import secrets
 import subprocess
 import sys
+import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -48,6 +51,11 @@ LOG_MOST = 2_000_000                # bytes: then the older half goes
 SERVICE = f"ty-chatlink{'-' + config.RIG if config.RIG else ''}.service"
 LETTERS = "ABCDEFGHJKMNPQRSTVWXYZ23456789"      # none that look alike
 AGAIN_S = (2, 5, 15, 60)
+LINES = 3                           # questions answered at once: a chat asks several together
+# These share the night's report, half a minute to make: one at a time, so it is made once. The rest pass them.
+SLOW = {"get_agent_context", "get_night_plan", "list_targets", "get_target", "get_observing_state", "get_capabilities"}
+RUN = secrets.token_hex(8)          # this process, to the relay: what an earlier one was given is asked again
+_report, _log = threading.Lock(), threading.Lock()
 TOO_BIG = 145_000                   # characters: Claude takes about 150,000
 
 REMOTE = (" You are reached from a chat over the internet, with no shell: commands named in an answer (./ty ...) are for "
@@ -90,12 +98,13 @@ def told(kept, what, body=None):
 def note(row):
     """What was asked from outside, kept on this computer. Failing to keep it never loses the answer."""
     try:
-        LOG.parent.mkdir(parents=True, exist_ok=True)
-        if LOG.exists() and LOG.stat().st_size > LOG_MOST:
-            lines = LOG.read_text(encoding="utf-8").splitlines(keepends=True)
-            LOG.write_text("".join(lines[len(lines) // 2:]), encoding="utf-8")
-        with LOG.open("a", encoding="utf-8") as log:
-            log.write(json.dumps(row) + "\n")
+        with _log:
+            LOG.parent.mkdir(parents=True, exist_ok=True)
+            if LOG.exists() and LOG.stat().st_size > LOG_MOST:
+                lines = LOG.read_text(encoding="utf-8").splitlines(keepends=True)
+                LOG.write_text("".join(lines[len(lines) // 2:]), encoding="utf-8")
+            with LOG.open("a", encoding="utf-8") as log:
+                log.write(json.dumps(row) + "\n")
     except OSError as problem:
         print(f"chatlink: the request was not logged ({problem})", file=sys.stderr, flush=True)
 
@@ -121,7 +130,8 @@ def answer(message, client="?"):
         got = {"jsonrpc": "2.0", "id": message.get("id"),
                "error": {"code": -32601, "message": "Not offered from outside: only what reads the telescope is."}}
     else:
-        got = mcp_server.handle(dict(message, id=message.get("id", 0)))
+        with _report if tool in SLOW or method == "resources/read" else contextlib.nullcontext():
+            got = mcp_server.handle(dict(message, id=message.get("id", 0)))
         result = got.get("result", {})
         if method == "initialize":
             result["instructions"] = result.get("instructions", "") + REMOTE
@@ -141,12 +151,11 @@ def answer(message, client="?"):
 
 
 def serve(kept, say=print, sleep=time.sleep, once=False):
-    """Ask the relay for questions and answer them, one at a time, for ever."""
-    hands_off()
+    """Ask the relay for questions and answer them, for ever."""
     failed, up = 0, False
     while True:
         try:
-            work = ask(kept, "next", timeout=60)
+            work = ask(kept, "next", {"run": RUN}, timeout=60)
             if not up:
                 say(f"connected to {kept['url']}", flush=True)
             failed, up = 0, True
@@ -171,6 +180,23 @@ def serve(kept, say=print, sleep=time.sleep, once=False):
             return
         if failed:
             sleep(AGAIN_S[min(failed, len(AGAIN_S)) - 1])
+
+
+def stay():
+    """The service: LINES of serve() together. One that ends in a fault ends them all, and systemd starts them again."""
+    import mcp_server  # noqa: F401  (once, before the lines share it)
+    kept = joined()
+    hands_off()
+
+    def line(say):
+        try:
+            serve(kept, say)
+        except BaseException:
+            traceback.print_exc()
+            os._exit(1)
+    for n in range(1, LINES):
+        threading.Thread(target=line, args=(lambda *_, **__: None,), daemon=True).start()
+    line(print)
 
 
 def unit():
@@ -224,7 +250,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if args.do == "serve":
-        return serve(joined())
+        return stay()
 
     def work():
         say = (lambda *_: None) if args.json else print

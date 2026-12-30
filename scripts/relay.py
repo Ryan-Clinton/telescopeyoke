@@ -38,6 +38,8 @@ import json
 import os
 import re
 import secrets
+import select
+import socket
 import sqlite3
 import sys
 import threading
@@ -55,8 +57,8 @@ KEPT = ("initialize", "tools/list", "resources/list")       # the same whoever a
 CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}")
 CODE_S, PAIR_S, ACCESS_S, REFRESH_S = 300, 600, 3600, 60 * 86400
 REUSE_S = 60            # a refresh asked for again this soon is a lost answer, not a stolen token
-HOLD_S = 25             # how long a rig's question for work is held
-AWAY_S = 45             # no word from a rig for this long: it is away
+HOLD_S = 20             # how long a rig's question for work is held
+AWAY_S = 30             # no word from a rig for this long: it is away
 ANSWER_S = 90           # Cloudflare gives up on an answer at 100 s
 QUEUE = 8               # questions waiting for one rig
 BODY, ANSWER = 64 * 1024, 1024 * 1024
@@ -288,7 +290,7 @@ class Switchboard:
     def __init__(self):
         self.changed = threading.Condition()
         self.waiting = collections.defaultdict(collections.deque)
-        self.open, self.seen = {}, {}
+        self.open, self.seen, self.run = {}, {}, {}
 
     def here(self, rig):
         return time.monotonic() - self.seen.get(rig, -AWAY_S) < AWAY_S
@@ -301,22 +303,50 @@ class Switchboard:
                 return "away"
             if len(self.waiting[rig]) >= QUEUE:
                 return "busy"
-            held = self.open[ident] = {"rig": rig, "answer": None}
-            self.waiting[rig].append({"id": ident, "message": message, "client": client})
+            work = {"id": ident, "message": message, "client": client}
+            held = self.open[ident] = {"rig": rig, "answer": None, "work": work, "given": None}
+            self.waiting[rig].append(work)
             self.changed.notify_all()
+            until = time.monotonic() + (wait or ANSWER_S)
             try:
-                self.changed.wait_for(lambda: held["answer"] is not None, wait or ANSWER_S)
-                return held["answer"] if held["answer"] is not None else "slow"
+                while held["answer"] is None:
+                    left = until - time.monotonic()
+                    if left <= 0:
+                        return "slow"
+                    if held["given"] is None and not self.here(rig):
+                        return "away"           # nobody has come for it, and nobody is there
+                    self.changed.wait(min(left, 1.0))
+                return held["answer"]
             finally:
                 del self.open[ident]
                 self.waiting[rig] = collections.deque(q for q in self.waiting[rig] if q["id"] != ident)
 
-    def next(self, rig, hold=None):
+    def next(self, rig, hold=None, run=None, alive=lambda: True):
+        """The next question for a rig, or None after `hold` seconds. `run` names the rig's process: when a new one
+        asks, what the old one was given and never answered is asked again, and the old one's lines get nothing more.
+        `alive` says whether whoever asked is still on the line."""
         with self.changed:
             self.seen[rig] = time.monotonic()
-            self.changed.wait_for(lambda: self.waiting[rig], HOLD_S if hold is None else hold)
-            self.seen[rig] = time.monotonic()
-            return self.waiting[rig].popleft() if self.waiting[rig] else None
+            if self.run.get(rig) != run:
+                self.run[rig] = run
+                for held in self.open.values():
+                    if held["rig"] == rig and held["given"] is not None and held["answer"] is None:
+                        held["given"] = None
+                        self.waiting[rig].append(held["work"])
+                self.changed.notify_all()
+            until = time.monotonic() + (HOLD_S if hold is None else hold)
+            while self.run.get(rig) == run and alive():
+                if self.waiting[rig]:
+                    work = self.waiting[rig].popleft()
+                    self.open[work["id"]]["given"] = run or "?"
+                    self.seen[rig] = time.monotonic()
+                    return work
+                left = until - time.monotonic()
+                if left <= 0:
+                    self.seen[rig] = time.monotonic()
+                    return None
+                self.changed.wait(min(left, 1.0))
+            return None
 
     def answer(self, rig, ident, answer):
         """Only the rig that was asked may answer."""
@@ -545,6 +575,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": {"content": [{"type": "text", "text": words}], "isError": True}})
         return fail(-32000, words)
 
+    def connected(self):
+        """Whether whoever sent this request is still there to hear the answer."""
+        try:
+            return not select.select([self.connection], [], [], 0)[0] or bool(self.connection.recv(1, socket.MSG_PEEK))
+        except (OSError, ValueError):
+            return False
+
     def rig(self, what):
         store = self.oauth.store
         scheme, _, key = (self.headers.get("Authorization") or "").partition(" ")
@@ -558,7 +595,7 @@ class Handler(BaseHTTPRequestHandler):
         body = body if isinstance(body, dict) else {}
         store.do("UPDATE rigs SET seen = ? WHERE id = ?", time.time(), rig["id"])
         if what == "next":
-            work = self.board.next(rig["id"])
+            work = self.board.next(rig["id"], run=str(body.get("run"))[:40], alive=self.connected)
             return self.send(200, work) if work else self.send(204)
         if what == "answer":
             fine = isinstance(body.get("answer"), dict) and self.board.answer(rig["id"], body.get("id"), body["answer"])

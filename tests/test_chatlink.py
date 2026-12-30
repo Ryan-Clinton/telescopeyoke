@@ -383,6 +383,18 @@ def test_a_chat_is_told_how_to_read_it(log):
     assert "stale" in said and "no shell" in said
 
 
+def test_a_quick_question_passes_a_slow_one(monkeypatch, log):
+    going, done = threading.Event(), threading.Event()
+    monkeypatch.setattr(mcp_server.agent, "night", lambda demo=False: going.set() or done.wait(5) and {} or {})
+    monkeypatch.setattr(mcp_server.agent, "status", lambda: {"mount": "idle"})
+    slow = threading.Thread(target=call, args=("get_night_plan",))
+    slow.start()
+    assert going.wait(2) and "idle" in text(call("get_status")) and slow.is_alive()
+    done.set()
+    slow.join(2)
+    assert [r["what"] for r in log()] == ["get_status", "get_night_plan"]
+
+
 def test_an_answer_too_long_says_so(monkeypatch, log):
     monkeypatch.setattr(mcp_server.agent, "status", lambda: {"x": "y" * chatlink.TOO_BIG})
     assert "too long" in text(call("get_status"))
@@ -396,7 +408,6 @@ def test_losing_the_relay_is_waited_out(monkeypatch):
         if problem:
             raise problem
     monkeypatch.setattr(chatlink, "ask", ask)
-    monkeypatch.setattr(chatlink, "hands_off", lambda: None)
     with pytest.raises(StopIteration):          # the seventh answers; the eighth ends the test
         chatlink.serve({"url": "https://relay.example", "key": "k"}, say=lambda *_, **__: None, sleep=waits.append)
     assert waits == [2, 5, 15, 60, 60, 60]
@@ -450,3 +461,55 @@ def test_guiding_ten_minutes_at_a_time(tmp_path, monkeypatch):
     got = livestate.last_session(now=time.time())
     first, second = got["sessions"][0]["blocks"]
     assert (got["unit"], first["rms"], second["rms"], second["star_lost"]) == ("arcsec", 1.0, 3.0, 1)
+
+
+# A question is never lost to a telescope's computer that has gone (30 December 2026: the chat link was started
+# again, and the first question went to the connection the old one had left behind and waited 90 s for nothing).
+
+def asked(board, rig="ann", wait=3):
+    got = []
+    thread = threading.Thread(target=lambda: got.append(board.ask(rig, {"method": "x"}, "c", wait)))
+    thread.start()
+    return got, thread
+
+
+def test_a_restarted_rig_gets_what_the_old_one_was_given():
+    board = relay.Switchboard()
+    board.next("ann", 0, run="old")
+    got, thread = asked(board)
+    work = board.next("ann", 1, run="old")                      # given to the old one, which then dies
+    again = board.next("ann", 1, run="new")
+    assert again["id"] == work["id"] and board.answer("ann", again["id"], {"result": 1})
+    thread.join(2)
+    assert got == [{"result": 1}]
+
+
+def test_the_old_ones_waiting_line_takes_nothing_more():
+    board, old = relay.Switchboard(), []
+    line = threading.Thread(target=lambda: old.append(board.next("ann", 3, run="old")))
+    line.start()
+    while "ann" not in board.seen:
+        threading.Event().wait(0.005)
+    board.next("ann", 0, run="new")
+    line.join(1)
+    assert old == [None]
+
+
+def test_nothing_is_given_to_a_closed_connection():
+    board = relay.Switchboard()
+    board.next("ann", 0, run="one")
+    got, thread = asked(board)
+    assert board.next("ann", 1, run="one", alive=lambda: False) is None
+    work = board.next("ann", 1, run="one")
+    board.answer("ann", work["id"], {"result": 1})
+    thread.join(2)
+    assert got == [{"result": 1}]
+
+
+def test_a_chat_soon_hears_that_the_rig_has_gone(monkeypatch):
+    monkeypatch.setattr(relay, "AWAY_S", 0.3)
+    board = relay.Switchboard()
+    board.next("ann", 0)
+    got, thread = asked(board, wait=30)
+    thread.join(3)
+    assert got == ["away"]

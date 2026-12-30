@@ -20,7 +20,8 @@ The limits, the lock file and the handset check are in `mount.py`, in
 tried in the demo against `simulator.py` and proven at the telescope
 (`docs/validation.md`). Automated tests cover pieces of this, with the motion lock and
 the night's end among them; they are no substitute for either. The web API and the MCP server offer no
-motion at all. The control console (`console.py`) offers motion to a person
+motion at all, nor does what a chat elsewhere reaches (`chatlink.py`, which refuses
+every move in its own process as well: [Ask from a chat](../chat.md)). The control console (`console.py`) offers motion to a person
 at this computer only: it listens on `127.0.0.1`, needs a key made at
 start-up, shows the dry-run plan and moves only on that plan being
 confirmed, and makes the plan again at the moment of confirming. It runs
@@ -61,3 +62,6 @@ laptop, or a confirmation on the handset), never through the agent interface;
 an unarmed request returns `MOTION_APPROVAL_REQUIRED`. A `--yes` flag or an
 `arm` command that the agent can run itself is not a safety barrier and must
 not be added. Arming would authorise the night's plan, not each of its moves.
+Once a plan is approved at the telescope, a chat elsewhere could start it and
+pause it; a change to it would need approving again, and no approval would ever
+lift a limit. Stopping and parking would never wait for one.

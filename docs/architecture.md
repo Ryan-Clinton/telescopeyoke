@@ -335,6 +335,9 @@ a missed one fails only when that line runs.
 | [`serve.py`](../scripts/serve.py) | Status page and read-only web API |
 | [`page.py`](../scripts/page.py) | The status page's layout |
 | [`mcp_server.py`](../scripts/mcp_server.py) | Read-only MCP server |
+| [`livestate.py`](../scripts/livestate.py) | The sky and the guiding now, each reading with its age |
+| [`chatlink.py`](../scripts/chatlink.py) | The telescope's end of an ordinary AI chat: dials out to the relay, answers by reading only |
+| [`relay.py`](../scripts/relay.py), `relay-server/` | The web server's end: signs a chat in and passes its questions to the right telescope |
 | [`diagnose.py`](../scripts/diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |
 | [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |

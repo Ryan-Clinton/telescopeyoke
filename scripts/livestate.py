@@ -29,6 +29,7 @@ SATELLITE_S = 40 * 60       # clouds.evidence's own rule: an older picture is no
 AIRPORT_S = 75 * 60
 RADAR_S = 30 * 60
 TELESCOPE_S = 15 * 60       # the telescope's own star count: cloud moves in minutes
+ANSWER_S = 45               # a source slower than this is unavailable, and never holds up the others
 RAIN_AGAIN_S = 5 * 60       # the radar is a picture every 15 minutes
 LOG_S = 60                  # PHD2 writes its log at every step
 BLOCK_S = 600
@@ -125,9 +126,11 @@ def kit():
 def sky():
     """Is it clouded out now? Every source's own answer, never one verdict made of them."""
     import clouds
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        seen, rain = pool.submit(_safe, clouds.evidence), pool.submit(_safe, _rain_look)
-        found, look = seen.result(), rain.result()
+    pool = concurrent.futures.ThreadPoolExecutor(2)
+    asked = [pool.submit(_safe, clouds.evidence), pool.submit(_safe, _rain_look)]
+    concurrent.futures.wait(asked, timeout=ANSWER_S)
+    pool.shutdown(wait=False)
+    found, look = (a.result() if a.done() else none(f"no answer within {ANSWER_S} s") for a in asked)
     lost = found.get("state") == "unavailable"
     near = [found] if lost else _safe(lambda: airports(found))
     return {"asked_at": iso(time.time()), "telescope_is": _safe(kit),

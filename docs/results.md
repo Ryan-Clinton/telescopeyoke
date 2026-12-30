@@ -40,6 +40,15 @@ yet found anything new.
 - **Record:** the roadmap, [Capture](roadmap.md#ekos-capture-on-simulators) and [Scheduler](roadmap.md#ekos-scheduler-on-simulators);
   [what is still to be tested](development/ekos-sky-test.md).
 
+## Can the telescope be asked from outside, by reading only? 30 December 2026
+
+- **Question:** can someone away from the telescope ask about it through a chat's own sign-in, and reach nothing else?
+- **How:** the relay on its public address, the owner's telescope joined, and a script signing in as a chat does.
+- **Result:** yes. All eleven reading tools answered, in 0.2 to 39 s; every attempt without the right token, and a request to
+  park, was refused; revoking worked at once.
+- **Limits:** no real Claude or ChatGPT chat yet, the telescope indoors and idle, one evening.
+- **Record:** [Validation](validation.md#30-december-2026-the-telescope-asked-from-outside); [how it works](chat.md).
+
 ## Can our own night's run take its pictures through Ekos? On simulators, 30 December 2026
 
 - **Evidence:** controlled software validation, on simulators. No telescope and no sky.

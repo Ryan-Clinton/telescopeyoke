@@ -169,7 +169,7 @@ a motor's creep rate. `mount.py stop` is always allowed.
    **"Park it" is `./ty emergency-park`, at once and alone**, before any
    reply or other command, whatever the schedule is doing (the owner, 27
    December 2026). When it says NOT parked, tell them there and then.
-2. **The web server and the MCP server are read-only.** No motion, no
+2. **The web server, the MCP server and what a chat elsewhere reaches (`chatlink.py`) are read-only.** No motion, no
    capture, no writes; do not add any without authentication designed first.
    The control console (`console.py`) is the one place with buttons, and it
    keeps to its own rules: it listens on `127.0.0.1` only, needs the key made

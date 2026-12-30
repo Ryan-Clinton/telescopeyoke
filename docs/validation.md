@@ -194,6 +194,21 @@ The experiments listed when most of the code had met only a simulated sky.
 
 ## Night by night, newest first
 
+### 30 December 2026: the telescope asked from outside
+
+The relay on its public address, the owner's telescope joined to it (indoors, PHD2 off), and a script signing in as a
+chat does ([how it works](chat.md)). Not a real Claude or ChatGPT chat, nor a night with the telescope at work.
+
+- All eleven tools answered; a tool that would park was refused.
+- Refused: no token, a made-up one, a rig's key used as one, another site's callback, another site's page. Two pretend
+  rigs asked twelve questions at once and each got only its own answers. After about 15 quick guesses at a code the
+  server refused more.
+- Revoked: the next question was refused. Relay restarted: answering again within 2 tries. The laptop's end stopped: said
+  to be not connected after 30 s, and back 4 s after it was started.
+- Found and mended: a question asked just after the laptop's end restarted went to its dead connection and waited 90 s.
+- Not shown: the laptop asleep or its Wi-Fi lost, and an imaging run with the internet gone. Nothing in a run calls the
+  link, which is a separate process.
+
 ### The morning of 6 December 2026: a landmark found and centred unaided
 
 - Proven: `./ty landmark acquire alarm` found the neighbour's alarm box

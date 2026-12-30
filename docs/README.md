@@ -112,6 +112,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | [The setup routine](agents/setup-routine.md) | guide | The order an agent follows at the telescope. |
 | [Worked examples](agents/examples.md) | guide | Common requests, and what an agent runs. |
 | [States, errors and the envelope](agents/state-model.md) | reference | What each answer can say. |
+| [Ask from a chat](chat.md) | guide | Your telescope from an ordinary Claude or ChatGPT chat, reading only. |
 | [MCP and the web API](agents/mcp.md) | reference | The read-only interfaces. |
 | [Claiming a find](agents/claiming.md) | guide | The agent fills the form, the person sends it. |
 | [Hardware notes](agents/hardware.md) | reference | For an agent at the equipment. |
