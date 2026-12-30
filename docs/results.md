@@ -46,7 +46,8 @@ yet found anything new.
 - **How:** the relay on its public address, the owner's telescope joined, and a script signing in as a chat does.
 - **Result:** yes. All eleven reading tools answered, in 0.2 to 39 s; every attempt without the right token, and a request to
   park, was refused; revoking worked at once.
-- **Limits:** no real Claude or ChatGPT chat yet, the telescope indoors and idle, one evening.
+- **A real chat:** ChatGPT Plus, asked once about the sky and the last guiding, gave the right figures with their ages.
+- **Limits:** no Claude chat yet, the telescope indoors and idle, one evening.
 - **Record:** [Validation](validation.md#30-december-2026-the-telescope-asked-from-outside); [how it works](chat.md).
 
 ## Can our own night's run take its pictures through Ekos? On simulators, 30 December 2026

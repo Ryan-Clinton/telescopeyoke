@@ -8,7 +8,9 @@ telescope, use the camera or change anything.
 **How far it is proven (30 December 2026):** the way in was tried from outside
 on the owner's telescope, signing in as a chat does and asking all eleven
 tools ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
-A real Claude or ChatGPT chat has not used it yet.
+The same evening an ordinary ChatGPT chat (a Plus account, in a browser) was
+connected and asked about the sky and the last guiding: right figures, each with
+its age. Claude's has not been tried yet, nor a night with the telescope at work.
 One relay runs, the owner's; it has no way for someone else to sign up yet.
 
 ## Connect a chat
@@ -16,14 +18,14 @@ One relay runs, the owner's; it has no way for someone else to sign up yet.
 1. On the telescope's computer: `./ty chatlink on https://relay.ryanclinton.uk`.
    It asks for this rig's key, which whoever runs the relay gives you.
 2. In the chat, add a custom connector (Claude: Settings, Connectors, Add
-   custom connector; ChatGPT: Plugins, +, Add custom MCP server) with the
+   custom connector; ChatGPT: Plugins, Add, Add custom MCP server) with the
    address `https://relay.ryanclinton.uk/mcp` and sign-in by OAuth.
 3. A page asks for a one-time code. On the telescope's computer run
    `./ty chatlink code`, type the code there and choose Allow. Only do that on
    a page your own chat has just opened.
 
-Claude allows custom connectors on every plan, one on Free. OpenAI's pages do
-not say whether ChatGPT Plus does.
+Claude allows custom connectors on every plan, one on Free. ChatGPT Plus has
+them too (seen on 30 December 2026).
 
 `./ty chatlink status` lists the chats connected, `log` what they have asked,
 `revoke` ends them at once, `off` turns it off.
