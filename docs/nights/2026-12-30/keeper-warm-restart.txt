@@ -1,0 +1,39 @@
+camera: the cooler was already on by itself as the camera opened: turned off first
+camera: the cooler held a target of 10 °C; now 19.2 °C, the sensor's own
+camera: the power kept from the last cooling is let go: 0.3 V at most, 30 s
+camera: open and cooling slowly to 0 °C; held for every command until ./ty keeper stop
+camera: cooling, sensor at 17.9 °C, set point 17.3 °C, target 0.0 °C, cooler (volts, share) (0.1, 0.01639344262295082)
+camera: cooling, sensor at 18.6 °C, set point 17.3 °C, target 0.0 °C, cooler (volts, share) (0.3, 0.04918032786885246)
+camera: cooling, sensor at 18.6 °C, set point 17.3 °C, target 0.0 °C, cooler (volts, share) (0.3, 0.04918032786885246)
+camera: cooling, sensor at 18.5 °C, set point 17.3 °C, target 0.0 °C, cooler (volts, share) (0.3, 0.04918032786885246)
+camera: cooling, sensor at 18.4 °C, set point 17.3 °C, target 0.0 °C, cooler (volts, share) (0.3, 0.04918032786885246)
+camera: cooling, sensor at 18.2 °C, set point 17.3 °C, target 0.0 °C, cooler (volts, share) (0.3, 0.04918032786885246)
+camera: cooling, sensor at 18.1 °C, set point 16.8 °C, target 0.0 °C, cooler (volts, share) (0.3, 0.04918032786885246)
+camera: cooling, sensor at 17.8 °C, set point 16.8 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 17.6 °C, set point 16.8 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 17.4 °C, set point 16.8 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 17.2 °C, set point 16.8 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 17.0 °C, set point 16.8 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 16.9 °C, set point 16.3 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 17.5 °C, set point 16.3 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 17.2 °C, set point 16.3 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 16.9 °C, set point 16.3 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 16.8 °C, set point 16.3 °C, target 0.0 °C, cooler (volts, share) (0.4, 0.06557377049180328)
+camera: cooling, sensor at 16.6 °C, set point 16.3 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 16.4 °C, set point 15.8 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 16.1 °C, set point 15.8 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 15.9 °C, set point 15.8 °C, target 0.0 °C, cooler (volts, share) (0.5, 0.0819672131147541)
+camera: cooling, sensor at 16.5 °C, set point 15.8 °C, target 0.0 °C, cooler (volts, share) (0.6, 0.09836065573770492)
+camera: the keeper is stopping: warming the sensor slowly, then closing the camera (./ty keeper cancel stops the warm-up and cools again)
+camera: warming the sensor from 16.1 °C to 20.3 °C, 3 °C a minute, before the cooler is turned off
+camera: warming: sensor 18.4 °C, set 19.1 °C of 20.3 °C, about 0 min left
+camera: warming: sensor 18.9 °C, set 20.3 °C of 20.3 °C, about 0 min left
+camera: The camera has warmed up (18.9 °C) and its cooler is off: safe to switch off.
+camera: closed; the phone is not told it is safe to switch off
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/multiprocessing/util.py", line 371, in _run_finalizers
+    finalizer()
+    ~~~~~~~~~^^
+  File "/usr/lib/python3.14/multiprocessing/util.py", line 295, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+FileNotFoundError: [Errno 2] No such file or directory: '/home/facepipe/telescopeyoke/cache/camera.sock'
