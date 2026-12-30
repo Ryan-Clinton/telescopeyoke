@@ -313,7 +313,10 @@ def test_parking_is_shown_as_moving():
 
     class Still(mount.Mount):
         def __init__(self):
-            self.s, self.demo = self, True
+            self.s = self
+
+        def may_move(self):
+            pass        # home asks it first; this test is of the word shown, not of what may move
 
         def tracking(self, on):
             seen.append(activity.phase())
