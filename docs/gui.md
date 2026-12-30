@@ -18,7 +18,10 @@ Ubuntu or anywhere else. So:
   solver, Webcam), Tools (Horizon, Calibration, Camera testing, Processing)
   and System (Rig knowledge, Rigs, Doctor, Settings, Logs, About). When something the telescope
   needs is missing it opens on a Welcome screen that says what, with a
-  button to the screen that deals with it.
+  button to the screen that deals with it. Below that are the telescope, camera and focuser
+  in the settings, to confirm ("This is mine") or change, what was found on this computer (USB devices,
+  KStars/Ekos profiles), and what the person wants. It moves nothing, and a first frame or the
+  mount's first moves cannot be confirmed there.
 - **Settings are changed in the application,** on a form with every value
   checked before anything is written. `config.save` changes values in
   `config.toml` in place and keeps its comments; the companion page and the

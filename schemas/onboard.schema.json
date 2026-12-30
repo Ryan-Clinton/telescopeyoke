@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/onboard.schema.json",
   "title": "Onboard",
-  "description": "data of: onboard.py --json (ty onboard --json). How far this rig is from a first night, each step with how it is known, and the next step. With --confirm STEP: the step kept and what it means.",
+  "description": "data of: onboard.py --json (ty onboard --json). How far this rig is from a first night, each step with how it is known, and the next step. With --confirm STEP: the step kept and what it means. With --goal or --experience: about alone.",
   "type": "object",
   "properties": {
     "steps": {
@@ -108,6 +108,112 @@
     "checked": {
       "type": "boolean",
       "description": "false with --no-check: the steps doctor.py checks now were left out"
+    },
+    "about": {
+      "type": "object",
+      "description": "The person's word for what they want and how much to explain; null: not asked yet.",
+      "properties": {
+        "goal": {
+          "enum": [
+            "pictures",
+            "planets",
+            "science",
+            "automate",
+            "learn",
+            null
+          ]
+        },
+        "experience": {
+          "enum": [
+            "new",
+            "experienced",
+            "ekos",
+            null
+          ]
+        }
+      }
+    },
+    "found": {
+      "type": "object",
+      "description": "Seen on this computer without asking anyone: detected, not confirmed as theirs. Empty in the demo.",
+      "properties": {
+        "usb": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "usb": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "support": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "ekos": {
+          "type": "array",
+          "description": "KStars/Ekos equipment profiles, simulator-only ones left out.",
+          "items": {
+            "type": "object",
+            "required": [
+              "profile",
+              "drivers",
+              "trains"
+            ],
+            "properties": {
+              "profile": {
+                "type": "string"
+              },
+              "drivers": {
+                "type": "array"
+              },
+              "trains": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sample": {
+                      "type": "boolean",
+                      "description": "true: the telescope is KStars's own sample, so its figures are left null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "equipment": {
+      "type": "object",
+      "description": "The telescope and camera as the settings have them now; the steps say whether they are the person's.",
+      "properties": {
+        "telescope": {
+          "type": "object"
+        },
+        "camera": {
+          "type": "object"
+        }
+      }
     }
   }
 }

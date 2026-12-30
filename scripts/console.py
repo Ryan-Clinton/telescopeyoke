@@ -865,6 +865,14 @@ class Reader:
                                 **limits)
                            for name, key, label, kind, text, limits in config.SETTINGS]}
 
+    def onboard(self):
+        """How far the first setup has got and what was found here, for the
+        Welcome screen; doctor.py's checks are the state's already."""
+        import onboard
+        if self.mode != "app":
+            raise interface.Refusal("INVALID_REQUEST", "Setting up is done in the TelescopeYoke application.")
+        return dict(onboard.report(check=False), goals=onboard.GOALS, experiences=onboard.EXPERIENCE)
+
     def discovery(self):
         """The patrol programmes, the newest patrol's answer, and the
         candidates still open, for the Discovery screen."""
@@ -948,6 +956,7 @@ class Reader:
             "polar": (self.polar, 2),
             "landmarks": (self.landmarks, 2),
             "settings": (self.settings, 0),
+            "onboard": (self.onboard, 0),
             "system": (self.system, 10),
             "gallery": (self.gallery, 10),
             "rigs": (agent.rigs, 5),
@@ -1109,6 +1118,30 @@ class Handler(BaseHTTPRequestHandler):
             self.reader.kept.clear()      # everything read from now on uses the new settings
         return {"saved": len(changes), "file": str(config.FILE)}
 
+    def save_onboard(self, params):
+        """Keep what the person pressed on the Welcome screen: that the
+        equipment shown is theirs, and what they want. What has to be seen
+        at the telescope (a frame, the first moves) is not confirmed here."""
+        import onboard
+        self.jobs.allowed_here("open-settings")
+        if self.jobs.demo:
+            raise Refused("The demo uses the example settings; there is nothing to keep.", code="DEMO_UNSUPPORTED")
+        step, goal, experience = (params.get(k) for k in ("confirm", "goal", "experience"))
+        if step is not None and step not in ("telescope", "camera", "motor-focuser", "manual-focuser"):
+            raise Refused("That is not confirmed from this screen.")
+        if not (step or goal or experience):
+            raise Refused("Nothing was sent.")
+        try:
+            onboard.tell(goal, experience)
+            if step:
+                # The values they were shown, or it is not their word for these.
+                if step in ("telescope", "camera") and params.get("shown") != getattr(onboard, step)():
+                    raise Refused("The settings have changed since this screen was drawn: look again.")
+                onboard.confirm(step)
+        except interface.Refusal as refusal:
+            raise Refused(str(refusal))
+        return self.reader.onboard()
+
     def open_settings(self):
         """Open config.toml in the system's own editor, making it from the
         example first if there is none. Only the application's window may."""
@@ -1155,6 +1188,8 @@ class Handler(BaseHTTPRequestHandler):
                 data = self.open_settings()
             elif name == "settings":
                 data = self.save_settings(params)
+            elif name == "onboard":
+                data = self.save_onboard(params)
             elif name == "stop":
                 data = jobs.stop()
             elif name == "finish":

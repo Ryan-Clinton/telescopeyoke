@@ -692,6 +692,50 @@ function drawWelcome() {
   const todo = [...new Map(rows.filter(([, part]) => part.status !== "ok").map(([name, , where]) => [where, name])).entries()];
   fill($("welcome-fix"), todo.map(([where, name]) => el("button", { type: "button", text: `Set up: ${name.toLowerCase()}`, on: { click: () => show(where) } })));
   $("welcome-demo").textContent = state.demo ? "" : "To try everything with nothing plugged in, start TelescopeYoke (demo) from the applications menu.";
+  drawOnboard();
+}
+
+let told = 0;       // an answer read before the person's last press is out of date: not drawn over it
+async function tellOnboard(what) {
+  told += 1;
+  const reply = await ask("/api/onboard", what);
+  if (!reply.ok) return notice(reply.errors[0].message, "failed");
+  seen.onboard = reply.data;
+  drawOnboard();
+}
+
+function drawOnboard() {
+  // What was found and what the settings say, for the person to confirm or correct.
+  const setup = seen.onboard;
+  $("welcome-setup").hidden = !setup || !!seen.state.demo;
+  if (!setup || seen.state.demo) return;
+  const step = (name) => setup.steps.find((s) => s.step === name) || {};
+  const line = (name, text, done, buttons) => el("div", { class: "step" },
+    el("span", { class: `mark ${done ? "good" : "warn"}`, text: done ? "✓" : "!" }), el("span", { class: "name", text: name }),
+    el("span", { class: "what", text }), buttons);
+  const change = () => el("button", { type: "button", text: "Change", on: { click: () => show("settings") } });
+  const mine = (what) => step(what).done ? null : el("button", { type: "button", text: "This is mine",
+    on: { click: () => tellOnboard({ confirm: what, shown: setup.equipment[what] }) } });
+  const why = (what) => step(what).done ? "" : ` (${step(what).detail})`;
+  const scope = setup.equipment.telescope, cam = setup.equipment.camera, motor = setup.kit.motor_focuser;
+  const focuser = (text, what) => el("button", { type: "button", text, on: { click: () => tellOnboard({ confirm: what }) } });
+  fill($("welcome-equipment"), [
+    line("Telescope", `${scope.aperture_mm} mm aperture, ${scope.focal_length_mm} mm focal length${why("telescope")}`, step("telescope").done, [mine("telescope"), change()]),
+    line("Camera", `${cam.camera}: ${cam.width} x ${cam.height} pixels of ${cam.pixel_size_um} µm${why("camera")}`, step("camera").done, [mine("camera"), change()]),
+    line("Focuser", motor === null ? "not known" : motor ? "the project's motor focuser" : "turned by hand", motor !== null,
+         [focuser("By hand", "manual-focuser"), focuser("The project's motor focuser", "motor-focuser")]),
+    line("Location", step("site").done ? "your own" : "still the example's", step("site").done, change())]);
+  const seenHere = [
+    ...setup.found.usb.map((d) => ["USB", `${d.kind} (${d.name || "no name"}): ${d.support}`]),
+    ...setup.found.ekos.map((p) => ["Ekos profile", `${p.profile}: ${p.drivers.map((d) => `${d.role} ${d.driver}`).join(", ")}`
+      + p.trains.map((t) => t.sample ? "; its telescope is KStars's own sample, not set" : `; ${t.telescope}`).join("")])];
+  fill($("welcome-found"), seenHere.length ? seenHere.map(([name, text]) => el("div", { class: "step" },
+       el("span", { class: "name", text: name }), el("span", { class: "what", text }))) : "Nothing recognised is plugged in, and no Ekos profile was found.");
+  const choices = (node, words, now, key) => fill(node, Object.entries(words).map(([value, text]) =>
+    el("button", { type: "button", class: value === now ? "primary" : "", text, on: { click: () => tellOnboard({ [key]: value }) } })));
+  choices($("welcome-goal"), setup.goals, setup.about.goal, "goal");
+  choices($("welcome-experience"), setup.experiences, setup.about.experience, "experience");
+  $("welcome-next").textContent = setup.next ? `Next: ${setup.next.step}.` : "";
 }
 
 function needsWelcome() {
@@ -1246,6 +1290,13 @@ async function refresh() {
   if (task === "polar") wanted.push("polar");
   if (task === "landmark") wanted.push("landmarks");
   slow += 1;
+  // Working out the night takes a while the first time: Welcome does not wait for it.
+  if (!seen.state) { await load("state"); draw(); }
+  if (task === "welcome") {
+    const before = told, reply = await ask("/api/onboard");
+    if (reply.ok && told === before) seen.onboard = reply.data;
+    draw();
+  }
   await Promise.all(wanted.map(load));
   busy = false;
   draw();

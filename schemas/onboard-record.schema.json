@@ -43,6 +43,29 @@
           }
         }
       }
+    },
+    "about": {
+      "type": "object",
+      "description": "What the person said they want, and how much to explain.",
+      "additionalProperties": false,
+      "properties": {
+        "goal": {
+          "enum": [
+            "pictures",
+            "planets",
+            "science",
+            "automate",
+            "learn"
+          ]
+        },
+        "experience": {
+          "enum": [
+            "new",
+            "experienced",
+            "ekos"
+          ]
+        }
+      }
     }
   }
 }

@@ -17,14 +17,22 @@ and light path in use.
     ./ty onboard --confirm moves     the person watched the mount's first moves
                                      (also: telescope, camera, frame, first-light,
                                      motor-focuser or manual-focuser)
+    ./ty onboard --goal pictures     what they want from it (also: planets, science, automate, learn)
+    ./ty onboard --experience new    how much to explain (also: experienced, ekos)
+
+It also says what it found without asking: the USB devices, and the equipment
+profiles of a KStars/Ekos already set up here, read from its own file.
 
 Only the person confirms a step: an agent records one when they say so,
 never on its own judgement. Nothing here moves anything or opens a camera.
 """
 import argparse
 import json
+import sqlite3
 import sys
+from contextlib import closing
 from datetime import datetime, timezone
+from pathlib import Path
 
 import config
 import filepaths
@@ -43,6 +51,22 @@ CONFIRMABLE = {
 }
 # Each of these pairs is one question: the newer answer replaces the other.
 EITHER = {"motor-focuser": "manual-focuser", "manual-focuser": "motor-focuser"}
+
+GOALS = {
+    "pictures": "pictures of galaxies and nebulae",
+    "planets": "the Moon and planets",
+    "science": "scientific observations and discovery",
+    "automate": "automating an existing observatory",
+    "learn": "learning to use a new telescope",
+}
+EXPERIENCE = {
+    "new": "new to this: each step explained the first time",
+    "experienced": "experienced: no explanations unless asked",
+    "ekos": "already using KStars/Ekos: start from its profile, no explanations unless asked",
+}
+# KStars's own file, as KDE's Flatpak keeps it and as the distro's build does.
+KSTARS = tuple(Path.home() / place / "kstars/userdb.sqlite"
+               for place in (".var/app/org.kde.kstars/data", ".local/share"))
 
 
 def telescope(cfg=None):
@@ -99,6 +123,79 @@ def confirm(step):
         said.pop(EITHER.get(step), None)
     records.change(RECORD, note, empty={}, schema="onboard-record")
     return {"confirmed": step, "meaning": CONFIRMABLE[step]}
+
+
+def tell(goal=None, experience=None):
+    """Keep what the person wants and how much to explain, so the next
+    session does not ask again. Only what they said."""
+    for given, choices in ((goal, GOALS), (experience, EXPERIENCE)):
+        if given is not None and given not in choices:
+            raise interface.Refusal("INVALID_REQUEST", f"One of: {', '.join(choices)}.")
+    said = {k: v for k, v in (("goal", goal), ("experience", experience)) if v}
+    if said:
+        records.change(RECORD, lambda record: record.setdefault("about", {}).update(said),
+                       empty={}, schema="onboard-record")
+    return {"about": about()}
+
+
+def about():
+    said = kept().get("about", {})
+    return {"goal": said.get("goal"), "experience": said.get("experience")}
+
+
+def ekos_profiles(books=None):
+    """The equipment profiles in KStars/Ekos on this computer, each with its
+    drivers and light paths. Reads KStars's own file, never KStars, and
+    changes nothing. A profile of simulators only is left out, and a
+    telescope that is KStars's own sample is said to be no one's: KStars puts
+    one in every new profile."""
+    out = []
+    for book in KSTARS if books is None else books:
+        if not book.is_file():
+            continue
+        try:
+            with closing(sqlite3.connect(f"{book.resolve().as_uri()}?mode=ro", uri=True, timeout=1)) as db:
+                db.row_factory = sqlite3.Row
+                tables = {r["name"] for r in db.execute("select name from sqlite_master where type = 'table'")}
+                # opticaltrains came with KStars 3.6.1; without it the drivers still say something.
+                rows = {t: [dict(r) for r in db.execute(f"select * from {t}")] if t in tables else []
+                        for t in ("profile", "driver", "telescope", "opticaltrains")}
+        except (sqlite3.Error, OSError):
+            continue
+        scopes = {}
+        for s in rows["telescope"]:
+            if s.get("Aperture") and s.get("FocalLength"):
+                name = f"{s['Vendor']} {s['Model']} {s['FocalLength']:.0f}@F/{s['FocalLength'] / s['Aperture']:.1f}"
+                scopes[name] = s
+        for p in rows["profile"]:
+            drivers = [{"role": d["role"], "driver": d["label"]} for d in rows["driver"] if d["profile"] == p["id"]]
+            if not drivers or all("Simulator" in d["driver"] for d in drivers):
+                continue
+            trains = []
+            for t in rows["opticaltrains"]:
+                if t["profile"] != p["id"]:
+                    continue
+                scope = scopes.get(t.get("scope")) or {}
+                sample = str(t.get("scope") or "").startswith("Sample ")
+                trains.append({"name": t["name"], "telescope": t.get("scope"), "sample": sample,
+                               "aperture_mm": None if sample else scope.get("Aperture"),
+                               "focal_length_mm": None if sample else scope.get("FocalLength"),
+                               "reducer": t.get("reducer"),
+                               **{k: None if t.get(k) in (None, "", "--") else t[k]
+                                  for k in ("mount", "camera", "focuser", "filterwheel")}})
+            entry = {"profile": p["name"], "drivers": drivers, "trains": trains}
+            if entry not in out:        # two KStars builds can hold the same profile
+                out.append(entry)
+    return out
+
+
+def seen_here():
+    """What is here, looked at without asking the person or any device:
+    detected, not confirmed. Nothing of the real kit in the demo."""
+    if config.DEMO:
+        return {"usb": [], "ekos": []}
+    import newhardware
+    return {"usb": newhardware.usb_inventory(), "ekos": ekos_profiles()}
 
 
 def own_site():
@@ -296,12 +393,16 @@ def report(check=True):
     found = steps(check)
     waiting = next((s for s in found if not s["done"]), None)
     return {"steps": found, "done": sum(s["done"] for s in found), "of": len(found), "checked": check,
-            "next": waiting and {"step": waiting["step"], "do": waiting["next"]}, "kit": kit()}
+            "next": waiting and {"step": waiting["step"], "do": waiting["next"]}, "kit": kit(),
+            "about": about(), "found": seen_here(),
+            "equipment": {"telescope": telescope(), "camera": camera()}}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--confirm", choices=list(CONFIRMABLE), help="keep the person's word for one step")
+    ap.add_argument("--goal", choices=list(GOALS), help="keep what the person says they want from it")
+    ap.add_argument("--experience", choices=list(EXPERIENCE), help="keep how much the person wants explained")
     ap.add_argument("--no-check", action="store_true",
                     help="leave out what doctor.py checks now (installed, mount connected, imaging ready): quicker")
     ap.add_argument("--json", action="store_true", help="answer in JSON on stdout (see schemas/)")
@@ -309,6 +410,11 @@ def main():
     if args.confirm:
         done = interface.main("onboard", lambda: confirm(args.confirm), args.json)
         print(f"Kept: {done['meaning']}.")
+        return 0
+    if args.goal or args.experience:
+        done = interface.main("onboard", lambda: tell(args.goal, args.experience), args.json)["about"]
+        print("Kept: " + "; ".join(words[done[k]] for k, words in (("goal", GOALS), ("experience", EXPERIENCE))
+                                   if done[k]) + ".")
         return 0
     if args.json:
         interface.main("onboard", lambda: report(not args.no_check), True)
@@ -320,6 +426,18 @@ def main():
     print(f"\nKit{' (the example settings, not theirs yet)' if k['source'] == 'example' else ''}: the {k['camera']} "
           f"({'cooled' + (', kept cold by keeper.py' if k['keeper'] else ', not by keeper.py') if k['cooled'] else 'not cooled'}, "
           f"{'mono' if k['mono'] else 'colour'}), {'a' if k['filter_wheel'] else 'no'} filter wheel, {focuser}.")
+    if data["found"]["usb"] or data["found"]["ekos"]:
+        print("\nFound here (not confirmed as theirs):")
+    for d in data["found"]["usb"]:
+        print(f"  USB: {d['kind']} ({d['name'] or 'no name'})")
+    for p in data["found"]["ekos"]:
+        print(f"  Ekos profile \"{p['profile']}\": " + ", ".join(f"{d['role']} {d['driver']}" for d in p["drivers"]))
+        for t in p["trains"]:
+            print(f"    {t['name']}: " + ("telescope not set (KStars's own sample)" if t["sample"] else
+                                         f"{t['telescope']}, reducer {t['reducer']}"))
+    asked = data["about"]
+    print(f"\nWants: {GOALS.get(asked['goal'], 'not asked yet (--goal)')}. "
+          f"Explain: {EXPERIENCE.get(asked['experience'], 'not asked yet (--experience)')}.")
     if data["next"]:
         print(f"\nNext: {data['next']['step']}. {data['next']['do']}")
     elif data["checked"]:

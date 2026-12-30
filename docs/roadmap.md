@@ -381,6 +381,20 @@ Not planned: ASCOM's Windows-only COM interface (Alpaca reaches the same drivers
 projects (NINA, KStars/Ekos) do those well; this one stays small, readable,
 and aimed at ordinary SynScan gear.
 
+## Setting up someone else's telescope
+
+Wanted: someone with a telescope, a laptop and Claude Code or Codex clones this, says "help me set up TelescopeYoke for my
+telescope", and is taken to their first picture. What there is: `./ty onboard` (the steps, how each is known, what was found, what
+they want), the `first-night` skill, the Welcome screen where they confirm it, and [the steps every agent follows](../AGENTS.md#setting-up-someones-telescope).
+Tried so far on a fresh clone with no settings, by its commands and its Welcome screen only: no agent has yet been given it cold.
+
+| Step | Waits for |
+|---|---|
+| **A fresh agent on a clean machine**, no settings, no history, none of our private notes, given that one sentence: it reaches the working demo unaided, and guesses no equipment or site. Claude Code and Codex, each on its own; what each got wrong is mended here | a machine or container without this rig's kit |
+| The same with a real telescope that is set up from nothing | the owner's kit free |
+| Someone else's telescope | someone willing; offered to the public only after the two above and the move to Ekos |
+| Ekos profiles made or chosen for them, and the checks that still ask for a SynScan handset or Altair's library asking INDI instead | the [move to Ekos](#handing-work-to-established-software): written before, it would be written twice |
+
 ## On hold: Learned bolts
 
 The owner, 30 December 2026: the move above is the priority, and Learned bolts (which polar bolt to turn, and how far, learned from the mount)

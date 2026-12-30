@@ -67,6 +67,25 @@ through PHD2's own simulator, where PHD2 is installed; `./ty simulator sky
 own Simulators profile) and EQMod
 (`./ty indimount sim`).
 
+## Setting up someone's telescope
+
+For every agent, asked to install, set up or get started ("help me set up
+TelescopeYoke for my telescope"):
+1. `./ty onboard` first. It says whether this is a new install or one part
+   way, and the next step: go on from there, with nothing done again.
+2. Follow `.claude/skills/first-night/SKILL.md`, a plain procedure for any
+   agent. The owner's rig (`docs/agents/owner-rig.md`) is not theirs, and nor
+   are the example's settings.
+3. Look before asking: `./ty onboard` lists the USB devices and any KStars/Ekos
+   profile here, `./ty newhardware` the serial ports. Then put what was found in
+   front of them to confirm or correct, in the talk or on the application's
+   Welcome screen (`./ty app`), and ask only for what is missing.
+4. Keep apart what was detected, measured, set, and said by them; `./ty onboard`
+   says which. `--confirm`, `--goal` and `--experience` are their word only.
+   A test is passed on its evidence, never because it was run.
+5. Installing says first what it changes; the first moves are with them beside
+   the mount ("Safety invariants").
+
 ## Public home
 
 TelescopeYoke's public home is https://ryanclinton.uk/projects/telescopeyoke/,

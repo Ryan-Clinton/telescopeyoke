@@ -121,7 +121,7 @@ need Git Bash and Python 3.11 or later as `python` or `py`
 ([Setup](../setup.md#with-claude-code)).
 
 With ChatGPT, run `codex` in the same folder instead of `claude`. It reads
-`AGENTS.md`, not the skills, so ask it to read that and the docs first, and
+`AGENTS.md`, which sends it to the same setup steps (not yet tried with Codex on a new install), and
 set Codex's own approval rules for the routine commands. Without them it
 asks before every script.
 

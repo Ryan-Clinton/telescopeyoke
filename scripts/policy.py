@@ -119,7 +119,8 @@ COMMANDS = {
     "lucky.py": ("hardware", {"stack": "local_write", "picture": "local_write", "mineral": "local_write"}, {}),     # capture uses the camera; stack and picture only read files
     "moon.py": ("hardware", {}, DRY),                          # moves the mount and uses the camera
     "investigate.py": ("local_write", {}, {}),     # asks the catalogues; keeps its record in cache/ and its report in docs/research/
-    "onboard.py": ("read_only", {"--confirm": "local_write"}, {}),   # the person's word for a setup step, kept
+    "onboard.py": ("read_only", {"--confirm": "local_write", "--goal": "local_write",
+                                 "--experience": "local_write"}, {}),   # the person's word, kept
     "lighttest.py":("read_only", {}, {}),       # what a house light did to the sky, from a run's records
     "alpaca.py": ("read_only", {}, {}),
     "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "strength": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2

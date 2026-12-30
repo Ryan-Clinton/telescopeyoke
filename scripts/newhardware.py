@@ -62,7 +62,8 @@ USB_KINDS = {
     "1a86:7523": SERIAL_ADAPTER,                              # CH340 (the owner's focuser; many EQDIR cables)
     "2341": ("Arduino", "seen: TelescopeYoke's focuser firmware runs on one (firmware/focuser), "
                         "anything else does not"),
-    "16d0:0c77": ("Altair camera", "proven: the Hypercam 183C and 183M"),
+    "16d0:0c77": ("Altair camera", "proven: the Hypercam 183C"),
+    "16d0:0d8c": ("Altair camera", "proven: the Hypercam 183M"),
     "16d0:0b2a": ("Altair GPCAM guide camera", "proven as a guide camera on Linux (guidecam.py)"),
     "16d0": ("Altair camera", "unproven on this model: Altair's library on Windows, INDI's driver on Linux"),
     "1278:0920": ("Starlight Xpress filter wheel", "proven (sxwheel.py)"),

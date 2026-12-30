@@ -9,9 +9,9 @@ allowed-tools: Bash(./ty onboard) Bash(./ty onboard --json*) Bash(./ty onboard -
 
 The person's guide is `docs/first-night.md`, the install `docs/setup.md`
 (Windows: its "Windows" section), and what is supported `docs/hardware.md`
-("What to expect of other equipment"). Read all three now. They may know
-nothing about telescopes yet: say what each step is for, once, in a line,
-the first time it comes up.
+("What to expect of other equipment"). Read all three now. To someone new
+to telescopes, say what each step is for, once, in a line, the first time
+it comes up.
 
 On Windows `./ty` is `.\ty` (`ty.cmd`): `.\ty doctor ...` wherever this says
 `./ty doctor ...`. In release 0.4.2 and earlier the scripts are beside it, and
@@ -19,7 +19,11 @@ it is `python doctor.py ...`.
 
 This is not the owner's rig: `docs/agents/owner-rig.md` is not about it.
 
-**What they want first.** Ask, and aim for the smallest success that fits
+**What they want first.** Ask what they want from it and how much they want
+explained, unless `./ty onboard` already has both, and keep the answers
+(`--goal pictures`, `planets`, `science`, `automate` or `learn`;
+`--experience new`, `experienced` or `ekos`). Someone experienced is not
+told what polar alignment is. Then aim for the smallest success that fits
 what they have: no telescope yet, the demo (`./ty app --demo`); a camera
 that works but a mount TelescopeYoke cannot drive, a frame indoors and a
 plain line on what the mount needs (`docs/mounts.md`), with the hardware
@@ -53,6 +57,15 @@ mount and handset, telescope (aperture, focal length), camera, focuser,
 filter wheel. Unsure of a model or a figure: a photo of its label helps
 (a tube's label usually reads like "D=150mm F=750mm"; a camera's model is
 on its body).
+
+**Already using KStars/Ekos.** `./ty onboard` lists their equipment profiles
+(drivers, light paths, telescope), read from KStars's own file without
+starting it. Offer those figures for `config.toml` and have them confirmed. A
+telescope marked as KStars's own sample was never set: ask. TelescopeYoke does
+not yet run a night through their profile (`docs/roadmap.md`); say so.
+
+What was found can be put in front of them on the application's Welcome screen
+(`./ty app`), to confirm or change there.
 
 Then, as a suggestion, one line for each device from `docs/hardware.md`:
 proven, unproven on this model, experimental through its ASCOM driver (Alpaca:
