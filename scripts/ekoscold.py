@@ -804,10 +804,10 @@ def firstturn(args):
                 raise Refusal("CAMERA_NOT_CONNECTED", "the camera is being cooled: its USB power is not cut")
             let_go(client, camera)
         try:
-            plainly().close()
-        except OSError:
-            # INDI's driver takes the wheel from the kernel's and does not give it back, so it is on USB and cannot be opened here.
-            indicam.clocked("INDI's driver has left the wheel without the kernel's: its USB power cut once first")
+            with sxwheel.Wheel.open() as one:       # given back to the kernel first, where INDI's driver has left it without
+                indicam.clocked(f"before any cut: filter {one.status()[0]}")
+        except sxwheel.WheelError as problem:
+            indicam.clocked(f"{problem} Its USB power is cut once first")
             usbpower.cycle(say=indicam.clocked)
             answers(plainly)
         for place in (4, 6):
