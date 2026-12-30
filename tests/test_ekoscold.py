@@ -159,6 +159,7 @@ def test_a_blank_a_repeated_and_a_cut_short_picture_are_told(tmp_path):
     assert ec.pictures([tmp_path / "a.fits", tmp_path / "b.fits"]) == []
     told = ec.pictures([tmp_path / f"{name}.fits" for name in ("a", "b", "blank", "again", "short")])
     assert [line.split(".")[0] for line in told] == ["blank", "again", "short"]
+    assert ec.pictures([tmp_path / "a.fits", tmp_path / "again.fits"], pretend=True) == []
 
 
 def test_the_good_pictures_after_each_loss_are_counted(tmp_path):

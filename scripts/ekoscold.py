@@ -312,9 +312,10 @@ def agrees(night):
     return all({p.name for p in ekoscapture.frames(night.frames(job))} == set(night.judged.get(job["name"], {})) for job in night.jobs)
 
 
-def pictures(paths):
+def pictures(paths, pretend=False):
     """What is wrong with these files as pictures, [] when nothing: each opened whole and of one size, not all one value, not full,
-    and no two with the same pixels, as a camera handing over its last picture again would give."""
+    and no two with the same pixels, as a camera handing over its last picture again would give. Not that last one of the `pretend`
+    camera: its noise begins the same sequence again each time its driver starts (30 December 2026)."""
     import hashlib
 
     import numpy as np
@@ -332,7 +333,7 @@ def pictures(paths):
         elif np.median(pixels) >= 65000:
             wrong.append(f"{path.name}: full")
         same = seen.setdefault(hashlib.sha256(pixels.tobytes()).digest(), path)
-        if same is not path:
+        if same is not path and not pretend:
             wrong.append(f"{path.name}: the same picture as {same.name}")
     return wrong + ([f"sizes {sorted(sizes)}"] if len(sizes) > 1 else [])
 
@@ -409,7 +410,7 @@ def part(kind, rig, folder, bands, args, check):
           sorted({str(b[0]) for b in bits.values()}))
     check(f"{kind}: every frame unbinned, and no two of one exposure",
           {b[3] for b in bits.values()} == {1} and len({b[4] for b in bits.values()}) == len(bits), f"{len(bits)} frames")
-    spoiled = pictures(good_ones(folder))
+    spoiled = pictures(good_ones(folder), args.command == "sim")
     check(f"{kind}: every good frame is a whole picture of its own", not spoiled, "; ".join(spoiled))
     check(f"{kind}: every file on disk was looked at", set(bits) == set(ekoscapture.frames(folder)))
     if args.command == "bench":     # the pretend camera has no such controls: its frames say 90, whatever is asked
