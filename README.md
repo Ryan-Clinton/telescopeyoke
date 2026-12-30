@@ -2,7 +2,7 @@
 
 **An AI-operated observatory for amateur telescopes: it measures imperfect equipment, plans and runs the night, and turns what it sees into pictures and science.** Free and open source, for Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
-**[Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
 **It is not another KStars: it is the layer above it.** TelescopeYoke decides what
 to observe and why, judges every frame, changes the plan and does the science. The
@@ -20,14 +20,14 @@ pictures; taking the frames and the night's order are still TelescopeYoke's own 
 | Step | Where it stands |
 |---|---|
 | 1. [One way into Ekos](docs/architecture.md#the-way-into-ekos) for every script, `ekos.py` | done; on the telescope it has [focused once and been stopped in mid focus once](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026) |
-| 2. INDI holds the cooled camera all night | being tested indoors: 120 one-minute frames of 120 by Ekos at -5 °C; getting cold again after the camera is lost has [not passed yet](docs/development/cooler-plunge.md) |
+| 2. INDI holds the cooled camera all night | being tested indoors: 120 one-minute frames of 120 by Ekos at -5 °C; [lost on purpose](docs/development/cooler-plunge.md#the-three-hour-run-c9-every-go-what-failed-was-not-always-the-camera), it got cold again and good frames followed (30 December). A few checks are left |
 | 3. The mount's limits held for every program | written as a change to INDI's telescope class, not sent; simulator only |
 | 4. [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) takes the frames | simulators: a whole pretend night by Ekos, darks and flats included; and our own imaging run on its frames, guided and dithered, with filter offsets, refocusing, a drift put right and the meridian crossed |
-| 5. [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators) runs the targets | simulators: a better target breaking in, cloud waited out, a lost camera, KStars killed and the night taken up again |
+| 5. [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators) runs the targets | simulators: a better target breaking in, cloud waited out, a lost camera, KStars killed and the night taken up again. Short lists on the real camera, indoors |
 | 6. A whole real night | not yet ([what has to be shown first](docs/development/ekos-sky-test.md)) |
 | 7. Our own code for it removed | our guider and autofocus are gone; the rest after step 6 |
 
-[Job by job](#built-on-established-software) · [run the simulator nights yourself](#ekos-on-simulators)
+**[What exactly is built on KStars, INDI and PHD2](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/)** · [job by job](#built-on-established-software) · [run the simulator nights yourself](#ekos-on-simulators)
 
 ![A minute and a half of the demo: tonight's report, a target picked, a GoTo shown as a plan and then centred by plate solving, focusing, and an imaging run with cloud coming over](docs/tour.gif)
 
@@ -139,11 +139,11 @@ Written and being tested, **not sent yet**:
 
 | What | For | What it has shown |
 |---|---|---|
-| A device lost while the Scheduler runs is connected again | KStars | simulators: camera and focuser back in seconds, 7 frames of 7, where KStars had not connected the camera in two minutes |
+| A device lost while the Scheduler runs is connected again | KStars | simulators: camera and focuser back in seconds, 7 frames of 7, where KStars had not connected the camera in two minutes. On the real camera, indoors: back in 5 s after a disconnection, its list finished |
 | True Home: the mount's home found from the stars and set | KStars | worked on the sky; its last runs are under way |
 | "This is home" button | INDI's EQMod | tried on the mount |
-| A camera's cooler started gently and taken down in even steps, and a failed reading not taken for 0 °C | INDI's Altair driver and INDI itself | on the real camera: gentle cold starts, and two hours at -5 °C with Ekos taking 120 one-minute frames (within 0.4 °C in each; up to 0.6 °C out between and just after them). A warm start after a loss plunged; [the cause is found, and the cure is on trial](docs/development/cooler-plunge.md) |
-| Frames that say their readout speed and set temperature, so darks can be matched | INDI's Altair driver | written, and in the first real frames; not yet checked on every frame of a full run |
+| A camera's cooler started gently and taken down in even steps, and a failed reading not taken for 0 °C | INDI's Altair driver and INDI itself | on the real camera: gentle cold starts, and two hours at -5 °C with Ekos taking 120 one-minute frames (within 0.4 °C in each; up to 0.6 °C out between and just after them). A warm start after a loss had plunged: [the cause is found](docs/development/cooler-plunge.md), and with the cure one after a real loss was gentle; a fault of our own in it is mended and still to be tried |
+| Frames that say their readout speed and set temperature, so darks can be matched | INDI's Altair driver | in all 23 good cold frames of a real run, 30 December |
 | The mount's limits, by hour angle and distance from the Sun, whichever program moves it | INDI | simulator only; INDI is to be asked first whether it belongs there |
 | Autofocus that waits for cloud to pass, and frames without stars taken again | KStars | simulators |
 | Polar alignment not misled by the mount's own creep | KStars | simulated |
@@ -279,7 +279,7 @@ telescope and on simulators:
 | Polar alignment | *Partly:* the mount aligned by Ekos's figures on 28 December, two checks by our own plate solving within 1.5'; one night |
 | Exposures ([`ekoscapture.py`](scripts/ekoscapture.py)) | *Simulated:* [a pretend night](docs/roadmap.md#ekos-capture-on-simulators) with Ekos the only one to ask for a picture, spoilt frames taken again, darks, bias and flats included; and our own run (`shoot.py`) on its frames, guided, refocused and across the meridian. *Hardware:* indoors, 120 one-minute frames of 120 with the camera at -5 °C (29 December); not under the sky |
 | Filter changes, dithers and a refocus in a sequence | *Simulated*, in the same night |
-| Holding the cooled camera all session | *Partly, indoors:* two hours at -5 °C with Ekos taking the frames; [getting cold again after a loss](docs/development/cooler-plunge.md) is being tested. Until it passes, TelescopeYoke cools the camera and lends it to Ekos to focus |
+| Holding the cooled camera all session | *Partly, indoors:* two hours at -5 °C with Ekos taking the frames; cold again after being [lost on purpose](docs/development/cooler-plunge.md); the final driver is still to be checked. Until then TelescopeYoke cools the camera and lends it to Ekos to focus |
 | Meridian flips | *Simulated* |
 | Running the imaging steps (Ekos's Scheduler, [`ekosscheduler.py`](scripts/ekosscheduler.py)) | *Simulated:* [pretend nights](docs/roadmap.md#ekos-scheduler-on-simulators) of up to three targets and two filters, with an interruption, cloud and a KStars restart. It waits for the rows above before a real night |
 | The mount's limits, held whichever program moves it | *Simulated:* the hour angle and the distance from the Sun, by a change of ours to INDI; not on the mount yet, so Ekos is not given it for a night. [Limit by limit](docs/roadmap.md#handing-work-to-established-software) |
