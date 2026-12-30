@@ -464,16 +464,32 @@ def too_fast(began_at, now):
     return FASTEST_AT_START if now > began_at - START_C else FASTEST
 
 
+def told(client, since=0):
+    """The drivers' messages from the `since`th on, without the focuser's when its controller is off (every second or so, they
+    crowded out the camera's own reason on 30 December 2026)."""
+    return [line for line in getattr(client, "messages", [])[since:] if "Connection write error" not in line]
+
+
 def go(client, cam, target, say, note, limit_s=3600, clock=time.monotonic, wait=5.0, guard=None):
     """The sensor to `target` by the driver's own ramp. One that falls
     faster than too_fast() allows is refused, and the check ends there: no steps
     of ours in its place (20 December 2026)."""
     began = clock()
     seen = [(began, temperature(client, cam))]
+    heard = len(getattr(client, "messages", []))
     aim(client, cam, target)
-    said, falling, refused = began, (began, seen[0][1]), 0
+    said, falling, refused, dropped = began, (began, seen[0][1]), 0, 0
     while clock() - began < limit_s:
         client.pump(wait)
+        for line in told(client, heard):
+            say(f"  driver: {line}")
+        heard = len(getattr(client, "messages", []))
+        # Not under way and the cooler off: the driver has given it up, and says why once (30 December 2026: 12 min at 24 °C).
+        given_up = ((client.props.get((cam, "CCD_TEMPERATURE")) or {}).get("state") in ("Idle", "Ok")
+                    and client.get(cam, "CCD_COOLER", "COOLER_ON") == "Off")
+        dropped = dropped + 1 if given_up else 0
+        if dropped >= 3 and abs(temperature(client, cam) - target) > ON_TARGET:
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the driver has let go of {target:g} °C and has the cooler off")
         # Just connected, the driver has no reading yet: it refuses a target and does not come back to it (30 December 2026: the
         # camera stayed warm for want of a second asking). Only a refused one: two targets close together came before a plunge that night.
         if (client.props.get((cam, "CCD_TEMPERATURE")) or {}).get("state") == "Alert" and refused < 6:

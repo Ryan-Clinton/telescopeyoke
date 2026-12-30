@@ -463,7 +463,7 @@ def run(rig, home, bands, args, say):
 
     def keep():
         records.write(out / "record.json", {"camera": rig.cam, "target_c": rig.target, "start_c": rig.start, "checks": results,
-                                            "sensor": rig.kept, "driver_said": rig.client.messages[-60:]}, stamp=True)
+                                            "sensor": rig.kept, "driver_said": indicam.told(rig.client)[-200:]}, stamp=True)
 
     def check(what, ok, detail=""):
         results.append([what, bool(ok), str(detail)])

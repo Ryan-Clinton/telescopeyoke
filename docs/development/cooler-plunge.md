@@ -39,7 +39,7 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 
 ## The three-hour run (C9), every go: what failed was not always the camera
 
-`./ty ekoscold bench`: Ekos's Scheduler takes pictures on the cold camera while it is lost on purpose, four times in all ([the row](ekos-sky-test.md)). No go has passed yet. All are kept, the stopped ones too.
+`./ty ekoscold bench`: Ekos's Scheduler takes pictures on the cold camera while it is lost on purpose, four times in all ([the row](ekos-sky-test.md)). No go had passed when this was written. All are kept, the stopped ones too.
 
 | Go | Driver | What failed | What happened | What it shows of the cooler |
 |---|---|---|---|---|
@@ -48,6 +48,7 @@ Cutting the USB power neither clears it nor, it appears, stops a running cooler.
 | [3](../nights/2026-12-30/c9-3-test-stopped-at-start.json), 30 Dec 14:52 | 2.19 | **the test** | stopped at 19.9 °C for falling 2.7 °C in a minute, its limit 2.5; the power never read above 3%, and starts that passed that day fell 2.8 and 3.4 | no plunge; too short to show more |
 | [4](../nights/2026-12-30/c9-4-test-stopped-after-loss.json), 30 Dec 14:57 | 2.19 | **the test** | 21.8 to -5 °C in 29 minutes, two good pictures, lost at -5.4 °C with 38% power, back three minutes later at about 18 °C, no plunge, cooling again and at 15 to 16 °C when the test stopped it: it had taken -5.4, the last reading before the loss, for the first one after it, so nothing counted as colder | that start did not plunge; **not** that it gets cold again, or that good pictures follow |
 | [5](../nights/2026-12-30/c9-5-old-step.json), 30 Dec 15:47 | 2.19 | **the driver**, in a small way | 23.3 to -5 °C in 31 minutes, two good pictures, lost at about -5.5 °C, back three minutes later at 17.8 °C, its power let go in four minutes, then 21.3 to 17.9 °C in 47 s at 5 to 8% power: the test stopped it at 4.1 °C in a minute | no plunge, but faster than the 1 °C a minute asked for; go 4 did the same, unnoticed |
+| [6](../nights/2026-12-30/c9-6-target-dropped.json), 30 Dec 16:48 | 2.21, just started | **not known yet** | asked for -5 °C, it stayed at 24 °C for 12 minutes, the cooler off and nothing under way by the driver's own word; stopped by hand. What the driver said was lost: the record kept 60 lines, all the focuser's. The same start a quarter of an hour later cooled as it should | nothing: it never cooled |
 
 **What go 5 found.** INDI's ramp takes its first step from the sensor as it reconnects (17.8, so 16.8 °C) and never raises a step. While the driver lets the kept power go the sensor warms to 21 or 22 °C, and the driver then gives the camera the old step
 at once, 4.5 °C below. Go 4: first reading 17.3, cooling from 20.3 °C, about 2.3 °C a minute. The drop is as large as the warming in between, so a camera back while still cold could fall much further; that is from reading the code, not seen. The warm start with 31%

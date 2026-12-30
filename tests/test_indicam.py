@@ -847,3 +847,23 @@ def test_a_start_that_wanders_is_told_from_a_plunge(monkeypatch, falls, held):
     else:
         with pytest.raises(interface.Refusal, match="did not hold|has stayed at"):
             run()
+
+
+def test_a_target_the_driver_has_dropped_is_told_at_once_with_its_reason(monkeypatch):
+    clock, said = [0.0], []
+
+    class Gone:
+        messages = ["[ERROR] Connection write error: x."]
+        props = {(CAM, "CCD_TEMPERATURE"): {"state": "Idle"}}
+
+        def pump(self, seconds):
+            clock[0] += seconds
+            self.messages = [*self.messages, "[ERROR] Connection write error: x.", *(["[ERROR] why"] if clock[0] == 5 else [])]
+
+        def get(self, *a):
+            return "Off"
+    monkeypatch.setattr(indicam, "aim", lambda *a: None)
+    monkeypatch.setattr(indicam, "temperature", lambda *a: 24.0)
+    with pytest.raises(interface.Refusal, match="let go of -5"):
+        indicam.go(Gone(), CAM, -5, said.append, lambda t: None, clock=lambda: clock[0])
+    assert clock[0] == 15 and said == ["  driver: [ERROR] why"]
