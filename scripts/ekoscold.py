@@ -782,6 +782,12 @@ def firstturn(args):
     import usbpower
     if keeper.running() or ekos.running():
         raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera, whose USB power is the wheel's: close it first")
+    if args.after_fault:
+        try:
+            if cleared := altair.clear_fault():
+                indicam.clocked(f"the kept cooler fault cleared on the owner's word ({cleared.get('reason')})")
+        except altair.CameraError as problem:
+            raise Refusal("CAMERA_NOT_CONNECTED", str(problem)) from None
     indicam.no_fault("its USB power is not cut")
     client, kept, mine = indi.Indi("127.0.0.1", indicam.PORT), [], ekos.only_one()
 
@@ -797,6 +803,13 @@ def firstturn(args):
             if (indicam.power(client, camera) or 0) > 0:
                 raise Refusal("CAMERA_NOT_CONNECTED", "the camera is being cooled: its USB power is not cut")
             let_go(client, camera)
+        try:
+            plainly().close()
+        except OSError:
+            # INDI's driver takes the wheel from the kernel's and does not give it back, so it is on USB and cannot be opened here.
+            indicam.clocked("INDI's driver has left the wheel without the kernel's: its USB power cut once first")
+            usbpower.cycle(say=indicam.clocked)
+            answers(plainly)
         for place in (4, 6):
             with sxwheel.Wheel.open() as one:
                 one.move(place)
@@ -889,6 +902,7 @@ def main():
     parser.add_argument("--speed", type=int, default=3, help="readout speed: the 183M's darks are at 3")
     parser.add_argument("--target", type=float, help=f"°C (bench {altair.TEC_LOWEST:g}, sim -2)")
     parser.add_argument("--longest", type=float, default=4, help="hours one list may take before it is given up")
+    parser.add_argument("--after-fault", action="store_true", help="firstturn: the kept cooler fault cleared first, on the owner's word")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.command == "look":
