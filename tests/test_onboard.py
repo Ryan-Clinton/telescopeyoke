@@ -2,11 +2,13 @@
 file, whose sample telescope is never taken for the person's; and their
 answers kept for the next session."""
 import sqlite3
+import sys
 from contextlib import closing
 
 import pytest
 
 import config
+import doctor
 import interface
 import newhardware
 import onboard
@@ -70,3 +72,11 @@ def test_the_demo_says_nothing_of_the_real_kit(monkeypatch):
 def test_the_183m_is_known_by_its_own_number():
     found = newhardware.usb_inventory([{"usb": "16d0:0d8c", "name": "AA183MPROTEC"}], windows=False)
     assert found[0]["support"] == "proven: the Hypercam 183M"
+
+
+def test_the_checks_run_before_the_installer(monkeypatch):
+    """30 December 2026: a new computer has no numpy, and the first command ended in a traceback."""
+    monkeypatch.setitem(sys.modules, "numpy", None)
+    monkeypatch.delitem(sys.modules, "rain", raising=False)
+    status, message = doctor.check_weather()
+    assert status == doctor.WARN and "installer" in message

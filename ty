@@ -176,5 +176,25 @@ def main():
     return 0
 
 
+# What install.sh installs, by the name each is imported by.
+INSTALLED = {"astropy", "numpy", "scipy", "PIL", "requests", "serial", "jsonschema", "sgp4", "cv2", "photutils", "astroquery"}
+
+
+def before_install(missing):
+    """A new computer, before the installer: one plain line, not a traceback."""
+    import interface
+    words = (f"This needs Python's {missing}, which is not installed yet: run ./install.sh first (Windows: install.ps1). "
+             "./ty onboard, ./ty doctor and ./ty newhardware work without it.")
+    if "--json" in sys.argv:
+        return interface.emit(interface.envelope(sys.argv[1], errors=[interface.error("NOT_READY", words)]))
+    print(words, file=sys.stderr)
+    return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except ModuleNotFoundError as error:
+        if (error.name or "").split(".")[0] not in INSTALLED:
+            raise
+        sys.exit(before_install(error.name))

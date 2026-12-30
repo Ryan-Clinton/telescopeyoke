@@ -19,6 +19,7 @@ import importlib
 import shutil
 import socket
 import sys
+import tomllib
 from pathlib import Path
 
 import host
@@ -101,7 +102,10 @@ def check_network():
 def check_weather():
     """The rain watch's and cloud mask's own environment: without it no rain
     warning can be given (rain.py says unknown, never dry)."""
-    import rain
+    try:
+        import rain
+    except ImportError as missing:      # before the installer: an answer, not a failure of the check
+        return WARN, f"the rain watch waits for the Python libraries ({missing.name} is missing): run the installer first"
     if not rain.WEATHER_PY.exists():
         return WARN, "no weather environment: no rain warning or cloud mask until ./install.sh --weather"
     if not (Path.home() / ".eumdac" / "tokens").exists():
@@ -764,11 +768,12 @@ def hardware_report(offline=False, skip_handset=False, probe_port=None):
     what the mount says it is, and every check. It only looks, as the check
     does, and nothing is moved. The site's name and the home folder are left
     out, since it is for posting in public."""
-    import agent
+    # Not agent.VERSION: that needs the libraries, and this is run before them too.
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     link = {"handset": "a serial lead to the SynScan handset", "wifi": "the SynScan Wi-Fi adapter (no handset)",
             "eqdir": "an EQDIR lead (no handset)", "indi": "INDI's EQMod driver, on an EQDIR lead"}.get(mount_link(), mount_link())
     lines = ["### telescopeyoke hardware report", "",
-             f"- telescopeyoke {agent.VERSION} ({source()}), Python {'.'.join(str(v) for v in sys.version_info[:3])}",
+             f"- telescopeyoke {version} ({source()}), Python {'.'.join(str(v) for v in sys.version_info[:3])}",
              f"- System: {system()}",
              f"- Mount reached by: {'the demo (a pretend mount)' if _demo() else link}"]
     if config_rig():
