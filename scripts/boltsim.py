@@ -422,7 +422,10 @@ def own_test(program, threshold=None):
     kept, indexes = indexes, clean / "astrometry"
     indexes.mkdir()
     for index in [*kept.glob("index-*.fits"), config.DATA / "cache/index-4107.fits"]:
-        os.link(index, indexes / index.name)
+        try:
+            os.link(index, indexes / index.name)
+        except OSError:         # kept on the other disk
+            shutil.copyfile(index, indexes / index.name)
     inside = f"""HOME={shlex.quote(str(clean))} indiserver -p 7630 indi_simulator_telescope indi_simulator_ccd indi_simulator_pac 2>/dev/null &
         sleep 3
         for device in "Telescope Simulator" "CCD Simulator" "Alignment Correction Simulator"
