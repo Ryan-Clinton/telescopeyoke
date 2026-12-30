@@ -540,11 +540,11 @@ connect); an end it says nothing about is taken as a person's. Capture stopped a
 | Waiting without parking, as a choice of its own rather than a long lead time | KStars, if the lead time proves not enough on the real mount |
 | Why a sequence ended: a refocus that failed and a person's stop are both "aborted", told apart here by Ekos's English log | KStars: a reason with Capture's status. Not written yet |
 | Polar alignment asked for over D-Bus; it is only in the remote app's protocol | KStars. It no longer waits for the bolt guide, which is [on hold](#on-hold-learned-bolts) until this move is done |
-| Connecting a camera again that was lost while the Scheduler runs: it asks INDI to connect devices only as it starts | KStars: written and tried on simulators, offered once C9 has passed on it; until it is in the KStars we run, our watch for a target with no frame coming, which starts it again |
+| Connecting a camera again that was lost while the Scheduler runs: it asks INDI to connect devices only as it starts | KStars: written, tried on simulators and passed on the cold camera (C9, 30 December), offered once the owner has tried it and says so; until it is in the KStars we run, our watch for a target with no frame coming, which starts it again |
 
 **Before it runs a real night**: the camera held by INDI all session (order, 1); every mount limit shown held, as Ekos does not pass through
 `mount.py` (2); `shoot.py`'s runs through Ekos Capture (3). And one of its own: on a lost device Ekos disconnects INDI's devices and connects them again, which
-on a cold camera must be shown not to end its cooling (C9 in [the outstanding tests](development/ekos-sky-test.md)); and PHD2 named as the guider in this rig's KStars profile, with Auto star on.
+on a cold camera did not end its cooling with our changed KStars (C9, 30 December, [go 7](development/cooler-plunge.md)); and PHD2 named as the guider in this rig's KStars profile, with Auto star on.
 
 **What of `schedule.py` goes, and when.** Nothing yet: each goes, with its tests and docs, when its line is shown on the real kit.
 
