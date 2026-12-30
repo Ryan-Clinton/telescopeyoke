@@ -24,6 +24,12 @@ focuses already; slewing, imaging and sequencing are
 [moving to Ekos](#built-on-established-software), and what KStars and INDI lack
 is [written for them and offered to them](#kstars-and-indi).
 
+![TelescopeYoke at the top, for AI orchestration and science. Under it KStars/Ekos, SkyCam and weather monitoring, and scientific analysis. Under KStars/Ekos, INDI for hardware control and PHD2 for guiding. Under INDI, the mount, camera, focuser and filter wheel](docs/how-it-fits-together.png)
+
+*The shape it is moving to. On the telescope today Ekos focuses and PHD2 guides, through INDI; the
+pictures and the night's order are still TelescopeYoke's own code, and Ekos has run
+whole nights only on simulators.*
+
 > **29 December 2026: whole pretend nights run by Ekos.** On KStars's, INDI's and
 > PHD2's simulators, TelescopeYoke gave Ekos the targets and judged its frames, and
 > [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) and [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators)
