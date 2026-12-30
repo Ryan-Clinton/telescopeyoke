@@ -224,14 +224,17 @@ the driver's folder with both is `toupbase-cooler` in the private review reposit
 
 ### A temperature asked for as it connects
 
-`c743bff`, version 2.15, on top of it (30 December 2026). To read: `toupbase-headers` in the private review repository (`e3c8fd0`). **Nothing offered.** It belongs with the failed-reading change (2.8), whose fault it mends, and goes in with that one.
+`c743bff`, version 2.15, on top of it (30 December 2026). To read: `e3c8fd0`, on `toupbase-headers` in the private review repository. **Nothing offered.** It belongs with the failed-reading change (2.8), whose fault it mends, and goes in with that one.
 
 - **What was wrong, and ours**: since 2.8 a temperature asked for before the camera had given its first reading was refused, and nothing asked again. INDI's own driver takes it (and starts the ramp from a false 0 °C).
   On the real camera, 30 December, 00:05:51, the first go at C9: put back after a disconnection, asked for -5 °C at once, refused, and left warm (`cache/ekoscold/20261229-234144`). Any client that sets a temperature on connecting would lose it.
 - **Now**: it is kept, told as Busy, and given with the first real reading, so the ramp starts from the sensor. A later request takes its place; turning the cooler off or disconnecting drops it. One out of range is refused at once, as before.
-- **Tested**: the fake camera, all the earlier checks and the new ones; all 11 brands compile. **Not tried on a real camera**: C9 does it. Build: `candidate-c743bff-core-7f2af4d/`.
+- **Tested**: the fake camera, all the earlier checks and the new ones; all 11 brands compile. **Not tried on a real camera**: C9 does it.
 - **The plunge of 30 December, 00:12:40** (`cache/ekoscold/20261230-001240`, driver `7425e60`): from about 21 °C to 16.0 in 15 s, the cooler at 31%, then on down to 10.3 with 21.1 °C asked for, where our guard shut it. **Likely, not tested**: the camera started again with the power it had when it was lost cold, 32.8% ([why, and the test](cooler-plunge.md)). What the 183M was seen to do above, its 10 °C included, is to be read with that.
-  It was not following its targets, and 10.3 is close to the camera's own 10 °C. Two things set it apart from every gentle start on the mended driver: the camera had been open for seven minutes with its cooler
-  off, where the others were asked within a minute or so of being opened; and -5 °C was asked for twice, about 2 s apart. The sensor was already 1.5 °C below its first set point when the second came, so the second did not begin it.
-- **Seen in the same run, in INDI's ramp** (`7f2af4d`, ours): a temperature asked for again during a ramp starts the ramp again from the sensor's reading, so it takes another step at once: 20.3 and then 17.8 °C, 2 s apart, at 1 °C a minute.
-  It should go on from the last step given. To be mended before C9, so that C9 runs on what is to be offered; our own commands now ask once.
+- **INDI's ramp, asked again or cut off** (INDI core `ef5eb63`, on `ramp-from-last-step`, on top of `7f2af4d`; to read: `indi-temperature-ramp`, `0a176de`, in the private review repository). Three faults, each shown with the real driver on the fake camera before the change and gone after it:
+  - asked twice, 2 s apart, it began again from the sensor and took a step at once: 20.3 and then 17.8 °C on the camera that night, at 1 °C a minute;
+  - asked every 4 s, it took no step in 66 s, as each request started its timer again;
+  - disconnected during a ramp and connected again, it gave the next step within a minute or so, and the driver switched the cooler on for it with nobody asking.
+  It now goes on from the last step, begins again only when turned round or when the sensor is more than two steps behind, and ends with the connection. 9 tests of the steps; the checks with the driver are `core-ramp.py` in `~/kstars-dev/toupbase-build`.
+- **The cooler's power told as 0 while it ran** (driver `38b8198`, version 2.16; `5c296c1` in the review repository): switched off and on again within 1% of its last power, clients were not told. Found by reading, mended, one new check.
+- **The build with all of it, for the memory test and C9**: `candidate-38b8198-core-ef5eb63/`. All the driver's checks pass on it and all 11 brands compile. **Not tried on a real camera**, and neither is the changed ramp: C8 was on the one before.

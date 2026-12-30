@@ -48,7 +48,7 @@ readings to 0.04 V (0.05 V for each degree, and 0.002 V for each degree each sec
 - **A camera lost cold on a real night and started again plunges**, unless it is taken back while still cold. Driver 2.15 gives it its target the moment it is back, and C9 loses it cold
   twice on purpose, so C9 would probably have ended the same way again.
 - The cure would be to bring the power down before the cooler is switched off, and, where that could not be done, to start by bringing it down. Not written: the test says first whether it works.
-- INDI's ramp starting afresh when asked again (`7f2af4d`) is mended before C9, not after, so that C9 runs on what is to be offered.
+- INDI's ramp starting afresh when asked again (`7f2af4d`) is mended (`ef5eb63`, 30 December; fake camera only), so that C9 runs on [what is to be offered](offering-to-indi.md#a-temperature-asked-for-as-it-connects).
 
 ## The test: `./ty indicam memory`
 
