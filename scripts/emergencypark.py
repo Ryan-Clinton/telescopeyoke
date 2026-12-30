@@ -178,7 +178,8 @@ def clear_the_mount(say):
 
 
 MOVES = {"mount.py", "shoot.py", "patrol.py", "polaralign.py", "polaris.py", "landmark.py", "horizon.py", "moon.py", "planet.py",
-         "ekosmount.py", "hometest.py", "leadtest.py", "sessiontest.py", "phd2.py", "focus.py", "schedule.py", "starwatch.py"}
+         "ekosmount.py", "hometest.py", "leadtest.py", "sessiontest.py", "phd2.py", "focus.py", "schedule.py", "starwatch.py",
+         "nightsetup.py"}
 
 
 def drop_queued_moves(say):
@@ -265,7 +266,7 @@ def park(say=print, send=None, home=drive_home, unreachable=no_way_to_the_mount,
     mark("parked at home")
     send("The scope is parked at home.", say=say)
     parts[0].join(timeout=5)
-    if got.get("camera") is False:
+    if got.get("camera") is False and not config.DEMO:      # the demo has no keeper to wait for
         warm_when_back(mark, back_s)
     return True
 

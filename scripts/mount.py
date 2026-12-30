@@ -1077,8 +1077,10 @@ class Mount:
         found.update(saved=time.time(), dec_deg=dec, rows=survey["rows"], goes_to=home_target(found),
                      link=link, home_counts=counts)
         records.write(run / "fit.json", found)
-        if found["fits"]:
+        if found["fits"] or len(survey["rows"]) >= len(hours or SURVEY_HOURS):
+            # Only a run cut short is taken up again: the same places rejected once would be rejected for ever.
             HOME_PARTIAL.unlink(missing_ok=True)
+        if found["fits"]:
             keep_pointing(survey)
             records.write(HOME_FILE, found)
             # The parts of the account that a new home leaves as they were,

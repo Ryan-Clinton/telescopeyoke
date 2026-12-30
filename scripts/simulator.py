@@ -266,9 +266,10 @@ class SimulatedBoard:
 
 SHAPE = (1100, 1300)              # half-size frame, in pixels: rows, columns
 BEST_FOCUS = 1.5                  # star width in pixels at best focus
-HOME_ERROR = (1.5, -1.0)          # how far a home position set by eye leaves the aim off: hour angle, Dec (degrees)
+HOME_ERROR = (1.5, -1.0)          # how far a home position set by eye leaves the axes off: RA, Dec (degrees)
 POLAR_ERROR = (1.4, 0.8)          # the pretend mount's polar axis: degrees east of north, degrees too high
-SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0}
+SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0,
+       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR)}
 DEMO_SCOPE = None                 # the simulated mount in this program, if one has been opened
 
 
@@ -428,7 +429,8 @@ def tilted(hour_angle, dec, latitude):
     h, d, lat = math.radians(hour_angle), math.radians(dec), math.radians(latitude)
     believed = np.array([math.cos(d) * math.cos(h), math.cos(d) * math.sin(h), math.sin(d)])
     # The axis as a vector, pole-and-meridian axes: from its height and bearing.
-    alt, az = math.radians(latitude + POLAR_ERROR[1]), math.radians(POLAR_ERROR[0])
+    east_by, high_by = sky().get("polar") or POLAR_ERROR
+    alt, az = math.radians(latitude + high_by), math.radians(east_by)
     up, north, east = math.sin(alt), math.cos(alt) * math.cos(az), math.cos(alt) * math.sin(az)
     axis = np.array([up * math.cos(lat) - north * math.sin(lat), -east, up * math.sin(lat) + north * math.cos(lat)])
     pole = np.array([0.0, 0.0, 1.0])
@@ -469,8 +471,12 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     site = config.load()["site"]
     offset = json.loads(filepaths.HANDSET_CLOCK.read_text(encoding="utf-8"))["offset_deg"] if filepaths.HANDSET_CLOCK.exists() else 0.0
     ra_handset, dec_handset = scope.radec()
-    hour_angle = targets.wrap(targets.true_sidereal(site) + offset - ra_handset) + HOME_ERROR[0]
-    hour_angle, dec = tilted(hour_angle, targets.wrap(dec_handset) + HOME_ERROR[1], site["latitude"])
+    import mount
+    ra_out, dec_out = sky()["home"]
+    if mount.over_pole(scope.axes()[1]):        # the Dec axis's error, seen from the other side of the pole
+        dec_out = -dec_out
+    hour_angle = targets.wrap(targets.true_sidereal(site) + offset - ra_handset) + ra_out
+    hour_angle, dec = tilted(hour_angle, targets.wrap(dec_handset) + dec_out, site["latitude"])
     spot = SkyCoord(HADec(ha=hour_angle * u.deg, dec=dec * u.deg,
                           obstime=Time.now(), location=targets.location(site))).transform_to(ICRS())
     return dict(answer, ra=spot.ra.deg, dec=spot.dec.deg)
@@ -613,6 +619,8 @@ def main(argv=None):
     for key in ("cloud", "unplugged", "drift"):
         sk.add_argument(f"--{key}", choices=("on", "off"))
     sk.add_argument("--focus", type=int, help="turns from best focus, -12 to 12 (0: in focus)")
+    sk.add_argument("--polar", type=float, nargs=2, metavar=("EAST", "HIGH"), help="the polar axis's error in degrees: 0 0, the bolts turned right")
+    sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
     args = ap.parse_args(argv)
     if not config.DEMO:
         print("Only in the demo (TY_DEMO=1): this changes the pretend sky, never a real one.")
@@ -620,6 +628,10 @@ def main(argv=None):
     changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift") if getattr(args, k)}
     if args.focus is not None:
         changes["focus"] = args.focus
+    if args.polar is not None:
+        changes["polar"] = args.polar
+    if args.home is not None:
+        changes["home"] = args.home
     print(json.dumps(set_sky(**changes) if changes else sky()))
     return 0
 

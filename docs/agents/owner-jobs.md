@@ -368,7 +368,7 @@ the commands are in that README.
   replaced is kept in `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
   way back to EQMod 1.2 run on that.
 
-- Nightly setup as one resumable command (21 December 2026, `docs/nights/2026-12-21/setup-review.md`): readiness now holds science until polar and home are measured since the kit went out, but the steps are still sequenced by the agent. Build `setup.py` (run by the `nightly-setup` skill): each step's state, times and figures kept per deployment, what invalidates it (tripod moved, home reset), resuming after any session change; tried on the pretend mount with the daytime-skyline handover first. Then a measured row in `setup-times.md` each night, aiming at about 10 minutes.
+- `./ty nightsetup` (30 December 2026: the setup as one resumable command) on the real telescope: needs the kit outside and a clear spell, an agent only watching. Not yet met: Ekos's polar check and True home from it, the focuser, the mount server started by it. Then its row in `setup-times.md`, aiming at about 10 minutes, and its line in `validation.md`. After it, a night with no agent (`docs/development/night-from-a-chat.md`, step 2).
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.

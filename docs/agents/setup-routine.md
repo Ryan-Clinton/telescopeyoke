@@ -33,6 +33,11 @@ lead, hub and focuser history are in `docs/agents/owner-rig.md`). When what the 
 question before acting. Reread what the person has said: do not ask what
 it already answers.
 
+**`./ty nightsetup` runs steps 1 to 5b by itself** (30 December 2026; on the
+pretend telescope only so far): as a job, once the kit is recorded out. When it
+stops, its last line says why; go on from there by the steps below, or start it
+again, and it does only what is still missing.
+
 **Follow the steps in order.** Leave one out when the rig's state shows it
 is already done tonight (say which, and why), or when the person says to
 skip it.

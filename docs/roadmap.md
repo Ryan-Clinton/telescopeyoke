@@ -370,8 +370,9 @@ Later, if people ask for them:
 - Controls on the web page, behind a login.
 - An ordinary chat asking about the telescope ([built, reading only](chat.md)): other people's rigs joining the
   relay by themselves, from the Welcome screen.
-- A whole night begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), waiting for the
-  owner's word): first the evening's setup as one command, then a night with no agent, then the chat's tools.
+- A whole night begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), agreed 30
+  December 2026): the evening's setup as one command (`./ty nightsetup`, on the pretend telescope so far), then a night with no
+  agent, then the chat's tools.
 - Letting an agent request a move over MCP, carried out only after a person
   approves that exact move (designed in `docs/agents/safety.md`, not built).
 - The MCP server moved onto the official MCP Python SDK, once MCP is a feature people

@@ -1163,6 +1163,8 @@ def real(args, say):
     import filters
     import mount
     import myfp2
+    if config.DEMO:         # it would hand over the real camera, and Ekos would drive the real mount
+        raise Refusal("DEMO_UNSUPPORTED", "Ekos drives the real mount and camera: --sim is its pretend run.")
     if mount.motion_locked():
         raise Refusal("MOTION_LOCKED", f"Motion is locked: {mount.motion_locked()}")
     if mount.eqmod_serving() != MOUNT_PORT:

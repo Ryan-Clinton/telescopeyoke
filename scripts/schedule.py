@@ -72,8 +72,8 @@ NIGHT_HOURS = 16           # a night's sessions: those begun within this many ho
 # shoot.py ...) is a process of its own, and is found by its own name.
 IMAGING = ("shoot.py", "patrol.py", "starwatch.py", "focus.py", "focuser.py", "polaralign.py", "camera_setup.py",
            "mount.py", "direct.py", "planet.py", "skywatch.py", "snap.py", "tour.py",
-           "guidecam.py", "mountprobe.py", "calibrate.py", "darktest.py")
-TY_MOVING = ("shoot", "mount", "focus", "run", "polar-align", "goto")   # `ty` commands that drive the mount or camera
+           "guidecam.py", "mountprobe.py", "calibrate.py", "darktest.py", "nightsetup.py")
+TY_MOVING = ("shoot", "mount", "focus", "run", "polar-align", "goto", "nightsetup")   # `ty` commands that drive the mount or camera
 LOOKED = config.DATA / "cache" / "night.looked"        # guard: the mount's place at its last look
 STILL = (0.02, 0.2, 15 * 60)   # guard: hours of RA, degrees of Dec, and seconds apart for "not moved between looks"
 

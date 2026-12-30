@@ -144,7 +144,7 @@ moon`, and the camera through `ty lucky capture` and `ty collimation`. Anything 
 
 ## Commands that move the telescope
 
-`emergencypark.py` (home, at once), `mount.py goto | point | zenith | home | compensate | directions`, and `shoot.py` (which
+`emergencypark.py` (home, at once), `nightsetup.py` (the evening's setup, not with `--dry-run`), `mount.py goto | point | zenith | home | compensate | directions`, and `shoot.py` (which
 re-centres), `patrol.py` (through those two; not with `--plan`, `--analyse` or `--dry-run`), `focus.py --field` (which goes to a bright star to focus on), `polaralign.py`, `polaris.py find` and `align`, `landmark.py check`, `horizon.py`, `indimount.py limits`. `mount.py drift` and `shoot.py --assist` change
 a motor's creep rate. `mount.py stop` is always allowed.
 

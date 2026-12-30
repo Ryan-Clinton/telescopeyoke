@@ -1,0 +1,292 @@
+"""The evening's setup (nightsetup.py): what it does when a step fails, with every command's answer made up here. Nothing
+runs: Setup.ty is replaced, and what is left to do is a list the answers shorten."""
+import signal
+import subprocess
+import sys
+import time
+
+import pytest
+
+import emergencypark
+import nightsetup
+import policy
+import readiness
+import schedule
+
+OVER = "azimuth 52', altitude 48' measured since the kit went out: over 10' on an axis: the bolts"
+NOT_YET = "not measured since the kit went out"
+CLOUD = (1, "20:00:00  0 stars\nNo clear sky before the deadline.")
+STARS = (0, "20:00:00  90 stars\nSTARS VISIBLE")
+BLURRED = (0, "0 stars; 5 blurred stars: OUT OF FOCUS, the sky clear\nSTARS VISIBLE")
+
+
+def seen(hfr, good=False, rings=None):
+    return 0, 'focus check 1/3\n{"ok": true, "data": {"hfr": %s, "good": %s, "doughnut_px": %s}}' % (
+        hfr or "null", str(good).lower(), rings or "null")
+
+
+class Night(nightsetup.Setup):
+    """A setup whose commands answer from a script: {first words: [answer, ...]}, the last one again for ever; an answer
+    is (code, words) or (code, words, {check: its new state, None done})."""
+
+    def __init__(self, left, answers, minutes=None):
+        self.now, self.to_do, self.answers, self.ran, self.told = time.time(), dict(left), answers, [], []
+        self.minutes = minutes or {}
+        super().__init__(until="05:00", say=lambda w: None, sleep=self.wait, clock=lambda: self.now, tell=self.told.append,
+                         stage=lambda: {"left": [{"check": k, "detail": v} for k, v in self.to_do.items()]})
+        self.end = self.now + 8 * 3600
+        self.motor, self.served = True, 0
+
+    def wait(self, seconds):
+        self.now += seconds
+
+    def ty(self, *words):
+        line = " ".join(words)
+        self.ran.append(line)
+        if line.startswith("mount goto") and not any(k.startswith("mount goto") for k in self.answers):
+            return 0, "there"
+        key = next(k for k in self.answers if line.startswith(k))
+        self.now += self.minutes.get(key, 0.5) * 60
+        got = self.answers[key].pop(0) if len(self.answers[key]) > 1 else self.answers[key][0]
+        for check, state in (got[2] if len(got) > 2 else {}).items():
+            self.to_do.pop(check, None) if state is None else self.to_do.update({check: state})
+        return got[:2]
+
+    def services(self):
+        self.served += 1
+
+    def where(self):
+        return "NGC 869"
+
+    def dark(self):
+        return True
+
+    def touched(self):
+        return True
+
+    def link(self):
+        return "eqdir"
+
+    def cold(self):
+        pass
+
+    def times(self, words):
+        return sum(r.startswith(words) for r in self.ran)
+
+
+@pytest.fixture(autouse=True)
+def still(monkeypatch):
+    import mount
+    monkeypatch.setattr(mount, "claim", lambda what=None: None)
+    monkeypatch.setattr(readiness, "_polar_command", lambda: "./ty polaralign --step 20")
+    monkeypatch.setattr(readiness, "last_home_fit", lambda: (time.time(), {}))
+
+
+def usual(**more):
+    return {"skywatch": [STARS], "focus --check": [(*seen(1.8, True), {"focus": None})],
+            "polaralign": [(0, "fine", {"polar": None})], "mount findhome": [(0, "fits", {"home": None})], **more}
+
+
+ALL = {"focus": "not checked", "polar": NOT_YET, "home": NOT_YET}
+
+
+def test_a_night_with_nothing_wrong_goes_straight_through():
+    night = Night(ALL, usual())
+    night.run()
+    assert [r for r in night.ran if "goto" not in r and "skywatch" not in r] == [
+        "focus --check --json", "polaralign --step 20", "mount findhome"]
+    assert not night.told and not night.times("focus --auto")
+
+
+def test_what_is_done_already_is_not_done_again():
+    night = Night({"home": NOT_YET}, usual())
+    night.run()
+    assert not night.times("focus") and not night.times("polaralign") and night.times("mount findhome") == 1
+
+
+def test_every_move_is_tried_dry_first():
+    night = Night(ALL, usual())
+    night.run()
+    gotos = [r for r in night.ran if "goto" in r]
+    assert gotos[0].endswith("--dry-run") and len(gotos) == 2 * night.times("skywatch")
+
+
+def test_one_soft_reading_under_cloud_moves_no_focuser():
+    night = Night(ALL, usual(**{"focus --check": [seen(3.9), seen(2.6), (*seen(1.8, True), {"focus": None})]}))
+    night.run()
+    assert not night.times("focus --auto")
+
+
+def test_two_that_agree_do():
+    night = Night(ALL, usual(**{"focus --check": [seen(3.9), seen(3.8), (*seen(1.8, True), {"focus": None})],
+                                "focus --auto": [(0, "focused", {"focus": None})]}))
+    night.run()
+    assert night.times("focus --auto") == 1
+
+
+def test_stars_seen_only_as_blurs_are_focus_not_cloud():
+    night = Night(ALL, usual(skywatch=[BLURRED, STARS], **{"focus --check": [seen(None)],
+                                                          "focus --auto": [(0, "focused", {"focus": None})]}))
+    night.run()
+    assert night.times("focus --auto") == 1
+
+
+def test_out_of_focus_said_by_a_plate_solve_is_acted_on():
+    night = Night({"polar": NOT_YET}, usual(polaralign=[(1, "the stars are out of focus (HFR 25)"), (0, "ok", {"polar": None})],
+                                            **{"focus --auto": [(0, "focused")]}))
+    night.run()
+    assert night.times("focus --auto") == 1 and night.times("polaralign") == 2
+
+
+def test_cloud_is_waited_out_however_often_it_comes():
+    cloudy = [(1, "no stars")] * 4 + [(0, "ok", {"polar": None})]
+    night = Night({"polar": NOT_YET}, usual(polaralign=cloudy, skywatch=[STARS, *[CLOUD, STARS] * 4]), {"skywatch": 5})
+    night.run()
+    assert night.times("polaralign") == 5 and not night.told
+
+
+def test_the_same_failure_under_stars_stops_it_and_says_why():
+    night = Night({"polar": NOT_YET}, usual(polaralign=[(1, "the camera sent no frame")]))
+    with pytest.raises(nightsetup.Stuck, match="twice: the camera sent no frame"):
+        night.run()
+    assert night.times("polaralign") == 2 and night.served == 2         # the services looked at again between the two
+
+
+def test_no_stars_all_night_ends():
+    night = Night(ALL, usual(skywatch=[CLOUD]), {"skywatch": 30})
+    with pytest.raises(nightsetup.Stuck, match="no stars"):
+        night.run()
+    assert not night.times("focus") and not night.times("polaralign")
+
+
+def test_the_polar_axis_out_asks_for_hands_once_with_the_numbers_read_out(monkeypatch):
+    monkeypatch.setattr(readiness, "_polar_command", lambda: "./ty ekosmount bolts --hands-off")
+    monkeypatch.setattr(readiness, "_record", lambda name, key, folder=None: (time.time() + 60, {}))     # just measured
+    answers = {"ekosmount bolts --hands-off": [(0, "", {"polar": OVER})], "ekosmount bolts --minutes": [(0, "", {"polar": None})]}
+    night = Night({"polar": NOT_YET}, usual(**answers))
+    night.run()
+    assert len(night.told) == 1 and "azimuth 52'" in night.told[0]
+    answers["ekosmount bolts --minutes"] = [(0, "", {"polar": OVER})]
+    night = Night({"polar": NOT_YET}, usual(**answers))
+    with pytest.raises(nightsetup.Stuck, match="bolts need turning"):
+        night.run()
+
+
+def test_started_again_after_the_bolts_it_measures_again(monkeypatch):
+    monkeypatch.setattr(readiness, "_record", lambda name, key, folder=None: (time.time() - 600, {}))
+    night = Night({"polar": OVER}, usual())
+    night.run()
+    assert night.times("polaralign") == 1
+
+
+def test_home_out_is_put_right_once():
+    night = Night({"home": NOT_YET}, usual(**{"mount findhome": [(0, "", {"home": "out by RA 1.0°, Dec 0.0°: truehome"})],
+                                              "mount truehome": [(0, "", {"home": None})]}))
+    night.run()
+    assert night.times("mount truehome") == 1
+    night = Night({"home": "out by RA 1.0°, Dec 0.0°: truehome"}, usual(**{"mount truehome": [(0, "")]}))
+    with pytest.raises(nightsetup.Stuck, match="still out by"):
+        night.run()
+
+
+def test_with_a_handset_true_home_ends_in_switching_it_off_and_on():
+    night = Night({"home": "out by RA 1.0°, Dec 0.0°: truehome"}, usual(**{"mount truehome": [(0, "")], "mount settime": [(0, "")]}))
+    night.link = lambda: "handset"
+    with pytest.raises(nightsetup.Stuck, match="switch the handset off and on"):
+        night.run()
+
+
+def test_a_home_measured_before_the_clock_was_set_is_measured_again(monkeypatch):
+    monkeypatch.setattr(readiness, "last_home_fit", lambda: (time.time() - 60, {}))
+    monkeypatch.setattr(readiness, "_record", lambda name, key, folder=None: (time.time(), {}))
+    night = Night({"home": "out by RA 1.0°, Dec 0.0°: truehome"}, usual())
+    night.run()
+    assert night.times("mount findhome") == 1 and not night.times("mount truehome")
+
+
+def test_a_home_measured_badly_is_not_measured_for_ever():
+    night = Night({"home": NOT_YET}, usual(**{"mount findhome": [(0, "It is not acted on")]}))
+    with pytest.raises(nightsetup.Stuck, match="measuring home failed twice"):
+        night.run()
+
+
+def test_the_lock_stops_it_at_once():
+    night = Night(ALL, usual(**{"mount goto": [(1, "Motion is locked: hands on it")]}))
+    with pytest.raises(nightsetup.Stuck, match="locked"):
+        night.run()
+    assert len(night.ran) == 1
+
+
+def test_brought_in_part_way_it_goes_no_further():
+    night = Night(ALL, usual(**{"focus --check": [(*seen(1.8, True), {"focus": None, "outside": "recorded in"})]}))
+    with pytest.raises(nightsetup.Stuck, match="not recorded outside"):
+        night.run()
+    assert not night.times("polaralign")
+
+
+def test_the_servers_home_is_only_taken_on_trust_before_anything_moved(monkeypatch, tmp_path):
+    import jobs
+    import mount
+    started = []
+    serving = iter([None, None, 7624, 7624])
+    (tmp_path / "log.txt").write_text("start this again with --at-home, on the owner's word")
+    monkeypatch.setattr(mount, "eqmod_serving", lambda: next(serving))
+    monkeypatch.setattr(jobs, "look", lambda job: {"phase": "exited"})
+    monkeypatch.setattr(jobs, "folder", lambda job: tmp_path)
+    night = Night({}, {})
+    night.start = lambda name, *words: started.append(words)
+    night.touched = lambda: False
+    night.mount_server()
+    assert started == [("indimount", "serve"), ("indimount", "serve", "--at-home")]
+    serving = iter([None] * 9)
+    night.touched = lambda: True
+    with pytest.raises(nightsetup.Stuck, match="put the tube at home by hand"):
+        night.mount_server()
+
+
+def test_a_child_that_will_not_stop_is_gone_before_the_emergency_park_forces_this(monkeypatch):
+    """STOP_S, then two seconds, then this program is killed: the child has to be gone first, or it would move on alone."""
+    night = nightsetup.Setup()
+    night.child = subprocess.Popen([sys.executable, "-c", "import signal,time\nfor s in (2,15): signal.signal(s, signal.SIG_IGN)\n"
+                                    "print('up', flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+    night.child.stdout.readline()
+    began = time.monotonic()
+    night.stop_child()
+    assert night.child.poll() == -signal.SIGKILL and time.monotonic() - began < emergencypark.STOP_S + 2
+
+
+def test_a_park_and_the_nights_end_know_it():
+    assert "nightsetup.py" in emergencypark.MOVES
+    assert schedule.driving(["python3", "/x/scripts/nightsetup.py"]) and schedule.driving(["./ty", "nightsetup"])
+    assert policy.classify(["./ty", "nightsetup"]) == "hardware"
+
+
+def test_the_demo_never_hands_the_real_mount_to_ekos(monkeypatch):
+    monkeypatch.undo()
+    monkeypatch.setattr(readiness.config, "DEMO", True)
+    assert "polaralign" in readiness._polar_command()
+    import ekosmount
+    with pytest.raises(ekosmount.Refusal, match="--sim"):
+        ekosmount.real(None, print)
+
+
+@pytest.mark.parametrize("places, again", [(8, False), (5, True)])
+def test_only_a_home_measurement_cut_short_is_taken_up_again(monkeypatch, tmp_path, places, again):
+    """Every place visited and the answer rejected: kept, they were all the next run had, and it was rejected for ever."""
+    import mount
+    for name in ("HOME_FILE", "HOME_PARTIAL", "GEOMETRY_FILE"):
+        monkeypatch.setattr(mount, name, tmp_path / f"{name}.json")
+    monkeypatch.setattr(mount, "HOME_RUNS", tmp_path)
+    monkeypatch.setattr(mount, "home_fit", lambda rows, dec: {
+        "fits": False, "why_not": "it needs 0.15°", "ra_home_error_deg": 1.0, "dec_home_error_deg": 0.0, "ra_home_sigma_deg": None,
+        "sway_deg": None, "places": places, "rms_deg": 0.2, "residuals": [], "left_out": None})
+    scope = object.__new__(mount.Mount)
+    scope.recording, scope.say = True, lambda words: None
+
+    def survey(*args, on_row, **more):
+        rows = [{"hour_angle_h": h} for h in range(places)]
+        on_row(rows)
+        return {"rows": rows}
+    scope.pointing_survey = survey
+    scope.find_home({})
+    assert mount.HOME_PARTIAL.exists() == again

@@ -132,7 +132,7 @@ COMMANDS = {
     "indimount.py": ("local_write", {"serve": "hardware", "limits": "motion", "inbuilt": "motion"}, DRY),   # serve: EQMod on the real mount; limits, inbuilt: move it; sim: EQMod's simulator
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "ekosshoot.py": ("local_write", {}, {}),     # shoot.py on Ekos's frames, every device pretend, in a network of its own
-    "ekoscold.py": ("local_write", {"bench": "hardware", "starts": "hardware", "wheel": "hardware", "firstturn": "hardware"}, DRY),   # bench: the 183M cooled, the wheel turned; sim: simulators
+    "ekoscold.py": ("local_write", {"bench": "hardware", "starts": "hardware", "wheel": "hardware", "hand": "hardware", "firstturn": "hardware"}, DRY),   # bench: the 183M cooled, the wheel turned; sim: simulators
     "ekosscheduler.py": ("local_write", {"stop": "hardware"}, {}),   # stop: ends an exposure; sim: simulators; write, clear: files only
     "simulator.py": ("local_write", {}, {}),     # sky: the demo's pretend sky (refused outside the demo)
     "ekospolar.py": ("local_write", {}, {}),     # Ekos's polar alignment on simulators, in a network of its own
@@ -152,6 +152,7 @@ COMMANDS = {
     "readiness.py": ("read_only", {}, {}),
     "precision.py": ("local_write", {}, {}),     # a night's frames measured every way; keeps its answer in the session
     "plant.py": ("local_write", {}, {}),
+    "nightsetup.py": ("hardware", {}, DRY),     # the evening's setup, step by step: moves, focuses, starts the services
     "polaralign.py": ("hardware", {}, DRY),
     "polaris.py": ("hardware", {}, DRY),
     "policy.py": ("read_only", {}, {}),

@@ -16,6 +16,9 @@ Work since 0.5.0, to 30 December 2026. How far each is proven is in [Validation]
   figures are from another night.
 - **Ask your telescope from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)): reading only, off until turned on, signed in by a
   one-time code made at the telescope. Tried from outside, and once each from a real ChatGPT Plus and a real Claude chat; only the owner's relay runs.
+- **The evening's setup is one command**, `./ty nightsetup`: clock, focus, polar check, home and cooling, each checked, cloud waited out,
+  and the reason on the phone when it needs hands. On the pretend telescope only so far.
+- `./ty mount findhome` run again after its result was rejected now visits every place again; it reused the rejected ones.
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
   once, whatever the schedule is doing.
 - **The security camera says when the sky is clearing** ([spec](docs/skycam-spec.md)): a look a minute, the schedule

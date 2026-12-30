@@ -2,9 +2,11 @@
 
 [Ask from a chat](../chat.md) · [Safety](../agents/safety.md) · [Roadmap](../roadmap.md)
 
-**A design, 30 December 2026. Nothing here is built, and a chat can still only
-read.** It changes a safety rule (`AGENTS.md`, rule 2: what a chat elsewhere
-reaches has no motion), so it waits for the owner's word.
+**The owner's go was given on 30 December 2026, in the order below.** Step 1 is
+built and has run on the pretend telescope only. **A chat can still only read**
+(`AGENTS.md`, rule 2: what a chat elsewhere reaches has no motion); that rule
+changes with step 3, and stays off on the real telescope until a night with no
+agent (step 2) has worked.
 
 **The aim:** say "tonight's imaging, M33 first, use the clear spells, park when
 finished" to Claude or ChatGPT on a phone, close it, and go to bed, with no
@@ -16,34 +18,54 @@ coding agent running at any point.
 |---|---|
 | A chat signed in, reading the telescope and the night's plan | works |
 | A plan run from step to step, with waits for cloud, and parked at the end | `schedule.py`, on real nights. Ekos's Scheduler has run on simulators only, and takes over the imaging steps in the [roadmap's order](../roadmap.md#handing-work-to-established-software) |
-| The evening's setup: mount link, clock, cooling, focus, polar measurement, home | each is a command; the order, the checks and the second tries are an agent's, by the `nightly-setup` skill. **No one command does it** |
-| A step that fails, put right or passed over | partly: the schedule retries and goes on, but faults have been mended by an agent. On 26-27 December six steps are marked failed |
+| The evening's setup: mount link, clock, cooling, focus, polar measurement, home | `./ty nightsetup` does it, with the order, the checks and the second tries an agent used to make. On the pretend telescope only so far |
+| A step that fails, put right or passed over | partly: the schedule retries and goes on, but faults have been mended by an agent. The six steps marked failed on 26-27 December are explained [below](#the-six-failed-steps); their mends have not met a real night |
 | A chat's way to give, start, pause and stop a plan | not built |
 
 So the chat's tools are the smaller part. Without the setup as one command, a
 chat could start a plan on a telescope that is not cooled, focused or aligned.
 
+### The six failed steps
+
+From that night's [schedule](../nights/2026-12-26/schedule.md) and
+[guiding](../nights/2026-12-26/guiding.md):
+
+- Tabby's star, 20:08: the guide camera stalled and PHD2 stopped.
+- IC 405, 20:34 and 20:40: PHD2 stopped guiding; one of them was left running
+  by a schedule runner that had gone.
+- NGC 281, 20:13 to 20:17: put off and stopped by the agent, not a fault.
+- The Flaming Star, 21:02: a dither did not settle, then the agent stopped it.
+
+Mended on 27 December: a step stopped on purpose is not tried again, a second
+try goes first and only for the minutes left, a stalled guide camera has its
+driver restarted, and stopping the runner stops its step. These pass their tests
+and the demo. Step 2 is what shows whether they hold.
+
 ## In order
 
-1. **The setup as one command**, run by the schedule as its first step: the
+1. **The setup as one command**, `./ty nightsetup`: the
    steps of `docs/agents/setup-routine.md`, each checked by `./ty readiness`,
-   tried again where that is known to help, and stopped with the reason on the
-   phone where it is not. Useful with or without a chat. In the demo first.
+   tried again only when something has changed, and stopped with the reason on
+   the phone where it cannot go on. Useful with or without a chat. **Built; in
+   the demo it has gone through whole, and met cloud, soft focus, the camera
+   unplugged, the polar axis and home out, and an emergency park. Not yet on
+   the real telescope.**
 2. **A night with no agent**, started at the laptop. This shows what an agent
    has been putting right by hand, before a chat is added.
 3. **The chat's tools**, in the demo and then on the telescope indoors.
 4. **The proof:** a whole night begun from a browser chat, with no Claude Code
-   or Codex running.
+   or Codex running: setup, imaging, cloud, a fault recovered from, and parked.
 
 ## The tools
 
-All of them call `schedule.py` and `emergencypark.py`. When Ekos's Scheduler
-takes the imaging steps, it does so behind the same tools.
+They speak of targets, amounts and the night's state, never of `schedule.py`'s
+steps, so that Ekos's Scheduler can take the imaging over behind them with
+nothing to change in a chat or its connection.
 
 | Tool | What it does |
 |---|---|
 | `prepare_night` | takes targets, filters, minutes or good frames wanted, and order; answers with the plan in full and what was refused. Changes nothing. It checks as it goes, so there is no separate validate |
-| `start_night` | starts a prepared plan by its number; one that has changed or grown old is refused |
+| `start_night` | starts a prepared plan by its number; one that has changed or grown old is refused. Asked twice, it answers with the night already running and starts nothing |
 | `change_night` | swaps the steps still queued for a newly prepared plan |
 | `pause_night`, `resume_night` | ends the exposure cleanly and holds, tracking within the limits; the night's end still parks it |
 | `stop_night` | ends the night in the usual order: park, then warm the camera |
@@ -58,12 +80,18 @@ chat gives targets and amounts; the laptop makes the commands from those.
 - **Off until turned on at the telescope's computer**, and a separate
   permission: a chat connected to read stays reading only, and one that may run
   the night is signed in again with a new code.
-- **Each night is armed by hand, at the laptop**, by the person saying the
-  telescope is outside (a button in the application, or `./ty kitwatch --out`).
-  It ends when the night does or the kit is in. Not armed: a plan can be
-  prepared, not started. A chat cannot arm it.
-- Once armed, starting and changing a plan need no further approval. Stopping
-  and parking never need any, armed or not.
+- **Each night is armed by hand, at the laptop**, with the same button that says
+  the telescope is outside. Not armed: a plan can be prepared, not started. A
+  chat cannot arm it.
+- **Arming is a record of its own**, not the record that the kit is out: that one
+  stays until the person says the kit is in, through a restart and the night's
+  end. Arming ends at the night's end or a set hour, when the kit is
+  in, when the laptop restarts, and at once when it is turned off at the laptop.
+  When it ends, a night already running goes on; no chat can start or change one.
+- Once armed, starting and changing a plan within it need no further approval.
+  Stopping and parking never need any, armed or not.
+- A plan is started through the setup's own checks (`./ty readiness`): a chat
+  has no way to skip one.
 - The altitude, meridian and Sun limits, the motion lock, the dry runs, the
   cooling ramp and one command moving the mount at a time stay where they are.
   No tool reaches them.

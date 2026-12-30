@@ -158,6 +158,8 @@ def waive(step, words, now=None, kit=None):
 def _polar_command():
     """Ekos's, where our own KStars is installed (28 December 2026); else ours."""
     import kstarsdev
+    if config.DEMO:         # Ekos has the real mount and camera
+        return "./ty polaralign --step 20"
     return "./ty ekosmount bolts --hands-off" if (kstarsdev.APP / "files/bin/kstars").exists() else "./ty polaralign --step 20"
 
 

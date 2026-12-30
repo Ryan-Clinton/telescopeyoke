@@ -130,6 +130,10 @@ project's commands refuse what is unsafe.
 
 ## The steps, in short
 
+Steps 1 to 5 are one command since 30 December 2026: `./ty bg nightsetup -- ./ty nightsetup`, once the rain watch runs. It has only run on
+the pretend telescope: on its first real nights, follow its log, and when it stops with a reason, go on from that step below. The rest
+(cameras looked at, darks, the schedule, the stream) is still yours.
+
 1. With `[mount] link = "indi"` (PHD2 guides through it; the owner's rig every night), first of all, the mount
    switched on at home: `./ty bg eqmod --kind service -- ./ty indimount serve`,
    (`--at-home` too when the tube was put home by hand with the mount left on: their "outside and plugged in" is the word for it),
