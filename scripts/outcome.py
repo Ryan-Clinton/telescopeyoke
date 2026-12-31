@@ -244,6 +244,8 @@ def of_session(session):
         "gaps": gaps, "gap_minutes": gap_minutes,
         # Recorded: what the camera layer itself said each frame cost.
         "camera_retries": camera_retries(session),
+        # Recorded by the run: each time the camera stopped, the tries at opening it again, and when frames came back.
+        "faults": plan.get("faults", []),
         "rejected": {kind: causes.count(kind) for kind in ("cloud", "trailed", "other")},
         # Not rejected: set aside while the live stack was behind, for the
         # quality pass to judge (restack's stacked count includes them).
@@ -392,6 +394,35 @@ def evening_of(now=None):
     return (now - timedelta(hours=NIGHT_TURNS)).date()
 
 
+def clock(t):
+    return f"{datetime.fromtimestamp(t):%H:%M}"
+
+
+def fault_words(f):
+    """One of a run's faults for a person: what, when, and whether it came back."""
+    head = f"{f['what'].split(' (')[0]} at {clock(f['at'])}, {f['tries']} tr{'y' if f['tries'] == 1 else 'ies'} at opening it again; "
+    return head + (f"frames again after {(f['back'] - f['at']) / 60:.1f} min" if f["back"] else "it did not come back in this run")
+
+
+def failed_steps(evening, data=None):
+    """The night's steps that failed, from its kept schedule, and whether the same step was done later."""
+    plan = _json((data or config.DATA) / "cache" / "schedules" / f"{evening.isoformat()}.json") or {}
+    steps = plan.get("steps", [])
+    out = []
+    for n, step in enumerate(steps):
+        if step.get("status") != "failed":
+            continue
+        name = step["label"].removesuffix(" (again)")
+        later = next((o for o in steps[n + 1:] if o["label"].removesuffix(" (again)") == name and o.get("status") == "done"), None)
+        out.append({"step": step["label"], "at": step.get("finished"), "why": step.get("why"), "done_later": (later or {}).get("finished")})
+    return out
+
+
+def step_words(s):
+    return (f"{s['step']} failed" + (f" at {clock(s['at'])}" if s["at"] else "") + (f" ({s['why']})" if s["why"] else "") + "; "
+            + (f"done later, by {clock(s['done_later'])}" if s["done_later"] else "not done later"))
+
+
 def words(r):
     """One line for a person, then what limited it and what it leaves owed."""
     nums = (f"{r['requested'] or '?'} asked, {r['captured'] or 0} taken, "
@@ -405,12 +436,14 @@ def words(r):
     lines = [head, f"    {verdict}"]
     if r["limited_by"]:
         lines.append("    limited by " + "; ".join(r["limited_by"]))
+    lines += [f"    WENT WRONG: {fault_words(f)}" for f in r["faults"]]
     if r["owed"]:
         lines.append(f"    owed a second look: {', '.join(r['owed'])}")
     return lines
 
 
 def run(args, say=print):
+    failed = []
     if args.session:
         records = [of_session(args.session)]
     else:
@@ -418,10 +451,13 @@ def run(args, say=print):
         records = [of_session(s) for s in night_sessions(evening)]
         if not records:
             say(f"No sessions on the night of {evening}.")
+        failed = failed_steps(evening)
     for r in records:
         for line in words(r):
             say(line)
-    return {"sessions": records}
+    for step in failed:
+        say(f"WENT WRONG: {step_words(step)}")
+    return {"sessions": records, "failed_steps": failed}
 
 
 def main():

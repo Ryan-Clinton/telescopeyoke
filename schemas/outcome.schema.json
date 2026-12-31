@@ -13,6 +13,42 @@
       "items": {
         "$ref": "#/$defs/session"
       }
+    },
+    "failed_steps": {
+      "type": "array",
+      "description": "With --night: the schedule's steps that failed, and when the same step was done later.",
+      "items": {
+        "type": "object",
+        "required": [
+          "step",
+          "at",
+          "why",
+          "done_later"
+        ],
+        "properties": {
+          "step": {
+            "type": "string"
+          },
+          "at": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "done_later": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -41,6 +77,7 @@
         "gaps",
         "gap_minutes",
         "camera_retries",
+        "faults",
         "rejected",
         "deferred",
         "search",
@@ -212,6 +249,36 @@
         "deferred": {
           "type": "integer",
           "description": "Frames the live stack had no time for, left to the quality pass: not rejections."
+        },
+        "faults": {
+          "type": "array",
+          "description": "Recorded by the run: each time the camera stopped, the tries at opening it again, and when frames came back (null: they did not).",
+          "items": {
+            "type": "object",
+            "required": [
+              "what",
+              "at",
+              "tries",
+              "back"
+            ],
+            "properties": {
+              "what": {
+                "type": "string"
+              },
+              "at": {
+                "type": "number"
+              },
+              "tries": {
+                "type": "integer"
+              },
+              "back": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
         }
       }
     }

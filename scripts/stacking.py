@@ -668,26 +668,17 @@ def smooth_rows(level, width=STRIPE_ROWS):
     return ndimage.median_filter(padded, width, mode="nearest")[half:half + len(level)]
 
 
-SKY_SHARE = 0.2     # the least share of a row's section that must be sky to measure its stripe there
+GLOW_BLOCKS = 9     # blocks of 8 raw pixels: the glow is the median over a square this many across
 
 
-def extended_light(image, small=31, broad=255):
-    """Where an image shows light that is not sky: a galaxy, a nebula, a
-    bright star's glow. The sky's tilt (a plane fitted to the whole image)
-    is taken off first; what is left, smoothed over `small` pixels, is light
-    where it stands above the broad background round it (`broad` pixels) by
-    three times its own spread. Row stripes barely show at that smoothing."""
-    step = max(1, min(image.shape) // 200)
-    yy, xx = np.mgrid[0:image.shape[0]:step, 0:image.shape[1]:step]
-    sample = image[::step, ::step].astype(np.float64)
-    keep = sample < np.percentile(sample, 80)                      # the sky, not the galaxy
-    design = np.column_stack([np.ones(keep.sum()), yy[keep], xx[keep]])
-    a, b, c = np.linalg.lstsq(design, sample[keep], rcond=None)[0]
-    rows, cols = np.indices(image.shape, dtype=np.float32)
-    rest = image - (a + b * rows + c * cols)
-    excess = ndimage.uniform_filter(rest, small) - ndimage.uniform_filter(rest, broad, mode="nearest")
-    spread = 1.4826 * float(np.median(np.abs(excess - np.median(excess)))) + 1e-6
-    return excess > np.median(excess) + 3 * spread
+def glow_of(frame):
+    """The frame's smooth light (sky, galaxy, nebula) at every pixel. Stars and row stripes do not move a median this wide."""
+    h, w = frame.shape[0] // 8 * 8, frame.shape[1] // 8 * 8
+    blocks = frame[:h, :w].reshape(h // 8, 8, w // 8, 8).mean(axis=(1, 3))
+    blocks = ndimage.uniform_filter(ndimage.median_filter(blocks, GLOW_BLOCKS), 3)
+    down, across = (np.arange(frame.shape[0]) - 3.5) / 8, (np.arange(frame.shape[1]) - 3.5) / 8
+    tall = np.array([np.interp(down, np.arange(blocks.shape[0]), c) for c in blocks.T]).T
+    return np.array([np.interp(across, np.arange(blocks.shape[1]), r) for r in tall], np.float32)
 
 
 def destripe(frame, sections=STRIPE_SECTIONS):
@@ -700,30 +691,18 @@ def destripe(frame, sections=STRIPE_SECTIONS):
     averaged it away. So each row is measured in `sections` across the frame
     and the correction runs straight between their middles.
 
-    Each row's level is the median of its sky alone. Taken over every pixel,
-    as at first, the level followed a galaxy narrower than STRIPE_ROWS, and
-    levelling it against the rows round it took real light: on 19 October
-    2026 a galaxy 280 rows across lost 12% of its core and a narrower one
-    38% (now about 2% and 4%). So the frame is levelled the first way, which
-    takes out the stripes but only dents a galaxy, the light is found in
-    that (extended_light), and the frame is levelled again from its sky.
-    Stars do not move a median; anything broader than STRIPE_ROWS, a
-    gradient or a galaxy filling the frame, is left alone."""
-    first = level_rows(frame, sections)
-    # One map of where the light is, from all four sites together, found in
-    # 4x4 blocks of a site (the smoothing is far broader than a block) and
-    # spread back to every pixel: a sixteenth of the work.
-    h, w = first.shape[0] // 8 * 8, first.shape[1] // 8 * 8
-    blocks = first[:h, :w].reshape(h // 8, 8, w // 8, 8).mean(axis=(1, 3))
-    light = np.repeat(np.repeat(extended_light(blocks, small=8, broad=64), 4, axis=0), 4, axis=1)
-    return level_rows(frame, sections, light)
+    The levels are measured with the frame's glow taken off, or they follow
+    a galaxy and levelling takes real light. Picking out the galaxy and
+    measuring the sky beside it, as from 19 October to 31 December 2026,
+    left its faint outskirts in: a simulated M81 with no stripes at all came
+    out with dark bands beside it, the same in every frame (14 counts at
+    worst, 4 this way). Anything broader than STRIPE_ROWS is left alone."""
+    glow = glow_of(frame)
+    return level_rows(frame - glow, sections) + glow
 
 
-def level_rows(frame, sections=STRIPE_SECTIONS, light=None):
-    """destripe's levelling, from every pixel of each row's section, or with
-    `light` (a map at the size of one Bayer site) from the sky alone. A
-    section of a row with less than SKY_SHARE sky takes its stripe from the
-    row's nearest sections that have enough."""
+def level_rows(frame, sections=STRIPE_SECTIONS):
+    """destripe's levelling: each row's median in each section against its neighbours'."""
     out = frame.astype(np.float32, copy=True)
     for dy in (0, 1):
         for dx in (0, 1):
@@ -733,35 +712,8 @@ def level_rows(frame, sections=STRIPE_SECTIONS, light=None):
                 continue
             edges = np.linspace(0, cols, sections + 1).astype(int)
             middles = (edges[:-1] + edges[1:] - 1) / 2
-            mask = None
-            if light is not None:
-                mask = np.zeros(site.shape, bool)
-                mask[:light.shape[0], :light.shape[1]] = light[:rows, :cols]
-            stripes = []
-            for a, b in zip(edges[:-1], edges[1:]):
-                level = np.median(site[:, a:b], axis=1)
-                lit = None if mask is None else mask[:, a:b].any(axis=1)
-                if lit is None or not lit.any():
-                    stripes.append(level - smooth_rows(level))
-                    continue
-                # Only rows with some light in them need the slower median of their sky alone.
-                part = np.where(mask[lit, a:b], np.nan, site[lit, a:b])
-                enough = np.ones(rows, bool)
-                enough[lit] = np.isfinite(part).mean(axis=1) >= SKY_SHARE
-                stripe = np.full(rows, np.nan)
-                if enough.sum() > 1:
-                    measured = level.copy()
-                    ok = enough[lit]
-                    measured[np.flatnonzero(lit)[ok]] = np.nanmedian(part[ok], axis=1)
-                    # Rows with too little sky take their level from the sky rows round them.
-                    level = np.interp(np.arange(rows), np.flatnonzero(enough), measured[enough])
-                    stripe = level - smooth_rows(level)
-                    stripe[~enough] = np.nan
-                stripes.append(stripe)
-            stripes = np.array(stripes)
-            for r in np.flatnonzero(~np.isfinite(stripes).all(axis=0)):
-                have = np.flatnonzero(np.isfinite(stripes[:, r]))
-                stripes[:, r] = np.interp(np.arange(sections), have, stripes[have, r]) if len(have) else 0.0
+            levels = [np.median(site[:, a:b], axis=1) for a, b in zip(edges[:-1], edges[1:])]
+            stripes = np.array([level - smooth_rows(level) for level in levels])
             # How much of each section's stripe reaches each column: straight
             # between the middles, flat beyond the outer ones.
             share = np.array([np.interp(np.arange(cols), middles, np.eye(sections)[i])

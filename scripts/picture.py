@@ -182,6 +182,17 @@ def siril(script, folder, say):
 BANDS = ("L", "R", "G", "B", "Ha", "OIII", "SII", "OSC")
 
 
+def work_root():
+    """Where a picture's work folder goes: with the data, or on the storage disk while the data's own is short of room."""
+    from planning import disk
+    if named := os.environ.get("TY_PICTURE_WORK"):
+        return Path(named)
+    here, store = config.DATA / "pictures", disk.archive()
+    if store and disk.free(here) < disk.ROOMY and disk.free(store) > disk.free(here):
+        return store / "pictures"
+    return here
+
+
 def tidy_work(root, say, older_s=6 * 3600):
     """Frame copies a run left behind, in working folders whose run is over: its owner (the OWNER file,
     the process that made the folder) gone, and nothing touched for six hours. The stacks and finished
@@ -472,7 +483,7 @@ def main(argv=None):
     stacks = existing_stacks(args.name, bands)
     if stacks and not args.restack:
         # Never restacked to change the finishing (AGENTS.md): the stacks already made are finished as they are.
-        work = Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures") / (
+        work = work_root() / (
             f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
         work.mkdir(parents=True, exist_ok=True)
         for band, path in stacks.items():
@@ -497,9 +508,9 @@ def main(argv=None):
     chosen = plan(args.name, bands)
     if args.plan:
         return 0
-    tidy_work(Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures"), print)
+    tidy_work(work_root(), print)
     work = Path(args.resume).resolve() if args.resume else (
-        Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures")
+        work_root()
         / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
     work.mkdir(parents=True, exist_ok=True)
     (work / "OWNER").write_text(f"{os.getpid()}\n")   # this run's folder: tidy_work leaves it while it lives

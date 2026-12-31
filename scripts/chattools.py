@@ -452,7 +452,7 @@ TOOLS = {
     "check_skyline": ("read", "Whether what a night's frames showed agrees with the measured skyline.", {"night": text("YYYY-MM-DD", r"^\d{4}-\d\d-\d\d$")}, ["night"],
                       lambda a: ["skylinecheck", a["night"], "--json"], "answer"),
     # Results and science
-    "get_night_results": ("read", "What a night's observing got, run by run.", {"night": text("YYYY-MM-DD; the last without it", r"^\d{4}-\d\d-\d\d$")}, [],
+    "get_night_results": ("read", "What a night's observing got, run by run, and what went wrong. Tell the person every WENT WRONG line, and whether it came right.", {"night": text("YYYY-MM-DD; the last without it", r"^\d{4}-\d\d-\d\d$")}, [],
                           lambda a: ["outcome", "--night", *([a["night"]] if a.get("night") else [])], "answer"),
     "get_observing_record": ("work", "This observatory in figures: nights, hours, frames kept. A minute or more.", {}, [], ["stats"], "task"),
     "get_discovery_work": ("read", "Tonight's discovery work: patrols, candidates and Tabby's star.", {}, [], ["discovery", "--json"], "answer"),

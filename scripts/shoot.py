@@ -157,6 +157,24 @@ class Session:
         except Exception:
             pass
 
+    def fault(self, what=None, tries=0):
+        """Keep in session.json that the camera stopped (`what`, and which try at opening it again this is), or, with neither, that
+        frames came again: the night's results say both. Only a record, as stage() is."""
+        def note(kept):
+            faults = kept.setdefault("faults", [])
+            open_ = faults[-1] if faults and faults[-1]["back"] is None else None
+            if what is None:
+                if open_:
+                    open_["back"] = time.time()
+            elif open_:
+                open_.update(tries=tries)
+            else:
+                faults.append({"what": what, "at": time.time(), "tries": tries, "back": None})
+        try:
+            records.change(self.folder / "session.json", note, empty={}, indent=None)
+        except Exception:
+            pass
+
     def job(self, index, mosaic, header):
         """Arguments for stacking.live_frame for this frame, as things stand."""
         cards = {k: header[k] for k in stacking.KEPT if k in header}
@@ -2167,6 +2185,8 @@ def image(args, session, exposure, moving, holding, tracker):
                                                    "focus left as set for this filter, not proven in FILTER")
                         if getattr(args, "focus_provisional", False):
                             header["TY_FOCPRV"] = (True, "focus offset from one verified measurement")
+                        if jams:
+                            session.fault()             # frames again
                         jams = 0
                         index += 1
                         tracker.took(index)
@@ -2309,6 +2329,7 @@ def image(args, session, exposure, moving, holding, tracker):
                 # restart began a new session from frame 0 ("i dont think we should
                 # restart at square 1 and the code should handle it more gracefully").
                 jams += 1
+                session.fault(str(jammed), min(jams, JAM_REOPENS))
                 if jams > JAM_REOPENS:
                     raise jammed
                 print(f"  the camera stopped sending frames ({jammed}); opening it again in {JAM_WAIT_S} s, "

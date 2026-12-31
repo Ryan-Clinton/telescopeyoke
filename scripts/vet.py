@@ -322,6 +322,7 @@ def verdict(e):
 RESIDUE = "probably residue"
 CLUSTER_ARCSEC = 120.0   # this close together ...
 CLUSTER_N = 3            # ... this many candidates are one flaw in the subtraction, not that many novae
+FAINT_SHARE = 1 / 3      # ... counting only those with at least this share of its own strength
 
 
 def residue(evidence, cut):
@@ -331,7 +332,9 @@ def residue(evidence, cut):
     the subtraction does). The real-or-bogus score is not used here: its cut
     keeps 95% of planted stars, so one real nova in twenty would miss its
     alert, and the person wants every one (2 November 2026). `cut` is kept
-    for the record. Returns how many were relabelled."""
+    for the record. One far stronger than what is round it stands alone: on
+    31 December 2026 a planted star of 52 sigma was put down to two specks
+    of 5 beside it. Returns how many were relabelled."""
     def apart(a, b):
         dra = (a["ra"] - b["ra"] + 180) % 360 - 180      # across RA 0 too
         return 3600 * math.hypot(dra * math.cos(math.radians(a["dec"])), a["dec"] - b["dec"])
@@ -344,7 +347,8 @@ def residue(evidence, cut):
     for e in evidence:
         if e["verdict"] != UNEXPLAINED:
             continue
-        group = 1 + sum(1 for o in evidence if o is not e and unexplained_too(o) and apart(e, o) <= CLUSTER_ARCSEC)
+        group = 1 + sum(1 for o in evidence if o is not e and unexplained_too(o) and apart(e, o) <= CLUSTER_ARCSEC
+                        and (o.get("score") or 0) >= FAINT_SHARE * (e.get("score") or 0))
         if group >= CLUSTER_N:
             e["verdict"] = f"{RESIDUE}: one of {group} within 2 arcminutes, a flaw in the subtraction"
             changed += 1

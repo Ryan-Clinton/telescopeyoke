@@ -169,6 +169,37 @@ def one(path, stars, places, hint):
 
 # --- which stars -------------------------------------------------------------
 
+def book_of(session, band, target):
+    """(the kept comparison stars' file for this star, what its own files' names end with). The first star measured in a folder has the
+    plain names; another has its own. On 31 December 2026 a second star in M81's folder was given the first one's magnitude,
+    as the kept list begins with the star it was made for."""
+    from vet import separation
+    plain = session.parent / f"comparison-{band or 'none'}.json"
+    for path in [plain, *sorted(session.parent.glob(f"comparison-{band or 'none'}-at-*.json"))]:
+        held = records.read(path, None)
+        if held and separation(target["ra"], target["dec"], *(np.array([held["stars"][0][k]]) for k in (0, 1)))[0] <= GAIA_NEAR:
+            return path, path.stem.removeprefix(plain.stem)
+    if not plain.exists():
+        return plain, ""
+    own = f"-at-{target['ra']:.4f}{target['dec']:+.4f}"
+    return plain.with_name(f"{plain.stem}{own}.json"), own
+
+
+def brightness(image, raw, gaia, xy, spot, per_count):
+    """About how bright the light at `spot` is, in Gaia's G, from this frame's own stars: for a new star, which Gaia has not got.
+    None when nothing stands out there."""
+    away = np.array(image.shape[::-1]) - SKY[1] - 1
+    ok = ((xy > SKY[1] + 1) & (xy < away)).all(axis=1) & (gaia[:, 2] > 10) & (gaia[:, 2] < 16)
+    if ok.sum() < 6 or not ((np.array(spot) > SKY[1] + 1) & (np.array(spot) < away)).all():
+        return None
+    flux, error, peak = light(image, raw, np.vstack([[spot], xy[ok]]), per_count)
+    k = RADII.index(12)
+    fine = (np.array(peak[1:]) < FULL) & (flux[1:, k] > 5 * error[1:, k])
+    if fine.sum() < 6 or flux[0, k] < 5 * error[0, k]:
+        return None
+    return float(np.median(gaia[ok][fine, 2] + 2.5 * np.log10(flux[1:, k][fine])) - 2.5 * math.log10(flux[0, k]))
+
+
 def choose(stars, xy, shape, target, known=()):
     """(the target's Gaia row, the rows to compare it with): stars alone, about
     as bright and as coloured, off the edge, none of them a known variable,
@@ -177,9 +208,13 @@ def choose(stars, xy, shape, target, known=()):
     from vet import separation
     apart = separation(target["ra"], target["dec"], stars[:, 0], stars[:, 1])
     t = int(np.argmin(apart))
-    if apart[t] > GAIA_NEAR:
-        raise interface.Refusal("TARGET_UNKNOWN", f"No Gaia star within {GAIA_NEAR:g}\" of {target['name']}'s place.")
-    me = stars[t]
+    if apart[t] <= GAIA_NEAR:
+        me = stars[t]
+    elif target.get("G") is not None:        # a new star, measured where it was said to be
+        me = np.array([target["ra"], target["dec"], target["G"], np.nan])
+    else:
+        raise interface.Refusal("TARGET_UNKNOWN", f"No Gaia star within {GAIA_NEAR:g}\" of {target['name']}'s place, and no light "
+                                "to measure there in the first good frame.")
 
     class Flat:                          # placed() asks a WCS; these places are known already
         world_to_pixel_values = staticmethod(lambda *_: (xy[:, 0], xy[:, 1]))
@@ -461,7 +496,7 @@ def measure(session, name=None, new_stars=False, say=print):
     ra, dec = (float(v) for v in wcs.wcs.crval)
     around = math.hypot(*small) * 2 * scale / 3600 / 2
     gaia = depth.gaia(ra, dec, round(around + 0.01, 2))
-    book = session.parent / f"comparison-{band or 'none'}.json"
+    book, own = book_of(session, band, target)
     kept = None if new_stars else records.read(book, None)
     if kept:
         stars = np.array([[np.nan if v is None else v for v in s] for s in kept["stars"]], float)
@@ -475,6 +510,9 @@ def measure(session, name=None, new_stars=False, say=print):
         except requests.RequestException as problem:
             say(f"VSX not asked ({problem.__class__.__name__}): a known variable may be among the comparison stars")
             known = []
+        if PLACE.match(name or ""):
+            spot = place(np.array([[target["ra"], target["dec"]]]))[0]
+            target["G"] = brightness(calibration.apply(raw), raw, gaia, place(gaia), spot, electrons_per_count(gain))
         me, others = choose(gaia, place(gaia), raw.shape, target, known)
         stars, comparison, checks = np.vstack([me, others]), None, None
     say(f"{target['name']}, {session.name}: {len(frames)} frames of {exposure:g} s in {band or 'no filter'}, "
@@ -574,7 +612,7 @@ def measure(session, name=None, new_stars=False, say=print):
         flaws.append(f"taken with {exposure:g} s at gain {gain} on {taken_with['train']}, its other nights with "
                      f"{series['exposure_s']:g} s at gain {series['gain']} on {series['train']}: not one series")
     mine = {**kept, "taken_with": taken_with}
-    others = [o for p in session.parent.glob("*/photometry.json") if p.parent != session
+    others = [o for p in session.parent.glob(f"*/photometry{own}.json") if p.parent != session
               for o in [records.read(p, {})] if comparable(o, mine) and o.get("quality") == "good"]
     # A shallow eclipse needs a steadier night: a tenth of its depth.
     depths = [e["depth"] for e in (asked or {}).get("events", []) if e.get("depth")]
@@ -626,7 +664,7 @@ def measure(session, name=None, new_stars=False, say=print):
               "found": found, "shows": shows, "shallowest_fade": least, "coverage": watched,
               "request": askedfor.revision(asked) if asked else None,
               **figures, "masters": calibration.masters, "stars_used": stars_used(kept), "points": out, "kind": "measured"}
-    records.write(session / "photometry.json", answer, stamp=True)
+    records.write(session / f"photometry{own}.json", answer, stamp=True)
     typical = float(np.median(noise[good])) if good.any() else float("nan")
     say(f"{target['name']}: {answer['level']} in {band or 'no filter'}, {answer['good']} good points of {len(everything)}, "
         f"{typical:.3f} mag a point; aperture {RADII[pick]} px, stars {answer['fwhm_px']} px; check stars wandered "
