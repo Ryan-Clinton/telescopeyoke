@@ -322,7 +322,7 @@ TOOLS = {
     "get_readiness": ("read", "Whether the telescope can be left to itself, check by check: kit out, rain watch, camera cold, schedule, focus, polar axis, home.",
                       {}, [], ["readiness"], "answer"),
     # Setting a telescope up
-    "get_setup_progress": ("read", "How far this telescope's first setup has got: what was detected, measured, set, or said by the person, and what is next. "
+    "get_setup_progress": ("read", "How far this telescope's first setup has got: what was detected, measured, set, or said by the person, the equipment KStars already has, and what is next. "
                            "Start here with someone new.", {}, [], ["onboard", "--json"], "answer"),
     "find_equipment": ("read", "The mount, camera and other devices plugged in now, and what each is known to be. The pretend telescope's own parts are not on USB: check_equipment has them.", {}, [], ["newhardware", "--json"], "answer"),
     "check_equipment": ("read", "Whether each part answers and what is wrong with it: camera, mount lead, solver, star database.", {}, [],
