@@ -64,7 +64,8 @@ LONG = {"content": [{"type": "text", "text": "The answer is too long for a chat.
 
 HANDS = ("You help a person run their telescope. Call get_agent_context first, then get_procedure for the job in hand and follow it. "
          "What they ask for you do at once with the tools here; a question is answered, not taken as a request. Tools that use the camera "
-         "or the mount need the telescope armed at its own computer. A long job answers with a task: tell the person it has started, and "
+         "or the mount need the telescope armed at its own computer. More than one thing to do tonight is a plan (prepare_night, then "
+         "start_night): it goes on, and parks, when this chat is closed or asleep, which you watching it would not. A long job answers with a task: tell the person it has started, and "
          "read it with get_task when they ask or before the next step that needs it. Record only what the person has said. If they say "
          "park it, call park_now before anything else.")
 REMOTE = (" You are reached from a chat over the internet, with no shell: commands named in an answer (./ty ...) are for "

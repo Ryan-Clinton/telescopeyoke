@@ -98,7 +98,7 @@ def target(a):
 
 def shoot(a):
     much = ["--minutes", f"{a['minutes']:g}"] if a.get("minutes") else ["--frames", str(a.get("frames") or 60)]
-    return ["shoot", target(a), *much, *options(a, filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
+    return ["shoot", target(a), *much, *options(a, good_frames="--accepted", filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
                                                 dither="--dither", recentre_every="--recentre")]
 
 
@@ -334,8 +334,10 @@ TOOLS = {
                      lambda a: ["snap", "--exposure", f"{a.get('exposure', 2):g}"], "task"),
     "watch_for_stars": ("camera", "A frame a minute until stars show: for waiting on a gap in the cloud. Its task ends when they do.", {"until": text("HH:MM", CLOCK)}, [],
                         lambda a: ["skywatch", *options(a, until="--until")], "task"),
-    "image_target": ("move", "Image one target now: goes to it, centres it, stacks as it goes. For a whole evening, prepare_night.",
+    "image_target": ("move", "Image one target now, and nothing after it: goes to it, centres it, stacks as it goes. For more than one thing, or to park "
+                     "afterwards, prepare_night and start_night, which go on when this chat is closed.",
                      {"target": text("a catalogue object"), "minutes": MINUTES, "frames": number("in place of minutes", 1, 5000, True),
+                      "good_frames": number("go on until this many are kept; minutes is then the most", 1, 5000, True),
                       "filter": text("only with a filter wheel, e.g. L or Ha"), "exposure": number("seconds a frame", 0.001, 600),
                       "gain": number("the camera's own units", 0, 10000, True), "guide": yes("autoguide, where there is a guider"),
                       "dither": number("a small shift every so many frames", 1, 100, True), "recentre_every": number("frames", 1, 1000, True)},
