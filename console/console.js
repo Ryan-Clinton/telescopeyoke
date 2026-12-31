@@ -778,7 +778,7 @@ async function askChat(what) {
   chatAsking = true;
   const reply = await ask("/api/chat", what);
   chatAsking = false; chatAsked = Date.now();
-  if (!reply.ok) { notice(reply.errors[0].message, "failed"); return; }
+  if (!reply.ok) { notice(reply.errors[0].message, "failed"); return reply.errors[0].message; }
   if (what.do === "join") $("welcome-chat-relay").hidden = true;
   if (reply.data.said) notice(reply.data.said);
   takeChat(reply.data);
@@ -824,11 +824,14 @@ function drawChat() {
       : `Not armed: ${arming.why_not}`, armed,
       armed ? press("Disarm", { do: "disarm" }) : [press("Arm for tonight", { do: "arm" }), press("Camera only, indoors", { do: "camera" }), press("Small moves indoors, I am beside it", { do: "trial" })]) : null]);
 }
-$("welcome-chat-relay").addEventListener("submit", (event) => {
+$("welcome-chat-relay").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const typed = Object.fromEntries(new FormData(event.target));
-  event.target.reset();      // the key is not left on the page
-  askChat({ do: "join", ...typed });
+  const form = event.target, button = form.querySelector("button"), typed = Object.fromEntries(new FormData(form));
+  form.elements.key.value = "";       // the key is not left on the page; the address is, to try again
+  button.disabled = true; button.textContent = "Working…";
+  const wrong = await askChat({ do: "join", ...typed });
+  button.disabled = false; button.textContent = "Link it";
+  $("welcome-chat-wrong").textContent = wrong ? `Not linked: ${wrong} The key has to be put in again.` : "";
 });
 
 let told = 0;       // an answer read before the person's last press is out of date: not drawn over it
