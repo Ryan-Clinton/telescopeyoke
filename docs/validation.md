@@ -216,6 +216,15 @@ On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of
 The setup was left out of it, as that pretend rig has no motor focuser, and the guard's looks were called with the clock put forward, not waited for. It does
 not show a real restart, or a mount that lost its power with the computer: that one is not gone on with.
 
+### 31 December 2026: rain, cloud and plate solving on Windows
+
+A clean Windows 11, no telescope. `install.ps1 -Weather` first put in all its libraries and one would not load: a clean Windows has not got Microsoft's
+Visual C++ runtime. The step now fetches it (signed by Microsoft, or it is not run) and ended well in 97 s, over the libraries already there. Then, for Belfast:
+`.\ty rain` read the 22:15 radar and said rain over the site, a shower, with its movement and the nowcast; `.\ty services test` had the radar, Open-Meteo, 7Timer,
+the light pollution atlas and three airports answering; `.\ty clouds --approach` gave the airports, and no cloud mask, which needs an EUMETSAT account.
+ASTAP solved a real frame of M33 with no hint in 12.1 s and near M33 in 0.8 s, the centre and angle the same as on Ubuntu. **Not shown:** the rain alarm
+through a night, a phone alert from Windows, the cloud mask there, or the whole step on a computer with none of the libraries yet.
+
 ### 31 December 2026: the filter wheel turned on Windows
 
 A clean Windows 11 with the real Starlight Xpress wheel, indoors. A status had answered and a move did nothing; with the report number Windows' HID library

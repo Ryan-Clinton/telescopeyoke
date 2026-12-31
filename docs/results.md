@@ -29,6 +29,14 @@ yet found anything new.
 - **Does not show:** a real mount, a real restart, or Windows. A mount that lost its power as well is not gone on with: the phone is told.
 - **Record:** [validation](validation.md#31-december-2026-a-pretend-night-killed-part-way).
 
+## Do the rain watch and plate solving work on Windows? 31 December 2026
+
+- **Question:** do the radar, the nowcast and plate solving answer on a clean Windows as they do on Ubuntu?
+- **Done with:** Windows 11, `install.ps1 -Weather`, live radar at 22:15, one real frame of M33.
+- **Result:** not at first: a library would not load without Microsoft's C++ runtime. With the installer bringing it, a shower over the site was reported, and M33 was solved to the same place as on Ubuntu (12.1 s with no hint, 0.8 s near it).
+- **Does not show:** a night watched for rain, a phone alert, or the satellite's cloud mask on Windows.
+- **Record:** [validation](validation.md#31-december-2026-rain-cloud-and-plate-solving-on-windows).
+
 ## Does the filter wheel work on Windows? 31 December 2026
 
 - **Evidence:** instrument characterisation, indoors.
