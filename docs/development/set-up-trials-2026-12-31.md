@@ -37,6 +37,7 @@ KStars 3.8.6 and INDI 2.2.6, a profile in use and an old one, an SX wheel, an Al
 | Their KStars skyline was not used: Claude typed it into the settings by hand, Codex left it out | `./ty horizon --from-kstars` |
 | A job started before the installer made the settings was gone from `./ty jobs` after it (Linux; Windows still) | `install.sh` |
 | Codex recorded the owner's home-made focuser as the project's own | the step's words, `onboard.py` and the `first-night` skill |
+| Closing the window always tells the mount to stop, and with no mount's lead there it told `/dev/ttyUSB0`, which here is some other device. Codex saw it | `host.py`: a port the system can name as something else is never guessed |
 | A picture of two galaxies in one frame was in the plan and not in the outlook | `48b4a289` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read.

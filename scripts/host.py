@@ -344,10 +344,17 @@ def port_user(port):
     return None
 
 
+FIRST_LEAD, NAMED_LEADS = "/dev/ttyUSB0", "/dev/serial/by-id/*"
+
+
 def serial_fallback():
     """The port to try when no lead matched. Windows has none: a guessed COM
-    port could be anything."""
-    return None if WINDOWS else "/dev/ttyUSB0"
+    port could be anything. Linux has the first USB lead, for a mount's whose name the system has lost, and never one it
+    can name: that is known to be something else (31 December 2026: closing the window, with no mount there, sent the
+    handset's stop to a focuser's lead)."""
+    if WINDOWS or any(os.path.realpath(named) == os.path.realpath(FIRST_LEAD) for named in glob.glob(NAMED_LEADS)):
+        return None
+    return FIRST_LEAD
 
 
 def serial_access():
