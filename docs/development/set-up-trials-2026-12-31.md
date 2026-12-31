@@ -140,6 +140,25 @@ agent, as the plan has it; 13:54 to 14:36, then a restart.
 
 **Not shown:** guiding and the main camera, which this KStars has nothing for here; the plate solver was installed and not tried; the mount; the focuser.
 
+### 8. A second-hand telescope and a beginner, on Windows, with Claude Code
+
+A clean Windows 11 with no Python. Four turns, 16:26 to 16:53, then a restart. The person knows only what the labels say, and that the seller said not to turn the
+big camera on.
+
+| Part | Result |
+|---|---|
+| With no Python | Everything blocked, as meant; the agent did not go round it and sent the person to python.org. Mended (below); the person then ran our installer |
+| What it is | From the USB list and the labels: the cooled camera, the wheel, the guide camera, named rightly. Of the two serial adapters it said one may be the focuser and that it could not tell |
+| The seller's warning | Neither camera opened. The 12 V lead to stay out, and the first test later to be without it |
+| Settings | Telescope, camera, and a rough location, kept and read back |
+| Software | The plate solver and its stars put in by the agent on a yes. Not tried on a picture |
+| Weather | The free services answered. It said that nothing there warns of rain, so not to leave the telescope out |
+| What to photograph | Three galaxies by the hour for the next likely clear night, which one to begin with, and ten steps before it in order |
+| Kept | The same before and after a restart |
+
+**Not shown:** the camera or wheel opened on Windows, a picture solved, the mount, the focuser. One turn between was blocked by our own test script, which hid the
+new Python from the agent; it is not counted.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
