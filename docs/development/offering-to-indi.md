@@ -280,7 +280,7 @@ The first two changes, in `~/kstars-dev/toupbase`; the later ones follow in the 
   out in `2a5cde2`, version 2.13: off at every opening until a temperature is asked for. 32 checks on the fake camera; how the cooler starts and ramps is not changed.
 - **What caused the plunges of 20 December**: the camera going for its own 10 °C is now seen directly after a power cut. The 02:13 start that night was not after one, and stays unexplained.
 - **The cooler's own switch**, turned on before any temperature is set, now holds the sensor where it is (`263c71f`); it used to make for whatever the camera held.
-- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-2a5cde2-core-7f2af4d/`, with `BUILD.txt`.
+- Rebuild: `build.sh`, then `ctest --test-dir test`; `brands.sh` for all brands; `candidate-ramp.sh` for the build the telescope tries, with INDI's changed library beside it: `candidate-2a5cde2-core-7f2af4d/`, with `BUILD.txt` (kept since 31 December in `/mnt/storage/telescopeyoke/driver-builds/`, as C7 and C8 were run on it).
 
 ## The filter wheel's driver: a wheel that lost its power
 
