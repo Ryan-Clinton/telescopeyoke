@@ -1,17 +1,17 @@
 # True Home: what finishes it
 
 True Home is a tool for Ekos that finds a mount's home by plate solving, sets it there and checks it. The version for KStars is
-`true-home-candidate`, `a15477a`, in the private review repository. This page says what completes it; no other page adds to it.
+`true-home-next`, `fd630fc`, in the private review repository: `a15477a` with the three faults below mended, on their master of 31 December. This page says what completes it; no other page adds to it.
 
 **Completed when** each line below is met. They are the tests agreed before the runs, and what KStars publishes for any change.
 
 | | Needed | Met by |
 |---|---|---|
-| 1 | It finds and sets home within 0.05° on the telescope | four runs of four, 29 and 31 December 2026, at most 0.04° from a separate measurement ([result](../results.md#true-home-against-our-own-measurement-29-and-31-december-2026)). The files that do it are the same in the version for KStars |
-| 2 | Stop, a lost mount, cloud, the Sun, and other tools starting are handled, and it says how it left home | 110 tests of its steps; 41 safeguards taken out one at a time, each noticed; the window on simulators; 43 minutes of real cloud waited out |
-| 3 | KStars's own rules: builds without new warnings, its style, new and existing tests pass, a manual passage, pictures, how to test | 11 programs, 395 tests, none failed or skipped, that version alone; the manual's passage and the request are written, in `true-home-papers` |
-| 4 | It still fits KStars's code | it merges without a conflict into their master of 31 December (`44f3733`) |
-| 5 | Somebody who did not write it has read the code for faults | being read, 31 December 2026 |
+| 1 | It finds and sets home within 0.05° on the telescope | four runs of four, 29 and 31 December 2026, at most 0.04° from a separate measurement ([result](../results.md#true-home-against-our-own-measurement-29-and-31-december-2026)). How it measures, aims and sets home is unchanged in the version for KStars; what the mends touch is how a run ends early |
+| 2 | Stop, a lost mount, cloud, the Sun, and other tools starting are handled, and it says how it left home | 114 tests of its steps; 43 safeguards, the 41 it had each noticed when taken out at `a15477a`, the two new ones at `fd630fc`; the window on simulators; 43 minutes of real cloud waited out |
+| 3 | KStars's own rules: builds without new warnings, its style, new and existing tests pass, a manual passage, pictures, how to test | at `a15477a`, alone: 11 programs, 395 tests, none failed or skipped. At `fd630fc`: its own tests pass; **the whole build, all the tests and two runs on the simulators are queued** (`thf-build` to `thf-measure`), for when the night's observing ends; the manual's passage and the request are written, in `true-home-papers` |
+| 4 | It still fits KStars's code | it is on their master of 31 December (`44f3733`), without a conflict |
+| 5 | Somebody who did not write it has read the code for faults | read, 31 December: four points, all right, three of them faults in the code, mended the same night (below) |
 
 **What blocks it.** Only one of these, named with its evidence:
 - a real fault: the mount moves when it should not or does not stop, home or the park position is left wrong without it saying so, or KStars crashes;
@@ -25,6 +25,17 @@ only the run that shows that part. Moving it onto newer KStars code, wording and
 
 **Then it stops.** Development is closed once the five are met. It opens again for a fault met in use or an answer from KStars's developers, for
 that and nothing else. Ordinary nights add to what is known of it; none is waited for.
+
+## What the reading found, 31 December 2026
+
+None is in how home is measured or set, so the runs on the telescope stand.
+
+| Fault | Now |
+|---|---|
+| The guider, or another tool, starting while the new home was being checked: the last message said home was as it was, though it had been set | it says that home is set and not checked. Two tests; they fail without the mend |
+| Another mount chosen in Align during a run: the first was not halted, and its park position not put back | halted, and put back. Two tests; they fail without the mend |
+| A slew that the driver refused: Align then synced the mount to its last solution, unasked, and True Home waited ten minutes | the slew counts as failed, with no sync. A few lines in Align itself, with no test of their own: what True Home does with a failed slew is tested |
+| "EQMod from version 1.8" was wrong: 1.8 and 1.9 have gone to other changes | the code and the manual name the function; the request gets the number when it is known |
 
 ## Left to send it, which is not development
 

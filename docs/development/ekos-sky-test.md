@@ -316,7 +316,7 @@ Each run starts from home, and `findhome` ends on the sky: `./ty mount home` bet
 True Home was 0.01° and 0.01° from the first and 0.03° and 0.00° from the second (0.05° allowed). The park position was as before, and the two `findhome`s agree to 0.016° and 0.005°, so home was where it had been. True Home put RA the same side of `findhome` as on 29 December.
 The first go's end, "Bad file descriptor" after its record was saved, was a fault of our command, not of True Home, mended 30 December (`1c4a61e5`), and did not come back.
 
-**The version to be sent, made ready 29 December, 23:26: `true-home-candidate`, `a15477a`**, in the private review repository. It is `b0a74fa`'s lines on KStars's master of that day (`07f7b96`), its three commits made two. Nothing it touches had changed there since. True Home's own files
+**Replaced on 31 December by `true-home-next`, `fd630fc`** ([why](true-home.md#what-the-reading-found-31-december-2026)). **The version made ready 29 December, 23:26: `true-home-candidate`, `a15477a`**, in the private review repository. It is `b0a74fa`'s lines on KStars's master of that day (`07f7b96`), its three commits made two. Nothing it touches had changed there since. True Home's own files
 in the build of S7 (`0ef1d43`) are the same to the letter; what differs is our other pieces beside it. The review repository's `true-home-to-send` had stopped at `c46f5b6` and is replaced by this one.
 
 Tried on the computer the same night, that commit alone: built whole, no warning from its files; KStars's style; 11 test programs, 395 tests, none failed or skipped (`testtruehomerun` 110, `testhomefit` 18, `test_indihomeswitch` 10); 41 safeguards of 41 noticed when taken out.
