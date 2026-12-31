@@ -99,7 +99,7 @@ def fetch(name, ra, dec, say=print, get=None, gaia=None):
             "projection": "TAN", "format": "jpg"})
         reply.raise_for_status()
         raw = np.asarray(Image.open(io.BytesIO(reply.content)).convert("RGB"), np.float32)[::-1]     # north at the last row
-    except Exception as problem:        # any of it: the demo goes on with its made-up stars
+    except (Exception, SystemExit) as problem:      # noqa: BLE001 - a refusal is a SystemExit; any of it: the demo goes on with its made-up stars
         say(f"  the pretend sky keeps its made-up stars: this field could not be fetched ({type(problem).__name__})")
         return False
     stars = placed(found, ra, dec, height, width)

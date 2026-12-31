@@ -106,7 +106,7 @@ def evening(mcp, check):
                            .replace("STAR", star[0]).replace("PLANET", star[1]))
         began = time.time()
         fine, said = call(name, given)
-        while fine and wanted not in said and time.time() - began < 180:
+        while (fine and wanted not in said and time.time() - began < 180) or ("TASK_RUNNING" in said and time.time() - began < 900):
             time.sleep(3)
             fine, said = call(name, given)
         fine = fine and wanted in said

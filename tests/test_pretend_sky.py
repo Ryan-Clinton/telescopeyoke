@@ -52,3 +52,16 @@ def test_a_frame_judged_after_the_run_counts_as_it_was_judged(tmp_path):
     (tmp_path / "frames.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (tmp_path / "restack.json").write_text(json.dumps({"kept": ["light-0001.fits", "light-0002.fits"]}))
     assert picture.turned_down(tmp_path) == {"light-0003.fits", "light-0004.fits"}
+
+
+def test_a_catalogue_that_is_down_leaves_the_made_up_stars(tmp_path, monkeypatch):
+    """depth.gaia refuses, and a refusal is no Exception: it stopped the pretend night's setup (31 December 2026)."""
+    import config
+    import interface
+    from planning import pretendsky
+
+    def down(*_):
+        raise interface.Refusal("REMOTE_FAILED", "no catalogue answers")
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    said = []
+    assert pretendsky.fetch("M52", 351.2, 61.6, say=said.append, gaia=down) is False and "made-up stars" in said[-1]

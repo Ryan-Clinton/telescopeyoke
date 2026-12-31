@@ -41,6 +41,7 @@
         "SETUP_STOPPED",
         "NOT_ARMED",
         "NIGHT_RUNNING",
+        "TASK_RUNNING",
         "NO_STARS",
         "NO_USABLE_FRAMES",
         "FRAMES_APART",

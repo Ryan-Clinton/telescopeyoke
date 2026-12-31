@@ -66,6 +66,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `SETUP_STOPPED` | no | `./ty nightsetup` needs a person (the bolts, a lead, a fault twice over); the message says for what. The schedule does not try it again, tells the person and stops. |
 | `NOT_ARMED` | no | A night may not be started or changed by `nightorder.py`: not armed at the telescope's computer tonight, or that has ended (its hour, the night's end, the kit in, a restart). |
 | `NIGHT_RUNNING` | no | A night, or steps made at the telescope's computer, are already there: nothing was started. |
+| `TASK_RUNNING` | yes | The same kind of work is going on for something else: ask again when it has ended. |
 | `REMOTE_FAILED` | yes | The other computer given to `--on` could not be reached, or the work failed there. |
 | `INVALID_REQUEST`, `INTERNAL_ERROR` | no | Bad arguments; unexpected failure. |
 

@@ -669,7 +669,7 @@ def begin(name, command, kind="finite"):
             except (OSError, ValueError, KeyError):         # not written yet
                 its = asked
             if its != asked:
-                refuse(f"{there} is running, asked for something else ({' '.join(its)}). This was not started: ask again when that has ended.")
+                refuse(f"{there} is running, asked for something else ({' '.join(its)}). This was not started: ask again when that has ended.", "TASK_RUNNING")
             return {"task": there, "already": True, "note": "it was running already; get_task says how it goes"}
         first = in_front(name)
         nightorder.away(name, *command, kind=kind, after=first)

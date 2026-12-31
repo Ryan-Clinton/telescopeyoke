@@ -45,7 +45,8 @@ for run in ${M81_RUNS:-}; do
 done
 rm -rf "$to/cache/jobs"          # the stacking's own
 # Real stars of the fields the demo has shown, from public catalogues: a reviewer's first move need not wait a minute for them.
-[ ! -d "$from/cache/pretend-sky" ] || cp -r "$from/cache/pretend-sky" "$to/cache/"
+# The files themselves, never a link to where this computer keeps them. A night's setup may focus in others: ./ty simulator fields first.
+[ ! -d "$from/cache/pretend-sky" ] || cp -rL "$from/cache/pretend-sky" "$to/cache/"
 # PHD2's own simulator, guiding in the demo.
 find "$from/cache" -name 'PHD2_GuideLog_*.txt' -size +2k -exec cp {} "$to/cache/phd2-sim-home/PHD2/" \;
 # What a run keeps of the computer it was made on. The files a run names are where the sample will be (THERE).

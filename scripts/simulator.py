@@ -732,6 +732,19 @@ class PretendPhd2:
                         RADistanceRaw=random.gauss(0, 0.3), DECDistanceRaw=random.gauss(0, 0.3))
 
 
+def keep_fields(names):
+    """0 when every field named is kept."""
+    import focus
+    import mount
+    import polaralign
+    from planning import pretendsky
+    names = names or [*polaralign.RICH_FIELDS, *focus.FIELDS, "M13", "M27", "M31", "M33", "M42", "M45", "M51", "M57", "M81"]
+    places = [mount.find_target(name) for name in dict.fromkeys(names)]
+    missing = [it["id"] for it in places if not pretendsky.fetch(it["id"], it["ra"], it["dec"])]
+    print(f"{len(places) - len(missing)} of {len(places)} fields kept" + (f"; not {', '.join(missing)}" if missing else ""))
+    return 1 if missing else 0
+
+
 def main(argv=None):
     import argparse
     import config
@@ -745,6 +758,9 @@ def main(argv=None):
     sk.add_argument("--polar", type=float, nargs=2, metavar=("EAST", "HIGH"), help="the polar axis's error in degrees: 0 0, the bolts turned right")
     sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
     sub.add_parser("restart", help="switch the pretend handset off and on: where the tube is becomes its home")
+    fields = sub.add_parser("fields", help="fetch and keep the real stars of these targets' fields now, so that nothing waits for a catalogue later; none named: "
+                                           "those a night's setup may focus in, and some to look at")
+    fields.add_argument("target", nargs="*")
     args = ap.parse_args(argv)
     if not config.DEMO:
         print("Only in the demo (TY_DEMO=1): this changes the pretend sky, never a real one.")
@@ -752,6 +768,8 @@ def main(argv=None):
     if args.what == "restart":
         print(json.dumps(restart_handset()))
         return 0
+    if args.what == "fields":
+        return keep_fields(args.target)
     changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift") if getattr(args, k)}
     if args.focus is not None:
         changes["focus"] = args.focus

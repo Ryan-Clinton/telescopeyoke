@@ -84,6 +84,7 @@ ERRORS = {
     "REMOTE_FAILED": (True, "The other computer could not be reached or the work failed there; "
                              "check it is on and that ssh to it works."),
     "INVALID_REQUEST": (False, "Check the command's arguments."),
+    "TASK_RUNNING": (True, "That task is still going on another request: when it has ended, ask again."),
     "INTERNAL_ERROR": (False, "Unexpected failure; see the message."),
 }
 
