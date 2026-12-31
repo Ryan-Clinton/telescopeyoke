@@ -487,12 +487,17 @@ WHY_NOT = {
 }
 
 
+# What a chat is told of a tool beyond its level: that it replaces something kept (or sends what cannot be unsent), or goes online.
+OVERWRITES = {"record_answers", "change_setting", "record_home", "go_to_true_home", "dismiss_candidate", "message_phone"}
+ONLINE = {"get_outlook", "get_cloud_report", "get_cloud_history", "get_rain", "get_observing_requests", "find_transients", "find_transits",
+          "search_run", "search_star_archive", "get_new_papers", "message_phone"}
+
+
 def listing(permitted):
     """The tools for one connection, as MCP lists them."""
     return [{"name": name, "description": what,
              "inputSchema": {"type": "object", "properties": values, "required": needed, "additionalProperties": False},
-             "annotations": {"readOnlyHint": level in ("read", "look"), "destructiveHint": False, "idempotentHint": level in ("read", "look", "always"),
-                             "openWorldHint": False}}
+             **interface.hints(name, level in ("read", "look"), name in OVERWRITES, level in ("read", "look", "always"), name in ONLINE)}
             for name, (level, what, values, needed, _, _) in TOOLS.items() if permitted or level == "read"]
 
 

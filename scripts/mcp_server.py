@@ -22,7 +22,6 @@ import agent
 import interface
 
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
-READ_ONLY = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True}
 DEMO = {"demo": {"type": "boolean", "description": "Use made-up weather at the example site."}}
 
 # name: (description, argument properties, required arguments, function, fetches from the internet)
@@ -147,8 +146,7 @@ def _order():
 def night_tool_list():
     return [{"name": name, "description": description,
              "inputSchema": {"type": "object", "properties": properties, "required": required, "additionalProperties": False},
-             "annotations": {"readOnlyHint": name in ("prepare_night", "get_night_state"), "destructiveHint": ends,
-                             "idempotentHint": True, "openWorldHint": False}}
+             **interface.hints(name, name == "get_night_state", ends, again=True)}
             for name, (description, properties, required, _, ends) in NIGHT_TOOLS.items()]
 
 
@@ -201,7 +199,7 @@ def tool_list():
     return [{"name": name, "description": description,
              "inputSchema": {"type": "object", "properties": properties, "required": required},
              "outputSchema": output_schema(name),
-             "annotations": dict(READ_ONLY, openWorldHint=online)}
+             **interface.hints(name, True, again=True, online=online)}
             for name, (description, properties, required, _, online) in TOOLS.items()]
 
 

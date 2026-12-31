@@ -370,6 +370,16 @@ def test_every_tool_offered_says_it_only_reads():
     assert all(t["annotations"]["readOnlyHint"] and not t["annotations"]["destructiveHint"] for t in mcp_server.tool_list())
 
 
+def test_every_tool_has_a_title_and_all_its_hints():
+    tools = mcp_server.tool_list() + mcp_server.night_tool_list() + chattools.listing(True)
+    for tool in tools:
+        hints = tool["annotations"]
+        assert tool["title"] == hints["title"] and len(tool["name"]) <= 64
+        assert all(isinstance(hints[k], bool) for k in ("readOnlyHint", "destructiveHint", "openWorldHint", "idempotentHint"))
+        assert not (hints["readOnlyHint"] and hints["destructiveHint"])
+    assert chattools.OVERWRITES | chattools.ONLINE <= set(chattools.TOOLS)
+
+
 def test_nothing_from_outside_can_move_the_mount(monkeypatch, log):
     import mount
     monkeypatch.setattr(mount.Mount, "may_move", mount.Mount.may_move)      # put back afterwards

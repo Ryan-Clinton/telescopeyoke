@@ -187,6 +187,14 @@ def run(command, work):
     return envelope(command, data, warnings)
 
 
+def hints(name, reads, overwrites=False, again=False, online=False):
+    """An MCP tool's title and annotations. Both directories want a title and every hint said outright, and the hints true:
+    `overwrites` is something kept that is replaced, or sent and not to be taken back; `online` reaches the public internet."""
+    title = name.replace("_", " ").capitalize()
+    return {"title": title, "annotations": {"title": title, "readOnlyHint": reads, "destructiveHint": overwrites,
+                                            "idempotentHint": again, "openWorldHint": online}}
+
+
 def main(command, work, as_json=False):
     """Run a script's work. Normally it prints as it always has. With as_json,
     whatever it prints goes to stderr and one envelope goes to stdout, so a

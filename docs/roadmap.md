@@ -369,7 +369,8 @@ Later, if people ask for them:
 - Raspberry Pi or other small computer strapped to the telescope.
 - Controls on the web page, behind a login.
 - Other people's rigs joining a relay by themselves, from the Welcome screen. A chat asking a real telescope is built and used
-  ([how](chat.md)); keys are still added by hand, and no public relay is planned.
+  ([how](chat.md)); keys are still added by hand, and no public relay is planned. What one would need, to be listed in
+  Claude's and ChatGPT's directories: [looked into](development/public-directories.md).
 - A whole night on a **real** telescope begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), agreed 30
   December 2026): built, and done whole from Claude and ChatGPT in a browser on the pretend telescope
   ([31 December](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). On a real telescope it stays switched off; what it
