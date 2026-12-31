@@ -643,6 +643,18 @@ def at_its_home(nightorder):
                "recorded at the telescope's computer.", "MOUNT_NOT_MOVING")
 
 
+# Work on pictures, a gigabyte each: one at a time, the next waiting its turn. 31 December 2026: one was enough to have the reviewer's
+# telescope ended by its server for want of memory, and a chat may ask for several together.
+HEAVY = {f"chat-{tool}" for tool in ("stack-run", "find-variables", "search-run", "combine-nights", "finish-picture", "measure-transit", "make-reference")}
+
+
+def in_front(name):
+    """The heavy work a new piece of it waits for: the last one asked for that has not ended."""
+    import jobs
+    going = [j for j in jobs.look_all() if j["name"] in HEAVY and j["phase"] in LIVE] if name in HEAVY else []
+    return max(going, key=lambda j: j.get("queued") or 0)["id"] if going else None
+
+
 def begin(name, command, kind="finite"):
     """Start a job; asked for again while it runs, the one running is the answer."""
     import jobs
@@ -659,11 +671,13 @@ def begin(name, command, kind="finite"):
             if its != asked:
                 refuse(f"{there} is running, asked for something else ({' '.join(its)}). This was not started: ask again when that has ended.")
             return {"task": there, "already": True, "note": "it was running already; get_task says how it goes"}
-        nightorder.away(name, *command, kind=kind)
+        first = in_front(name)
+        nightorder.away(name, *command, kind=kind, after=first)
         for _ in range(60):             # through systemd it is recorded a moment later
             now = jobs.find(name)
             if now and now != there:
-                return {"task": now, "already": False, "note": "started; get_task says how it goes"}
+                return {"task": now, "already": False, "note": f"waiting for {first} to end first: one piece of work on pictures at a time" if first
+                        else "started; get_task says how it goes"}
             time.sleep(0.25)
     refuse("It was asked for and has not appeared: look at get_tasks.", "INTERNAL_ERROR")
 

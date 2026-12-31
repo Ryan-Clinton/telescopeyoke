@@ -304,10 +304,11 @@ def in_a_service():
         return False
 
 
-def away(name, *words, kind="finite"):
+def away(name, *words, kind="finite", after=None):
     """A job of its own, outside whatever asked for it: the chat link's service may stop or restart, and its share of the
     processor and memory is last in line, neither of which is the night's."""
-    job = [sys.executable, str(config.SRC / "jobs.py"), "bg", name, "--kind", kind, "--new", "asked for through nightorder.py", "--",
+    job = [sys.executable, str(config.SRC / "jobs.py"), "bg", name, "--kind", kind, "--new", "asked for through nightorder.py",
+           *(["--after", f"{after}:ended"] if after else []), "--",
            str(config.ROOT / "ty"), *words]
     if in_a_service() and shutil.which("systemd-run") and Path(os.environ.get("XDG_RUNTIME_DIR") or "/nowhere", "bus").exists():
         env = [f"--setenv={k}={os.environ[k]}" for k in ("TY_DATA", "TY_RIG", "TY_DEMO", "TY_DEMO_FAST", "TY_DEMO_OPEN", "PATH") if os.environ.get(k)]

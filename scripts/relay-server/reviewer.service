@@ -16,7 +16,10 @@ ExecStart=/opt/telescopeyoke-reviewer/venv/bin/python3 -u scripts/chatlink.py se
 Restart=always
 RestartSec=10
 RuntimeMaxSec=1d
-MemoryMax=1500M
+# Measured on 31 December 2026: its own programs' memory, not the file cache counted with it, was 1.0 GB stacking 26 frames, and 1.5 GB was not enough.
+# One that runs out is ended by itself, and the telescope goes on.
+MemoryMax=3G
+OOMPolicy=continue
 CPUQuota=150%
 CPUAffinity=4 5
 TasksMax=200

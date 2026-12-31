@@ -292,7 +292,7 @@ def test_asked_for_twice_it_is_started_once(tmp_path, monkeypatch):
     monkeypatch.setattr(nightorder, "FOLDER", tmp_path)
     monkeypatch.setattr(jobs, "find", there.get)
     monkeypatch.setattr(jobs, "look", lambda job: {"phase": "running"})
-    monkeypatch.setattr(nightorder, "away", lambda name, *its, kind: started.append(name) or there.update({name: "J1"}))
+    monkeypatch.setattr(nightorder, "away", lambda name, *its, kind, after=None: started.append(name) or there.update({name: "J1"}))
     got = []
     asking = [threading.Thread(target=lambda: got.append(chattools.begin("chat-x", ["focus", "--check"]))) for _ in range(4)]
     [t.start() for t in asking], [t.join() for t in asking]
@@ -395,3 +395,13 @@ def test_a_second_request_for_something_else_is_not_given_the_first_ones_task(mo
     assert chattools.begin("chat-report-candidate", ["report", "A-001"])["already"]
     with pytest.raises(interface.Refusal, match="A-001"):
         chattools.begin("chat-report-candidate", ["report", "A-002"])
+
+
+def test_work_on_pictures_waits_its_turn(monkeypatch):
+    import jobs
+    rows = [{"id": "1", "name": "chat-stack-run", "phase": "running", "queued": 1}, {"id": "2", "name": "chat-find-variables", "phase": "queued", "queued": 2},
+            {"id": "3", "name": "chat-search-run", "phase": "done", "queued": 3}, {"id": "4", "name": "chat-go-to", "phase": "running", "queued": 4}]
+    monkeypatch.setattr(jobs, "look_all", lambda now=None: rows)
+    assert chattools.in_front("chat-finish-picture") == "2"         # behind the last in the queue, not beside it
+    assert chattools.in_front("chat-park-now") is None and chattools.in_front("chat-go-to") is None
+    assert chattools.HEAVY <= {f"chat-{name.replace('_', '-')}" for name in chattools.TOOLS}
