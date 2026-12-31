@@ -230,8 +230,9 @@ print(*next((i["url"], i["sha256"]) for i in software.items() if i["group"] == "
     mkdir -p cache
     file=cache/d20_star_database.deb
     # A part fetched before is gone on with; the whole of it is not fetched twice.
-    echo "$sum  $file" | sha256sum -c --status 2>/dev/null || curl -fL --retry 3 -C - -o "$file" "$url"
-    if ! echo "$sum  $file" | sha256sum -c --status; then
+    whole() { [ -e "$file" ] && echo "$sum  $file" | sha256sum -c --status; }
+    whole || { echo "The star database is about 390 MB, from a site that can be slow: 5 to 20 minutes."; curl -fL --retry 3 -C - -o "$file" "$url"; }
+    if ! whole; then
         rm -f "$file"
         echo "The star database did not arrive whole, or is not the one TelescopeYoke has used: not installed. Run this again, or see docs/setup.md, step 2." >&2
         exit 1
