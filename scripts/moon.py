@@ -86,8 +86,11 @@ def plan(args, site):
 
 
 def load_calibration(side):
+    """The kept measurement for this side of the pier, or None where there is none for the camera and light path in use:
+    another camera's would send the Moon the wrong way."""
     try:
-        return json.loads(CALIBRATION.read_text(encoding="utf-8"))[side]["matrix"]
+        kept = json.loads(CALIBRATION.read_text(encoding="utf-8"))[side]
+        return kept["matrix"] if kept.get("light_path") == list(config.light_path()) else None
     except (OSError, ValueError, KeyError):
         return None
 
@@ -97,7 +100,7 @@ def save_calibration(side, matrix):
         kept = json.loads(CALIBRATION.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         kept = {}
-    kept[side] = {"matrix": np.asarray(matrix).tolist(), "saved": time.time()}
+    kept[side] = {"matrix": np.asarray(matrix).tolist(), "saved": time.time(), "light_path": list(config.light_path())}
     records.write(CALIBRATION, kept)
 
 

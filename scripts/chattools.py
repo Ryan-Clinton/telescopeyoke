@@ -342,7 +342,7 @@ TOOLS = {
                         {}, [], ["ekosmount", "bolts"], "task"),
     "find_true_home": ("move", "Work out where home really is from eight plate solves. After polar alignment.", {}, [], ["mount", "findhome"], "dry task"),
     "go_to_true_home": ("move", "Go to the home find_true_home measured and record it. When it was out by more than 0.3 degrees.", {}, [], ["mount", "truehome"], "dry task"),
-    "measure_pointing": ("move", "How far out the aim is at eight places each side of the meridian.", {}, [], ["mount", "pointing"], "dry task"),
+    "measure_pointing": ("move", "How far out the aim is at eight places, four each side of the meridian.", {}, [], ["mount", "pointing"], "dry task"),
     "get_skyline": ("read", "The measured skyline: how high the sky opens at each bearing.", {}, [], ["horizon", "--show", "--json"], "answer"),
     "survey_skyline": ("move", "Measure the skyline by looking at every bearing. Up to an hour, moving all round.", {"by_day": yes("by daylight")}, [],
                        lambda a: ["horizon", "--trace", *options(a, by_day="--daylight")], "dry task"),
