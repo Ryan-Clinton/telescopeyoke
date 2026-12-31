@@ -1,6 +1,6 @@
 # TelescopeYoke through N.I.N.A.
 
-31 December 2026. A plan. Built so far: `./ty nina`, which reads its state (step 2's first part), and has read a real N.I.N.A. 3.2 with a simulated camera, focuser and filter wheel; no mount, guider or sequence yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
+31 December 2026. A plan. Built so far: `./ty nina`, which reads its state (step 2's first part), and has read a real N.I.N.A. 3.2 with a simulated camera, mount, focuser and filter wheel; no guider or sequence yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
 
 **What it is for.** On Windows most people who image already run their nights with N.I.N.A.: its sequencer focuses, centres, changes
 filters, guides through PHD2 and waits for cloud. They keep all of that. TelescopeYoke adds what N.I.N.A. does not do: choosing what the
@@ -49,6 +49,8 @@ or arming between, and it runs beside a desktop client. Ours needs about ten of 
 ## Steps
 
 1. **Read** its profile (`existing.py`) and its state, from a real N.I.N.A. with ASCOM's simulators. Nothing can move.
+   A mount connected for the first time makes N.I.N.A. ask on its screen whose site is right, its own or the mount's, and the plugin's connect call
+   hangs until somebody answers (31 December 2026). It is the person's question: tell them to look at N.I.N.A.; a connect that times out is not a broken mount.
 2. **`nina.py`**: is it there, what is connected, what is it doing, the last frames. In `./ty onboard`, `context` and the chat.
 3. **A night**: tonight's target into a copy of the person's sequence, checked, loaded, started, watched, stopped and parked, on simulators.
 4. **Onboarding** someone with a working N.I.N.A.: their files and settings the same before and after, but for the plugin they agreed to.
