@@ -30,6 +30,7 @@ def night(tmp_path, monkeypatch):
     monkeypatch.setattr(nightorder, "ready", lambda: False)
     monkeypatch.setattr(nightorder, "filters_here", lambda: ["L", "Ha"])
     monkeypatch.setattr(nightorder, "in_the_way", lambda targets, now: [])
+    monkeypatch.setattr(jobs, "look_all", lambda now=None: kit.get("jobs", []))
     kit["told"], kit["launched"] = [], []
     monkeypatch.setattr(nightorder, "tell", kit["told"].append)
     kit["launch"] = lambda name, *words: kit["launched"].append(words)
@@ -77,6 +78,15 @@ def test_not_armed_starts_nothing_and_still_stops_and_parks(night, change, why):
     nightorder.stop(launch=night["launch"])
     nightorder.park(launch=night["launch"])
     assert night["launched"] == [("schedule", "end"), ("emergency-park",)]
+
+
+def test_a_night_is_not_started_over_a_run_still_going(night):
+    """31 December 2026: a chat's run was still stacking when another chat started a night, whose first target failed at once."""
+    night["jobs"] = [{"id": "J1", "name": "chat-image-target", "phase": "running", "command": "/x/ty shoot M37 --minutes 10"}]
+    with pytest.raises(interface.Refusal, match="chat-image-target"):
+        begin(plan("M33"), night)
+    night["jobs"][0]["phase"] = "done"
+    assert begin(plan("M33"), night)["already"] is False
 
 
 def test_not_armed_with_the_kit_in(night):
@@ -266,6 +276,10 @@ def test_a_scheduled_run_never_stacks_before_it_ends(monkeypatch):
     import shoot
     monkeypatch.setattr(shoot.config, "DEMO", True)
     monkeypatch.delenv("TY_SCHEDULED", raising=False)
+    monkeypatch.delenv("TY_JOB", raising=False)
     assert shoot.stacks_here()
     monkeypatch.setenv("TY_SCHEDULED", "1")
+    assert not shoot.stacks_here()
+    monkeypatch.delenv("TY_SCHEDULED")
+    monkeypatch.setenv("TY_JOB", "a job")
     assert not shoot.stacks_here()

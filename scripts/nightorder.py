@@ -245,6 +245,16 @@ def away(name, *words, kind="finite"):
         refuse(f"{name} could not be started: {(done.stderr or done.stdout).strip()[-300:]}", "INTERNAL_ERROR")
 
 
+def using():
+    """The job that has the mount or the camera now, by its name and ID, or None: a night started over it loses its first target."""
+    import jobs
+    import schedule
+    for j in jobs.look_all():
+        if j["phase"] in ("running", "waiting", "stalled") and schedule.driving(str(j.get("command") or "").split()):
+            return f"{j['name']} ({j['id']})"
+    return None
+
+
 def start(number, by="this computer", now=None, launch=None):
     """Run a prepared plan. Asked again for the one running, it says so and starts nothing."""
     import schedule
@@ -260,6 +270,9 @@ def start(number, by="this computer", now=None, launch=None):
         if any(s["status"] in OPEN for s in schedule.load()["steps"]):
             refuse("The schedule already has steps of its own tonight, made at the telescope's computer. They are left as they are.",
                    "NIGHT_RUNNING")
+        held = using()
+        if held:
+            refuse(f"{held} is still using the telescope: start the night when it has ended, or stop it first.", "MOUNT_IN_USE")
         tonight = steps(plan) + [{"label": "Night's end", "minutes": END_MIN, "command": ["./ty", "schedule", "end"]}]
         if not ready():
             tonight.insert(0, {"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]})

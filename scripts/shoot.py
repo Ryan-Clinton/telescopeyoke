@@ -871,9 +871,9 @@ def short_changed(taken, exposure):
 
 
 def stacks_here():
-    """Whether the quality pass runs inside this run. Never in a night's schedule: the runner stops the mount for a pause, or
+    """Whether the quality pass runs inside this run. Never in a job or a night's schedule: the camera is held, and the runner stops the mount for a pause, or
     starts the next target, only once the run has ended (31 December 2026: a pause waited six minutes on a stack in the demo)."""
-    return bool(config.DEMO and not os.environ.get("TY_SCHEDULED"))
+    return bool(config.DEMO and not os.environ.get("TY_SCHEDULED") and not os.environ.get("TY_JOB"))
 
 
 def restack_later(folder, say=lambda line: print(line, flush=True)):
