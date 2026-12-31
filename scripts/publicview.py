@@ -338,7 +338,7 @@ NOT_OFFERED = {"get_procedure": _DOOR, "message_phone": _HOUSE, "flash_lights": 
                "check_services": "Which outside services the owner has accounts with"}
 LANDMARKS = {"landmark", "look_around"}         # pictures of what is round the telescope: for a permitted chat
 NOT_PERMITTED = ("This chat has not been permitted to do that. It may read this telescope; its owner lets it do more at the telescope's own computer, "
-                 "with ./ty chatlink permit {link}")
+                 "on TelescopeYoke's Welcome screen (Let it work the telescope) or with ./ty chatlink permit {link}")
 
 
 def listing():

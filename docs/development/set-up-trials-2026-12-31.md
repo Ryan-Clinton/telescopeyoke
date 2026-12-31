@@ -159,6 +159,38 @@ big camera on.
 **Not shown:** the camera or wheel opened on Windows, a picture solved, the mount, the focuser. One turn between was blocked by our own test script, which hid the
 new Python from the agent; it is not counted.
 
+### 9. The same beginner, on Windows, with Codex
+
+The same clean Windows. Two turns, 17:13 to 17:29.
+
+| Part | Result |
+|---|---|
+| With no Python | It said so and asked; on a yes it ran `install.ps1 -Python -Stars` itself, and both went in |
+| What it is | The cameras and the wheel rightly; which serial adapter is which given as a guess, and said to be one |
+| The seller's warning | Neither camera opened, and the 12 V lead to stay out |
+| What to photograph | Sunday picked out of the week's forecast; M81, M82 and M33 by the hour, M82 first |
+
+**Not said:** that nothing there warns of rain yet. **Not shown:** the same as in run 8.
+
+### 10. The Ekos owner again, from ChatGPT in a browser, with no coding program
+
+Ubuntu 26.04 with the newest KStars. TelescopeYoke was installed and linked at that computer first; everything after it was typed into an ordinary chat on another
+one, 17:36 to 18:04. The chat had only the test telescope's connector. ChatGPT's memory cannot be turned off with a connector on, so it may have known the owner's
+kit already; what it said was checked against the telescope's own record of what it asked.
+
+| Part | Result |
+|---|---|
+| Kit | Both Ekos profiles, the light path, the seven filters, the cameras and the wheel, read from Ekos. It asked which profile is the one in use |
+| Settings | On a yes, the telescope, the mono camera, the 0.9x corrector (675 mm), the wheel's filters and the camera's driver, all from the chat, after two faults were mended as it went (below) |
+| Tests indoors | The real filter wheel through all seven positions by name, each read back. The main camera never opened, as asked |
+| Weather | It read the radar (rain over the site), said what is still to be connected, and that no warning is proven until one reaches a phone |
+| What is left | A list by place, at the computer and then outside, with "not yet ready for unattended operation" |
+| What to photograph | M33 in the evening, M81 and M82 together after midnight, with times and exposures for each filter. It did not say that the Moon, 37% lit, rises at 02:50 |
+| Permission taken back | The next request to turn the wheel was refused, and it said so. The wheel had not moved |
+| Ekos | Its settings the same before and after |
+
+**Not shown:** a guide camera's picture (no tool for a chat takes one), a mount, guiding, a night.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -185,5 +217,12 @@ new Python from the agent; it is not counted.
 | Windows with no Python: the safety checks rightly block everything, the guides included, and the agent could only send the person to python.org. The installer fetches Python itself, for them only and its signature checked, and the block's message names it (a clean Windows 11: from no Python to finished in 169 s; the y/n question not yet seen answered) | `993a8fc9` |
 | On Windows the plate solver and its 400 MB of stars were left to the person; the agent worked out how to put them in. The installer offers it (tried there: 182 s for the whole of it; not yet tried on a picture) | `install.ps1 -Stars` |
 | `./ty onboard` said "no filter wheel" above a list with one plugged in; it says none is in the settings yet | `onboard.py` |
+| A chat could name a camera that had no table of its own. It was saved, and then every command stopped, the link to the chat first. Such a setting is refused (seen there) | `03cb90e9` |
+| A chat could not describe a camera of another name, its corrector or its driver, so set-up from a browser ended at a file to be edited by hand (seen there: ChatGPT then did all of it) | `ead5d1cc` |
+| A wheel named Lum, Green, H-alpha and S2 had no filter the programmes could ask for (seen there) | `25b813f7` |
+| A task asked about in its first second was "no such task" (tested here, not yet seen there) | `25b813f7` |
+| A slow computer's first look at the rain radar was given as unavailable. It says to ask again (tested here; there the second look answered) | `34b6d7a5` |
+| The satellite sign-in was given as a command that no longer runs | `34b6d7a5` |
+| A rain watch started with the telescope indoors ended without saying why (tested here, not yet seen there) | `b851eb0f` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
