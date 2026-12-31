@@ -92,7 +92,19 @@ its own code, and that it can always be stopped.
 - **Every tool through the MCP Inspector** (`check.py --inspector PROGRAM`, version 2.21, 31 December 2026), at the public address: all 102 answered, each
   acting tool's task run to its end. Three failed in the first pass (joining nights, finishing a picture, the star watch), were put right and passed.
   `confirm_pointing` and `take_guide_picture` were added after that and passed there the same day, with a star watch of 5 minutes; the other 101 were not asked again after that
-  day's later changes.
+  day's later changes until the evening.
+- **All 104 again, that evening**, on the code of `c2ade098`: 97 answered at once. Of the seven that did not, one was an outside catalogue that was down, and the
+  others were the check asking for stars past the mount's limit by that hour, or for work while its like was going. Asking them again found four faults,
+  put right the same evening:
+  - a run stacked twice at once kept a black picture as its stack and said it had finished (`restack.py`; it could have happened on a real telescope);
+  - a failed task could show a chat the end of a program's trace;
+  - the pretend sky took out the star it was pointed at, so a transit had nothing to measure;
+  - with no plate solver there, a pretend stack was taken to be centred where it was aimed.
+
+  Six of the seven then passed, on the later code. The seventh, `watch_star`, knows one star, which is past the limit from the evening until about six, and it
+  rightly stopped there; it had passed that afternoon. **Not one single version for all 104:** 97 were on `c2ade098` and were not asked again after
+  these changes, but for those that stack, move or measure. `measure_transit` passed before the last of them (`1051b87e`), and no transit was left that night to
+  ask it with again.
   Its strict check of what the tools say of themselves: no errors; its one warning, a value of several types, was put right.
 - What asking for them there found, each put right the same day: the stacking's worker processes left behind when a task was stopped, and a memory
   limit of 1.5 GB that a stack passed (now 3 GB, 1.9 GB used at the most); autofocus and the bolt guide without KStars; a night's setup stopped by star
