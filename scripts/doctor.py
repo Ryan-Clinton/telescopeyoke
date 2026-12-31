@@ -545,6 +545,15 @@ def check_speech():
     return host.has_speech()
 
 
+def check_driver(driver):
+    found = check_program(driver, "camera driver")
+    if found[0] == FAIL:
+        import software
+        if named := software.same_make():
+            return FAIL, f"{driver} not found; the driver here is called {' or '.join(named)}: put that name as driver under [camera] in config.toml"
+    return found
+
+
 def check_tones():
     return host.has_sound()
 
@@ -576,7 +585,7 @@ def run(offline=False, skip_handset=False, name_site=True):
     elif config.hardware()["camera"]["backend"] == "alpaca":
         camera = [check_camera()]
     else:
-        camera = [check_program("indiserver", "INDI"), check_program(driver, "camera driver"),
+        camera = [check_program("indiserver", "INDI"), check_driver(driver),
                   check_indi_server(), check_camera()]
     if config.hardware()["camera"]["backend"] != "alpaca":     # no USB here to look at
         camera.append(check_camera_link())

@@ -63,6 +63,15 @@ def in_kstars(program):
     return any((Path(h) / "app/org.kde.kstars/current/active/files/bin" / program).exists() for h in homes)
 
 
+def same_make():
+    """The drivers here for the same make of camera under another name: INDI's Altair one was indi_altair_ccd and is now
+    indi_altaircam_ccd (31 December 2026: an owner with the new one was told to install what they had)."""
+    named = config.hardware()["camera"]["driver"]
+    make = re.fullmatch(r"indi_([a-z0-9]+?)(?:cam)?_ccd", Path(named).name)
+    folders = [f for f in os.environ.get("PATH", "").split(os.pathsep) if f]
+    return sorted({Path(p).name for f in folders for p in glob.glob(f"{glob.escape(f)}/indi_{make[1]}*_ccd")} - {named}) if make else []
+
+
 def flatpak(app):
     homes = (os.environ.get("FLATPAK_USER_DIR") or Path.home() / ".local/share/flatpak", "/var/lib/flatpak")
     # "current" is linked last: an install broken off leaves the app's folder without it.
@@ -118,6 +127,8 @@ def wanted(item):
 
 def how(item, state="missing"):
     """The way to get it on this system, in words."""
+    if item["group"] == "camera" and (named := same_make()):
+        return f"nothing to install: the driver here is called {' or '.join(named)}. Put that name as driver under [camera] in config.toml"
     if state == "too old" and not WINDOWS and item.get("apt"):
         # The installer never moves what is here to another version.
         return f"update {item['apt']} with the system's own updates; if there is nothing newer, " + (
@@ -225,6 +236,8 @@ def refused(group):
             return f"{item['name']}: {item['by_hand']}"
         if group == "camera" and example_camera():
             return "Camera driver: the camera in the settings is still the example's. Put yours in config.toml first."
+        if group == "camera" and same_make():
+            return f"{item['name']}: {how(item)}."
         if "ppa:mutlaqja/ppa" in repositories(item) and (needs := indi_depended_on()):
             return (f"{item['name']}: it needs INDI's own repository, which could move the INDI that {needs} to another version. "
                     "Get it the way that INDI was installed.")

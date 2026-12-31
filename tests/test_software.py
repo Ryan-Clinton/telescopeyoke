@@ -57,6 +57,7 @@ def test_an_observatory_is_never_moved_to_another_version():
 def test_what_cannot_go_in_is_said_before_anything_changes(monkeypatch):
     camera = next(i for i in software.items() if i["group"] == "camera")
     monkeypatch.setattr(software, "missing", lambda groups: [camera])
+    monkeypatch.setattr(software, "same_make", lambda: [])
     monkeypatch.setattr(software, "repositories", lambda item: item["ppas"])
     monkeypatch.setattr(software, "ubuntu", lambda: "26.04")
     monkeypatch.setattr(software, "kstars_here", lambda: True)
@@ -158,3 +159,17 @@ def test_a_driver_kstars_brings_counts_as_here(tmp_path, monkeypatch):
     drivers.mkdir(parents=True)
     (drivers / "indi_nobodys_ccd").touch()
     assert software.here(camera)[0]
+
+
+def test_a_driver_here_by_its_newer_name_is_not_to_be_installed_again(tmp_path, monkeypatch):
+    (tmp_path / "indi_nobodyscam_ccd").touch()
+    (tmp_path / "indi_someoneelse_ccd").touch()
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setattr(software, "example_camera", lambda: False)
+    monkeypatch.setattr(software.config, "hardware", lambda: {"camera": {"driver": "indi_nobodys_ccd", "backend": "indi"}})
+    item = next(i for i in software.items() if i["group"] == "camera")
+    seen = software.look(item)
+    assert seen["state"] == "missing" and "indi_nobodyscam_ccd" in seen["how"] and "someoneelse" not in seen["how"]
+    assert "nothing to install" in software.refused("camera")
+    monkeypatch.setattr(software.config, "hardware", lambda: {"camera": {"driver": "indi_other_ccd", "backend": "indi"}})
+    assert software.same_make() == []
