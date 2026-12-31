@@ -16,12 +16,23 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 # Windows keeps a "python" of its own that only opens the Microsoft Store: one that answers nothing is not Python.
-$ErrorActionPreference = "Continue"
-$found = $null
-if (Get-Command python -ErrorAction SilentlyContinue) {
-    $found = python -c "import struct, sys; print('%d.%d.%d %d %d' % (sys.version_info[:3] + (struct.calcsize('P') * 8, sys.version_info >= (3, 11))))" 2>$null
+function Find-Python {
+    $ErrorActionPreference = "Continue"
+    if (Get-Command python -ErrorAction SilentlyContinue) {
+        python -c "import struct, sys; print('%d.%d.%d %d %d' % (sys.version_info[:3] + (struct.calcsize('P') * 8, sys.version_info >= (3, 11))))" 2>$null
+    }
 }
-$ErrorActionPreference = "Stop"
+$found = Find-Python
+# Windows' own installer (winget) can fetch it, for this user only. A person is asked; an agent or a script, with nobody to answer, is told instead.
+if (-not $found -and (Get-Command winget -ErrorAction SilentlyContinue) -and -not [Console]::IsInputRedirected) {
+    Write-Host "TelescopeYoke needs Python, which this computer does not have."
+    if ((Read-Host "Install Python 3.13 now, for you only, from python.org by Windows' own installer? [y/n]") -match "^\s*y") {
+        winget install --exact --id Python.Python.3.13 --source winget --scope user --override "/passive InstallAllUsers=0 PrependPath=1"
+        # This window was opened before Python was there: take the new PATH.
+        $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
+        $found = Find-Python
+    }
+}
 if (-not $found) {
     Write-Host "Python was not found. Install 64-bit Python 3.11 or newer from python.org,"
     Write-Host "ticking 'Add python.exe to PATH', then open a new window and run this again."
