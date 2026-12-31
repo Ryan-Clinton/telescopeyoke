@@ -1,7 +1,8 @@
 # MCP server and web API
 
-Both are read-only views of `agent.py`. Neither can move the mount, take a
-picture or change anything.
+By themselves both are read-only views of `agent.py`: neither can move the mount, take a
+picture or change anything. An ordinary Claude or ChatGPT chat reaches the same server through `chatlink.py`, which on the
+**simulated** telescope adds the tools that operate it ([below](#from-an-ordinary-claude-or-chatgpt-chat)).
 
 ## MCP
 
@@ -31,12 +32,12 @@ Resources: `telescope://status`, `telescope://capabilities`,
 
 Every result is the standard envelope, as text and as structured content.
 The annotations are hints to the host; the real safety is that no motion
-tool exists.
+tool exists in this server.
 
 ## From an ordinary Claude or ChatGPT chat
 
 `chatlink.py` answers a chat's questions through this same server, by way of
-`relay.py` on a web server: [Ask your telescope from an ordinary
+`relay.py` on a web server: [Operate your telescope from an ordinary
 chat](../chat.md) has the steps, how it works and how far it is proven. It
 offers only the tools named in `chatlink.READS`, and leaves out
 `structuredContent` (the same again as the text).

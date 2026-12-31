@@ -101,9 +101,9 @@ apart became a refusal (`FRAMES_APART`) and a fix by morning.
 - **Read only:** the MCP server and the web API ([MCP](mcp.md)) let an
   assistant read the state, the plan and the results; they cannot move
   the mount, take frames or write anything.
-- **An ordinary chat** (Claude or ChatGPT in a browser, no coding agent), through
-  [the telescope's own link](../chat.md): it asks a real telescope questions and changes nothing;
-  on the pretend one it has run whole nights (31 December 2026). Gemini has not been tried.
+- **Operated through an ordinary chat** (Claude or ChatGPT in a browser, no coding agent), through
+  [the telescope's own link](../chat.md): it has run whole nights on the simulated telescope (31 December 2026);
+  a real one it can ask, and changes nothing. Gemini has not been tried.
 
 ## Setting it up with an AI agent
 

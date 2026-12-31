@@ -119,6 +119,11 @@ never "dry", and no rain warning can come.
 What each state of the rain watch means: [Alerts](alerts.md#what-the-rain-watch-decides).
 Tried on Ubuntu 26.04 (Python 3.14) only; on Windows neither works yet.
 
+## With an ordinary Claude or ChatGPT chat
+
+No coding agent, once it is installed: [Operate your telescope from a chat](chat.md) has what to ask, connecting, permission
+and arming. It needs a relay on a web server, and today works the demo's telescope; a real one it can only ask about. On the `main` branch, not in release 0.5.0.
+
 ## With Claude Code
 
 Clone the repository (or unpack the release zip), run `claude` in the folder and ask it to set up your telescope; the

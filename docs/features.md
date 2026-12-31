@@ -7,6 +7,12 @@ This assumes it has not, and measures what is actually there. Each section
 below says, in italics, how far it has been proven; the evidence is in
 [Validation](validation.md).
 
+**Rather say what you want than run software?** Talk to an ordinary Claude or ChatGPT chat: it takes a beginner through
+the kit, sets up the evening, runs a night of several targets to the number of good frames you asked for, waits for gaps in the
+cloud, changes the plan, finds a fault, and parks. The night is a schedule on the telescope's computer, so the chat can be
+closed ([Operate your telescope from a chat](chat.md)). *Simulated: whole nights through real browser chats, 31 December
+2026. On a real telescope a chat can only ask.*
+
 `./ty characterise` lists what a rig has had measured about itself so far
 (the camera's real exposure, the pointing error on each side, the polar
 error and how well it repeats, how the drift answers the motor, the skyline)
@@ -142,12 +148,14 @@ MEASURE   pointing · polar error · true home · drift · focus · shutter · d
 DISCOVER  patrol → subtract → vet → second look → follow night to night → report
 RESEARCH  Kepler and TESS dips
 OPERATE   cloud and rain · stopped runs · alerts by phone, lights and speaker
+CONVERSE  an ordinary Claude or ChatGPT chat: set up → plan → image → change → park
 REASON    JSON for every command · ty · MCP · skills and specialist agents
 SHARE     status page · public live page · YouTube and Twitch broadcast with a presenter and chat
 ```
 
 **Observe**
 
+- 💬 **Operated through conversation, from an ordinary Claude or ChatGPT chat** ([how](chat.md)): from focus and polar bolts to a night's plan, faults and parking, with no coding agent; on a simulated telescope so far, a real one only answers
 - 🌙 **Plans tonight's observing** ([the briefing](night-planner.md)): darkness, the Moon, what each programme still needs, and stars [another project asks for](research-requests.md); the agent weighs them and writes a briefing. `./ty tonight` gives a plain GO / MARGINAL / NO-GO
 - 🤖 **Lets an AI agent run the night** ([how](ai-operated-night.md)): it watches the frames, extends, defers or drops a step, and hands over to a fresh session (Claude Code and ChatGPT's Codex have both run real nights)
 - 🗓️ **Runs the whole night** (`schedule.py`): the agreed steps in order, not before their times; a failed step stops the rest and fetches you; at the end it parks the mount and tells you (done unattended, 4 November 2026)
@@ -189,7 +197,6 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 **Reason** ([for programs and AI agents](agents/README.md))
 
 - 🤖 **Built to be operated with an AI agent**: every command answers in one JSON shape, `ty` is one front door, the web API and MCP server are read-only on a real telescope, and skills and specialist agents hold the routines
-- 💬 **Works from an ordinary Claude or ChatGPT chat** ([how](chat.md)): on a real telescope it answers questions; on the pretend one it runs the whole evening, from focus and polar bolts to a night's plan, faults and parking, with no coding agent
 
 **Share** ([streaming](streaming.md))
 

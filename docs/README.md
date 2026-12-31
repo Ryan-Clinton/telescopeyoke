@@ -11,6 +11,7 @@ is built). What is proven is decided in one place,
 
 ## Start here
 
+Want to run a telescope by talking to Claude or ChatGPT: [Operate your telescope from an ordinary chat](chat.md).
 Never used a motorised telescope: [From box to first galaxy](first-night.md).
 Want to try it with nothing plugged in: the [Quick start](../README.md#quick-start).
 Want to read or change the code: [Architecture](architecture.md).
@@ -19,6 +20,7 @@ Want to read or change the code: [Architecture](architecture.md).
 
 | I want to... | Start with |
 |---|---|
+| Operate a telescope from an ordinary Claude or ChatGPT chat, with no coding agent | [Operate your telescope from a chat](chat.md): whole nights so far on a simulated telescope; a real one can be asked, not moved |
 | See what it is like to use, before installing anything | [Conversations at the telescope](conversations.md): real questions and replies |
 | Make my Sky-Watcher SynScan mount's GoTos land on target | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/), then [From box to first galaxy](first-night.md) |
 | Fix a home position or polar alignment set by eye | [Calibrating a mount](calibration.md): home found from 10.66° out to 0.19° on a real EQ3 |
@@ -44,6 +46,7 @@ Want to read or change the code: [Architecture](architecture.md).
 | Page | Kind | What is in it |
 |---|---|---|
 | [From box to first galaxy](first-night.md) | guide | A first night for someone who knows none of the words. Says which steps are proven on a real mount. |
+| [Operate your telescope from a chat](chat.md) | guide | From an ordinary Claude or ChatGPT chat: what to ask, what has been shown, connecting, permission and arming. |
 | [Setup](setup.md) | guide | Installing, the camera driver, the plate solver, what the computer needs; Windows. |
 | [Hardware](hardware.md) | reference | What it has run on, what to expect of yours, how to send a report, EQMOD and ASCOM, more than one telescope. |
 | [Mounts](mounts.md) | reference | Which mounts can be reached and how, in the order planned. |
@@ -112,8 +115,8 @@ Want to read or change the code: [Architecture](architecture.md).
 | [The setup routine](agents/setup-routine.md) | guide | The order an agent follows at the telescope. |
 | [Worked examples](agents/examples.md) | guide | Common requests, and what an agent runs. |
 | [States, errors and the envelope](agents/state-model.md) | reference | What each answer can say. |
-| [Ask from a chat](chat.md) | guide | Your telescope from an ordinary Claude or ChatGPT chat: ask a real one, work the pretend one. |
-| [MCP and the web API](agents/mcp.md) | reference | The read-only interfaces. |
+| [A night started from an ordinary chat](development/night-from-a-chat.md) | specification | How a chat's requests become a schedule, who may do what, and the risk; the guide is [here](chat.md). |
+| [MCP and the web API](agents/mcp.md) | reference | The interfaces for programs and chats, and which of them only read. |
 | [Claiming a find](agents/claiming.md) | guide | The agent fills the form, the person sends it. |
 | [Hardware notes](agents/hardware.md) | reference | For an agent at the equipment. |
 | [Owner's rig](agents/owner-rig.md), [jobs owed](agents/owner-jobs.md), [setup times](agents/setup-times.md) | record | One telescope's own figures; another rig ignores them. |

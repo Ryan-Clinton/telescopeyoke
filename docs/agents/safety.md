@@ -21,7 +21,7 @@ tried in the demo against `simulator.py` and proven at the telescope
 (`docs/validation.md`). Automated tests cover pieces of this, with the motion lock and
 the night's end among them; they are no substitute for either. The web API and the MCP server offer no
 motion at all, nor does what a chat elsewhere reaches (`chatlink.py`, which refuses
-every move in its own process as well: [Ask from a chat](../chat.md)). The control console (`console.py`) offers motion to a person
+every move in its own process as well: [Operate from a chat](../chat.md)). The control console (`console.py`) offers motion to a person
 at this computer only: it listens on `127.0.0.1`, needs a key made at
 start-up, shows the dry-run plan and moves only on that plan being
 confirmed, and makes the plan again at the moment of confirming. It runs

@@ -24,6 +24,10 @@ commands are `.\ty doctor` in place of `./ty doctor`, and so on (in release
 0.4.2, `python doctor.py`); see
 [Setup](setup.md#windows) for what has and has not been tried there.
 
+**Rather talk than type?** An ordinary Claude or ChatGPT chat has set up and run whole evenings, on a simulated telescope:
+[Operate your telescope from a chat](chat.md). On a real one it can only answer questions so far, so tonight's steps are yours,
+or a [coding agent's](../README.md#with-an-ai-agent).
+
 ## An afternoon indoors, before any night
 
 Do this in daylight, in the warm. Nothing here needs the sky.

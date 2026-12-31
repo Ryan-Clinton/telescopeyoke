@@ -8,6 +8,9 @@ proven is `docs/validation.md` ("Current conclusions").
 
 Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
 
+- **Operate a telescope through conversation, from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)), with no coding agent: setup, focus and
+  bolts with you at the mount, a night's plan and changes to it, cloud waited out, faults, darks and results. The night goes on with the
+  chat closed. Both have run whole nights on the simulated telescope ([what has been shown](docs/chat.md#what-has-been-shown)). On a real telescope a chat still only reads.
 - **One list of the software and one of the services** (`./ty software`, `./ty services`), read by the installer, `./ty doctor`,
   `./ty onboard` and the Welcome screen. The installer adds plate solving's stars, camera drivers, PHD2, Siril and KStars by
   group, only what is missing, and leaves an INDI or KStars already here alone. Keys are typed on this computer and tried
@@ -23,9 +26,6 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
 - **A mount switched off and on, or knocked, is no longer taken as aligned**: home (and, knocked, the polar axis) count as unmeasured again.
 - **A whole night by its targets**, `./ty nightorder`: setup, each target, parked, with pause and resume, and taken up again after a
   fault is put right.
-- **An ordinary Claude or ChatGPT chat can work the pretend telescope through a whole evening** ([how](docs/chat.md#work-the-pretend-telescope)): setup, focus and
-  bolts with you at the mount, a night's plan and changes to it, faults, darks and results, with no coding agent. Both have run whole nights on it.
-  On a real telescope a chat still only reads.
 - `./ty guidelog` with no log for the night, and two faults of the skyline sweep, say why instead of crashing.
 - A night's end given to the schedule as its last step now parks: it had stopped the schedule, and itself, first.
 - **The mount's server can be started again after a crash** with the mount left on away from home, and `./ty mount stop` reaches the motors

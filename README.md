@@ -1,8 +1,44 @@
 # telescopeyoke 🔭
 
-**An AI-operated observatory for amateur telescopes: it measures imperfect equipment, plans and runs the night, and turns what it sees into pictures and science.** Free and open source, for Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
+**Operate your telescope through conversation.** Say what you want from the night; TelescopeYoke gets the telescope ready,
+plans it, takes the pictures, waits for cloud, changes the plan when you do, and parks. From an ordinary Claude or ChatGPT chat it has done this on a simulated telescope;
+through a coding agent, on most of the author's real nights. Free and open source, for
+Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
-**[KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Try the demo](#quick-start) · [Work it from Claude or ChatGPT](docs/chat.md) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[Operate it from Claude or ChatGPT](docs/chat.md) · [Try the demo](#quick-start) · [First night](docs/first-night.md) · [KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+
+> "I want M81 at gain 800 till you have 60 good frames, 10 mins at most, then follow the star AE UMa for 6 mins, then M51 for 6 mins, then park"
+>
+> "there's cloud about so sit and wait for gaps, don't give up on it"
+>
+> "change of plan, forget AE UMa. do M51 next with 5 mins on it, then M94 5 mins, then park"
+
+*Typed into real ChatGPT chats on 31 December 2026, which ran those nights on a simulated telescope.*
+
+There are two ways to run it by talking to it:
+
+| | An ordinary Claude or ChatGPT chat | A coding agent |
+|---|---|---|
+| Where you talk | in a browser | Claude Code or Codex, on the laptop at the telescope |
+| Best for | someone who wants to observe, not to run software | the whole kit, and changing how it works |
+| How far proven | whole nights on a **simulated** telescope; on a real one it can **only ask**, for now | most of the author's **real** nights since October |
+| Can you use it today | the demo, through a relay you run yourself | yes |
+| Start | [Operate it from a chat](docs/chat.md) | [With an AI agent](#with-an-ai-agent) |
+
+**The conversation directs; the observatory does the work.** The night is a schedule on the telescope's own computer: close the
+chat and it carries on, and parks. Ordinary code, not the AI, decides what may move. No AI is needed at all: a person
+types the same commands.
+
+![Asked in a ChatGPT chat for M51 until there are 40 good frames, waiting for gaps in the cloud: it starts the night, says the chat can be closed, and later reports 42 kept, 26 lost to cloud, and the telescope parked](docs/conversations/chat/chat-waits-for-cloud.png)
+
+More of them: [a fault found and the plan changed](docs/conversations/chat/chat-finds-the-fault.png) ·
+[the evening's setup, bolt by bolt](docs/conversations/chat/chat-turns-the-bolts.png) ·
+[a pause, then calling it a night](docs/conversations/chat/chat-changes-its-plan.png) ·
+[what has been shown, capability by capability](docs/chat.md#what-has-been-shown)
+
+## How it fits together
+
+![Three ways in: an ordinary Claude or ChatGPT chat in a browser, through a relay and a permission given at home; a coding agent on the laptop; and a person typing. All reach TelescopeYoke, which also reads the sky and weather, holds the schedule, limits every move, judges frames and does the science. It works KStars/Ekos and PHD2, then INDI's drivers, then the mount, camera, focuser and filter wheel. Finished frames go to science and to Siril for pictures](docs/how-it-fits-together.png)
 
 **It is not another KStars: it is the layer above it.** TelescopeYoke decides what
 to observe and why, judges every frame, changes the plan and does the science. The
@@ -10,22 +46,9 @@ equipment belongs to established software: KStars/Ekos, INDI and PHD2 run the
 telescope, and Siril makes the pictures. What they lack is written in their own code
 and [offered to them](#kstars-and-indi): INDI took the first two changes on 29 December 2026.
 
-![An astronomer or AI agent directs TelescopeYoke, which also reads the SkyCam and the weather. TelescopeYoke directs KStars/Ekos, for observatory operations. Ekos works INDI, for hardware control, and PHD2, for autoguiding, which itself works through INDI. INDI drives the mount, camera, focuser and filter wheel. The finished FITS frames go back to TelescopeYoke, for quality and science, and to Siril, for image processing](docs/how-it-fits-together.png)
-
 *The shape it is moving to. On the telescope today Ekos focuses and PHD2 guides, through INDI, and Siril makes the
-pictures; taking the frames and the night's order are still TelescopeYoke's own code.*
-
-**Moving the night to Ekos**, as of 30 December 2026. **No real night has run on Ekos yet.**
-
-| Step | Where it stands |
-|---|---|
-| 1. [One way into Ekos](docs/architecture.md#the-way-into-ekos) for every script, `ekos.py` | done; on the telescope it has [focused once and been stopped in mid focus once](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026) |
-| 2. INDI holds the cooled camera all night | being tested indoors: 120 one-minute frames of 120 by Ekos at -5 °C; [lost on purpose](docs/development/cooler-plunge.md#the-three-hour-run-c9-every-go-what-failed-was-not-always-the-camera), it got cold again and Ekos finished its lists (30 December). Then 75 minutes held cold on Ekos, five darks taken and slowly warmed. A whole night is next |
-| 3. The mount's limits held for every program | written as a change to INDI's telescope class, not sent; simulator only |
-| 4. [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) takes the frames | simulators: a whole pretend night by Ekos, darks and flats included; and our own imaging run on its frames, guided and dithered, with filter offsets, refocusing, a drift put right and the meridian crossed |
-| 5. [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators) runs the targets | simulators: a better target breaking in, cloud waited out, a lost camera, KStars killed and the night taken up again. Short lists on the real camera, indoors |
-| 6. A whole real night | not yet ([what has to be shown first](docs/development/ekos-sky-test.md)) |
-| 7. Our own code for it removed | our guider and autofocus are gone; the rest after step 6 |
+pictures; taking the frames and the night's order are still TelescopeYoke's own code. No real night has run on Ekos yet:
+[how far the move has got](#moving-the-night-to-ekos).*
 
 **[What exactly is built on KStars, INDI and PHD2](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/)** · [job by job](#built-on-established-software) · [run the simulator nights yourself](#ekos-on-simulators)
 
@@ -39,8 +62,7 @@ camera and sky. This recording is older than the
 TelescopeYoke takes a GoTo mount many amateur astronomers already own and
 adds what much bigger systems do. A home position set by eye, a rough polar
 alignment, a garden with a house in the way: each is **measured instead of
-assumed**, then corrected or planned around. An AI coding agent can run the
-night with it, while ordinary code, not the AI, decides what may move.
+assumed**, then corrected or planned around.
 
 **In real use:** 10,025 frames kept, 51.4 hours of exposure, over 30 observing
 nights from 3 October to 20 December 2026 (`./ty stats`).
@@ -172,18 +194,17 @@ Written and being tested, **not sent yet**:
 Each is marked with how far it has been proven: **sky** (under real stars),
 **hardware** (on the real equipment, by day), **partly**, or **simulated**.
 
-- **An AI agent runs the night, not just the chat.** You agree the objective;
+- **You operate it by talking to it, from an ordinary Claude or ChatGPT chat**, with no
+  coding agent. Say the scope is out, and it has the focus checked, tells you
+  which bolt to turn and how far, runs the night you asked for, finds out why the
+  frames stopped, changes the plan and parks. [How](docs/chat.md).
+  *Simulated: whole nights by both, 31 December. On a real
+  telescope a chat can only ask, not act.*
+- **A coding agent runs the night, beyond answering questions.** You agree the objective;
   the agent writes the briefing, builds the schedule, watches the frames,
   replans when cloud comes and hands over to a fresh session.
   [How](docs/ai-operated-night.md). *Sky: Claude Code on most nights, ChatGPT
   through Codex on one.*
-- **An ordinary Claude or ChatGPT chat can work it, in a browser, with no
-  coding agent.** Say the scope is out, and it has the focus checked, tells you
-  which bolt to turn and how far, runs the night you asked for, finds out why the
-  frames stopped, changes the plan and parks. The night goes on with the
-  chat closed. [Try it on the pretend telescope](docs/chat.md#work-the-pretend-telescope).
-  *Simulated: whole pretend nights by both, 31 December. On a real
-  telescope a chat can only ask, not act.*
 - **It measures its own faults.** Pointing, polar error, true home, drift, the
   camera's real shutter time, how faint a picture reaches; and it can find a
   daytime landmark again and centre it by itself.
@@ -277,7 +298,21 @@ that already do a job well.
 
 *TelescopeYoke says what is wanted and judges what comes; Ekos does the observing. Built; run whole on simulators only.*
 
-**Moving to Ekos.** A real night's pictures are still taken by TelescopeYoke's own
+<a id="moving-the-night-to-ekos"></a>
+
+**Moving the night to Ekos**, as of 30 December 2026. **No real night has run on Ekos yet.**
+
+| Step | Where it stands |
+|---|---|
+| 1. [One way into Ekos](docs/architecture.md#the-way-into-ekos) for every script, `ekos.py` | done; on the telescope it has [focused once and been stopped in mid focus once](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026) |
+| 2. INDI holds the cooled camera all night | being tested indoors: 120 one-minute frames of 120 by Ekos at -5 °C; [lost on purpose](docs/development/cooler-plunge.md#the-three-hour-run-c9-every-go-what-failed-was-not-always-the-camera), it got cold again and Ekos finished its lists (30 December). Then 75 minutes held cold on Ekos, five darks taken and slowly warmed. A whole night is next |
+| 3. The mount's limits held for every program | written as a change to INDI's telescope class, not sent; simulator only |
+| 4. [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) takes the frames | simulators: a whole pretend night by Ekos, darks and flats included; and our own imaging run on its frames, guided and dithered, with filter offsets, refocusing, a drift put right and the meridian crossed |
+| 5. [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators) runs the targets | simulators: a better target breaking in, cloud waited out, a lost camera, KStars killed and the night taken up again. Short lists on the real camera, indoors |
+| 6. A whole real night | not yet ([what has to be shown first](docs/development/ekos-sky-test.md)) |
+| 7. Our own code for it removed | our guider and autofocus are gone; the rest after step 6 |
+
+**Job by job.** A real night's pictures are still taken by TelescopeYoke's own
 code (`shoot.py`, `schedule.py`). How far Ekos has got with each job, on the
 telescope and on simulators:
 
@@ -362,10 +397,9 @@ agent plans and runs the night, and code decides what is safe to move. An
 agent uses the same commands, with the same limits, as a person; none is
 needed to use or change TelescopeYoke. [For programs and AI agents](docs/agents/README.md).
 
-**With an ordinary Claude or ChatGPT chat**, in a browser or on a phone: ask how
-tonight looks, what the guiding did, how many frames were kept. On the pretend telescope the same chat can run
-the whole evening. [Ask from a chat](docs/chat.md): what it can do, how it is kept safe, and what is
-not there yet (today one relay runs, the owner's, and nobody else can sign up to it).
+**With an ordinary Claude or ChatGPT chat**, in a browser, no coding agent: [Operate your telescope from a chat](docs/chat.md).
+It works the demo's telescope through a whole evening. On your own telescope it can ask and not act. It needs a relay on a web server: the
+one running is the author's, and nobody else can sign up to it.
 
 ### Analyse a night you already have
 
@@ -485,6 +519,9 @@ The laptop cannot see what the telescope is about to hit.
 <a id="roadmap"></a>
 
 ## What has been proven
+
+**Operated from an ordinary chat:** whole nights, on a simulated telescope only
+([what has and has not been shown](docs/chat.md#what-has-been-shown)).
 
 On one rig, under real stars: plate-solved centring, polar alignment, the
 true home, motor focusing, the cooled camera, a night ended unattended with

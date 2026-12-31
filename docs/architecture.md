@@ -24,13 +24,14 @@ flowchart TD
         scripts["scripts and ty"]
         console["console.py, app.py<br>(a plan, then a confirm)"]
         ro["serve.py, mcp_server.py<br>(read only)"]
-        chat["chatlink.py<br>(an ordinary chat; asks only)"]
+        chat["chatlink.py<br>(an ordinary chat: operates the simulated<br>telescope, asks a real one)"]
     end
     scripts --> night["Night: schedule.py, patrol.py, shoot.py"]
     console --> scripts
     ro --> facts["agent.py: facts"]
     browser["Claude or ChatGPT<br>in a browser"] --> relay["relay.py, on a web server"] --> chat
     chat --> ro
+    chat -->|"simulated telescope only"| scripts
     scripts --> mount
     night --> mount["mount.py: limits, lock, one owner"]
     night --> camera["camera.py: one frame"]
@@ -304,7 +305,8 @@ JSON records are written whole or not at all by `records.py`. The shapes of
   ([camera-session.md](camera-session.md)): a job asks for a temperature and never warms the camera.
 - **`policy.py`** classes every command as `read_only`, `local_write`,
   `hardware` or `external`; an unknown one counts as `hardware`.
-- **The web server and the MCP server are read-only.** Buttons exist only in
+- **The web server and the local MCP server are read-only.** An ordinary chat (`chatlink.py`) can act on the simulated telescope, once
+  permitted and armed at the computer; on a real one it only reads. Buttons exist only in
   `console.py`, which answers this computer, needs a key, and moves the mount
   on a confirmed plan.
 - **Calibration and science fail closed**: an unconfirmed filter, a sensor
@@ -361,9 +363,9 @@ a missed one fails only when that line runs.
 | [`console.py`](../scripts/console.py) | The server behind the application |
 | [`serve.py`](../scripts/serve.py) | Status page and read-only web API |
 | [`page.py`](../scripts/page.py) | The status page's layout |
-| [`mcp_server.py`](../scripts/mcp_server.py) | Read-only MCP server |
+| [`mcp_server.py`](../scripts/mcp_server.py) | The MCP server: read-only by itself; `chatlink.py` adds the tools a permitted chat acts with, on the simulated telescope |
 | [`livestate.py`](../scripts/livestate.py) | The sky and the guiding now, each reading with its age |
-| [`chatlink.py`](../scripts/chatlink.py) | The telescope's end of an ordinary AI chat: dials out to the relay, answers by reading only |
+| [`chatlink.py`](../scripts/chatlink.py) | The telescope's end of an ordinary AI chat: dials out to the relay, decides what that chat may do; on a real telescope, only read |
 | [`relay.py`](../scripts/relay.py), `relay-server/` | The web server's end: signs a chat in and passes its questions to the right telescope |
 | [`diagnose.py`](../scripts/diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |

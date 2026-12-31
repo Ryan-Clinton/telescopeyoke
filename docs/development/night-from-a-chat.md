@@ -1,6 +1,6 @@
 # A night started from an ordinary chat
 
-[Ask from a chat](../chat.md) · [Safety](../agents/safety.md) · [Roadmap](../roadmap.md)
+[Operate from a chat: the guide](../chat.md) · [Safety](../agents/safety.md) · [Roadmap](../roadmap.md)
 
 **The owner's go was given on 30 December 2026, in the order below.** Steps 1 to 3
 are built and have run on the pretend telescope only. **On the real telescope a
