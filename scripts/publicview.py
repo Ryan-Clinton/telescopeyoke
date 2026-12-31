@@ -438,7 +438,9 @@ def _kept_elsewhere(found):
             parts = [some(t, "aperture_mm", "focal_length_mm", "reducer", "mount", "camera", "focuser", "filterwheel", "guider")
                      | ({} if t.get("sample") else some(t, "telescope")) | ({"filters": [f["name"] for f in t["filters"]]} if t.get("filters") else {})
                      for t in p.get("trains") or []]
-            out.append({"program": program["program"], **some(p, "profile", "in_use", "guiding"), "equipment": [e for e in parts if e]})
+            row = {"program": program["program"], **some(p, "profile", "in_use", "guiding"), "equipment": [e for e in parts if e]}
+            if row not in out:      # two KStars on one computer (Ubuntu's and the Flatpak) with the same profile
+                out.append(row)
     return out
 
 
