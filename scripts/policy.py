@@ -152,6 +152,7 @@ COMMANDS = {
     "readiness.py": ("read_only", {}, {}),
     "precision.py": ("local_write", {}, {}),     # a night's frames measured every way; keeps its answer in the session
     "plant.py": ("local_write", {}, {}),
+    "eqmodcrash.py": ("read_only", {}, {}),      # a pretend board, sealed
     "nightorder.py": ("hardware", {"status": "read_only", "disarm": "local_write", "prepare": "local_write"}, {}),   # start: a whole night
     "nightsetup.py": ("hardware", {}, DRY),     # the evening's setup, step by step: moves, focuses, starts the services
     "polaralign.py": ("hardware", {}, DRY),

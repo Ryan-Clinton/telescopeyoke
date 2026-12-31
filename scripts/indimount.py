@@ -33,6 +33,7 @@ from pathlib import Path
 
 import config
 import indi
+import records
 from interface import Refusal
 
 DEVICE = "EQMod Mount"
@@ -1000,6 +1001,51 @@ def at_pole_home(counts, turn=STEPS_360):
     return all(abs(a - b) <= 50 for a, b in zip(counts, (POWER_ON, POWER_ON + turn / 4)))
 
 
+SET_UP = config.DATA / "cache" / "eqmod-set-up.json"     # when EQMod last set the board up from home, while that stands
+
+
+def set_up_from_home(now=None):
+    records.write(SET_UP, {"at": now or time.time()}, indent=None)
+
+
+def counts_kept(messages, counts, now=None):
+    """Whether counts that read away from home are still EQMod's own, so it may be started again there: EQMod set the board up
+    from home, the board has been on ever since (EQMod's word: on such a board it leaves the counts, and its home, as they
+    were), and the kit has not been recorded carried since. Anything else that sets the board up forgets it (direct.py
+    Board.ready, a changed link). 31 December 2026: its server killed part way through a move, the mount went on to the end of it
+    and EQMod would not start again, so a night could neither go on nor be parked."""
+    import kitwatch
+    now = now or time.time()
+    try:
+        at = float((records.read(SET_UP, empty=None) or {})["at"])
+    except (ValueError, KeyError, TypeError):
+        return False
+    return (tuple(counts) != (POWER_ON, POWER_ON)       # switched off since, and set up by something else
+            and any("already initialized" in words for words in messages) and 0 <= now - at < 24 * 3600
+            and float(kitwatch.status().get("since") or 0) < at)
+
+
+def still_the_motors(lead, say=print):
+    """A mount EQMod left on, stopped over its lead before EQMod opens it: it goes on with a move after its server has died, and
+    EQMod will not connect while a motor turns. Only stops; sets nothing up. Nothing answering is EQMod's to say."""
+    import direct
+    try:
+        link = direct.Serial(lead, config.hardware().get("mount", {}).get("baud", 9600))
+    except Exception as problem:            # noqa: BLE001
+        say(f"the lead could not be opened to stop the motors ({problem})")
+        return
+    try:
+        board = direct.Board(link)
+        for axis, name in ((direct.RA, "RA"), (direct.DEC, "Dec")):
+            if board.status(axis)["running"]:
+                board.halt(axis)
+                say(f"the {name} motor was still turning from before: stopped")
+    except (Exception, SystemExit) as problem:      # noqa: BLE001
+        say(f"whether the motors are still could not be read ({problem})")
+    finally:
+        link.close()
+
+
 def build_of(driver):
     """Which build of EQMod this is: several have called themselves 1.8. Its checksum, and the commit if BUILD.txt beside it says."""
     import hashlib
@@ -1114,6 +1160,8 @@ def serve(port=7624, say=print, at_home=False):
     # A stop (./ty jobs --stop sends SIGTERM) runs the finally below, so the
     # server goes with it (17 December 2026: it was left holding the port).
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
+    if SET_UP.exists():
+        still_the_motors(lead, say)
     server = subprocess.Popen(["indiserver", "-p", str(port), *drivers], env=env)
     # While it runs, ./ty mount stop goes through it first (EQMod holds the
     # EQDIR port): the mark names this process, so a stale one is ignored.
@@ -1154,7 +1202,14 @@ def serve(port=7624, say=print, at_home=False):
         fresh = not any("already initialized" in words for words in client.messages)     # EQMod's own word for a board left on
         if not at_pole_home(counts) and at_home and home_set_here(client, say):
             counts, fresh = counts_of(client), True
-        if not at_pole_home(counts):
+        kept = not at_pole_home(counts) and counts_kept(client.messages, counts)
+        if kept:
+            client.set(DEVICE, "TELESCOPE_ABORT_MOTION", ABORT="On")     # whatever was turning it has gone
+            client.pump(1.0)
+            counts = counts_of(client)
+            say(f"The mount was left on with EQMod's own counts: started where it stands (counts {counts[0]:.0f}, {counts[1]:.0f}), "
+                "and told to stop. ./ty mount home takes it home")
+        elif not at_pole_home(counts):
             client.set(DEVICE, "CONNECTION", DISCONNECT="On")
             raise Refusal("HANDSET_NOT_SET_UP", f"EQMod reads counts {counts[0]:.0f}, {counts[1]:.0f}, not its "
                           f"pole home {home[0]:.0f}, {home[1]:.0f}: it did not set the board up itself at home. Disconnected. "
@@ -1162,7 +1217,9 @@ def serve(port=7624, say=print, at_home=False):
                              "then start this again." if at_home else "The tube put home by hand with the mount left on: "
                              "start this again with --at-home, on the owner's word that it is at home (\"outside and "
                              "plugged in\" says so). Nothing for them to do."))
-        say(f"EQMod on {lead}, INDI port {port}, set up from home (counts {counts[0]:.0f}, {counts[1]:.0f})")
+        else:
+            set_up_from_home()
+            say(f"EQMod on {lead}, INDI port {port}, set up from home (counts {counts[0]:.0f}, {counts[1]:.0f})")
         if fresh:
             import readiness
             readiness.disturb(["home"], "the mount was switched on or put home by hand")

@@ -182,6 +182,7 @@ def link(to=None):
         return 1
     if to != now:
         config.save({("mount", "link"): to})
+        (config.DATA / "cache" / "eqmod-set-up.json").unlink(missing_ok=True)      # another way in may set the board up anew
     print(f"mount link: {now} -> {to}; the next command opens it. Then ./ty mount status")
     return 0
 
@@ -3140,6 +3141,8 @@ def stop_by_any_link(port=None, say=print):
         except (OSError, ValueError) as problem:
             tried.append(f"pid {held.get('pid')}: {problem}")
     ways = [first] + [x for x in ("handset", "wifi") if x != first]
+    if first == "indi":         # EQMod gone lets go of its lead, and the motors finish their move without it (31 December 2026)
+        ways.insert(1, "eqdir")
     # EQMod started on this mount by `indimount.py serve` owns the EQDIR
     # port, so a stop on the eqdir link cannot open it: while serve's mark
     # names a live process, the INDI link is tried first, whatever the
@@ -3365,6 +3368,15 @@ def refuse_example_site(site):
                                       "latitude and longitude before the mount is used.")
 
 
+def stopped_state(mount):
+    """The state after a stop. Stopped is the answer: where it points cannot be said without a home (a stop over the lead of an
+    EQMod that has died always finds none), and that is no failure of the stop."""
+    if (getattr(mount.s, "state", None) or {}).get("home", True) is None:
+        print("Stopped. No home is recorded, so where it is pointing is not known.")
+        return None
+    return report(mount)
+
+
 def act(args, site):
     """Carry a command out on the mount (or the simulated one). Returns the
     mount's state afterwards."""
@@ -3388,7 +3400,7 @@ def act(args, site):
         import testmode
         testmode.hold(f"mount.py {args.command}")
     if args.command == "stop" and not args.demo:
-        return stop_by_any_link(args.port).state()
+        return stopped_state(stop_by_any_link(args.port))
     mount = Mount(args.port, watch=not args.no_watch, demo=args.demo)
     if args.record:
         mount.record(args.record)
@@ -3466,11 +3478,7 @@ def act(args, site):
         if listening:
             mount.trace = None
             listening.finish(_axes_or_none(mount), outcome)
-    if args.command == "stop" and (getattr(mount.s, "state", None) or {}).get("home", True) is None:
-        # Stopped is the answer; where it points cannot be said without a home.
-        print("Stopped. No home is recorded, so where it is pointing is not known.")
-        return None
-    return report(mount)
+    return stopped_state(mount) if args.command == "stop" else report(mount)
 
 
 if __name__ == "__main__":

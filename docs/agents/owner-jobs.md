@@ -370,14 +370,7 @@ the commands are in that README.
 
 - `./ty nightsetup` (30 December 2026: the setup as one resumable command) on the real telescope: needs the kit outside and a clear spell, an agent only watching. Not yet met: Ekos's polar check and True home from it, the focuser, the mount server started by it. Then its row in `setup-times.md`, aiming at about 10 minutes, and its line in `validation.md`. After it, a night with no agent (`docs/development/night-from-a-chat.md`, step 2).
 - `./ty nightorder pause`: the mount goes on tracking until the paused run has stacked its picture (31 December, in the demo: minutes). `shoot.py` could let go of the mount as its last frame closes, and the pause stop it then.
-- **The mount after its server dies** (31 December 2026, the real mount, indoors, EQMod 1.8). `./ty mount point 343 54 --behind`, `kill -9` of
-  indiserver and EQMod as the slew began: the motors went on by themselves and finished the 10° move (Dec 9.90° from home, RA 0.77°). Then
-  `./ty indimount serve` refuses to start ("not its pole home"), so after a crash or a laptop power cut with the mount left on,
-  `./ty nightsetup` cannot go on, nor can anything stop or park the mount through EQMod. To build: serve keeps a record that it set the
-  board up from home, and starts again away from home only when that record stands and EQMod says the board was "already initialized" (check
-  that EQMod 1.8 says so); whatever else opens the board (`direct.py`, `hometest.py`, `leadtest.py`, `ekoshome.py`) clears it. A change to
-  a mount check: on simulators first, then this same kill again. **Until then the mount stands about 10° from home, indoors, to be put
-  home by hand or switched off before it is next used.**
+- The laptop restarting in a slew: nothing stops the mount until `./ty nightsetup` or `./ty indimount serve` is started again, and nothing starts either by itself. The motors go on to the end of the move they were given. (The server alone dying was mended on 31 December 2026: `docs/validation.md`.)
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.

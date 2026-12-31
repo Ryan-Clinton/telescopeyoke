@@ -349,6 +349,8 @@ class Board:
         """Switch the motors on if nothing has yet. Nothing turns."""
         for axis in (RA, DEC):
             if not self.status(axis)["ready"]:
+                # Set up here, not by EQMod: its counts, if it had any, went with the power (indimount.counts_kept).
+                (config.DATA / "cache" / "eqmod-set-up.json").unlink(missing_ok=True)
                 self.ask("F", axis)
 
     def halt(self, axis, wait=6.0):

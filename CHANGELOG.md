@@ -22,6 +22,8 @@ Work since 0.5.0, to 30 December 2026. How far each is proven is in [Validation]
 - **A whole night by its targets**, `./ty nightorder`: setup, each target, parked, with pause and resume. A chat may be permitted to use it,
   on the pretend telescope only so far; on the real one a chat still only reads ([design](docs/development/night-from-a-chat.md)).
 - A night's end given to the schedule as its last step now parks: it had stopped the schedule, and itself, first.
+- **The mount's server can be started again after a crash** with the mount left on away from home, and `./ty mount stop` reaches the motors
+  when that server has gone. It had refused until the tube was put home by hand.
 - `./ty mount findhome` run again after its result was rejected now visits every place again; it reused the rejected ones.
 - **"Park it" is one command**, `./ty emergency-park`: the run stopped, the camera warming and the mount sent home at
   once, whatever the schedule is doing.
