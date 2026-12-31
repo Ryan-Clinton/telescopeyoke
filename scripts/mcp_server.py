@@ -116,7 +116,8 @@ NIGHT_TOOLS = {
             "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),
     "start_night": (
         "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "
-        "computer. Asked again for the same plan it starts nothing more. It goes on by itself when this chat is closed.",
+        "computer. Asked again for the same plan it starts nothing more. It goes on by itself when this chat is closed. If the person has "
+        "said when they will bring the telescope in, record it then with change_schedule, coming_in.",
         _PLAN, ["plan"], lambda a, by: _order().start(a["plan"], by), False),
     "change_night": (
         "Swap the targets still to come tonight for a prepared plan's. What is being imaged now goes on.",

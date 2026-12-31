@@ -319,15 +319,20 @@ def sky():
 
 
 def set_sky(**changes):
-    import json
-    state = dict(sky(), **changes)
-    state["focus"] = max(-12, min(12, int(state["focus"])))
+    # Under a lock: the camera counts its frames here while a person brings
+    # the cloud over (31 December 2026: a frame's count put the cloud away again).
+    import records
+
+    def put(kept):
+        state = dict(SKY, **kept)
+        state.update(changes)
+        state["focus"] = max(-12, min(12, int(state["focus"])))
+        kept.clear()
+        kept.update(state)
+        return state
     path = _sky_file()
     path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_suffix(".part")
-    partial.write_text(json.dumps(state), encoding="utf-8")
-    partial.replace(path)
-    return state
+    return records.change(path, put, empty={})[1]
 
 
 def recentred():

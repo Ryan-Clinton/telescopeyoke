@@ -925,7 +925,7 @@ def run_check(args):
     frames = None
     seen = {}
     live = Broadcast("check", usual, picture=lambda: seen.get("lum"))
-    progress(f"opening the camera (INDI port {args.port})")
+    progress("opening the pretend camera" if config.DEMO else f"opening the camera (INDI port {args.port})")
     try:
         with focusing_camera(args.port, MOTOR_GAIN) as cam:
             frames = Watched(cam, MOTOR_EXPOSURE)

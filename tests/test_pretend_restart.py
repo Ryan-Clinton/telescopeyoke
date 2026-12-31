@@ -41,3 +41,14 @@ def test_no_skyline_is_said(monkeypatch):
         "night": "2026-12-30", "margin": 0, "min_altitude": 20, "skyline_points": 0, "sessions": [], "verdict": "every frame clear"})
     got = skylinecheck.run(argparse.Namespace(night="2026-12-30"), say=lambda s: None)
     assert got["verdict"].startswith("no skyline has been measured")
+
+
+def test_cloud_brought_over_while_frames_are_counted_stays(monkeypatch, tmp_path):
+    import threading
+    monkeypatch.setattr(simulator, "_sky_file", lambda: tmp_path / "sky.json")
+    counting = threading.Thread(target=lambda: [simulator.set_sky(frames=n) for n in range(60)])
+    counting.start()
+    for on in (True, False) * 10 + (True,):
+        simulator.set_sky(cloud=on)
+    counting.join()
+    assert simulator.sky()["cloud"] is True and simulator.sky()["frames"] == 59
