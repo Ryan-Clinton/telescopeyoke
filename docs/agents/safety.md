@@ -36,7 +36,8 @@ centring turn or steering is going, it stops that move. It does not reach
 tracking with no command running, PHD2's pulses or another INDI client
 (`docs/roadmap.md`, "The mount's limits"): `./ty mount stop` is what stops
 the mount whoever moved it. A telescope recorded outside and left tracking by any of them is found by the ten-minute guard, and from then on looked
-at every two minutes until it is still: past the hour angle's limit or near the Sun it is stopped. Rule 1 is a convention: nothing in the code can tell a person's
+at every two minutes until it is still: past the hour angle's limit it is stopped. Tracking near the Sun is told and not stopped, as the Sun comes
+nearer to a tube that stands still. Rule 1 is a convention: nothing in the code can tell a person's
 request from an agent's own idea when both run the same command.
 
 **A pretend run is kept off the real kit; it is not a complete sandbox.** Several sessions work on one computer, often with the camera cold, and Ekos ends
@@ -64,19 +65,19 @@ that makes the telescope wait for a person ([AGENTS.md](../../AGENTS.md), "Auton
 |---|---|---|
 | 40° from the Sun, and 20° on the way to a place | eyes and the camera | kept; the way there is new, as only its end was checked. A move home is never refused |
 | Hours from the meridian | the tube meets a tripod leg: measured on one rig, 7.5 h | 7.5 h there and never more anywhere; 6 h where nobody has measured it |
-| 20° up | the picture, not the mount | kept for aimed moves; the watch over a telescope no chat pointed does not stop it for being low |
+| 20° up | the picture; and the tripod was measured clear only down to 21° | kept for aimed moves; the watch over a telescope no chat pointed does not stop it for being low |
 | The motion lock | a person makes it; no code does | kept, and never lifted by an agent. A fault that can be put right makes a doubt (below), not a lock |
 | Handset set up, home recorded, the Dec motor's way seen once | demonstrated faults | once a rig or a power-on, not once a night |
 | One command moves it; stop always works and is read back; a dry run first | demonstrated faults | kept: none waits for a person |
 | A connection is permitted here | secure sign-in, which both directories ask for | once a connection, not once a conversation; kept till taken back |
-| Arming | the agents' design | a night's, or a standing one given once. Never from a chat |
+| Arming | the agents' design | a night's, or a standing one given once. Never from a chat; but with a standing one, a permitted chat's record that the kit is outside is what brings it into force, and the phone is told |
 | A chat's telescope is sent home after two hours unasked | the agents' choice, against one forgotten in the cold | kept for what a chat pointed by itself; no night, plan or other command is ended by it |
 | The watch | the owner's mount tracks until told to stop | whoever pointed it; ends only when it is seen still |
-| No move while the count is in doubt | a clutch that slipped 50° unnoticed | the stars can end it: `./ty mount confirm`, nothing moved. A count they show to be wrong still needs home recorded with the tube there |
+| No move while the count is in doubt | a clutch that slipped 50° unnoticed | the stars can end it: `./ty mount confirm`, nothing moved. A count they show to be wrong still needs home recorded with the tube there; so does a small move that did not turn the tube, which the stars cannot tell from one that did |
 | Rain warns, never parks | the owner, 26 December 2026 | kept |
 | Cooling and warming a degree a minute | the camera | kept |
 | 12 targets; 5 minutes at the least, 20 for a star; 10 hours at the most; a plan good for 12 hours; a pause for 2 | nothing: agents' guesses | gone. 100 targets is what one message holds; a pause lasts till morning |
-| No night resumed after a restart | arming ended with it | under a standing arming it goes on by itself, three tries at the most |
+| No night resumed after a restart | arming ended with it | under a standing arming it goes on by itself, in the same night's dark, three tries at the most, and only with the mount still tracking: one that lost its power has lost its place. Otherwise the phone is told |
 | No chat moving a mount on Windows | the guard was Linux's | the same guard by Task Scheduler. Not yet run on Windows, nor any mount driven there |
 
 **Still true:** nothing on a computer that has died can stop the mount, whoever moved it

@@ -1065,7 +1065,7 @@ class Mount:
             if last and moved.solved(abs(hours_out * 15 - last[0]), abs(wrap(actual[0] - last[1])),
                                      f"pointing survey, hour angle {hours_out:+g} h"):
                 self.stop()
-                raise moved.refusal(f"After a move of {abs(hours_out * 15 - last[0]):.0f}° the sky is "
+                raise moved.refusal(turned=abs(hours_out * 15 - last[0]), what=f"After a move of {abs(hours_out * 15 - last[0]):.0f}° the sky is "
                                     "where it was.")
             last = (hours_out * 15, actual[0])
             row = {"hour_angle_h": hours_out, "side": side_name(west),
@@ -1856,7 +1856,7 @@ class Mount:
         if not sun:
             return
         ra_axis, dec_axis = self.axes()
-        begin = (wrap(ra_axis) - MERIDIAN_RA_AXIS, wrap(dec_axis))
+        begin = (wrap(ra_axis) - MERIDIAN_RA_AXIS, (dec_axis + 90) % 360 - 90)      # Dec -10 on the west side is 190, not -170
         end = (hour_angle - 180, 180 - dec) if hour_angle > 0 else (hour_angle, dec)      # the west side: over the pole
         near = nearest_on_the_way(begin, end, sun)
         if near < min(SUN_PATH, apart(begin, sun) - 1):
@@ -1880,9 +1880,11 @@ class Mount:
         off = wrap(actual[0] - hour_angle), actual[1] - dec
         right = max(map(abs, off)) <= COUNTS_RIGHT
         moved.log({"by": "plate solve", "verdict": "counts right" if right else "counts wrong", "off_deg": [round(float(v), 2) for v in off]})
-        ended = right and moved.cleared("the stars")
+        ended = right and moved.stars_settle(COUNTS_RIGHT) and moved.cleared("the stars")
+        still = "" if ended or not (right and moved.doubt()) else (" But the doubt was whether it turns, and so small a move would not show: it stands until "
+                                                                    "somebody has seen it turn, and home or a sync is recorded.")
         self.say(f"The stars put the tube {off[0]:+.1f}° in hour angle and {off[1]:+.1f}° in Dec from the mount's own count: " + (
-            "the count is right." + (" The doubt about it is over." if ended else "") if right else
+            "the count is right." + (" The doubt about it is over." if ended else still) if right else
             "THE COUNT IS WRONG. Home has to be recorded again with the tube there (./ty mount sethome)."))
 
     def save_clock(self, site):
@@ -1994,7 +1996,7 @@ class Mount:
                 import moved
                 if moved.unchanged(last, miss, f"GoTo {target['id']}"):
                     self.stop()
-                    raise moved.refusal(f"A correction of {math.hypot(*last) * 60:.0f}' left the target "
+                    raise moved.refusal(turned=math.hypot(*last), what=f"A correction of {math.hypot(*last) * 60:.0f}' left the target "
                                         "exactly as far off as before.")
             last = miss
             if max(abs(miss[0]), abs(miss[1])) < CENTRED:
@@ -2222,10 +2224,14 @@ def apart(one, other):
 
 
 def nearest_on_the_way(begin, end, sun):
-    """The least distance from the Sun, both axes turning at one speed until each has arrived."""
+    """The least distance from the Sun, both axes turning until each has arrived: at one speed, and with either at half the other's."""
     turns = [b - a for a, b in zip(begin, end)]
-    steps = int(max(map(abs, turns))) + 1
-    return min(apart([a + math.copysign(min(i, abs(t)), t) for a, t in zip(begin, turns)], sun) for i in range(steps + 1))
+    near = 180.0
+    for speeds in ((1, 1), (1, 0.5), (0.5, 1)):
+        steps = int(max(abs(t) / speed for t, speed in zip(turns, speeds))) + 1
+        near = min(near, *(apart([a + math.copysign(min(i * speed, abs(t)), t) for a, t, speed in zip(begin, turns, speeds)], sun)
+                           for i in range(steps + 1)))
+    return near
 
 
 def refuse_near_sun(hour_angle, dec, site):

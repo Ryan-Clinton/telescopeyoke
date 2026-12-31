@@ -56,34 +56,78 @@ def lost(monkeypatch, status="running"):
     monkeypatch.setattr(schedule, "alive", lambda pid: False)
     monkeypatch.setattr(moved, "doubt", lambda: None)
     monkeypatch.setattr(mount, "motion_locked", lambda: None)
+    monkeypatch.setattr(mount, "owner", lambda: None)
+    monkeypatch.setattr(schedule, "busy", lambda: False)
+    monkeypatch.setattr(schedule, "in_the_dark", lambda t: True)
     monkeypatch.setattr(nightorder, "looked_after", lambda: None)
 
 
-def test_a_night_that_lost_its_runner_goes_on(outside, monkeypatch):
+TRACKS = {"state": "tracking"}
+
+
+def twice(launch, look=lambda: TRACKS, later=600):
+    """The guard's two looks."""
+    first = nightorder.recover(launch=launch, look=look)
+    return first, nightorder.recover(now=time.time() + later, launch=launch, look=look)
+
+
+def test_a_night_that_lost_its_runner_goes_on(outside, night, monkeypatch):  # noqa: F811
     lost(monkeypatch)
     begun = []
     launch = lambda *words, **more: begun.append(words)
     nightorder.arm("23:59")
-    assert not nightorder.recover(launch=launch)                        # for one night's arming, a restart ends it
+    assert twice(launch) == (False, False)                              # for one night's arming, a restart ends it
     nightorder.arm(standing=True)
     monkeypatch.setattr(nightorder, "ready", lambda: False)
-    assert nightorder.recover(launch=launch) and begun == [("schedule", "schedule", "run")]
-    left = [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"]
-    assert left == ["Setup", "M31 (again)", "M33"]
-    assert not nightorder.recover(now=time.time() + 120, launch=launch)      # not again at once
+    assert twice(launch) == (False, True) and begun == [("schedule", "schedule", "run")]
+    queued = lambda: [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"]
+    assert queued() == ["Setup", "M31 (again)", "M33"]
+    # it did not come up: tried again, with nothing queued twice, and given up in the end, said once
+    for n in range(1, 12):
+        nightorder.recover(now=time.time() + 600 + n * 1900, launch=launch, look=lambda: TRACKS)
+    assert len(begun) == nightorder.RECOVERIES and queued() == ["Setup", "M31 (again)", "M33"]
+    assert sum("does not go on by itself" in words for words in night["told"]) == 1
 
 
-@pytest.mark.parametrize("why", ["failed", "doubt", "lock", "in"])
-def test_and_not_when_something_is_wrong_or_somebody_stopped_it(outside, monkeypatch, why):
+@pytest.mark.parametrize("why, told", [("failed", False), ("doubt", True), ("lock", True), ("in", True), ("at home", True), ("silent", True), ("day", True),
+                                       ("parking", False), ("held", False)])
+def test_and_not_when_something_is_wrong_or_somebody_stopped_it(outside, night, monkeypatch, why, told):  # noqa: F811
     lost(monkeypatch, "failed" if why == "failed" else "running")
     nightorder.arm(standing=True)
+    look = {"at home": lambda: {"state": "stopped"}, "silent": lambda: None}.get(why, lambda: TRACKS)
     if why == "doubt":
         monkeypatch.setattr(moved, "doubt", lambda: "since 01:00: it slipped")
     if why == "lock":
         monkeypatch.setattr(mount, "motion_locked", lambda: "a cable")
     if why == "in":
         outside["state"] = "in"
-    assert not nightorder.recover(launch=lambda *a, **k: pytest.fail("started"))
+    if why == "day":
+        monkeypatch.setattr(schedule, "in_the_dark", lambda t: False)
+    if why == "parking":
+        monkeypatch.setattr(nightorder, "homing", lambda: "park")
+    if why == "held":
+        monkeypatch.setattr(mount, "owner", lambda: {"pid": 1})
+    night["told"].clear()
+    twice(lambda *a, **k: pytest.fail("started"), look)
+    assert any("does not go on by itself" in words for words in night["told"]) == told
+
+
+def test_putting_the_kit_away_ends_a_nights_arming_and_not_a_standing_one(outside):
+    nightorder.arm("23:59")
+    nightorder.put_away()
+    assert nightorder.unarmed()
+    nightorder.arm(standing=True)
+    nightorder.put_away()
+    assert nightorder.unarmed() is None
+
+
+def test_a_chat_that_brings_a_standing_arming_into_force_is_told_of(outside, night):  # noqa: F811
+    import chattools
+    chattools.allowed("record_where_telescope_is", {"where": "outside"})
+    assert not any("recorded the telescope as outside" in words for words in night["told"])
+    nightorder.arm(standing=True)
+    chattools.allowed("record_where_telescope_is", {"where": "outside"})
+    assert any("recorded the telescope as outside" in words for words in night["told"])
 
 
 def test_a_pause_lasts_the_night(monkeypatch):
@@ -116,6 +160,24 @@ def test_the_way_to_a_place_keeps_off_the_sun():
     assert mount.apart((0.0, 100.0), (180.0, 80.0)) < 0.01               # over the pole is the other side of the sky
 
 
+def test_the_way_from_the_west_side_below_the_equator(monkeypatch):
+    """Hour angle +30, Dec -18 (the axis at 198) to Dec +64: the Sun at Dec +23 is on the way."""
+    monkeypatch.setattr(mount, "sun_place", lambda site: (30.0, 23.0))
+    tube = Tube((mount.MERIDIAN_RA_AXIS + 30 - 180, 198.0), None)
+    with pytest.raises(interface.Refusal, match="The way there"):
+        mount.Mount.clear_of_sun(tube, 30.0, 64.0, {})
+    mount.Mount.clear_of_sun(Tube((mount.MERIDIAN_RA_AXIS + 30 - 180, 110.0), None), 30.0, 64.0, {})      # from Dec +70, away from it
+    monkeypatch.setattr(mount, "sun_place", lambda site: None)
+    mount.Mount.clear_of_sun(tube, 30.0, 64.0, {})                      # and by night nothing is asked
+
+
+@pytest.mark.parametrize("more, settled", [({}, True), ({"stuck": True, "turned": 0.4}, False), ({"stuck": True}, False), ({"stuck": True, "turned": 15}, True)])
+def test_the_stars_do_not_say_that_it_turns(monkeypatch, tmp_path, more, settled):
+    monkeypatch.setattr(moved, "SUSPECT", tmp_path / "suspect.json")
+    moved.suspect("something", **more)
+    assert moved.stars_settle(2.0) == settled and "something" in moved.doubt()
+
+
 class Tube:
     unsolved = None
 
@@ -140,6 +202,7 @@ def test_a_doubt_is_settled_by_the_stars(monkeypatch, axes, sees, over):
     monkeypatch.setattr(mount, "where", lambda found, site, when: (*sees, 50.0))
     monkeypatch.setattr(moved, "log", lambda entry: None)
     monkeypatch.setattr(moved, "cleared", lambda how: ended.append(how) or True)
+    monkeypatch.setattr(moved, "stars_settle", lambda within: True)
     tube = Tube(axes, sees)
     mount.Mount.confirm(tube, {})
     assert bool(ended) == over and ("WRONG" in tube.said[0]) != over

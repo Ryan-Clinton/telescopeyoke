@@ -452,7 +452,7 @@ def _measure(scope, site, step=STEP, skyline=None):
             ha, dec, alt = mount.where(found, site, found["when"])
             import moved
             if points and moved.solved(step, abs(mount.wrap(ha - points[-1][0])), f"polar alignment, position {i + 1}"):
-                raise moved.refusal(f"After a turn of {step:.0f}° the sky is where it was: hour angle "
+                raise moved.refusal(turned=step, what=f"After a turn of {step:.0f}° the sky is where it was: hour angle "
                                     f"{points[-1][0] / 15:+.3f} h before, {ha / 15:+.3f} h now.")
             # The fit takes it that only the RA axis turned between the three,
             # and it is touchy: 0.01° on one picture's Dec moves the answer by

@@ -513,7 +513,7 @@ def test_one_kept_from_seeing_it_says_so(inside, monkeypatch):
     assert did == [] and "has not answered for an hour" in inside["told"][0] and 2 <= len(inside["told"]) <= 6
 
 
-@pytest.mark.parametrize("why, most", [("it is 7.6 hours from the meridian", 0.2), ("it is near the Sun", 0.2), ("it is only 12 degrees up", 0.5)])
+@pytest.mark.parametrize("why, most", [("it is 7.6 hours from the meridian", 0.2), ("it is only 12 degrees up", 0.5)])
 def test_what_could_harm_it_waits_for_nobody(inside, monkeypatch, why, most):
     hours = {}
 
@@ -523,6 +523,20 @@ def test_what_could_harm_it_waits_for_nobody(inside, monkeypatch, why, most):
     monkeypatch.setattr(nightorder.Hold, "stopped_for", lambda self, w, now, who: clocks.append(now / 3600) or hours.update(stopped=True))
     by_hours(monkeypatch, inside, limit=do_at, owner=lambda h: {"pid": 1}, mount_at=lambda h: at("stopped") if h > 2 else at())
     assert clocks and clocks[0] <= most and (("only" in why) == (clocks[0] > 0.15))
+
+
+@pytest.mark.parametrize("elsewhere", [True, False])
+def test_one_near_the_sun_is_told_and_not_stopped_where_it_would_come_nearer(inside, monkeypatch, elsewhere):
+    moved_by_a_chat(**({"elsewhere": True} if elsewhere else {}))
+    _, did, _ = by_hours(monkeypatch, inside, limit=lambda h: "it is near the Sun", owner=lambda h: None if elsewhere else {"pid": 1},
+                         mount_at=lambda h: at("stopped") if h > 2 else at())
+    assert did == [] and "come nearer" in inside["told"][0]
+
+
+def test_one_no_chat_pointed_that_is_switched_off_is_no_alarm(inside):
+    moved_by_a_chat(elsewhere=True)
+    _, did, _ = held([at(), None])
+    assert did == [] and len(inside["told"]) == 1 and "switched it off" in inside["told"][0] and nightorder.left()["closed"]
 
 
 def test_one_that_no_chat_pointed_is_watched_too(night, monkeypatch):  # noqa: F811

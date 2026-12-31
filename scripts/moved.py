@@ -168,14 +168,24 @@ def _keep_pair(before, after, name):
 SUSPECT = config.DATA / "cache" / "mount-suspect.json"
 
 
-def suspect(what):
+def suspect(what, stuck=False, turned=None):
     """Keep that the mount's counts may not be where the tube is. It stands
     until pointing is found again (cleared): a plate solve synced
     (mount.py sync), or home recorded with the tube there (sethome,
     truehome). Another move, however attended, does not clear it
     (3 December 2026: the Dec gear slipped, and a move counted as made is
     not a tube that turned)."""
-    records.write(SUSPECT, {"when": time.time(), "why": what}, indent=None)
+    records.write(SUSPECT, {"when": time.time(), "why": what, **({"stuck": True, "turned_deg": round(float(turned or 0), 2)} if stuck else {})}, indent=None)
+
+
+def stars_settle(within):
+    """Whether finding the counts right to `within` degrees answers the doubt. Where it was that the tube did not turn, only if that turn was
+    far larger: after a move of 10 degrees that was not made, the counts would be 10 out."""
+    try:
+        found = json.loads(SUSPECT.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return not found.get("stuck") or found.get("turned_deg", 0) >= 4 * within
 
 
 def cleared(how):
@@ -195,11 +205,11 @@ def doubt():
         return None
 
 
-def refusal(what):
+def refusal(what, turned=None):
     """MOUNT_NOT_MOVING, and kept (suspect): nothing run unattended moves the
     mount until pointing is found again (Mount.may_move). A slipped clutch or a tube
     held by a leg is not a fault a retry clears; the retry drives it again."""
-    suspect(what)
+    suspect(what, stuck=True, turned=turned)
     return interface.Refusal(
         "MOUNT_NOT_MOVING",
         f"{what} The mount reports each move as made, but the telescope does not seem to be turning. "
@@ -246,7 +256,7 @@ class Watch:
             _keep_pair(before, lum, time.strftime("%Y%m%d-%H%M%S"))
             if self.stuck >= self.patience:
                 raise refusal(f"The last {self.stuck + 1} pictures show the same view{' (' + where + ')' if where else ''}: "
-                              f"it moved {seen:g}° where the mount was turned {turned_deg:.1f}°.")
+                              f"it moved {seen:g}° where the mount was turned {turned_deg:.1f}°.", turned_deg)
         return verdict
 
 

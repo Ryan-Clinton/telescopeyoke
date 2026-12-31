@@ -114,7 +114,8 @@ Connecting lets a chat ask. Two more things, done at the telescope's computer an
    conversation held through it, not one.
 2. **Arm the night:** `./ty nightorder arm --until 06:00`. Without it a plan can be prepared and not started. It ends at that hour (07:00 if none is given, or 16 hours on when armed by day), when the
    night ends, when the telescope is brought in, or when you turn it off. **Or once for every night:** `./ty nightorder arm --standing` holds
-   whenever the telescope is recorded outside, through a restart too, until `disarm`; a night that loses what runs it then goes on by itself. For a first trial indoors, `./ty nightorder arm --trial`: one hour,
+   whenever the telescope is recorded outside, by you or by a chat you have permitted (your phone is told), through a restart too, until `disarm`; a night that
+   loses what runs it then goes on by itself, if the mount has kept its power. For a first trial indoors, `./ty nightorder arm --trial`: one hour,
    single moves only, no night.
 
 Within that, a chat needs no approval for each step. It cannot pass a limit: height, the Sun, the meridian, one command

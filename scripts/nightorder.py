@@ -51,8 +51,8 @@ TOLD_AGAIN_S = 900      # one that cannot be stopped is told again after this, t
 FAULTY_S = 600          # no look possible for this long, for a fault of our own: it is stopped, and somebody told
 PARKING_S = 900         # a night's end parks it within this of being recorded: until then that is its to do
 OTHERS_S = 600          # under the least altitude this long while a night, a job or a command has it: stopped all the same. Some look low on purpose
-PAST_S = LOOK_S         # past the hour angle's limit or near the Sun, whoever has it: stopped at the second look
-RECOVER_S, RECOVERIES = 1800, 3     # a night whose runner is gone: between tries to go on with it, and how many
+PAST_S = LOOK_S         # past the hour angle's limit, whoever has it: stopped at the second look
+RECOVER_S, RECOVERIES, LOST_S = 1800, 3, 300        # a night whose runner is gone: between tries to go on with it, how many, and how long it is seen gone first
 TRIAL_S = 3600          # a trial indoors, somebody beside it: the longest one arming lasts
 TRIAL = ("go_to", "point_at", "nudge_axis", "go_home")       # and all that may move it then
 SETTLE_S, LEFT_S = 120, 12 * 3600      # a move asked for is under way by then; one left longer ago than this is no longer the chat's
@@ -118,6 +118,20 @@ def need_guard():
 def disarm():
     ARMED.unlink(missing_ok=True)
     return state()
+
+
+def standing():
+    try:
+        return bool((records.read(ARMED, empty=None) or {}).get("standing"))
+    except ValueError:
+        return False
+
+
+def put_away():
+    """The kit put away or covered: a night's arming is over, and a chat recording it outside again does not bring it back. A standing one is
+    for every night it is out, and waits for the next."""
+    if not standing():
+        ARMED.unlink(missing_ok=True)
 
 
 def open_demo():
@@ -490,33 +504,58 @@ def go_on(by, now, launch=None):
     return dict(state(now), said="going on" + (f", with {again['label']} again first" if again else ""))
 
 
-def recover(now=None, launch=None):
+def recover(now=None, launch=None, look=None):
     """By the ten-minute guard: a night whose runner is gone with a step still under way (this computer restarted, or the runner was lost) is
     gone on with, the setup first where the telescope is no longer ready. Only under a standing arming: that is the owner's word for it. A
-    night stopped by a step's own fault, or because somebody asked, is not: it has no step under way."""
+    night stopped by a step's own fault, or because somebody asked, is not: it has no step under way.
+
+    Twice seen lost, ten minutes apart, so that a park or a night's end has time to say so. In that night's own dark. And only a mount still
+    tracking: one that lost its power has lost its count too, reads as at home wherever the tube is, and does not track."""
     import mount
     import moved
     import schedule
     now = now or time.time()
     kept = records.read(ARMED, empty=None) or {}
     on = halted(now) if kept.get("standing") else None
-    if not on or unarmed(now) or using() or moved.doubt() or mount.motion_locked():
+    if not on or on.get("given_up"):
         return False
     lost = [s for s in schedule.load()["steps"] if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
-    tries = [t for t in on.get("recovered", []) if t > on["started"]]
-    if not lost or len(tries) >= RECOVERIES or tries and now - tries[-1] < RECOVER_S:
+    tries = on.get("recovered", [])
+    begun = bool(tries) and on.get("going_on")          # put back in the queue already, and what runs it did not come up
+    if not (lost or begun) or tries and now - tries[-1] < RECOVER_S:
         return False
+    if not on.get("lost_at"):
+        records.write(RUNNING, dict(on, lost_at=now))
+        return False
+    if now - on["lost_at"] < LOST_S or using() or homing() or mount.owner() or schedule.busy():
+        return False
+
+    def give_up(why):
+        records.write(RUNNING, dict(on, given_up=why))
+        tell(f"The night lost what ran it (a restart, or a fault) and does not go on by itself: {why}. resume_night, or ./ty nightorder resume, "
+             "goes on with it once that is seen to.")
+        return False
+    if unarmed(now) or now - on["started"] > ARMED_H * 3600 or not (config.DEMO or schedule.in_the_dark(now)):
+        return give_up("it is no longer that night, or the telescope is not out")
+    if moved.doubt() or mount.motion_locked():
+        return give_up("where the telescope points is in doubt, or its motion is locked")
+    if len(tries) >= RECOVERIES:
+        return give_up(f"it was tried {RECOVERIES} times")
+    at = (look or schedule.mount_state)()
+    if not at or at["state"] != "tracking":
+        return give_up("the mount does not say it is still tracking, so it may have lost its power, and its place with it")
     with records.locked(RUNNING):
         looked_after()
         for step in reversed(lost):
             schedule.mark_id(step["id"], status="failed", finished=now, exit=None, interrupted=True)
             schedule._requeue(dict(step, status="failed"), 0, "the runner was lost under it")
-        if not ready() and not any(schedule.is_setup(s) for s in lost):
+        if lost and not ready() and not any(schedule.is_setup(s) for s in lost):
             queued = [s["id"] for s in schedule.load()["steps"] if s["status"] == "queued"]
             schedule._replan([{"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]}, *queued], "")
-        records.write(RUNNING, dict(on, resumed=now, recovered=[*tries, now]))
+        records.write(RUNNING, {**{k: v for k, v in on.items() if k != "lost_at"}, "resumed": now, "recovered": [*tries, now], "going_on": True})
         (launch or away)("schedule", "schedule", "run")
-    tell("The night had lost what ran it (a restart, or a fault). It goes on by itself, with " + ", ".join(s["label"] for s in lost) + " again.")
+    tell("The night had lost what ran it (a restart, or a fault). It is being gone on with by itself" + (
+        ", with " + ", ".join(s["label"] for s in lost) + " again." if lost else "."))
     return True
 
 
@@ -553,7 +592,7 @@ def past_a_limit(at, ahead_s=0, low_too=True):
         try:
             mount.refuse_near_sun(hour_angle, dec, site)
         except interface.Refusal:
-            return "near the Sun"
+            return SUN
         return None
     now, soon = there(0), there(ahead_s) if ahead_s else None
     return f"it is {now}" if now else f"it is about to be {soon}" if soon else None
@@ -571,7 +610,8 @@ def ty(*words):
 
 # A telescope a chat has pointed. LEFT says when one last moved it, and whether that has been seen to its end.
 
-LOW = "only "           # how the least altitude is said: it keeps pictures out of the murk, and nothing is harmed below it
+LOW = "only "           # how the least altitude is said: it keeps pictures out of the murk. The tripod was measured clear down to 21 degrees up
+SUN = "near the Sun"    # one that tracks keeps its distance from it; one stopped has it come nearer, 15 degrees an hour
 FAULT_KEYS = ("problem", "problem_at", "silent")
 
 
@@ -612,7 +652,8 @@ def watched(begin, going_home=False):
 
 def watch_any(launch=None, look=None):
     """By the ten-minute guard: a telescope outside and tracking that nothing watches, whoever pointed it (a command here, Ekos, the
-    handset), is watched too. That watch stops it past the hour angle's limit or near the Sun, never sends it anywhere, and ends when it is still."""
+    handset), is watched too. That watch stops it past the hour angle's limit, tells of the Sun, never sends it anywhere, and ends when it is still.
+    A mount that does not answer is not told of: by day it is most often switched off."""
     import kitwatch
     import schedule
     kept = left()
@@ -790,6 +831,9 @@ class Hold:
     def stopped_for(self, why, now, who):
         """Past a limit while a night, a job or a command has it (PAST_S, or OTHERS_S where it is only low): stopped where it is, and told. It
         is watched on."""
+        if SUN in why:
+            return self.unsafe_told(now, f"The telescope is tracking within 40 degrees of the Sun, while {who} has it. It is not stopped, as the Sun would "
+                                         "come nearer to one that stands still. Send it home, or cover it.")
         self.past = None
         done, _ = self.do("mount", "stop")
         if not (done and self.still()):
@@ -841,6 +885,9 @@ class Hold:
                                       "cannot be seen. Look at it.")
             if self.unseen < UNSEEN or other and self.unseen * LOOK_S < HOLD_S:         # the lead may be that one's
                 return None
+            if self.others_now and not self.failed:     # switched off, most likely. The guard watches it again if it answers and tracks
+                tell("The telescope was tracking, and its mount no longer answers: it is no longer watched. If you switched it off, nothing is needed.")
+                return self.done("the mount no longer answers")
             why, can_go = "it has stopped answering", False
         else:
             self.unseen = 0
@@ -892,7 +939,9 @@ class Hold:
         self.past = None
         if can_go and not config.DEMO and kitwatch.status().get("state") != "out":
             can_go = False                          # covered or indoors: hands may be on it, so it is stopped and not turned
-        can_go = can_go and not self.others_now     # nobody asked this for a move: a stop harms nothing
+        if self.others_now and SUN in why and can_go:
+            return self.stopped_for(why, now, "somebody")
+        can_go = can_go and not self.others_now     # nobody asked this for a move
         went, said = self.do("mount", "home") if can_go else (False, "")
         if not went and not limit and self.others(said, now):
             return None
@@ -909,7 +958,7 @@ class Hold:
 
     @staticmethod
     def grace(why):
-        """How long another may leave it past this limit: the hour angle's and the Sun's are the ones that harm it."""
+        """How long another may leave it past this limit: the hour angle's is the one that breaks things."""
         return OTHERS_S if LOW in why else PAST_S
 
     def keep_elsewhere(self):
@@ -920,7 +969,7 @@ class Hold:
             if kept.get("at") == self.mark:
                 records.write(FOLDER / "left.json", {**kept, "elsewhere": True})
         tell("The telescope is pointing somewhere else than the chat left it, and is still tracking. If that was you, nothing is needed: it is left to "
-             "you, and stopped only at the hour angle's limit or near the Sun. If it was not, look at it.")
+             "you, and stopped only at the hour angle's limit. If it was not, look at it.")
 
     def others(self, said, now):
         """Whether a command was refused because another program has the mount, and has not had it for two hours yet."""

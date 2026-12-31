@@ -613,6 +613,9 @@ def allowed(name, given=None):
         if nightorder.beginning() or (schedule.mount_state() or {}).get("state") != "stopped":
             refuse("Not recorded: the telescope was last pointed by a chat and the mount does not say it is still, so it is being watched over. "
                    "stop_mount or go_home first; or somebody records it indoors at the telescope's computer.", "MOUNT_NOT_MOVING")
+    if name == "record_where_telescope_is" and given["where"] == "outside" and nightorder.standing():
+        nightorder.tell("A chat has recorded the telescope as outside, and by your standing arming a permitted chat may now move it. If it is not outside: "
+                        "./ty kitwatch --in.")
     if name == "record_home":
         at_its_home(nightorder)
     night = nightorder.state()["running"] if level in ("camera", "move") and name not in DURING else None

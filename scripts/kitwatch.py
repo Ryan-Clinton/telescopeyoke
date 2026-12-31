@@ -91,7 +91,7 @@ def main(argv=None):
         records.write(KIT, rec)
         if not args.out and before.get("state") == "out":
             import nightorder
-            nightorder.ARMED.unlink(missing_ok=True)      # put away or covered: a chat recording it outside again must not bring the arming back
+            nightorder.put_away()
         if args.brought_in:
             import nightorder
             nightorder.brought_in()     # whatever a chat last pointed is not standing there now, unless it is still turning
