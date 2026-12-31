@@ -48,6 +48,7 @@ HOLD_S, LOOK_S, JOBS_S = 2 * 3600, 120, 20      # a telescope left tracking by a
 AHEAD_S = 600           # it is sent home this long before a limit: four looks, any of which may fail, and the way home
 TOLD_AGAIN_S = 900      # one that cannot be stopped is told again after this, then after twice as long each time, up to four hours
 FAULTY_S = 600          # no look possible for this long, for a fault of our own: it is stopped, and somebody told
+PARKING_S = 900         # a night's end parks it within this of being recorded: until then that is its to do
 OTHERS_S = 600          # past a limit this long while a night, a job or a command has it: stopped all the same
 TRIAL_S = 3600          # a trial indoors, somebody beside it: the longest one arming lasts
 TRIAL = ("go_to", "point_at", "nudge_axis", "go_home")       # and all that may move it then
@@ -443,7 +444,7 @@ def resume(by="this computer", now=None, launch=None):
     if not current(now):
         refuse("No night started this way is running.")
     need_arming()
-    no_fault()
+    looked_after()
     said = schedule.resume()
     tell(f"The night was resumed by {by}.")
     return dict(state(now), said=said)
@@ -576,11 +577,13 @@ def hold_again(launch=None, look=None):
     there = jobs.find("hold")
     if there and jobs.look(there)["phase"] in ("running", "waiting", "stalled", "queued"):
         return False
-    if not kept.get("problem") and (time.time() - kept["at"] > LEFT_S or schedule.night_ended_since(kept["at"])):
+    old = time.time() - kept["at"] > LEFT_S
+    if not kept.get("problem") and (old or schedule.night_ended_since(kept["at"])):
         at = (look or schedule.mount_state)()
         if at and at["state"] == "stopped":
             let_go(kept["at"])
-        if not at or at["state"] == "stopped":
+            return False
+        if not at and old:
             return False
     (launch or away)("hold", "nightorder", "hold", kind="service")
     return True
@@ -632,6 +635,12 @@ def homing():
     """The emergency park or a night's end asked for from a chat, while it runs: driver() does not count them, as nothing waits for them."""
     import jobs
     return next((j["name"] for j in jobs.look_all() if j["name"] in ("park", "night-stop") and j["phase"] in ("running", "waiting", "stalled", "queued")), None)
+
+
+def camera_only(job):
+    """Whether this is a chat's job that has the camera and asks nothing of the mount."""
+    import chattools
+    return bool(job) and chattools.TOOLS.get(job.split(" ")[0].removeprefix("chat-").replace("-", "_"), ("",))[0] == "camera"
 
 
 def true_place(at):
@@ -738,12 +747,13 @@ class Hold:
             self.mark, self.since, self.place, self.next = kept.get("at"), now, kept.get("place"), 0
             self.settled = now + SETTLE_S
         night = chattools.schedule_running() and not schedule.lent()    # a paused one lends it the mount, and has stopped it only once
-        if not night and current(now):
+        if not chattools.schedule_running() and current(now):
             return None                             # a night just asked for: not there yet, and it may not come
         job, ours = driver()
         if not job and (name := homing()):
             job, ours = name, True
         has_it = "the night" if night else job
+        paused = chattools.schedule_running() and not night         # it goes on again, and may be watched by nobody else then
         if self.busy and not has_it:
             self.next = 0                           # just ended: this is where it was left
         if has_it:
@@ -767,7 +777,7 @@ class Hold:
                 self.past = None
                 if self.failed:
                     self.mended("is still now")
-                return None if has_it else self.done("the telescope is still")
+                return None if has_it or paused else self.done("the telescope is still")
             if at["state"] == "slewing":
                 self.turning = self.turning or now
                 if has_it or now - self.turning < TURNING_S:
@@ -784,7 +794,7 @@ class Hold:
                         why = f"where its limits are cannot be worked out ({type(problem).__name__})"
                 if self.failed and self.silent and not why:
                     self.mended("answers again, inside its limits. It is still watched over")
-                if has_it:                          # a fault stays one until it is seen still, whatever else goes on
+                if has_it and not (self.failed and camera_only(job) and not mount.owner()):     # a fault stays one until it is seen still, whatever else goes on
                     self.past = (self.past or now) if limit else None
                     return self.stopped_for(why, now, has_it) if limit and now - self.past >= OTHERS_S else None
                 if not why and self.failed:
@@ -795,8 +805,10 @@ class Hold:
                         self.keep_place(here)
                     if (abs(mount.wrap(here[0] - self.place[0])) * math.cos(math.radians(min(89, abs(here[1])))) > 1
                             or abs(here[1] - self.place[1]) > 1):
-                        return self.done("somebody has moved the telescope since: it is theirs")
-                if not why and schedule.night_ended_since(self.mark):
+                        if not paused:
+                            return self.done("somebody has moved the telescope since: it is theirs")
+                        self.keep_place(here)
+                if not why and schedule.night_ended_since(self.mark) and not schedule.night_ended_since(time.time() - PARKING_S):
                     why = "the night has ended and it was not parked"
         if not why and now - self.since < HOLD_S:
             return None
@@ -829,6 +841,15 @@ class Hold:
         return now - self.elsewhere < HOLD_S
 
 
+def at_work():
+    """Whether a night or a job has the telescope, as far as can be told."""
+    import chattools
+    try:
+        return chattools.schedule_running() or bool(using())
+    except (Exception, SystemExit):         # noqa: BLE001 - not known: it is not left turning for that
+        return False
+
+
 def hold(say=print, sleep=time.sleep, look=None, do=ty, clock=time.time):
     """A chat points the telescope and is closed: nothing else would stop it tracking into the tripod, the ground or the morning's Sun
     (the night-end guard ends only a night that has imaged). Two hours with nothing more asked of it, or a limit reached, and it is sent
@@ -845,7 +866,10 @@ def hold(say=print, sleep=time.sleep, look=None, do=ty, clock=time.time):
             over, faulty = None, faulty or clock()
             if clock() - faulty >= FAULTY_S:    # it cannot see: stopped if it will, and somebody has to know
                 try:
-                    if do("mount", "stop")[0] and its.still():
+                    its.mark = its.mark or left().get("at")
+                    if at_work():               # a stop would end what it is doing: told, and stopped once that is over
+                        its.unsafe_told(clock())
+                    elif do("mount", "stop")[0] and its.still():
                         tell("What watches over a telescope a chat left has a fault of its own, so the telescope has been stopped where it is.")
                         over = its.done("it could not be watched, and was stopped")
                     else:

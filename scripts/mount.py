@@ -412,6 +412,9 @@ def top_speeds(settings):
     return {direct.RA: both, direct.DEC: settings.get("max_slew_dec", both)}
 
 
+HANDSET_WAIT_S = 10     # how long a command waits for another to finish with the handset's lead: longer than one question of its state
+
+
 class Mount:
     @property
     def slew_timeout(self):
@@ -519,9 +522,19 @@ class Mount:
                               f"No serial port matches \"{match}\" (serial_match under "
                               f"[mount] in config.toml). Ports seen: {seen or 'none'}. "
                               "Plug in the handset's lead, or name the port with --port.")
-            try:
-                self.s = serial.Serial(port, 9600, timeout=2)
-            except serial.SerialException:
+            until = time.monotonic() + HANDSET_WAIT_S
+            while True:
+                try:
+                    # One command's at a time, as an EQDIR lead is (direct.py): two would read each other's answers. A stop
+                    # does not wait for its turn.
+                    self.s = serial.Serial(port, 9600, timeout=2, **({} if stopping or host.WINDOWS else {"exclusive": True}))
+                    break
+                except serial.SerialException as problem:
+                    if "exclusively lock" in str(problem):
+                        if time.monotonic() < until:
+                            time.sleep(0.1)
+                            continue
+                        raise Refusal("MOUNT_IN_USE", f"The handset's lead ({port}) is open in another command: {problem}") from problem
                 raise Refusal("MOUNT_NOT_CONNECTED", f"The handset's lead is not there ({port} cannot be "
                               "opened). Plug it in at both ends.")
         if self.ask(b"Kx") != b"x#":

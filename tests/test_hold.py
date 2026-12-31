@@ -200,10 +200,13 @@ def failing(*_):
 
 
 def test_a_watch_that_only_ever_fails_stops_it_and_tells(inside, monkeypatch):
-    monkeypatch.setattr(schedule, "lent", failing)
-    monkeypatch.setattr(schedule, "runner", lambda: 7)
+    monkeypatch.setattr(nightorder, "homing", failing)
     _, did, hours = held([at()])
     assert did == ["stop"] and hours < 0.3 and "has been stopped" in inside["told"][0] and nightorder.left()["closed"]
+    inside["told"].clear()                  # a night's run is not stopped for a fault of the watch's own: told, and stopped once it is over
+    moved_by_a_chat(2.0)
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None)
+    assert did == ["stop"] and 3 <= hours < 3.1 and "MAY NOT BE STOPPED" in inside["told"][0]
 
 
 def test_and_tells_when_it_cannot_be_stopped_or_kept(inside, monkeypatch):
@@ -241,9 +244,29 @@ def test_a_night_that_gives_up_leaves_it_watched(inside, monkeypatch):
 
 
 def test_a_night_ended_without_parking_is_sent_home_at_once(inside, monkeypatch):
-    monkeypatch.setattr(schedule, "night_ended_since", lambda t: True)
-    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None)
-    assert did == ["home"] and hours < 3.2
+    """Not in its first quarter of an hour: the night's own end is parking it then."""
+    now = [0.0]
+    monkeypatch.setattr(schedule, "night_ended_since", lambda t: now[0] >= 3 and (t < 1e6 or now[0] < 3.25))
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None, mount_at=lambda h: now.__setitem__(0, h) or at())
+    assert did == ["home"] and 3.2 < hours < 3.4
+
+
+def test_a_paused_night_of_a_chats_is_looked_at_and_not_let_go(inside, monkeypatch):
+    """Still while it is paused, it is about to go on. Pointed by the chat meanwhile, it is brought in before a limit."""
+    nightorder.records.write(nightorder.RUNNING, {"plan": "x", "started": 1.0, "by": "a chat"})
+    monkeypatch.setattr(schedule, "lent", lambda: True)
+    monkeypatch.setattr(nightorder, "current", lambda now=None: {"plan": "x"} if schedule.runner() else None)
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None, mount_at=lambda h: at("stopped"))
+    assert did == [] and hours >= 3
+    moved_by_a_chat(2.0)
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7, limit=lambda h: "it is low" if h > 1 else None)
+    assert did == ["home"] and hours < 1.1
+
+
+def test_a_fault_is_tried_again_while_a_chat_takes_pictures(inside, monkeypatch):
+    moved_by_a_chat(problem="it could not be stopped", silent=False)
+    _, did, hours = by_hours(monkeypatch, inside, jobs_at=lambda h: [job("chat-take-calibration-frames", "/x/ty calibrate bias")])
+    assert did == ["home"] and hours < 0.1
 
 
 @pytest.mark.parametrize("has_it", [
