@@ -621,9 +621,11 @@ and `./ty focus --auto` run in it (job 33).
 ### The next film: "Discover TelescopeYoke" (from 31 December 2026)
 
 The two films of nights run from chats are public ([`docs/youtube-videos.md`](../youtube-videos.md)); how they were made is `MAKING-FILMS.md` in
-`~/telescopeyoke-logs/film/`. The owner's yes to a film covers what their words name: "approved for upload" is YouTube. The home page, the README and
-other pages are a separate yes.
+`~/telescopeyoke-logs/film/`. They are on the home page, the chat page, the README and the chat guide
+too, at the owner's word. A yes to a later film covers what its words name.
 
+- **Once each film has 100 views** (5 and 1 on their first evening): the figures listed in `film/review/youtube.md` there, written in beside them, and YouTube's
+  own title and thumbnail test set up in Studio if the views are enough for it to tell anything.
 - **Next, not started**: "Discover TelescopeYoke", 2 to 3 minutes, a chat setting up someone's kit, to be the main film on the home page. It waits for that set-up to be
   proven from a browser chat. Installing is a separate film. The plan for both is in `MAKING-FILMS.md`.
 

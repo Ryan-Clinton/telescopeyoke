@@ -41,8 +41,9 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
 - **A new owner's pictures are their own**: the outlook and the plan no longer list the author's nebulae as in progress on someone else's telescope.
 - **The night's plan comes in about half the time or less**, and the observing snapshot says when its focus or imaging
   figures are from another night.
-- **Ask your telescope from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)): reading only, off until turned on, signed in by a
-  one-time code made at the telescope. Tried from outside, and once each from a real ChatGPT Plus and a real Claude chat; only the owner's relay runs.
+- **A chat can plan what the telescope's own computer can**: up to 100 targets of 1 minute to 24 hours, darks at a named length and gain as a step of the
+  night, and up to 12 hours on one target. A night that fails to start is said to have failed, with the reason, and a park is followed to parked or not parked.
+- **A cooled camera with no temperature set no longer stops every night from being ready.**
 - **Found by whole nights run from a chat**: a run asked for so many good frames is judged by that number (it was called short against its cap on
   frames); a setup asked for after 05:00 on a long night goes on until it gets light; a chat's second, different request is refused while the first
   runs, not answered with the first one's task; the mirror check refuses a ring it cannot measure; a star can be measured by its place; and a chat can
