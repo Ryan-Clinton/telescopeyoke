@@ -397,6 +397,7 @@ Given cold to a fresh Claude Code in a clean container on 30 December 2026, it r
 | Step | Waits for |
 |---|---|
 | The same indoors with a real telescope and a screen, on a clean computer: an Ekos owner first, whose KStars must be as it was afterwards ([the plan](development/set-up-on-real-kit.md)) | the owner's kit free; for the Ekos owner, a kept system with KStars set up; for Windows, its clean system |
+| **Working through N.I.N.A. on Windows**, as through Ekos on Linux: the person keeps their sequence, focus and plugins ([the plan](development/nina.md)) | a N.I.N.A. with simulators on the test computer first |
 | Asking about the telescope from an ordinary AI chat ([`./ty chatlink`](chat.md)), offered in the services list and on the Welcome screen | the public relay being opened (a telescope can then get its own key: `./ty chatlink join`). Real Claude and ChatGPT chats have used it since 30 December |
 | Someone else's telescope | someone willing; offered to the public only after the two above and the move to Ekos |
 | Ekos the one place their equipment is kept: its telescope, camera, filters and skyline used as they stand there, not copied into `config.toml` (today they are read, offered, and a difference is said) | the [move to Ekos](#handing-work-to-established-software) |
