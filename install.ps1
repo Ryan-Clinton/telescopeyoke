@@ -15,12 +15,18 @@ param([switch]$Demo)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+# Windows keeps a "python" of its own that only opens the Microsoft Store: one that answers nothing is not Python.
+$ErrorActionPreference = "Continue"
+$found = $null
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    $found = python -c "import struct, sys; print('%d.%d.%d %d %d' % (sys.version_info[:3] + (struct.calcsize('P') * 8, sys.version_info >= (3, 11))))" 2>$null
+}
+$ErrorActionPreference = "Stop"
+if (-not $found) {
     Write-Host "Python was not found. Install 64-bit Python 3.11 or newer from python.org,"
-    Write-Host "ticking 'Add python.exe to PATH', then run this again."
+    Write-Host "ticking 'Add python.exe to PATH', then open a new window and run this again."
     exit 1
 }
-$found = python -c "import struct, sys; print('%d.%d.%d %d %d' % (sys.version_info[:3] + (struct.calcsize('P') * 8, sys.version_info >= (3, 11))))"
 $version, $bits, $newEnough = $found -split " "
 if ($newEnough -ne "1") {
     Write-Host "Python $version found; 3.11 or newer is needed."
