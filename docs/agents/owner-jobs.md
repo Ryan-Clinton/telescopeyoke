@@ -20,7 +20,7 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
 
 - **One real night run from an ordinary browser chat** (needs the kit outside and a clear night): a chat permitted and the telescope armed here, then its
   setup, one or two targets already on the night's plan, and the park, all asked for in the chat; a coding agent only watches. No chat has moved the real mount yet. Record it in
-  `docs/validation.md`. The project is shown to the people who would try it only after this (31 December 2026).
+  `docs/validation.md`.
 - **IC 405 (the Flaming Star), gain 800, 120 s, guided** (called off for rain, 27 December 2026): in the stacks, SII 26 of 150 min
   and Ha 76 of 150 min (68 of 26 December, 8 of the 16th). OIII at gain 800: none that can be used
   (17 December's 30 min was aimed 26' east of the nebula, marked `not-for-pictures`), so OIII starts from nothing, moonless.
