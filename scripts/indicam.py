@@ -119,7 +119,24 @@ def open_camera(connect=True):
             # Its cooler and controls appear only once connected.
             client.cooler_at_connect = join(client, name) or getattr(client, "cooler_at_connect", None)
     client.pump(2)
-    return client, find(client)
+    cam = find(client)
+    if connect:
+        first_reading(client, cam)
+    return client, cam
+
+
+FIRST_READING_S = 40.0      # INDI's driver as mended waits 30
+
+
+def first_reading(client, cam, clock=time.monotonic):
+    """The sensor's first real reading waited for. The camera says exactly 0 until it has one, over 5 s on 31 December 2026, and that
+    taken for where the sensor began would leave out the slow warm-up at the end. A sensor really at 0.0 costs the wait, no more."""
+    ends = clock() + FIRST_READING_S
+    while clock() < ends:
+        said = client.get(cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE")
+        if said is None or float(said) != 0:
+            return
+        client.pump(0.5)
 
 
 def temperature(client, cam):

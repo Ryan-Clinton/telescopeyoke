@@ -867,3 +867,17 @@ def test_a_target_the_driver_has_dropped_is_told_at_once_with_its_reason(monkeyp
     with pytest.raises(interface.Refusal, match="let go of -5"):
         indicam.go(Gone(), CAM, -5, said.append, lambda t: None, clock=lambda: clock[0])
     assert clock[0] == 15 and said == ["  driver: [ERROR] why"]
+
+
+@pytest.mark.parametrize("comes, waited", [(6, 6), (0, 0), (None, 40)])
+def test_a_first_reading_of_exactly_0_is_not_where_the_sensor_began(comes, waited):
+    clock = [0.0]
+
+    class Opening:
+        def pump(self, seconds):
+            clock[0] += seconds
+
+        def get(self, *a):
+            return "22.8" if comes is not None and clock[0] >= comes else "0"
+    indicam.first_reading(Opening(), CAM, clock=lambda: clock[0])
+    assert clock[0] == waited

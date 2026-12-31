@@ -178,6 +178,7 @@ class Rig:
         if not self.connected():
             indicam.join(self.client, self.cam)
         self.client.wait_for(self.cam, "CCD_TEMPERATURE", 20)       # they come a moment after the connection
+        indicam.first_reading(self.client, self.cam)
         self.client.set(self.cam, "CCD_TEMP_RAMP", RAMP_SLOPE=indicam.SLOPE, RAMP_THRESHOLD=0.2)
         began, was = time.monotonic(), indicam.temperature(self.client, self.cam)
         indicam.go(self.client, self.cam, self.target, self.say, self.note, guard=self.guard)
