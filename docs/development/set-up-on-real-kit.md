@@ -1,6 +1,6 @@
 # Set-up on real kit: the plan
 
-[Roadmap](../roadmap.md#setting-up-someone-elses-telescope) · [The trials so far](newcomer-trial-2026-12-30.md)
+[Roadmap](../roadmap.md#setting-up-someone-elses-telescope) · [The trials so far](newcomer-trial-2026-12-30.md), and [with the kit](set-up-trials-2026-12-31.md)
 
 **Question.** Can an agent that knows nothing of this project set TelescopeYoke up on a clean computer with a real telescope plugged in, indoors, and leave it ready
 for a clear night? The trials of 30 December 2026 had nothing plugged in and no screen.
