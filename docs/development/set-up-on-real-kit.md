@@ -9,6 +9,19 @@ for a clear night? The trials of 30 December 2026 had nothing plugged in and no 
 The clean system has neither TelescopeYoke nor KStars, and no desktop: it is Ubuntu's server
 with a pretend screen added for the runs, so the window is looked at in pictures of that screen, not on a desktop somebody uses.
 
+## How a kept system is made
+
+The test machine and the kept image are two things (the owner's procedure, 31 December 2026):
+
+1. Restore the clean system; set up Ubuntu and KStars on it.
+2. Capture it as a candidate, before anything is tested on it.
+3. Restore the candidate.
+4. Test the restored copy.
+5. If it fails because of how it was set up, correct that and capture a new candidate, from step 1.
+6. If it passes, the candidate is the kept image, as it was captured before testing.
+
+A machine that has been tested on, or had TelescopeYoke's set-up run on it, is never captured.
+
 ## Who is played
 
 The agent is given only the first words. Another session answers it as that person, from a sheet written before the run: what they know, and nothing more.
