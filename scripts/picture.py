@@ -307,7 +307,8 @@ def finish(palette, stacks, work, say):
     width = cam["width"]
     if config.DEMO:
         import simulator
-        width = 2 * simulator.SHAPE[1]      # the pretend sensor is a smaller one
+        if not simulator.sky()["replay"]:       # a real night played back is the real sensor's
+            width = 2 * simulator.SHAPE[1]      # the pretend sensor is a smaller one
     block = 2 if fits.getheader(next(iter(stacks.values())))["NAXIS1"] < 0.75 * width else 1
     lines += [f"subsky {'-rbf' if (SKY or AIM_SKY) == 'rbf' else SKY or AIM_SKY}",   # Siril's gradient tutorial: RBF for a stacked image's gradients
               f"platesolve {CENTRE + ' ' if CENTRE else ''}-focal={config.focal_length(config.hardware()):.0f} "

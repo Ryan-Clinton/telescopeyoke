@@ -13,6 +13,7 @@ The demo's pretend sky and camera, as the application's demo panel sets them
     TY_DEMO=1 ./ty simulator sky --cloud on            cloud over (no stars)
     TY_DEMO=1 ./ty simulator sky --unplugged on        the camera's lead pulled out
     TY_DEMO=1 ./ty simulator sky --focus 0             the focuser turned to best focus
+    TY_DEMO=1 ./ty simulator sky --replay M31 FOLDER   a real night's kept frames of M31, played back
 """
 import functools
 import json
@@ -275,7 +276,8 @@ POLAR_ERROR = (1.4, 0.8)          # the pretend mount's polar axis: degrees east
 SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0,
        "cap": False, "panel": False, "dec_tube": None, "nova": None, "target": "demo", "aim": [0.0, 0.0], "aimed_at": 0.0,
        "filter": 1, "filter_there_at": 0.0, "seccam_view": 0, "seccam_light": False, "seccam_ir": "Auto",       # pretendkit.py
-       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR)}
+       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR), "replay": {}, "replayed": {}}
+REPLAY_S = 10.0                   # a frame this long or longer is a picture's, and may be a real night's kept one (replayed)
 DOUGHNUTS = 4.5                   # turns of the knob from focus beyond which a star is a doughnut
 SHADOW = (0.36, 0.07)             # the secondary's shadow and how far off the middle it sits, shares of the ring: slightly out of collimation
 DEMO_SCOPE = None                 # the simulated mount in this program, if one has been opened
@@ -341,6 +343,30 @@ def set_sky(**changes):
     path = _sky_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     return records.change(path, put, empty={})[1]
+
+
+def replayed(state, seconds):
+    """The next kept frame of a real night, where the target has a folder of them (`sky --replay TARGET FOLDER`) and the
+    exposure is a picture's; else None. The frames are light-*.fits as stacking.save_light keeps them, already calibrated
+    and set on BLACK. Cloud lets a quarter of the light through, brightens the sky and uses no frame up. The frames were
+    taken in focus on a real mount, so the pretend focus and drift do not touch them."""
+    folder = state["replay"].get(str(state["target"]))
+    kept = sorted(Path(folder).glob("light-*.fits")) if folder and seconds >= REPLAY_S else []
+    if not kept:
+        return None
+    import numpy as np
+
+    import stacking
+    done = state["replayed"].get(str(state["target"]), 0)
+    mosaic, header = stacking.load_light(kept[done % len(kept)])
+    if state["cloud"]:
+        light = (mosaic.astype(np.float32) - BLACK) * 0.25 + 60
+        noise = np.random.default_rng(time.time_ns()).normal(0, 8, light.shape)
+        mosaic = np.clip(np.rint(light + BLACK + noise), 0, 4095).astype(np.uint16)
+    else:
+        set_sky(replayed=dict(state["replayed"], **{str(state["target"]): done + 1}))
+    header["DATE-OBS"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+    return mosaic, header
 
 
 def recentred():
@@ -498,9 +524,12 @@ class SimulatedCamera:
         state = sky()
         if state["unplugged"]:
             raise IndiError("the camera was unplugged (the demo's pretend camera: plug it back in on the Demo screen)")
+        real = replayed(state, seconds)
         if self.wait:
-            # A frame takes its exposure and a little more; a binned one, less more.
-            time.sleep(min(seconds, 4.0) + 0.4 / self.binning)
+            # A frame takes its exposure (4 s at most, unless a real night is played back) and a little more; a binned one, less more.
+            time.sleep((seconds if real else min(seconds, 4.0)) + 0.4 / self.binning)
+        if real:
+            return real
         n = state["frames"] + 1
         offset = state["offset"]
         if state["drift"]:
@@ -757,6 +786,8 @@ def main(argv=None):
     sk.add_argument("--nova", type=float, metavar="MAG", help="a new star of this magnitude in the target's field, for the searches to find; 99 takes it away")
     sk.add_argument("--polar", type=float, nargs=2, metavar=("EAST", "HIGH"), help="the polar axis's error in degrees: 0 0, the bolts turned right")
     sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
+    sk.add_argument("--replay", nargs=2, metavar=("TARGET", "FOLDER"), help="play a real night's kept frames back for this target, from the first, in exposures of "
+                                                                            "10 s and longer; the folder \"off\": stop")
     sub.add_parser("restart", help="switch the pretend handset off and on: where the tube is becomes its home")
     fields = sub.add_parser("fields", help="fetch and keep the real stars of these targets' fields now, so that nothing waits for a catalogue later; none named: "
                                            "those a night's setup may focus in, and some to look at")
@@ -779,6 +810,16 @@ def main(argv=None):
         changes["polar"] = args.polar
     if args.home is not None:
         changes["home"] = args.home
+    if args.replay:
+        target, folder = args.replay
+        now = sky()
+        others = {key: {t: v for t, v in now[key].items() if t != target} for key in ("replay", "replayed")}
+        changes.update(others)
+        if folder != "off":
+            if not any(Path(folder).glob("light-*.fits")):
+                print(f"No light-*.fits in {folder}.")
+                return 2
+            changes["replay"][target] = str(Path(folder).resolve())
     print(json.dumps(set_sky(**changes) if changes else sky()))
     return 0
 

@@ -65,3 +65,19 @@ def test_a_catalogue_that_is_down_leaves_the_made_up_stars(tmp_path, monkeypatch
     monkeypatch.setattr(config, "DATA", tmp_path)
     said = []
     assert pretendsky.fetch("M52", 351.2, 61.6, say=said.append, gaia=down) is False and "made-up stars" in said[-1]
+
+
+def test_a_real_night_is_played_back_in_order_and_cloud_uses_no_frame(tmp_path):
+    import stacking
+    for n in (1, 2):
+        stacking.save_light(tmp_path / "night", n, np.full((64, 64), 48 + 100 * n, np.uint16), {"EXPTIME": 16.0, "GAIN": 1500})
+    assert simulator.main(["sky", "--replay", "M31", str(tmp_path / "night")]) in (0, 2)     # refused outside the demo
+    simulator.set_sky(target="M31", replay={"M31": str(tmp_path / "night")}, replayed={}, cloud=False)
+    look = simulator.SimulatedCamera(wait=False)
+    assert np.median(look.frame(16)[0]) == 148
+    simulator.set_sky(cloud=True)
+    assert abs(np.median(look.frame(16)[0]) - (48 + 0.25 * 200 + 60)) < 3
+    simulator.set_sky(cloud=False)
+    assert np.median(look.frame(16)[0]) == 248
+    assert look.frame(2)[0].shape == (2 * simulator.SHAPE[0], 2 * simulator.SHAPE[1])        # a short one is the pretend sky's
+    simulator.set_sky(replay={}, replayed={}, target="demo")

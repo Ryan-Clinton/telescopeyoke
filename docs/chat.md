@@ -135,7 +135,8 @@ No telescope is needed, only a relay and a chat connected as above.
    chat (Claude) or press Refresh tools on the plugin's page (ChatGPT), as a chat keeps the tools it began with.
 3. Tell it the scope is out. It will ask for the night to be armed: `TY_DEMO=1 ./ty nightorder arm --until 06:00`.
 4. Ask as above.
-5. `TY_DEMO=1 ./ty simulator sky --cloud on`, `--unplugged on`, `--focus 3` or `--polar 1.4 0.8` make things go wrong.
+5. `TY_DEMO=1 ./ty simulator sky --cloud on`, `--unplugged on`, `--focus 3` or `--polar 1.4 0.8` make things go wrong;
+   `--replay M31 FOLDER` plays back the kept frames of a real night instead of simulated ones.
    `TY_DEMO=1 ./ty simulator restart` is the handset switched off and on, when it asks you for that.
 
 ## What it tells you

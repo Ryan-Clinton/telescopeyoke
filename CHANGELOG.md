@@ -14,6 +14,8 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
   computer; none has moved one yet.
 - **The pretend camera sees real fields**: a target's own stars from Gaia and its galaxy from the DSS2 survey, with noise, hot pixels, dim corners
   and dust, so its darks, bias and flats have something to correct. A night on the simulator now ends in a Siril picture. With no network it shows made-up stars, as before.
+- **A real night's frames can be played back on the pretend telescope** (`./ty simulator sky --replay M31 FOLDER`): exposures of 10 s and longer give the
+  kept frames in order, each taking its real time, with cloud still to be put over them. For a demonstration that looks like what the telescope takes.
 - **The pretend telescope has the rest of its kit**: a filter wheel, a motor focuser, a security camera, roofs and a lamp for landmarks and the skyline,
   slack in its Dec gears, mirrors slightly out of line, and the Moon and Jupiter from NASA's maps as they are at that hour. Autofocus and the bolt guide
   run as Ekos's own on INDI's simulators, guiding as PHD2's on its own. A new star can be put in the sky (`./ty simulator sky --nova 13.5`) and the real
