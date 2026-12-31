@@ -139,6 +139,7 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {
         "answers": True, "sequence": ninanight.nina.sequence(tree()), "equipment": {"camera": {"connected": True}, "mount": {"connected": True, "AtPark": state["parked"]},
                                           "guider": state.get("guider", {"connected": False})}})
+    monkeypatch.setattr(ninanight, "ask_phd2", lambda what, port: state.get("phd2"))
     monkeypatch.setattr(mount, "own_site_set", lambda: True)
     monkeypatch.setattr(mount, "motion_locked", lambda: state.get("lock"))
     monkeypatch.setattr(config, "load", config.example)
@@ -153,7 +154,7 @@ def test_a_night_started_stopped_and_parked(rig):
     with pytest.raises(Refusal, match="running a sequence"):
         ninanight.start("M33", pattern, 1)
     assert ninanight.park()["parked"]
-    assert state["asked"] == ["load", "start", "stop", "stop slew", "park"]
+    assert state["asked"] == ["load", "start", "stop", "stop slew", "stop guiding", "park"]
     assert ninanight.start("M33", pattern, 1)["started"]        # ours is replaced without a word
 
 
@@ -175,25 +176,39 @@ def test_a_sequence_that_guides_needs_phd2s_own_equipment_connected(rig, monkeyp
         ninanight.start("M33", pattern, 1)
     state["guider"] = {"connected": True, "Name": "PHD2"}
 
-    monkeypatch.setattr(ninanight.nina, "phd2_address", lambda port: "localhost:4401")
-
-    class Link:
-        ready = False
-
-        def __init__(self, address):
-            assert address == "localhost:4401"      # N.I.N.A.'s own, not the one in our settings
-
-        def call(self, method):
-            return self.ready
-
-        def close(self):
-            pass
-    monkeypatch.setattr(ninanight.phd2, "Phd2", Link)
+    state["phd2"] = False
     with pytest.raises(Refusal, match="its own camera and mount not connected"):
         ninanight.start("M33", pattern, 1)
     assert state["asked"] == []
-    monkeypatch.setattr(Link, "ready", True)
+    state["phd2"] = True
     assert ninanight.start("M33", pattern, 1)["started"]
+
+
+def test_guiding_left_going_is_not_a_stop_but_the_mount_is_parked_all_the_same(rig):
+    state, _ = rig
+    state["phd2"] = "Guiding"
+    with pytest.raises(Refusal, match="NOT STOPPED: PHD2 is still guiding"):
+        ninanight.stop()
+    with pytest.raises(Refusal, match="^Parked.*PHD2 is still guiding"):
+        ninanight.park()
+    assert state["asked"][-1] == "park"
+    state["phd2"] = "Stopped"
+    assert ninanight.park()["parked"]
+
+
+def test_phd2_is_asked_where_nina_says_it_is(monkeypatch):
+    class Link:
+        def __init__(self, address):
+            assert address == "localhost:4401"
+
+        def call(self, method):
+            return "Stopped"
+
+        def close(self):
+            pass
+    monkeypatch.setattr(ninanight.nina, "phd2_address", lambda port: "localhost:4401")
+    monkeypatch.setattr(ninanight.phd2, "Phd2", Link)
+    assert ninanight.ask_phd2("get_app_state", 1888) == "Stopped"
 
 
 def test_somebody_elses_sequence_is_not_replaced_unasked(rig):

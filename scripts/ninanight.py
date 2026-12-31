@@ -35,6 +35,7 @@ ACTS = {
     "start": ("GET", "/sequence/start?skipValidation=false"),     # N.I.N.A.'s own checks are never skipped
     "stop": ("GET", "/sequence/stop"),
     "stop slew": ("GET", "/equipment/mount/slew/stop"),
+    "stop guiding": ("GET", "/equipment/guider/stop"),
     "park": ("GET", "/equipment/mount/park"),
 }
 KEPT = config.DATA / "cache" / "nina"
@@ -43,6 +44,7 @@ LONGEST_H = 12
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
 ASTRAY_DEG = 0.01
+MOVING_THE_MOUNT = ("Guiding", "Calibrating", "LostLock")      # PHD2's own states
 ABORT, SKIP_THE_SET = 1, 2       # N.I.N.A.'s InstructionErrorBehavior
 UNPARK = {"$type": "NINA.Sequencer.SequenceItem.Telescope.UnparkScope, NINA.Sequencer", "Name": "Unpark Scope"}
 
@@ -227,6 +229,22 @@ def refuse_demo():
         raise interface.Refusal("INVALID_REQUEST", "The demo has no pretend N.I.N.A.: use N.I.N.A.'s own simulators.")
 
 
+def ask_phd2(what, port):
+    """The PHD2 N.I.N.A. guides with, asked one thing, or None where it cannot be: at the address N.I.N.A. has, which need not be
+    the one in our settings, as another may be open beside it."""
+    try:
+        where = nina.phd2_address(port)
+        if not where:
+            return None
+        link = phd2.Phd2(where)
+        try:
+            return link.call(what)
+        finally:
+            link.close()
+    except (interface.Refusal, OSError):
+        return None
+
+
 def unready_to_guide(whole, guider, port):
     """Why a sequence that guides could not, or None. N.I.N.A. calls PHD2 connected as soon as PHD2 is open, with none of PHD2's own
     equipment connected, and then images on unguided (seen 31 December 2026)."""
@@ -236,19 +254,9 @@ def unready_to_guide(whole, guider, port):
         return "The pattern guides, and no guider is connected in N.I.N.A.: connect it there first."
     if not str(guider.get("Name", "")).startswith("PHD2"):
         return None
-    try:
-        # N.I.N.A.'s own PHD2, which need not be the one in our settings: another may be open beside it.
-        where = nina.phd2_address(port)
-        if not where:
-            return None
-        link = phd2.Phd2(where)
-        try:
-            ready = link.call("get_connected")
-        finally:
-            link.close()
-    except (interface.Refusal, OSError):
-        return None         # it cannot be asked: N.I.N.A. says it is connected, and we cannot tell more
-    return None if ready else "The pattern guides, and PHD2 is open with its own camera and mount not connected: connect them in PHD2 first."
+    if ask_phd2("get_connected", port) is not False:
+        return None         # ready, or it cannot be asked: N.I.N.A. says it is connected, and we cannot tell more
+    return "The pattern guides, and PHD2 is open with its own camera and mount not connected: connect them in PHD2 first."
 
 
 def start(name, pattern, hours, replace=False, port=nina.PORT):
@@ -305,16 +313,19 @@ def shape(tree):
 
 
 def stop(port=nina.PORT):
-    """Never refused. The sequence, then a slew under way; each is tried whatever the other did."""
+    """Never refused. The sequence, a slew under way, then the guiding, which N.I.N.A. leaves going after a sequence is stopped and
+    even once the mount is parked (seen 31 December 2026). Each is tried whatever the others did."""
     refuse_demo()
     wrong = []
-    for what in ("stop", "stop slew"):
+    for what in ("stop", "stop slew", "stop guiding"):
         try:
             act(what, port=port)
         except interface.Refusal as odd:
-            if not (what == "stop slew" and "not connected" in str(odd).lower()):
+            if not (what != "stop" and "not connected" in str(odd).lower()):
                 wrong.append(str(odd))
     still = not wrong and not waited(lambda: not running(port), 30)
+    if not wrong and not still and not waited(lambda: ask_phd2("get_app_state", port) not in MOVING_THE_MOUNT, 15):
+        wrong.append("PHD2 is still guiding")
     if wrong or still:
         raise interface.Refusal("INVALID_REQUEST",
                                 "NOT STOPPED: " + ("; ".join(wrong) or "N.I.N.A. still says its sequence is running") + ". Stop it on its screen.")
@@ -322,13 +333,21 @@ def stop(port=nina.PORT):
 
 
 def park(port=nina.PORT, seconds=240):
-    """Stopped, then parked where N.I.N.A.'s mount driver parks, and said so only once the mount says it."""
-    stop(port)
+    """Stopped, then parked where N.I.N.A.'s mount driver parks, and said so only once the mount says it. Parked even if something
+    would not stop, which is then the refusal: a mount left tracking all night is the worse of the two."""
+    refuse_demo()
+    left = None
+    try:
+        stop(port)
+    except interface.Refusal as odd:
+        left = str(odd)
     if mount.motion_locked():
-        raise interface.Refusal("MOTION_LOCKED", f"Stopped, NOT PARKED. Motion is locked: {mount.motion_locked()}")
+        raise interface.Refusal("MOTION_LOCKED", f"{left or 'Stopped'}. NOT PARKED. Motion is locked: {mount.motion_locked()}")
     act("park", port=port)
     if not waited(lambda: (nina.ask("mount", port) or {}).get("AtPark"), seconds, 2.0):
         raise interface.Refusal("INVALID_REQUEST", f"NOT PARKED: the mount has not said so in {seconds} s. Look at it, and at N.I.N.A.'s screen.")
+    if left:
+        raise interface.Refusal("INVALID_REQUEST", f"Parked, as the mount says, but {left}")
     return {"stopped": True, "parked": True}
 
 
