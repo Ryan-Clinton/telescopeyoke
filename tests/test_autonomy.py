@@ -2,6 +2,7 @@
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -127,6 +128,17 @@ def test_a_night_gone_on_with_and_then_stopped_stays_stopped(outside, night, mon
             nightorder.recover(now=time.time() + 1200, look=lambda: TRACKS)
     for hours in (1, 2):
         assert not nightorder.recover(now=time.time() + hours * 3600, launch=lambda *a, **k: pytest.fail("started"), look=lambda: TRACKS)
+
+
+def test_the_wait_starts_once_nothing_uses_the_telescope(outside, night, monkeypatch):  # noqa: F811
+    lost(monkeypatch)
+    nightorder.arm(standing=True)
+    begun, busy, now = [], [True], time.time()
+    monkeypatch.setattr(schedule, "busy", lambda: busy[0])
+    look = lambda minutes: nightorder.recover(now=now + minutes * 60, launch=lambda *a, **k: begun.append(a), look=lambda: TRACKS)
+    assert not look(0) and not look(10)
+    busy[0] = False
+    assert not look(20) and look(30) and len(begun) == 1
 
 
 def test_going_on_by_hand_forgets_an_earlier_loss():
@@ -268,3 +280,18 @@ def test_the_local_server_acts_only_once_permitted(night, monkeypatch, capsys): 
     assert "start_night" not in names()
     monkeypatch.setattr(chatlink, "runs_a_night", lambda link: link == "local")
     assert {"start_night", "go_to", "confirm_pointing"} <= names()
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="Linux")
+def test_a_program_that_has_ended_is_not_running_though_nobody_has_collected_it():
+    import subprocess
+
+    import host
+    one = subprocess.Popen(["sleep", "30"])
+    assert host.alive(one.pid)
+    one.kill()
+    end = time.time() + 5
+    while host.alive(one.pid) and time.time() < end:
+        time.sleep(0.02)
+    assert one.returncode is None and not host.alive(one.pid)       # not yet waited for
+    one.wait()

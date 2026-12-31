@@ -41,6 +41,16 @@ utf8_output()
 
 # --- the handset's serial lead ----------------------------------------------
 
+def ended(pid):
+    """Whether it has ended and only waits to be collected. A schedule killed under its step stays so until the step ends, and was
+    taken for a night still being run (31 December 2026)."""
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as f:
+            return f.read().rpartition(")")[2].split()[0] in "ZX"
+    except (OSError, IndexError):
+        return False
+
+
 def alive(pid):
     """Whether a process is still running. Not os.kill(pid, 0) on Windows,
     where signal 0 is CTRL_C_EVENT: it interrupted the program asking (31
@@ -62,7 +72,7 @@ def alive(pid):
             kernel.CloseHandle(handle)
     try:
         os.kill(pid, 0)
-        return True
+        return not ended(pid)
     except PermissionError:
         return True
     except OSError:

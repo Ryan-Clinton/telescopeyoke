@@ -534,10 +534,14 @@ def recover(now=None, launch=None, look=None):
     begun = bool(tries) and on.get("going_on") and not any((s.get("started") or 0) > tries[-1] for s in steps_)
     if not (lost or begun) or tries and now - tries[-1] < RECOVER_S:
         return False
+    if using() or homing() or mount.owner() or schedule.busy():         # its last step, still at it, or a park: the wait starts after that
+        if on.get("lost_at"):
+            records.write(RUNNING, {k: v for k, v in on.items() if k != "lost_at"})
+        return False
     if not on.get("lost_at"):
         records.write(RUNNING, dict(on, lost_at=now))
         return False
-    if now - on["lost_at"] < LOST_S or using() or homing() or mount.owner() or schedule.busy():
+    if now - on["lost_at"] < LOST_S:
         return False
 
     def give_up(why):
