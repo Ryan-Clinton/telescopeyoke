@@ -1273,9 +1273,9 @@ def outlook(demo=False, tonight=None, open_candidates=None):
     return "\n".join(out)
 
 
-def targets(limit=10, kind=None, now=False, demo=False):
-    """The best targets tonight, best first."""
-    found = _report(demo)["targets"]
+def targets(limit=10, kind=None, now=False, demo=False, rep=None):
+    """The best targets tonight, best first; `rep`, a report other than the site's own (publicview.py)."""
+    found = (rep or _report(demo))["targets"]
     if kind:
         found = [t for t in found if kind == t["kind"] or kind in t["kind"].replace("+", " ").split()
                  or kind.lower() == t.get("sub", "").lower()]

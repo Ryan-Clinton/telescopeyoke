@@ -280,6 +280,36 @@ def test_a_stolen_refresh_token_ends_the_connection(site):
     assert site.mcp(second["access_token"])[0] == 401 and site.refresh(client, second["refresh_token"])[0] == 400
 
 
+@pytest.mark.parametrize("how", ["revoked by the chat", "a spent token again", "revoked at the telescope", "telescope deleted"])
+def test_nothing_is_left_of_a_connection_however_it_ends(site, how):
+    rig, key = site.store.add("one")
+    client, got = site.tokens(key)
+    link = site.store.links(rig)[0]["id"]
+    site.store.do("INSERT INTO lists VALUES (?, 'tools/list', '{}')", link)
+    site.store.do("INSERT INTO codes VALUES ('c', ?, '', '', '', ?)", link, time.time() + 99)
+    if how == "revoked by the chat":
+        site.ask("POST", "/oauth/revoke", {"token": got["access_token"], "client_id": client})
+    elif how == "a spent token again":
+        site.refresh(client, got["refresh_token"])
+        site.store.do("UPDATE tokens SET spent = spent - 3600 WHERE spent IS NOT NULL")
+        site.refresh(client, got["refresh_token"])
+    elif how == "revoked at the telescope":
+        site.store.unlink(rig, link)
+    else:
+        site.store.remove(rig)
+    assert not any(site.store.all(f"SELECT * FROM {t}") for t in ("links", "tokens", "codes", "lists"))
+
+
+def test_what_an_older_relay_left_behind_is_swept(site):
+    rig, key = site.store.add("one")
+    site.tokens(key)
+    link = site.store.links(rig)[0]["id"]
+    for one in ("gone", link):
+        site.store.do("INSERT INTO lists VALUES (?, 'tools/list', '{}')", one)
+    site.store.sweep()
+    assert [r["link"] for r in site.store.all("SELECT link FROM lists")] == [link]
+
+
 def test_tokens_end(site):
     client, got = site.tokens(site.store.add("one")[1])
     site.store.do("UPDATE tokens SET expires = 1 WHERE kind = 'access'")
@@ -557,16 +587,40 @@ def test_a_public_answer_does_not_say_where_the_telescope_is(monkeypatch, log):
     import publicview
     monkeypatch.setattr(publicview.config, "load", lambda: {"site": {"name": "Nowhere Town (back garden)"}})
     monkeypatch.setattr(publicview.config, "example", lambda: {"site": {"name": "Nowhere Town (back garden)"}})
-    port = {"state": "live", "says": "few", "name": "Nowhere Intl", "direction": "N"}
+    port = {"state": "live", "says": "few (1-2/8) at 2500 ft", "age_s": 700, "observed_at": "T08:50:21Z", "name": "Nowhere Intl", "direction": "N"}
     monkeypatch.setattr(livestate, "sky", lambda: {"airports": [dict(port, km=k) for k in (90, 7, 30, 200)], "security_camera": {"sky": "cloud"},
                                                    "radar": {"says": "rain at nowhere town", "detail": ["55.1 N"]}})
     said = text(at_the_public_door("get_sky_now"))
-    assert "nowhere" not in said.lower() and "55.1" not in said and "security" not in said and '"direction"' not in said
+    assert not any(s in said.lower() for s in ("nowhere", "55.1", "security", '"direction"', "2500", "08:50"))
     assert [p["distance"] for p in json.loads(said)["nearby_airports"]] == ["within 25 km", "within 75 km", "over 75 km"]
-    monkeypatch.setattr(mcp_server.agent, "status", lambda: {"mount": {"state": "idle", "live_state_command": "ty mount"}, "folder": "/home/ann/x",
-                                                             "note": "Run it: /home/ann/frames, `./ty mount status`."})
-    said = text(at_the_public_door("get_status"))
-    assert "idle" in said and "ann" not in said and "ty " not in said
+    monkeypatch.setattr(mcp_server.agent, "status", lambda: {"mount": {"state": "idle", "live_state_command": "ty mount", "new": "x1"},
+                                                             "camera": {}, "imaging": {}, "solver": {}, "folder": "/home/ann/x"})
+    assert json.loads(text(at_the_public_door("get_status")))["mount"] == {"state": "idle"}        # only what is named is sent
+    said = publicview.clean("Run it: /home/ann/frames, `./ty mount status`.")
+    assert "ann" not in said and "ty " not in said
+    assert set(publicview.HOW) == set(relay.PUBLIC)
+
+
+@pytest.mark.parametrize("lat,lon", [(54.95, -6.6), (-33.6, 151.1), (0.1, 0.1), (69.6, 19.1), (40.05, -105.1)])
+def test_positions_are_worked_out_for_a_coarse_place(monkeypatch, log, lat, lon):
+    """Every site in the same half-degree square is asked about as one place, so no number of questions tells them apart."""
+    import mount
+    import publicview
+    import tonight
+    asked = []
+    monkeypatch.setattr(publicview.config, "FILE", publicview.config.ROOT / "README.md")        # there are settings: load() is asked
+    monkeypatch.setattr(mount, "where", lambda target, site, when=None: asked.append(site) or (15.0, 69.0, 50.04))
+    monkeypatch.setattr(mount, "plan_goto", lambda name, site: asked.append(site) or {"altitude_deg": 50.04, "pier_side": "west", "warnings": []})
+    for north, east in ((0, 0), (0.07, -0.06), (-0.04, 0.03)):
+        here = {"name": "Home", "latitude": lat + north, "longitude": lon + east, "elevation_m": 87}
+        monkeypatch.setattr(publicview.config, "load", lambda here=here: {"site": here})
+        said = text(at_the_public_door("get_target", name="M81")) + text(at_the_public_door("simulate_goto", target="M81"))
+        assert "50.0" not in said and "Home" not in said
+        monkeypatch.setattr(publicview, "_made", {})
+        monkeypatch.setattr(tonight, "build", lambda cfg, **_: asked.append(cfg["site"]) or {"weather": None, "targets": []})
+        assert json.loads(text(at_the_public_door("list_targets"))) == {"count": 0, "targets": []}
+    assert len(asked) == 12 and all(s == asked[0] for s in asked) and asked[0]["elevation_m"] == 0
+    assert abs(asked[0]["latitude"] - lat) <= 0.25 and asked[0]["latitude"] % 0.5 == 0 == asked[0]["longitude"] % 0.5
 
 
 def test_a_public_refusal_is_in_words_and_values_are_checked(log, monkeypatch):

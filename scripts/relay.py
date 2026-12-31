@@ -102,7 +102,7 @@ def number(what, low, high):
 PUBLIC = {
     "get_status": ("The state of the user's telescope: mount, camera, imaging run and plate solver, each as a fixed word such as idle or capturing.",
                    {}, [], False),
-    "get_sky_now": ("The sky over the user's telescope as observed now, not forecast: satellite, the three nearest airports' cloud reports, rain radar and "
+    "get_sky_now": ("The sky over the user's telescope as observed now, not forecast: satellite, the three nearest airports' cloud, rain radar and "
                     "the telescope's own camera. Each is live, stale or unavailable, with its age in seconds.", {}, [], True),
     "get_night_plan": ("Tonight at the user's telescope, from forecasts: whether it is worth observing, the clear and dark hours, the Moon and the five best "
                        "targets.", {"detail": {"type": "boolean", "description": "also the notes behind the verdict, and twelve targets"}}, [], True),
@@ -132,6 +132,7 @@ def public_tools():
     named = {name: name.replace("_", " ").capitalize() for name in PUBLIC}
     return [{"name": name, "title": named[name], "description": what,
              "inputSchema": {"type": "object", "properties": values, "required": needed, "additionalProperties": False},
+             "securitySchemes": [{"type": "oauth2", "scopes": [SCOPE]}],
              "annotations": {"title": named[name], "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": online}}
             for name, (what, values, needed, online) in PUBLIC.items()]
 
@@ -235,6 +236,8 @@ class Store:
         with self.lock:
             for table in ("pairs", "codes", "tokens"):
                 self.do(f"DELETE FROM {table} WHERE expires < ?", now)
+            for table in ("codes", "tokens", "lists"):          # left by a connection that is gone
+                self.do(f"DELETE FROM {table} WHERE link NOT IN (SELECT id FROM links)")
             for row in self.all("SELECT id, rig FROM links WHERE made < ? AND id NOT IN (SELECT link FROM tokens)", now - 3600):
                 self.unlink(row["rig"], row["id"])
             for row in self.all("SELECT id FROM rigs WHERE own AND ((added < ? AND id NOT IN (SELECT rig FROM links)) OR COALESCE(seen, added) < ?)",
@@ -279,10 +282,14 @@ class Store:
         """End one connection, or all a rig has: its tokens stop at once."""
         gone = [r["id"] for r in self.all("SELECT id FROM links WHERE rig = ? AND (? IS NULL OR id = ?)", rig, link, link)]
         for one in gone:
-            for table in ("tokens", "codes", "lists"):
-                self.do(f"DELETE FROM {table} WHERE link = ?", one)
-            self.do("DELETE FROM links WHERE id = ?", one)
+            self.end(one)
         return len(gone)
+
+    def end(self, link):
+        """All that is kept of one connection. Nothing else deletes one, so nothing of it is left behind."""
+        for table in ("tokens", "codes", "lists"):
+            self.do(f"DELETE FROM {table} WHERE link = ?", link)
+        self.do("DELETE FROM links WHERE id = ?", link)
 
 
 class OAuth:
@@ -393,8 +400,7 @@ class OAuth:
                     return bad
                 if held["spent"] and now - held["spent"] > REUSE_S:
                     # A spent token coming back is a copy in someone's hands: the whole connection ends (OAuth 2.1, 4.3.1).
-                    s.do("DELETE FROM tokens WHERE link = ?", held["link"])
-                    s.do("DELETE FROM links WHERE id = ?", held["link"])
+                    s.end(held["link"])
                     return bad
                 s.do("UPDATE tokens SET spent = COALESCE(spent, ?) WHERE token = ?", now, held["token"])
                 return 200, self.issue(s, held["link"], client)
@@ -412,8 +418,7 @@ class OAuth:
         with self.store as s:
             held = s.one("SELECT link FROM tokens WHERE token = ? AND client = ?", digest(form.get("token", "")), form.get("client_id", ""))
             if held:
-                s.do("DELETE FROM tokens WHERE link = ?", held["link"])
-                s.do("DELETE FROM links WHERE id = ?", held["link"])
+                s.end(held["link"])
 
     def holder(self, header, door="mcp"):
         """The connection a bearer token belongs to, its rig with it, or None: also for a token of the other door."""
@@ -526,6 +531,7 @@ def consent(ask, problem=""):
     also = (f"""<details><summary>Sign in with a test account</summary><p>For reviewers. It opens a pretend telescope.</p>
 <label for="login">Login</label> <input id="login" name="login" autocomplete="off" maxlength="60">
 <label for="password">Password</label> <input id="password" name="password" type="password" autocomplete="off" maxlength="100"></details>
+<p>Your site's name and coordinates are not sent. The region it is in could still be worked out from the answers.</p>
 <p>What passes through this service, and what it keeps: <a href="{PRIVACY}">privacy</a>.</p>""" if public else "")
     return PAGE.format(f"""<h1>Connect your telescope to a chat</h1>
 <p>An account at <b>{host}</b> asks to read your telescope: tonight's plan, the sky, guiding, the imaging run, its pictures and what is plugged in.
