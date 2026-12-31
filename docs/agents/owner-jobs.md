@@ -363,6 +363,25 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
+- **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo";
+  code, no kit at first). At 22:15 that night the power was knocked off with the tube on NGC 869: the board came back
+  reading "at home" and `./ty mount status` believed it, so the queued moves would have gone from the wrong place. It
+  was put right by hand-run commands: the last axes seen (RA 300.47° at 22:07:17, Dec 122.75°) carried on at the
+  tracking rate to 22:15:44 (302.6°), the way back (57.4° and 32.75°) sent as a GoTo from the false home
+  (`point 69.693 71.899`), then `./ty indimount serve --at-home`; the next GoTo to NGC 869 had stars in view. Wanted, as one command
+  run by itself: (1) the axes, the time and whether it tracks kept on disk every few seconds; (2) a restarted board
+  noticed (counts back at the switch-on figures when the last kept ones were not) and every move refused until it is
+  settled; (3) the last place given back; (4) that place proved by a plate solve before anything goes on, as someone
+  may have moved the tube while it was off, waiting under cloud; (5) the interrupted step or Ekos sequence taken up again;
+  (6) the phone told, and the owner asked, only when it cannot be settled. On the pretend mount first. Done when the
+  real mount's power is pulled away from home during imaging and it images again untouched, filmed (a video for the channel).
+- **What runs before each message** (31 December 2026): log, news, running, rig and briefing were taken off, as two
+  hooks ran to their 20 s limit on almost every message while the owner stood outside. Still to do: `jobs.report` reads
+  every old job (about 4,500, 20 s), which the command guard and the Stop hook also wait on; old jobs put away or left unread, then
+  timed; and the operator's question answered before the next command, as a test.
+- **The camera's USB power cycle drops the focuser** (31 December 2026, 21:50): `keeper start --after-fault` switched
+  hub ports 2-4 port 3 and 1-4 port 3, the focuser's CH340 went from ttyUSB1 to ttyUSB2, and Ekos's next focus run got
+  "Focuser error". Have the focuser's server reconnect after it.
 - **INDI 2.2.6 and EQMod 1.8 on the kit**: tried on the mount, the focuser and the guide camera on 27 December 2026 (C1 of [the test plan](../development/ekos-sky-test.md));
   the real session (S8) was closed on 28 December, all passed but the guiding figures. INDI is from its own apt repository `ppa:mutlaqja/ppa`, its packages held (`apt-mark unhold` to update). What was
   replaced is kept in `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
