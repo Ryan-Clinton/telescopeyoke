@@ -128,6 +128,29 @@ def deployed(now, kit=None):
     return max(_since_noon(now), since)
 
 
+DISTURBED = "setup-disturbed.json"
+
+
+def disturb(steps, why, now=None):
+    """What was measured before now no longer holds for `steps` ("polar", "home"): the mount switched off and on, or knocked."""
+    import records
+    path = config.DATA / "cache" / DISTURBED
+    kept = records.read(path, empty=None) or {}
+    kept.update({step: {"saved": now or time.time(), "why": why} for step in steps})
+    records.write(path, kept)
+
+
+def since(step, now, kit=None):
+    """From when a measurement of `step` counts: the kit going out, or what has disturbed it since. (when, why or None)."""
+    import records
+    began = deployed(now, kit)
+    try:
+        last = (records.read(config.DATA / "cache" / DISTURBED, empty=None) or {}).get(step) or {}
+    except ValueError:
+        last = {}
+    return (last["saved"], last["why"]) if last.get("saved", 0) > began else (began, None)
+
+
 def waivers(now, kit=None):
     """{step: {"words", "at"}} the owner waived for this deployment."""
     import records
@@ -164,7 +187,7 @@ def _polar_command():
 
 
 def check_polar(now, kit=None):
-    began = deployed(now, kit)
+    began, moved = since("polar", now, kit)
     t, p = _record("polar.json", "measured")
     tried, _ = _record("polar_tried.json", "measured")
     if tried and tried >= began and tried > (t or 0):
@@ -178,7 +201,7 @@ def check_polar(now, kit=None):
             return _ok("polar", "ok", f"azimuth {az:.0f}', altitude {alt:.0f}', measured since the kit went out")
         return _ok("polar", "NOT", f"azimuth {az:.0f}', altitude {alt:.0f}' measured since the kit went out: over "
                    f"{polaralign.TARGET_ARCMIN:g}' on an axis: the bolts (the polar-align skill)")
-    return _ok("polar", "NOT", f"not measured since the kit went out: {_polar_command()}")
+    return _ok("polar", "NOT", f"not measured since {moved or 'the kit went out'}: {_polar_command()}")
 
 
 def last_home_fit():
@@ -199,10 +222,10 @@ def last_home_fit():
 def check_home(now, kit=None):
     """Home measured against the sky since the kit went out (findhome), after
     the polar measurement, and either close or recorded (truehome)."""
-    began = deployed(now, kit)
+    began, moved = since("home", now, kit)
     t, f = last_home_fit()
     if not (t and t >= began and f.get("fits")):
-        return _ok("home", "NOT", "not measured since the kit went out: ./ty mount findhome (after polar alignment)")
+        return _ok("home", "NOT", f"not measured since {moved or 'the kit went out'}: ./ty mount findhome (after polar alignment)")
     polar, _ = _record("polar.json", "measured")
     if polar and polar > t:
         return _ok("home", "NOT", "measured before tonight's polar alignment: ./ty mount findhome again")

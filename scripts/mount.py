@@ -2645,7 +2645,7 @@ def kept_home_rows(reference, dec):
         return []
     import readiness
     if kept.get("reference") != reference or kept.get("dec_deg") != dec \
-            or float(kept.get("saved") or 0) < readiness.deployed(time.time()):
+            or float(kept.get("saved") or 0) < readiness.since("home", time.time())[0]:
         return []
     return kept.get("rows") or []
 

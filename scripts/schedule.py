@@ -1007,27 +1007,9 @@ def prepared(step, now, last=None, sunset=last_sunset, cut=None):
     return command, left
 
 
-_RUNNER_LOCK = []      # the open file holding the runner's lock, for this process's life
-
-
 def hold_runner_lock():
     """True once this process holds the runner's lock (or already did)."""
-    if _RUNNER_LOCK:
-        return True
-    RUNNER.parent.mkdir(parents=True, exist_ok=True)
-    handle = open(RUNNER.with_name(RUNNER.name + ".lock"), "a+b")
-    try:
-        if sys.platform == "win32":
-            import msvcrt
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        handle.close()
-        return False
-    _RUNNER_LOCK.append(handle)
-    return True
+    return records.hold(RUNNER)
 
 
 WAIT_SAY_S = 300   # seconds between lines while waiting for a step's start: under the jobs stall limit

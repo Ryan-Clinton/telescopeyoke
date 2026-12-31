@@ -13,8 +13,12 @@ The commands are the ones in docs/agents/setup-routine.md; what an agent used to
 - One soft focus reading is not soft focus: cloud does the same (26 December 2026). Two readings a minute apart must agree.
 - "Out of focus" in a plate solve's words means focus, never cloud (21 December 2026: 38 minutes lost to that).
 - The polar axis too far out needs hands: the phone is told, and Ekos says the numbers aloud for the bolts.
+- Started again, it does not take the records' word that nothing moved while it was away: focus is checked once more, and a
+  plate solve must land where the mount aims. If it does not, the tripod or tube was knocked, and polar and home are measured anew.
+- The mount switched off and on has a new home: readiness.py counts none measured before it.
 - The mount's server is told "at home" on the person's word that the kit is out, and never once the tube may have moved.
 
+One runs at a time. It waits for nothing past --until; a command begun by then is let finish.
 It holds the mount until it ends, so nothing else moves it between two steps and an emergency park stops this first.
 Rain is never a reason to stop. What it did is kept in cache/nightsetup.json.
 """
@@ -43,6 +47,8 @@ COLD_S = 60 * 60        # nor cooling this
 BOLTS_MIN = 15          # how long Ekos reads the bolts out for
 SERVICE_S = 120
 END_S = 3               # a child stopped is given this long: with the 2 s after it, inside what the emergency park gives this
+LONGEST_H = 16          # a night: a --until further off than this has passed already
+KNOCKED = 0.5           # degrees a plate solve may miss the aim by, polar and home measured, before something has moved
 SAME_SOFT = 0.15        # two soft readings this close are focus, not cloud
 
 
@@ -67,10 +73,13 @@ class Setup:
         hour, minute = map(int, until.split(":"))
         end = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         self.end = (end + timedelta(days=end <= now)).timestamp()
+        if self.end - self.began > LONGEST_H * 3600:
+            raise interface.Refusal("INVALID_REQUEST", f"{until} has passed: --until a later time, for a setup that is wanted now.")
         self.child, self.field, self.log = None, None, []
         self.faults, self.focused = {}, 0
         self.motor = None
         self.blurred = False        # the last watch saw stars, out of focus
+        self.cut_off = (records.read(KEPT, empty=None) or {}).get("state") == "setting up"      # the last one never ended
         self.fresh = False          # stars seen just now, and nothing done since that needs another look
 
     # Running things
@@ -187,8 +196,8 @@ class Setup:
         first = True
         while self.clock() < self.end:
             if not self.dark():
-                self.say("waiting for the sky to darken")
-                self.sleep(300)
+                self.say("waiting for the sky to be dark")
+                self.rest(300)
                 first = False
                 continue
             if not self.point():
@@ -206,6 +215,9 @@ class Setup:
             first = False
         raise Stuck("no stars before the time it was given: the setup is not finished")
 
+    def rest(self, seconds):
+        self.sleep(max(1, min(seconds, self.end - self.clock())))
+
     def dark(self):
         import sky
         return config.DEMO or sky.sun_now(settings()["site"], None)[0] < DARK
@@ -215,7 +227,7 @@ class Setup:
         found = self.where()
         if not found:
             self.say("no rich field is high enough and clear of the skyline now; looking again in ten minutes")
-            self.sleep(600)
+            self.rest(600)
             return False
         self.field = found
         for words in (("mount", "goto", found, "--dry-run"), ("mount", "goto", found)):
@@ -340,6 +352,44 @@ class Setup:
             if indi:                    # Ekos sets it; findhome is what says it is right
                 self.measure("measuring home", "mount", "findhome")
 
+    def verify(self):
+        """What an earlier start left done, checked against the sky: this was away, and the records cannot say what was
+        touched meanwhile. Before the clock is set again, which forgets the pointing this goes by."""
+        import readiness
+        left = self.left()
+        if "outside" in left or "clock" in left or "polar" in left:
+            return                      # polar comes before home, so both are still to be measured
+        if "home" in left:
+            if not left["home"].startswith("out by"):       # that one is true home, then the handset's restart: as it should be
+                readiness.disturb(["polar", "home"], "this setup was started again", self.clock())
+            return
+        self.say("polar and home were measured before this start: checking that nothing has moved")
+        if "focus" not in left:
+            self.focus_step()
+        while True:
+            if not self.fresh:
+                self.stars()
+            code, said = self.ty("mount", "goto", self.field, "--solve")
+            self.fresh = False
+            miss = re.search(r"off by ([+-][\d.]+)' in hour angle, ([+-][\d.]+)' in Dec", said)
+            if miss:
+                break
+            if self.stars():
+                self.failed("the check that nothing has moved", said)
+        out = max(abs(float(miss[1])) * self.shrink(), abs(float(miss[2]))) / 60
+        if out > KNOCKED:
+            self.say(f"the mount points {out:.1f}° from where it aims: it has been moved since it was measured")
+            readiness.disturb(["polar", "home"], "the mount was found moved", self.clock())
+        else:
+            self.say(f"nothing has moved ({out * 60:.0f}' from the aim)")
+
+    def shrink(self):
+        """Hour angle to degrees on the sky, at the field's declination."""
+        import math
+
+        import mount
+        return math.cos(math.radians(mount.find_target(self.field)["dec"]))
+
     def left(self):
         return {c["check"]: c["detail"] for c in self.stage()["left"]}
 
@@ -362,14 +412,19 @@ class Setup:
                 raise Stuck("the camera's keeper has stopped: ./ty keeper status")
             return readiness.check_camera()["state"] == "ok"
         self.say("waiting for the camera to be cold")
-        if not self.wait_for(ready, COLD_S):
+        if not self.wait_for(ready, max(0, min(COLD_S, self.end - self.clock()))):
             raise Stuck(f"the camera is not cold: {readiness.check_camera()['detail']}")
 
     def run(self):
         import mount
         steps = {"clock": self.clock_step, "focus": self.focus_step, "polar": self.polar_step, "home": self.home_step}
-        self.services()             # before the hold: they outlive this program
+        self.services()             # before the hold of the mount: its server will not start under one
         mount.claim("the evening's setup")
+        if self.cut_off:                # a power cut or a kill leaves a slew going
+            code, said = self.ty("mount", "stop")
+            if code:
+                raise Stuck(f"the last setup was cut off and the mount could not be told to stop: {last(said)}")
+        self.verify()
         if self.link() == "handset" or not self.touched():      # it may have been off since any clock set before
             self.clock_step()
         while True:
@@ -424,6 +479,9 @@ def main(argv=None):
         raise KeyboardInterrupt
     signal.signal(signal.SIGINT, ended)
     signal.signal(signal.SIGTERM, ended)
+    if not records.hold(KEPT.with_name("nightsetup.running")):          # before anything is started, written or said to the phone: the first one goes on
+        print("The setup is already running: this start did nothing. ./ty jobs says how far it is.")
+        return 1
     setup = Setup(args.until, say=lambda words: print(words, flush=True), tell=notify.send)
     try:
         setup.run()

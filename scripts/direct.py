@@ -470,6 +470,9 @@ class DirectHandset:
             # a quarter turn from the pole, so a person sets home again.)
             # Just switched on, and nothing has moved it or changed its counts:
             # the mount is at home by its own convention, as the handset assumes.
+            if state["home"]:
+                import readiness
+                readiness.disturb(["home"], "the mount was switched off and on")
             state["home"] = now
             self._save(state)
         return state

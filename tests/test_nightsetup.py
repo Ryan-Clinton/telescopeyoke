@@ -82,6 +82,19 @@ def still(monkeypatch):
     monkeypatch.setattr(readiness, "last_home_fit", lambda: (time.time(), {}))
 
 
+@pytest.fixture(autouse=True)
+def kept(monkeypatch, tmp_path):
+    monkeypatch.setattr(nightsetup, "KEPT", tmp_path / "kept.json")
+
+
+@pytest.fixture(autouse=True)
+def knocks(monkeypatch):
+    """What readiness was told no longer holds."""
+    told = []
+    monkeypatch.setattr(readiness, "disturb", lambda steps, why, now=None: told.append((tuple(steps), why)))
+    return told
+
+
 def usual(**more):
     return {"skywatch": [STARS], "focus --check": [(*seen(1.8, True), {"focus": None})],
             "polaralign": [(0, "fine", {"polar": None})], "mount findhome": [(0, "fits", {"home": None})], **more}
@@ -98,10 +111,73 @@ def test_a_night_with_nothing_wrong_goes_straight_through():
     assert not night.told and not night.times("focus --auto")
 
 
-def test_what_is_done_already_is_not_done_again():
-    night = Night({"home": NOT_YET}, usual())
+def test_what_is_done_already_is_not_done_again(knocks):
+    night = Night({}, usual(**{"mount goto": [(0, "off by +2.0' in hour angle, -3.0' in Dec\n  centred")]}))
     night.run()
-    assert not night.times("focus") and not night.times("polaralign") and night.times("mount findhome") == 1
+    assert not night.times("polaralign") and not night.times("mount findhome") and not knocks
+
+
+@pytest.mark.parametrize("miss, moved", [("+50.0' in hour angle, +2.0' in Dec", False),      # 27' on the sky at Dec +57
+                                         ("+2.0' in hour angle, -48.0' in Dec", True)])
+def test_a_mount_moved_while_it_was_away_is_measured_again(monkeypatch, miss, moved):
+    night = Night({}, usual(**{"mount goto": [(0, f"off by {miss}")]}))
+    monkeypatch.setattr(readiness, "disturb", lambda steps, why, now=None: night.to_do.update(dict.fromkeys(steps, NOT_YET)))
+    night.run()
+    assert (night.times("polaralign"), night.times("mount findhome")) == ((1, 1) if moved else (0, 0))
+
+
+def test_stopped_between_polar_and_home_it_measures_both(monkeypatch):
+    night = Night({"home": NOT_YET}, usual())
+    monkeypatch.setattr(readiness, "disturb", lambda steps, why, now=None: night.to_do.update(dict.fromkeys(steps, NOT_YET)))
+    night.run()
+    assert night.times("polaralign") == 1 and night.times("mount findhome") == 1
+
+
+def test_cloud_all_night_ends_at_the_time_given_and_not_after():
+    night = Night(ALL, usual(skywatch=[CLOUD]), {"skywatch": 30})
+    night.end = night.now + 2 * 3600
+    with pytest.raises(nightsetup.Stuck, match="no stars"):
+        night.run()
+    assert 0 <= night.now - night.end <= 31 * 60 and not night.times("focus")
+
+
+def test_no_wait_of_its_own_runs_past_the_end():
+    night = Night(ALL, usual())
+    night.end = night.now + 60
+    night.dark = lambda: False
+    with pytest.raises(nightsetup.Stuck, match="no stars"):
+        night.run()
+    assert night.now - night.end < 2
+
+
+def test_a_time_already_past_is_refused_not_taken_for_tomorrow():
+    half_past_five = time.mktime((2026, 12, 31, 5, 30, 0, 0, 0, -1))
+    with pytest.raises(nightsetup.interface.Refusal, match="has passed"):
+        nightsetup.Setup("05:00", clock=lambda: half_past_five)
+    assert nightsetup.Setup("05:00", clock=lambda: half_past_five - 12 * 3600).end == half_past_five - 1800
+
+
+def test_a_second_start_does_nothing_and_says_nothing(monkeypatch, tmp_path, capsys):
+    import mount
+    import notify
+    kept = tmp_path / "nightsetup.json"
+    monkeypatch.setattr(nightsetup, "KEPT", kept)
+    kept.write_text("the first one's")
+    first = subprocess.Popen([sys.executable, "-c", f"import sys, time\nsys.path.insert(0, {str(nightsetup.config.SRC)!r})\n"
+                              f"import records\nprint(records.hold({str(tmp_path / 'nightsetup.running')!r}), flush=True)\ntime.sleep(60)"],
+                             stdout=subprocess.PIPE, text=True)
+    try:
+        assert first.stdout.readline().strip() == "True"
+        monkeypatch.setattr(nightsetup, "stage", lambda: {"stage": "setting up", "left": []})
+        monkeypatch.setattr(mount, "motion_locked", lambda: None)
+        monkeypatch.setattr(notify, "send", lambda *a, **k: pytest.fail("the phone was told"))
+        monkeypatch.setattr(nightsetup, "Setup", lambda *a, **k: pytest.fail("a second setup began"))
+        assert nightsetup.main([]) == 1
+    finally:
+        first.kill()            # as a power cut would end it: the lock goes with it
+        first.wait()
+    assert "already running" in capsys.readouterr().out and kept.read_text() == "the first one's"
+    assert nightsetup.records.hold(tmp_path / "nightsetup.running")
 
 
 def test_every_move_is_tried_dry_first():
@@ -290,3 +366,30 @@ def test_only_a_home_measurement_cut_short_is_taken_up_again(monkeypatch, tmp_pa
     scope.pointing_survey = survey
     scope.find_home({})
     assert mount.HOME_PARTIAL.exists() == again
+
+
+def test_a_mount_switched_off_and_on_has_no_measured_home(monkeypatch, tmp_path):
+    monkeypatch.undo()
+    import kitwatch
+    now = time.time()
+    monkeypatch.setattr(readiness.config, "DATA", tmp_path)
+    kit = {"state": "out", "since": now - 3600}
+    monkeypatch.setattr(kitwatch, "status", lambda path=None: kit)
+    monkeypatch.setattr(readiness, "_since_noon", lambda now: now - 7200)
+    monkeypatch.setattr(readiness, "last_home_fit", lambda: (now - 600, {"fits": True}))
+    assert readiness.check_home(now, kit)["state"] == "ok"
+    readiness.disturb(["home"], "the mount was switched off and on", now - 60)
+    got = readiness.check_home(now, kit)
+    assert got["state"] == "NOT" and "switched off and on" in got["detail"]
+    assert readiness.since("polar", now, kit) == (now - 3600, None)
+
+
+def test_after_a_power_cut_the_mount_is_stopped_before_anything_else():
+    nightsetup.records.write(nightsetup.KEPT, {"state": "setting up"})
+    night = Night(ALL, usual(**{"mount stop": [(0, "stopped")]}))
+    night.run()
+    assert night.ran[0] == "mount stop"
+    night = Night(ALL, usual(**{"mount stop": [(1, "no answer")]}))
+    with pytest.raises(nightsetup.Stuck, match="could not be told to stop"):
+        night.run()
+    assert night.ran == ["mount stop"]

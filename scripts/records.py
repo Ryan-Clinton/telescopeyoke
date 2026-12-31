@@ -226,6 +226,30 @@ def locked(path):
                 fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
 
+_HELD = {}         # the open files holding this process's locks, for its life
+
+
+def hold(path):
+    """True once this process holds NAME.lock (or already did), until it ends however it ends; False when another does."""
+    path = Path(path)
+    if str(path) in _HELD:
+        return True
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(path.with_name(path.name + ".lock"), "a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return False
+    _HELD[str(path)] = handle
+    return True
+
+
 def read(path, empty=None):
     path = Path(path)
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else empty

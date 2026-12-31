@@ -1151,8 +1151,9 @@ def serve(port=7624, say=print, at_home=False):
         client.wait_for(DEVICE, "CURRENTSTEPPERS", 10)
         client.pump(1.0)
         counts, home = counts_of(client), (POWER_ON, POWER_ON + STEPS_360 / 4)
+        fresh = not any("already initialized" in words for words in client.messages)     # EQMod's own word for a board left on
         if not at_pole_home(counts) and at_home and home_set_here(client, say):
-            counts = counts_of(client)
+            counts, fresh = counts_of(client), True
         if not at_pole_home(counts):
             client.set(DEVICE, "CONNECTION", DISCONNECT="On")
             raise Refusal("HANDSET_NOT_SET_UP", f"EQMod reads counts {counts[0]:.0f}, {counts[1]:.0f}, not its "
@@ -1162,6 +1163,9 @@ def serve(port=7624, say=print, at_home=False):
                              "start this again with --at-home, on the owner's word that it is at home (\"outside and "
                              "plugged in\" says so). Nothing for them to do."))
         say(f"EQMod on {lead}, INDI port {port}, set up from home (counts {counts[0]:.0f}, {counts[1]:.0f})")
+        if fresh:
+            import readiness
+            readiness.disturb(["home"], "the mount was switched on or put home by hand")
         try:
             kept_floor(client, mount.MIN_ALTITUDE)
         except (Refusal, indi.IndiError):
