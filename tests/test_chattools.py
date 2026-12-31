@@ -79,7 +79,7 @@ def test_no_tool_takes_a_command_or_a_path():
     for name, (level, _, takes, needed, _, _) in chattools.TOOLS.items():
         assert level in chattools.LEVELS and set(needed) <= set(takes), name
         for key, shape in takes.items():
-            assert shape["type"] != "string" or "enum" in shape or "pattern" in shape, (name, key)
+            assert shape.get("type") != "string" or "enum" in shape or "pattern" in shape, (name, key)
     assert not set(chattools.TOOLS) & (set(mcp_server.TOOLS) | set(mcp_server.NIGHT_TOOLS))
 
 

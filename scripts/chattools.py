@@ -342,7 +342,8 @@ TOOLS = {
     "get_settings": ("read", "This telescope's settings: site, mount, optics, camera, filters, focuser, imaging, each with its limits.", {}, [], settings, "here"),
     "change_setting": ("plan", "Change one setting, within its limits. Say the old and new value to the person first.",
                        {"section": text("as in get_settings", ID), "key": text("as in get_settings", ID),
-                        "value": {"type": ["string", "number", "boolean", "null"], "description": "null leaves it to its default", "maxLength": 200}},
+                        "value": {"anyOf": [{"type": "string", "maxLength": 200}, {"type": "number"}, {"type": "boolean"}, {"type": "null"}],
+                                  "description": "null leaves it to its default"}},
                        ["section", "key"], change_setting, "here"),
     "record_where_telescope_is": ("work", "Record the telescope as outside, bagged (outside under its cover) or indoors, the moment the person says so, and only then. "
                                   "Rain is warned of while it is outside.", {"where": one_of("where", "outside", "bagged", "indoors")}, ["where"],

@@ -1612,14 +1612,22 @@
      "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
     },
     "value": {
-     "type": [
-      "string",
-      "number",
-      "boolean",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "maxLength": 200
+      },
+      {
+       "type": "number"
+      },
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
      ],
-     "description": "null leaves it to its default",
-     "maxLength": 200
+     "description": "null leaves it to its default"
     }
    },
    "required": [

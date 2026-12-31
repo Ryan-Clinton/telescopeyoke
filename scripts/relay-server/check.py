@@ -6,6 +6,9 @@
     python3 check.py ORIGIN LOGIN-FILE --rest go_to autofocus      only these of them, in the order they are written
     python3 check.py ORIGIN LOGIN-FILE --rest   and those an evening does not need: the setup's longer measurements, the science, the finished pictures
 
+With --inspector PROGRAM last (npm's @modelcontextprotocol/inspector, its mcp-inspector), each tool is asked for through the MCP Inspector, as
+Anthropic's checklist asks, and its strict check is made of what the tools say of themselves.
+
 A login opens a pretend telescope only, so nothing here can reach a real one. Nothing secret is printed. Its connection is ended afterwards.
 """
 import base64
@@ -15,10 +18,14 @@ import http.client
 import json
 import re
 import secrets
+import subprocess
 import sys
 import time
 import urllib.parse
 
+INSPECTOR = sys.argv.pop() if "--inspector" in sys.argv else None
+if INSPECTOR:
+    sys.argv.remove("--inspector")
 ORIGIN, LOGIN = sys.argv[1].rstrip("/"), json.load(open(sys.argv[2]))
 ACT = next((word for word in ("--act", "--rest") if word in sys.argv), None)
 BACK = "https://claude.ai/api/mcp/auth_callback"
@@ -89,6 +96,13 @@ def ask(method, path, body=None, form=False, **headers):
     except ValueError:
         pass
     return got.status, raw, got.headers
+
+
+def inspected(token, method, *words):
+    """One question put by the MCP Inspector's own command: (its exit code, what it printed, what it complained of)."""
+    done = subprocess.run([INSPECTOR, "--cli", ORIGIN + "/telescope", "--transport", "http", "--header", f"Authorization: Bearer {token}",
+                           "--method", method, *words], capture_output=True, text=True, timeout=150)
+    return done.returncode, done.stdout, done.stderr
 
 
 def evening(mcp, check):
@@ -173,15 +187,29 @@ def main():
                                          "code_verifier": verifier, "resource": ORIGIN + "/telescope"}, True)[1]
 
     def mcp(method, params, path="/telescope"):
-        got = ask("POST", path, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, Authorization=f"Bearer {token['access_token']}")
+        if INSPECTOR and method == "tools/call" and params["name"] in offered and params["name"] != "get_task":        # get_task is asked over and over
+            code, out, err = inspected(token["access_token"], method, "--tool-name", params["name"], "--tool-args-json", json.dumps(params["arguments"]))
+            try:
+                got = 200, {"result": json.loads(out)}, {}
+            except ValueError:
+                got = 200, {"result": {"isError": True, "content": [{"type": "text", "text": f"the Inspector, exit {code}: {(err or out)[-300:]}"}]}}, {}
+        else:
+            got = asked(method, params, path)
         if method == "tools/call":
             for part in (got[1].get("result") or {}).get("content", []):
                 told.update((params["name"], what, found[0]) for what, pattern in NEVER.items() if (found := re.search(pattern, part.get("text", ""), re.I)))
         return got
-    told = set()
+
+    def asked(method, params, path):
+        return ask("POST", path, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, Authorization=f"Bearer {token['access_token']}")
+    told, offered = set(), set()
     check("no good at the private door", mcp("tools/list", {}, "/mcp")[0] == 401)
     check("initialize", mcp("initialize", {"protocolVersion": "2025-06-18"})[1]["result"]["protocolVersion"] == "2025-06-18")
     tools = mcp("tools/list", {})[1]["result"]["tools"]
+    offered.update(t["name"] for t in tools)
+    if INSPECTOR:
+        code, out, err = inspected(token["access_token"], "tools/list", "--strict")
+        check("the Inspector's strict check", code == 0 and len(json.loads(out)["tools"]) == len(tools), err[-600:])
     READING = [t["name"] for t in tools if t["securitySchemes"][0]["scopes"] == ["telescope.read"]]
     check("tools", len(READING) == 13 and len(tools) > 80, f"{len(READING)} that read, {len(tools) - len(READING)} for a permitted chat")
     for name in ("get_procedure", "message_phone", "look_with_security_camera"):
