@@ -339,6 +339,8 @@ def watch(every, until, room=None, say=print, wake=False):
             last, undecided = None, 0
         bagged = kit == "bagged"
         if (kit == "in") if till_in else datetime.now() >= end:
+            say("the telescope is recorded indoors, so there is nothing to watch over: recorded outside, the watch starts" if till_in else
+                "the watch ends at the time it was given")
             break
         if till_in:
             end = datetime.now() + timedelta(hours=1)
