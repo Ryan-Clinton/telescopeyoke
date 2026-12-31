@@ -37,6 +37,7 @@ import records
 
 HISTORY = config.DATA / "cache" / "collimation.jsonl"
 FINE, SLIGHT = 0.05, 0.10
+ROUND, INSIDE = 0.12, 0.5       # a star's ring: its edge this near a circle, the shadow's middle within half its radius
 SMALLEST = 20           # pixels across: a smaller doughnut is too near focus to show its shadow
 
 
@@ -69,11 +70,13 @@ def doughnut(crop):
     if len(ys) < 12:
         return None
     cy, cx, r = _fit_circle(ys.astype(float), xs.astype(float))
-    if 2 * r < SMALLEST:
-        return None
+    if 2 * r < SMALLEST or np.std(np.hypot(ys - cy, xs - cx)) > ROUND * r:
+        return None             # a galaxy or a clump of stars, not one star's ring
     labels, count = ndimage.label(shadow)
     biggest = labels == 1 + int(np.argmax(ndimage.sum(shadow, labels, range(1, count + 1))))
     sy, sx = ndimage.center_of_mass(biggest)
+    if np.hypot(sy - cy, sx - cx) > INSIDE * r:
+        return None
     return {"cy": cy, "cx": cx, "r": r, "sy": float(sy), "sx": float(sx)}
 
 

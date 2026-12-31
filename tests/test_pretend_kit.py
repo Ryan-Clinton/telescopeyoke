@@ -35,6 +35,13 @@ def test_a_star_far_out_of_focus_shows_the_collimation_it_was_given():
     assert found["towards"] == "down" and abs(found["offset"] - simulator.SHADOW[1]) < 0.02
 
 
+def test_a_galaxy_is_not_taken_for_a_stars_ring():
+    y, x = np.mgrid[:300, :300]
+    arm = np.hypot((y - 150) / 1.0, (x - 150) / 2.2)
+    frame = 900 * np.exp(-((arm - 45) / 9) ** 2) + np.random.default_rng(1).normal(0, 3, (300, 300))
+    assert collimation.check(frame.astype(np.float32)) is None
+
+
 def test_the_moon_is_where_the_aim_leaves_it_and_drifts(monkeypatch):
     disc = np.ones((3, 101, 101), np.float32)
     monkeypatch.setattr(pretendmoon, "drawn", lambda name, when: disc)

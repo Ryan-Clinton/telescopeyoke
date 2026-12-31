@@ -358,7 +358,7 @@ TOOLS = {
                         lambda a: ["focus", "--hand", "--minutes", f"{a.get('minutes', 5):g}"], "task"),
     "move_focuser": ("camera", "Turn the motor focuser by some half-steps, as the person asks.", {"half_steps": number("minus for the other way", -1600, 1600, True)},
                      ["half_steps"], lambda a: ["focuser", "move", str(a["half_steps"])], "task"),
-    "check_collimation": ("camera", "How well the mirrors are lined up, from stars in view.", {}, [], ["collimation"], "task"),
+    "check_collimation": ("camera", "How well the mirrors are lined up, from the ring a bright star makes out of focus: go_to one, move_focuser about 2600 out, check, then autofocus.", {}, [], ["collimation"], "task"),
     # Imaging, cooling, filters, guiding
     "take_picture": ("camera", "One frame where the telescope points now, to look at with get_picture.", {"exposure": number("seconds", 0.001, 60)}, [],
                      lambda a: ["snap", "--exposure", f"{a.get('exposure', 2):g}"], "task"),
