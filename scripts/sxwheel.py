@@ -4,6 +4,7 @@
     ./ty sxwheel status         the filter in the light path and the wheel's size
     ./ty sxwheel move Ha        turn to a filter by its name, or by its number:
     ./ty sxwheel move 3         waits until it has arrived (--timeout, seconds)
+    ./ty sxwheel timing         how long it takes over each answer, standing and turning (to 4 and to 1)
 
 The names are [filterwheel] filters in config.toml, position 1 first; with
 none set the positions go by number. Set them only once someone has looked:
@@ -248,6 +249,34 @@ class Wheel:
                                  f"(it says {current or 'still turning'})")
 
 
+def timing(wheel, places=(4, 1), standing=10, clock=time.monotonic, sleep=time.sleep):
+    """How long the wheel takes over an answer, and whether each is the answer to the question just asked: anything already waiting
+    before a question, or left after its answer, says it is not. [{"asked", "write_ms", "read_ms", "waiting", "left", "answer"}]."""
+    rows = []
+
+    def ask(a):
+        waiting, began = wheel.device.read(2, 100), clock()
+        if wheel.device.write([a, 0]) < 0:
+            raise WheelError("the filter wheel would not take a command")
+        wrote = clock()
+        answer = wheel.device.read(2, 5000)
+        rows.append({"asked": a, "write_ms": round((wrote - began) * 1000, 1), "read_ms": round((clock() - wrote) * 1000, 1),
+                     "waiting": list(waiting), "answer": list(answer), "left": list(wheel.device.read(2, 100))})
+        if len(answer) < 2:
+            raise WheelError("the filter wheel did not answer in 5 s")
+        return answer
+    for _ in range(standing):
+        ask(0)
+    for place in places:
+        ask(place + SHORTER_WAY)
+        end = clock() + TIMEOUT
+        while ask(0)[0] != place:
+            if clock() > end:
+                raise WheelError(f"the filter wheel did not reach filter {place}")
+            sleep(0.02)
+    return rows
+
+
 def label(number, known=None):
     known = names() if known is None else known
     name = known[number - 1] if 0 < number <= len(known) else ""
@@ -291,7 +320,7 @@ def cards(header, found):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["status", "move"])
+    ap.add_argument("command", choices=["status", "move", "timing"])
     ap.add_argument("filter", nargs="?", help="for move: a filter's name (as in config.toml) or number")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="for move: seconds to wait for it to arrive")
     args = ap.parse_args(argv)
@@ -307,6 +336,14 @@ def main(argv=None):
                     print(f"Turning; a {total}-position wheel.")
                 else:
                     print(f"Filter {label(current)} of {total}.")
+                return 0
+            if args.command == "timing":
+                rows = timing(wheel)
+                for row in rows:
+                    print(row)
+                print(f"{len(rows)} answers: the longest write {max(r['write_ms'] for r in rows)} ms, the longest wait for an answer "
+                      f"{max(r['read_ms'] for r in rows)} ms; already waiting before a question {sum(bool(r['waiting']) for r in rows)}, "
+                      f"left after its answer {sum(bool(r['left']) for r in rows)}")
                 return 0
             number = wheel.move(args.filter, timeout=args.timeout)
             print(f"At filter {label(number)}.")

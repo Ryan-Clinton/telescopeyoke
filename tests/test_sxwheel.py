@@ -58,3 +58,19 @@ def test_the_wheel_is_opened_once_given_back(monkeypatch):
     import usbguard
     monkeypatch.setattr(usbguard, "recover", lambda *a, **k: pytest.fail("the hub's port was tried"))
     assert isinstance(sxwheel.Wheel._device(Hid), Hid.device)
+
+
+def test_an_answer_already_waiting_is_told_from_one_to_the_question(monkeypatch):
+    class Device:
+        def __init__(self, queue):
+            self.queue = queue
+
+        def write(self, data):
+            self.queue.append((data[0] & 0x7f or 4, 7))
+            return 2
+
+        def read(self, size, ms):
+            return self.queue.pop(0) if self.queue else []
+    for queue, waiting in (([], 0), ([(4, 7)], 1)):
+        rows = sxwheel.timing(type("Wheel", (), {"device": Device(queue)})(), places=(4,), standing=2, sleep=lambda s: None)
+        assert sum(bool(row["waiting"]) for row in rows) == waiting and not any(row["left"] for row in rows)
