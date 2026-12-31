@@ -175,3 +175,14 @@ def test_the_probe_is_turned_on_in_the_checked_firmware_only():
     assert myfp2.with_probe("a\n//#define TEMPERATURE_PROBE 1\nb\n") == "a\n#define TEMPERATURE_PROBE 1\nb\n"
     with pytest.raises(SystemExit):
         myfp2.with_probe("nothing here\n")
+
+
+def test_status_asks_the_server_that_holds_the_lead(monkeypatch, capsys):
+    """31 December 2026: it opened the lead under the running server, and ended in a traceback."""
+    class Served:
+        device, client = "MyFocuserPro2", type("C", (), {"get": staticmethod(lambda *a: 40000)})
+        count, busy, close = (lambda self: 9788), (lambda self: False), (lambda self: None)
+    monkeypatch.setattr(myfp2.IndiFocuser, "open", classmethod(lambda cls: Served()))
+    monkeypatch.setattr(myfp2, "Link", lambda port=None: (_ for _ in ()).throw(AssertionError("opened the lead")))
+    myfp2.status()
+    assert "position: 9788" in capsys.readouterr().out

@@ -176,7 +176,19 @@ class Link:
 
 def status(port=None):
     """Opening the port restarts the Nano, and its count is saved 10 s after a
-    move ends: never within 10 s of one. Once INDI holds the port, ask INDI."""
+    move ends: never within 10 s of one. Once INDI holds the port, INDI is asked."""
+    try:
+        served = IndiFocuser.open()
+    except RuntimeError:
+        served = None
+    if served:
+        try:
+            print(f"position: {served.count()}\nmoving: {int(served.busy())}")
+            print(f"max step: {served.client.get(served.device, 'FOCUS_MAX', 'FOCUS_MAX_VALUE')}")
+            print("(from ./ty myfp2 serve, which holds its lead; the firmware's other settings are read with that stopped)")
+        finally:
+            served.close()
+        return
     link = Link(port)
     try:
         for name, number in (("firmware", 3), ("position", 0), ("moving", 1), ("step mode", 29),
