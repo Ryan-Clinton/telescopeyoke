@@ -381,7 +381,7 @@ TOOLS = {
     "change_filter": ("camera", "Turn the filter wheel.", {"filter": text("its name")}, ["filter"], lambda a: ["sxwheel", "move", a["filter"]], "task"),
     "guide_here": ("move", "Autoguide where the telescope points, with no imaging, to see how well it goes: a figure each minute.", {"minutes": number("how long", 1, 60)}, [],
                    lambda a: ["phd2", "guide", "--minutes", f"{a.get('minutes', 5):g}"], "task"),
-    "set_guiding_strength": ("camera", "How hard the guider corrects one axis.", {"axis": one_of("which", "ra", "dec"), "strength": number("1 is all of the error", 0.2, 1)},
+    "set_guiding_strength": ("camera", "How hard the guider corrects one axis. PHD2 must be running: ask while guide_here or a guided run is on.", {"axis": one_of("which", "ra", "dec"), "strength": number("1 is all of the error", 0.2, 1)},
                              ["axis", "strength"], lambda a: ["phd2", "strength", a["axis"], f"{a['strength']:g}"], "answer"),
     "image_moon_or_planet": ("move", "The Moon or a planet: hundreds of short frames, the sharpest kept and stacked. It goes to the Moon itself; go_to a planet first.",
                              {"target": one_of("which", "Moon", "Jupiter", "Saturn", "Mars", "Venus")}, ["target"],
