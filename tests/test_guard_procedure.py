@@ -61,6 +61,30 @@ def test_a_mention_is_not_a_reading(tmp_path):
         assert call("./focus.py --auto", t) is None, reading
 
 
+OWNER = "From memory: a 150P; a small box with a wire going to the focus knob. I've turned it, and polaralign or shoot mean nothing to me"
+
+
+def test_the_persons_own_words_are_not_a_command(tmp_path):
+    t = tmp_path / "t.jsonl"
+    t.write_text("{}\n")
+    for command in (f'./ty onboard --goal pictures --equipment "{OWNER}"', f'./ty onboard --no-check --equipment "{OWNER}" 2>&1 | tail -4',
+                    f'cd x && ./ty onboard --equipment "{OWNER}"; ./ty jobs', "./ty jobs --ack E:end 'read the focus knob part'",
+                    f'./ty jobs --busy-until done "{OWNER}" --standing', "./ty jobs --objective 'sharp focus tonight'"):
+        assert call(command, t) is None, command
+
+
+def test_a_real_command_beside_those_words_is_still_stopped(tmp_path):
+    t = tmp_path / "t.jsonl"
+    t.write_text("{}\n")
+    for command in ("./ty focus --auto", "./ty --rig b focus --auto", "./ty bg af -- ./ty focus --auto", "./ty schedule add focus 6 x", "./ty run focus",
+                    f'./ty onboard --equipment "{OWNER}" && ./ty focus --auto', f'./ty onboard --equipment "{OWNER}"; ./scripts/focus.py --auto',
+                    "./ty jobs --ack E:end 'done'\n./ty focus --auto", "./ty jobs --ack E:end \"$(./ty focus --auto)\"", "./ty jobs --ack E:end \"`./ty focus --auto`\"",
+                    'bash -c "./ty jobs" && ./ty focus --auto && echo "done"', "bash -c './ty jobs; ./ty focus --auto'", 'bash -c "./ty onboard \'x\' && ./ty focus --auto"',
+                    "./ty jobs 'a' $(./ty focus --auto) 'b'", './ty jobs --ack E:end "it\'s" ; ./ty focus --auto', "ssh h './ty jobs' ; ./ty focus --auto ; echo 'x'",
+                    './ty jobs "a \\" ; ./ty focus --auto ; echo \\" b"', "./ty jobs --requeue focus"):
+        assert call(command, t), command
+
+
 def test_no_transcript_lets_it_through():
     assert guard.check("procedure-first", {"tool_name": "Bash", "tool_input": {"command": "./focus.py --auto"}}) is None
 

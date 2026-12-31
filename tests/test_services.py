@@ -116,6 +116,26 @@ def test_a_move_of_the_site_asks_again(at_home, monkeypatch):
     assert state() == "untried"
 
 
+def test_a_failure_from_before_the_weather_tools_were_in_does_not_count(at_home, monkeypatch, tmp_path):
+    """The set-up page said the rain radar did not answer, from a try while its tools were installing (31 December 2026)."""
+    import os
+    packages = tmp_path / "venv" / "lib" / "python3.14" / "site-packages"
+    packages.mkdir(parents=True)
+    python = tmp_path / "venv" / "bin" / "python"
+    python.parent.mkdir()
+    python.touch()
+    monkeypatch.setattr(services, "WEATHER_PY", python)
+    def state(): return next(s["state"] for s in services.report()["services"] if s["id"] == "radar")
+    services.keep("radar", {"ok": False, "detail": "x"}, services.site())
+    os.utime(packages, (4e9, 4e9))          # its packages arrived after the try
+    assert state() == "untried"
+    os.utime(packages, (1e9, 1e9))          # they were in already: the failure is the radar's own
+    assert state() == "failed"
+    services.keep("radar", {"ok": True, "detail": "x"}, services.site())
+    os.utime(packages, (4e9, 4e9))
+    assert state() == "ready"
+
+
 def test_telegram_finds_the_chat_from_the_persons_message(at_home, monkeypatch):
     sent = []
 

@@ -96,9 +96,10 @@ A clean Ubuntu again and the same words, 07:22 to 07:54, then Claude Code taking
 | Codex recorded the owner's home-made focuser as the project's own | the step's words, `onboard.py` and the `first-night` skill |
 | Closing the window always tells the mount to stop, and with no mount's lead there it told `/dev/ttyUSB0`, there the focuser's lead. Codex saw it | `host.py`: a port the system can name as something else is never guessed |
 | A picture of two galaxies in one frame was in the plan and not in the outlook | `48b4a289` |
-| Weather services tried while their tools were still installing: the rain radar "could not be read (IndexError)" (tried again here, not there) | `rain.py` |
-| The star database said FAILED before its download began, and nothing of its size (the new words not yet seen in an install) | `install.sh` |
-| `./install.sh --plan --weather` answered that there is no such option; and the set-up page went on saying the rain radar did not answer after its tools were in, until the services were tried again (the page still does; the installer now says to try them) | `install.sh` |
-| An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. Costs a minute; **not mended**, as it is one of the telescope's guards | `.claude/hooks/guard.py` |
+| Weather services tried while their tools were still installing: the rain radar "could not be read (IndexError)" | `rain.py` |
+| The star database said FAILED before its download began, and nothing of its size | `install.sh` |
+| `./install.sh --plan --weather` answered that there is no such option | `install.sh` |
+| The set-up page said the rain radar did not answer, from a try made before its tools were in. A failure from before then no longer counts, and what is only untried is said to be (tested here, not yet seen there) | `services.py`, `onboard.py` |
+| An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. The words `ty onboard` and `ty jobs` keep are no longer read as commands; real ones beside them still are (set beside the old rule on 34,892 past commands: 82 differ, each by such words alone) | `.claude/hooks/guard.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.

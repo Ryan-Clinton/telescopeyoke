@@ -416,8 +416,10 @@ def main():
     print(f"\nSoftware: {parts['installed']} of {parts['of']} installed" + (f"; missing: {', '.join(lacking)}" if lacking else "")
           + (f". Next: {parts['command']}" if parts["command"] else "") + ". All of it: ./ty software.")
     outside = data["services"]
-    waiting = [s["name"] for s in outside["services"] if s["next"] and s["account"] != "own"]
-    print(f"Weather, accounts and messages: {outside['ready']} of {outside['of']} answering" + (f"; not yet: {', '.join(waiting)}" if waiting else "")
+    waiting = [s["name"] for s in outside["services"] if s["next"] and s["account"] != "own" and s["state"] not in ("untried", "old")]
+    to_try = [s["name"] for s in outside["services"] if s["account"] != "own" and s["state"] in ("untried", "old")]
+    print(f"Weather, accounts and messages: {outside['ready']} of {outside['of']} answering" + (f"; to be tried (./ty services test): {', '.join(to_try)}" if to_try else "")
+          + (f"; not yet: {', '.join(waiting)}" if waiting else "")
           + ". Each, and how to connect it: ./ty services.")
     if data["found"]["running"]:
         print(f"\nRunning now: {', '.join(data['found']['running'])}. It may be observing: open no camera, mount or "

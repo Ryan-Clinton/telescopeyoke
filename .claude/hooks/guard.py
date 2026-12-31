@@ -589,10 +589,23 @@ def procedure_read(transcript, skill):
                           rf'|"file_path":"[^"]*{path}"|"command":"(?:[^"\\]|\\.)*?\b(cat|less|sed -n \S+) \S*{path}', since))
 
 
+# `ty onboard` and `ty jobs` drive nothing, and carry the person's own words ("the wire to the focus knob", 31 December 2026).
+KEEPS_WORDS = re.compile(r"""(?:^|[\s/"'(])ty(?:\.cmd)?\s+(?:onboard|jobs)\b(?:[^;&|\n"'`$()]|"[^"$`\\]*"|'[^']*')*""")
+A_COMMAND = re.compile(r"\bty(\.cmd)?\s|\.py\b")
+
+
+def without_kept_words(command):
+    """The line with the words those two are given to keep taken out. Only whole quoted text of theirs, never text that
+    names a command itself or that the shell would run something in: that is judged as before."""
+    def blank(quoted):
+        return quoted[0] if A_COMMAND.search(quoted[0]) else quoted[0][0] * 2
+    return KEEPS_WORDS.sub(lambda m: re.sub(r"\"[^\"]*\"|'[^']*'", blank, m[0]), command)
+
+
 def procedure_first(payload):
     if payload.get("tool_name") not in SHELL_TOOLS:
         return
-    command = without_heredocs(payload.get("tool_input", {}).get("command", ""))
+    command = without_kept_words(without_heredocs(payload.get("tool_input", {}).get("command", "")))
     for piece in re.split(r"[;&|\n]", command):
         if ONLY_SAYS.search(piece):
             continue

@@ -106,11 +106,19 @@ def set_up(service):
     return all(setting(v["setting"]) for v in service["values"] if not v.get("optional"))
 
 
+def weather_put_in():
+    """When the weather environment's packages last changed: a failure from before then says nothing of the service."""
+    changed = [f.stat().st_mtime for f in (*WEATHER_PY.parents[1].glob("lib/python3*/site-packages"), *WEATHER_PY.parents[1].glob("Lib/site-packages"))]
+    return datetime.fromtimestamp(max(changed), timezone.utc) if changed else None
+
+
 def report():
     at, kept, out = site(), records.read(RECORD, {}) or {}, []
     for s in items():
         last = kept.get(s["id"]) or {}
         lacks = s.get("weather_environment") and not WEATHER_PY.exists()
+        if s.get("weather_environment") and last and not last["ok"] and (put := weather_put_in()) and datetime.fromisoformat(last["at"]) < put:
+            last = {}
         state = ("no site" if at is None else "not here" if not covers(s["where"], at) else
                  "not set up" if lacks or not set_up(s) else
                  "set up" if s["id"] not in TESTS else
