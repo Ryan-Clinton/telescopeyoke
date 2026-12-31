@@ -521,7 +521,16 @@ def align(pretend, learn, east=False, spoken=False, voice=None, window=False, co
                 _, now = live.wait(figures, 60, len(live.said), "its figures")
                 say(f"  {name}: Ekos has azimuth {now['updatedAZError'] * 60:+.1f}', altitude {now['updatedALTError'] * 60:+.1f}'")
                 speak_box(("Align", "Polar Alignment"), HOME / f"pictures/triangle-{where}-{name}.png", say)
-            return 0
+            # A picture that can't be solved has no error, so a triangle over it would be another picture's.
+            log = HOME / "kstars.log"
+            since = len(log.read_text(errors="replace"))
+            ekos.indi.set(ekospolar.CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=0)
+            until = time.monotonic() + 60
+            while (failed := log.read_text(errors="replace")[since:].count("Refresh solver failed")) < 2 and time.monotonic() < until:
+                time.sleep(0.5)
+            say(f"  no stars: {failed} pictures not solved")
+            speak_box(("Align", "Polar Alignment"), HOME / f"pictures/triangle-{where}-unsolved.png", say)
+            return 0 if failed > 1 else 1
         if window:
             say(f"KStars is open at the live numbers, Speak {'on' if spoken else 'not ticked'}. Close it to end")
             started_by = os.getppid()       # the job stopped: another parent, and KStars is closed below
@@ -614,7 +623,7 @@ def main():
     parser.add_argument("--settle", action="store_true", help="whether a motorised corrector brings the axis to the pole and stops there")
     parser.add_argument("--unturned", action="store_true", help="with --settle: INDI's simulators as they come")
     parser.add_argument("--time-limit", action="store_true", help="only whether a correction stops at its time limit")
-    parser.add_argument("--triangle", action="store_true", help="pictures of the triangle KStars draws, tracking and not")
+    parser.add_argument("--triangle", action="store_true", help="pictures of the triangle KStars draws, tracking, not tracking and with no stars to solve")
     parser.add_argument("--south", action="store_true", help="with --triangle: from the same latitude south")
     parser.add_argument("--own-test", metavar="PROGRAM", help="run this build of KStars's own test_ekos_pac_sim")
     parser.add_argument("--threshold", type=int, metavar="ARCMIN", help="with --own-test: aligned within this. At its own 5 the first altitude "
