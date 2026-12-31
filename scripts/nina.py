@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""What N.I.N.A. is doing, by its Advanced API plugin. It only looks.
+
+    ./ty nina               is it there, what is connected, the sequence, the last picture
+    ./ty nina --json
+
+The plugin's calls that move, start or change something are GETs like the
+ones that read (/equipment/mount/park is one), so a call is made only when
+it is in READS. The plugin has no password and answers the whole network:
+it is only ever asked on this computer (docs/development/nina.md). Written
+from its source at 2.2.15; not tried with a real N.I.N.A. yet.
+"""
+import argparse
+import http.client
+import json
+import sys
+
+import interface
+
+PORT = 1888          # the plugin's own default
+READS = {
+    "version": "/version",
+    "nina": "/version/nina?friendly=true",
+    "camera": "/equipment/camera/info",
+    "mount": "/equipment/mount/info",
+    "focuser": "/equipment/focuser/info",
+    "filter wheel": "/equipment/filterwheel/info",
+    "guider": "/equipment/guider/info",
+    "sequence": "/sequence/json",
+    "last picture": "/image-history",
+}
+EQUIPMENT = ("camera", "mount", "focuser", "filter wheel", "guider")
+# What is passed on of each device. Never the whole answer: the mount's holds the person's site.
+FIELDS = {
+    "camera": ("Name", "IsExposing", "Temperature", "TemperatureSetPoint", "CoolerOn", "CoolerPower", "Battery"),
+    "mount": ("Name", "TrackingEnabled", "AtPark", "AtHome", "Slewing", "Altitude", "TimeToMeridianFlip"),
+    "focuser": ("Name", "Position", "IsMoving", "Temperature"),
+    "filter wheel": ("Name", "SelectedFilter"),
+    "guider": ("Name", "State"),
+}
+PICTURE = ("Filename", "TargetName", "Filter", "ExposureTime", "Gain", "Stars", "HFR", "RmsText", "Temperature", "Date")
+
+
+def ask(what, port=PORT, timeout=5):
+    """The plugin's answer to one of READS, or None where it says it has none.
+    OSError when nothing answers."""
+    line = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    try:
+        line.request("GET", "/v2/api" + READS[what])
+        said = json.loads(line.getresponse().read())
+    except (http.client.HTTPException, ValueError) as odd:
+        raise interface.Refusal("INVALID_REQUEST", f"What answers on port {port} is not N.I.N.A.'s Advanced API "
+                                                   f"({type(odd).__name__}).") from None
+    finally:
+        line.close()
+    if not isinstance(said, dict) or "Success" not in said:
+        raise interface.Refusal("INVALID_REQUEST", f"What answers on port {port} is not N.I.N.A.'s Advanced API.")
+    return said.get("Response") if said["Success"] else None
+
+
+def steps(tree, inside=()):
+    """The sequence's steps, flat and in order: (name, its status, the sets it is inside)."""
+    for one in tree or []:
+        if not isinstance(one, dict) or "Name" not in one:       # the first entry is the global triggers
+            continue
+        if "Items" in one:
+            yield from steps(one["Items"], (*inside, str(one["Name"]).removesuffix("_Container")))
+        else:
+            yield str(one["Name"]), str(one.get("Status", "")).upper(), inside
+
+
+def sequence(tree):
+    """How far the sequence on N.I.N.A.'s screen has got."""
+    if tree is None:
+        return {"loaded": False}
+    found = list(steps(tree))
+    now = [{"step": name, "in": list(inside)} for name, status, inside in found if status == "RUNNING"]
+    return {"loaded": bool(found), "running": bool(now), "now": now, "steps": len(found),
+            "finished": sum(status == "FINISHED" for _, status, _ in found),
+            "failed": [name for name, status, _ in found if status == "FAILED"]}
+
+
+def device(name, info):
+    if not isinstance(info, dict) or not info.get("Connected"):
+        return {"connected": False}
+    # N.I.N.A. sends NaN as a word where a device has no such figure
+    kept = {k: info[k] for k in FIELDS[name] if info.get(k) not in (None, "", "NaN") and info[k] == info[k]}
+    if isinstance(kept.get("SelectedFilter"), dict):
+        kept["SelectedFilter"] = kept["SelectedFilter"].get("Name")
+    return {"connected": True, **kept}
+
+
+def report(port=PORT):
+    """Everything above in one answer. N.I.N.A. not being there is an answer, not a fault."""
+    try:
+        plugin = ask("version", port)
+    except OSError:
+        return {"answers": False}
+    last = ask("last picture", port)
+    last = last[0] if isinstance(last, list) and last else None
+    return {"answers": True, "plugin": plugin, "nina": ask("nina", port),
+            "equipment": {name: device(name, ask(name, port)) for name in EQUIPMENT},
+            "sequence": sequence(ask("sequence", port)),
+            "last_picture": {k: last[k] for k in PICTURE if last.get(k) not in (None, "")} if last else None}
+
+
+def lines(data):
+    if not data["answers"]:
+        return ["N.I.N.A.'s Advanced API does not answer on this computer: N.I.N.A. is closed, or the plugin is not in it."]
+    out = [f"N.I.N.A. {data['nina']}, Advanced API {data['plugin']}"]
+    for name, one in data["equipment"].items():
+        said = ", ".join(f"{k} {v}" for k, v in one.items() if k not in ("connected", "Name"))
+        out.append(f"  {name}: " + (f"{one.get('Name', 'connected')}{': ' + said if said else ''}" if one["connected"]
+                                    else "not connected"))
+    seq = data["sequence"]
+    if not seq["loaded"]:
+        out.append("  sequence: none open")
+    else:
+        now = ", ".join(" > ".join([*one["in"], one["step"]]) for one in seq["now"]) or "not running"
+        out.append(f"  sequence: {now}; {seq['finished']} of {seq['steps']} steps finished"
+                   + (f"; FAILED: {', '.join(seq['failed'])}" if seq["failed"] else ""))
+    if data["last_picture"]:
+        out.append("  last picture: " + ", ".join(f"{k} {v}" for k, v in data["last_picture"].items()))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--port", type=int, default=PORT, help=f"the plugin's port on this computer ({PORT} unless changed in N.I.N.A.)")
+    ap.add_argument("--json", action="store_true", help="answer in JSON on stdout (see schemas/)")
+    args = ap.parse_args()
+    data = interface.main("nina", lambda: report(args.port), args.json)
+    print("\n".join(lines(data)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

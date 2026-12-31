@@ -1,6 +1,6 @@
 # TelescopeYoke through N.I.N.A.
 
-31 December 2026. A plan; nothing here is built or tried yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
+31 December 2026. A plan. Built so far: `./ty nina`, which reads its state (step 2's first part), against a stand-in; nothing is tried with a real N.I.N.A. yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
 
 **What it is for.** On Windows most people who image already run their nights with N.I.N.A.: its sequencer focuses, centres, changes
 filters, guides through PHD2 and waits for cloud. They keep all of that. TelescopeYoke adds what N.I.N.A. does not do: choosing what the

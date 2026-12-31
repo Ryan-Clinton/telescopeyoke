@@ -1,0 +1,97 @@
+"""N.I.N.A. read through its Advanced API plugin, against a stand-in that answers in the shapes its source writes."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+import nina
+from interface import Refusal
+
+SEQUENCE = [{"GlobalTriggers": []},
+            {"Name": "Start_Container", "Status": "FINISHED", "Items": [{"Name": "Cool Camera", "Status": "FINISHED"}]},
+            {"Name": "Targets_Container", "Status": "RUNNING", "Items": [
+                {"Name": "M33_Container", "Status": "RUNNING", "Items": [
+                    {"Name": "Smart Exposure", "Status": "RUNNING", "ExposureTime": 30},
+                    {"Name": "Center", "Status": "FAILED"}]}]},
+            {"Name": "End_Container", "Status": "CREATED", "Items": [{"Name": "Park Scope", "Status": "CREATED"}]}]
+ANSWERS = {
+    "/version": "2.2.15.5",
+    "/version/nina?friendly=true": "3.2",
+    "/equipment/camera/info": {"Connected": True, "Name": "Simulator", "IsExposing": True, "Temperature": "NaN"},
+    "/equipment/mount/info": {"Connected": True, "Name": "Simulator", "TrackingEnabled": True, "SiteLatitude": 51.5},
+    "/equipment/focuser/info": {"Connected": False},
+    "/equipment/filterwheel/info": {"Connected": True, "Name": "Wheel", "SelectedFilter": {"Name": "Ha", "Id": 4}},
+    "/equipment/guider/info": {"Connected": False},
+    "/sequence/json": SEQUENCE,
+    "/image-history": [{"TargetName": "M33", "HFR": 2.1, "Stars": 340, "Filter": ""}],
+}
+
+
+@pytest.fixture
+def plugin():
+    asked, answers = [], dict(ANSWERS)
+
+    class Stand(BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            said = answers.get(self.path.removeprefix("/v2/api"))
+            body = said if isinstance(said, bytes) else json.dumps(
+                {"Response": said if said is not None else "", "Success": said is not None, "StatusCode": 200}).encode()
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+    server = HTTPServer(("127.0.0.1", 0), Stand)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server.server_port, asked, answers
+    server.shutdown()
+    server.server_close()
+
+
+def test_a_running_night_is_read(plugin):
+    port, asked, _ = plugin
+    data = nina.report(port)
+    assert data["sequence"] == {"loaded": True, "running": True, "now": [{"step": "Smart Exposure", "in": ["Targets", "M33"]}],
+                                "steps": 4, "finished": 1, "failed": ["Center"]}
+    assert data["equipment"]["filter wheel"]["SelectedFilter"] == "Ha"
+    assert "Temperature" not in data["equipment"]["camera"]
+    assert data["last_picture"] == {"TargetName": "M33", "HFR": 2.1, "Stars": 340}
+    assert "Targets > M33 > Smart Exposure" in "\n".join(nina.lines(data))
+    assert set(asked) == {"/v2/api" + path for path in nina.READS.values()}
+
+
+def test_the_site_is_not_passed_on(plugin):
+    assert "51.5" not in json.dumps(nina.report(plugin[0]))
+
+
+def test_nothing_that_acts_can_be_asked():
+    for path in nina.READS.values():
+        assert path.split("?")[0].endswith(("/info", "/json", "/version", "/nina", "/image-history")), path
+
+
+def test_no_sequence_open_and_no_picture_yet(plugin):
+    port, _, answers = plugin
+    del answers["/sequence/json"], answers["/image-history"]
+    data = nina.report(port)
+    assert data["sequence"] == {"loaded": False} and data["last_picture"] is None
+    assert "none open" in "\n".join(nina.lines(data))
+
+
+def test_not_there_is_an_answer(plugin):
+    port, _, _ = plugin
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        free = s.getsockname()[1]
+    assert nina.report(free) == {"answers": False}
+
+
+def test_something_else_on_the_port_is_not_taken_for_it(plugin):
+    port, _, answers = plugin
+    answers["/version"] = b"<html>hello</html>"
+    with pytest.raises(Refusal, match="is not N.I.N.A."):
+        nina.report(port)

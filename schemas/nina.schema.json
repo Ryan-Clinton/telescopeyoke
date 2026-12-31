@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/nina.schema.json",
+  "title": "N.I.N.A.",
+  "description": "data of: nina.py --json (ty nina --json). What N.I.N.A. on this computer is doing, by its Advanced API plugin.",
+  "type": "object",
+  "required": [
+    "answers"
+  ],
+  "properties": {
+    "answers": {
+      "type": "boolean",
+      "description": "False: N.I.N.A. is closed or has no plugin, and nothing else is given."
+    },
+    "plugin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nina": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "equipment": {
+      "type": "object",
+      "description": "camera, mount, focuser, filter wheel, guider: connected, and the figures N.I.N.A. gives under its own names.",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "connected"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "sequence": {
+      "type": "object",
+      "required": [
+        "loaded"
+      ],
+      "properties": {
+        "loaded": {
+          "type": "boolean"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "now": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "in"
+            ],
+            "properties": {
+              "step": {
+                "type": "string"
+              },
+              "in": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "steps": {
+          "type": "integer"
+        },
+        "finished": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "last_picture": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

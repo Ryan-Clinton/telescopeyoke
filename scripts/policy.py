@@ -125,6 +125,7 @@ COMMANDS = {
     "moon.py": ("hardware", {}, DRY),                          # moves the mount and uses the camera
     "investigate.py": ("local_write", {}, {}),     # asks the catalogues; keeps its record in cache/ and its report in docs/research/
     "existing.py": ("read_only", {}, {}),       # other programs' own files: opens no device, changes nothing
+    "nina.py": ("read_only", {}, {}),           # asks N.I.N.A.'s plugin only what reads (nina.READS)
     "onboard.py": ("read_only", {"--confirm": "local_write", "--goal": "local_write",
                                  "--experience": "local_write", "--equipment": "local_write"}, {}),   # the person's word, kept
     "services.py": ("read_only", {"test": "local_write", "connect": "local_write"}, {}),   # test telegram sends one message to the person's own bot; connect is typed by them
@@ -234,7 +235,7 @@ TY_VALUED = {"--limit", "--kind", "--frames"}
 TY_PASSES = {"emergency-park": "emergencypark.py", "mount": "mount.py", "tonight": "tonight.py", "shoot": "shoot.py", "focus": "focus.py",
              "solve": "solve.py", "restack": "restack.py", "console": "console.py", "watch-run": "runwatch.py",
              "agent-report": "agentlog.py", "streak": "streak.py",
-             "lucky": "lucky.py", "moon": "moon.py", "collimation": "collimation.py", "onboard": "onboard.py", "existing": "existing.py",
+             "lucky": "lucky.py", "moon": "moon.py", "collimation": "collimation.py", "onboard": "onboard.py", "existing": "existing.py", "nina": "nina.py",
              "jobs": "jobs.py", "bg": "jobs.py", "stats": "stats.py", "situation": "situation.py",
              "diagnose": "diagnose.py", "plan": "nightplan.py"}
 
