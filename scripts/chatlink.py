@@ -473,7 +473,7 @@ def described():
     if kept:
         links = told(kept, "links")
         allowed = set(records.read(PERMITTED, empty=None) or [])
-        got |= {"name": links["name"], "url": links["url"], "chats": [{**{k: one.get(k) for k in ("id", "client", "host", "made", "used")}, "permitted": one["id"] in allowed} for one in links["links"]]}
+        got |= {"name": links["name"], "url": kept["url"] + "/telescope" if kept["url"] == PUBLIC_RELAY else links["url"], "chats": [{**{k: one.get(k) for k in ("id", "client", "host", "made", "used")}, "permitted": one["id"] in allowed} for one in links["links"]]}
     return got
 
 
