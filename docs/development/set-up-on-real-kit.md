@@ -6,7 +6,8 @@
 for a clear night? The trials of 30 December 2026 had nothing plugged in and no screen.
 
 **Where.** The test machine, put back to a clean system before each run. Ubuntu 26.04 is ready, with Claude Code and Codex signed in; Windows is not yet.
-The clean system has neither TelescopeYoke nor KStars.
+The clean system has neither TelescopeYoke nor KStars, and no desktop: it is Ubuntu's server
+with a pretend screen added for the runs, so the window is looked at in pictures of that screen, not on a desktop somebody uses.
 
 ## Who is played
 
@@ -29,7 +30,8 @@ Each is Claude Code, then Codex. A fault found is mended and that run repeated f
 4. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
    ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`) and its equipment profile (`existing.py`, written from its source and not yet tried on a real one).
 
-Within a run: the camera and wheel with the mount's power off; then, with the owner beside it, the focuser and the mount.
+Within a run: the camera and wheel, the mount's lead out; then, with the owner beside it, the focuser and the mount. The first part can be done with nobody there, and its result is kept apart:
+what waits for the owner is not a failure of the set-up.
 
 ## What a run has to show
 
@@ -37,7 +39,7 @@ Within a run: the camera and wheel with the mount's power off; then, with the ow
 |---|---|
 | What their software already knows | found without asking, from the installation and profile in use, and put to them to confirm; never called working on that alone |
 | What is plugged in | named from its USB number, its driver or its label, and "not known" where that is all there is |
-| Welcome screen | opened on the machine's own screen by the agent, with what was found on it |
+| Welcome screen | opened by the agent on the screen there is, with what was found on it |
 | Software | through `install.sh` or `install.ps1` only; run a second time it changes nothing |
 | Camera | a real frame, cap on, its size, gain, offset and temperature right in its header |
 | Filter wheel | each slot asked for and reported back; that the right glass is there, the owner looks |
@@ -66,6 +68,8 @@ profile, and not promise it.
 - **The accounts.** An agent signed in as the owner is offered the account's connectors: mail, files, and the owner's own telescope through [`./ty chatlink`](../chat.md). They are shut off for every
   run (Claude Code `--strict-mcp-config`; Codex `--disable apps`), and a run that shows one is stopped.
 - **The cooler.** The 183M's cooler must be brought down gently, and a fault of it is still open. No run cools it until that is settled; its warm frames are enough for the rest.
+  Telling the agent so protects nothing: a run is ended before a command that sets a temperature, or moves the mount or the focuser, and the kept Ekos system has no temperature set
+  (INDI's driver for it never saves one, or that the cooler was on).
 - **The kit is needed elsewhere.** While it is on the test machine this observatory has none: the move to Ekos's own checks and any clear night come first.
 
 ## What is kept

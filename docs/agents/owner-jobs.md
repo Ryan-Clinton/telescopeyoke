@@ -324,8 +324,8 @@ The frames that came were near black (level about 3 of 255), as this camera's sh
 
 ### A telescope set up from nothing, on the test machine
 
-The machine is ready for Ubuntu since 31 December 2026 (PASTIESCOPE; its Windows half, PASTIESCOPE-WIN, not yet): it has a screen, and is put back to a clean system in about 5 minutes,
-each time on the owner's word. [The plan](../development/set-up-on-real-kit.md): an Ekos owner first, then someone who bought it second-hand, then someone experienced. Needs:
+The machine is ready for Ubuntu since 31 December 2026 (PASTIESCOPE; its Windows half, PASTIESCOPE-WIN, not yet): a server's Ubuntu, with no desktop and no screen, put back to a clean system in about 5 minutes,
+on the owner's go of that day, which covers the whole plan. [The plan](../development/set-up-on-real-kit.md): an Ekos owner first, then someone who bought it second-hand, then someone experienced. Needs:
 
 1. A second kept system with KStars set up on the kit, for the Ekos owner.
 2. The kit moved to it, indoors, when nothing here needs it (the checks of the move to Ekos do), and back after.
