@@ -96,6 +96,11 @@ def target(a):
     return mount.find_target(a["target"])["id"]
 
 
+def star(a):
+    import nightorder
+    return nightorder.watched_star(a["star"])
+
+
 def shoot(a):
     much = ["--minutes", f"{a['minutes']:g}"] if a.get("minutes") else ["--frames", str(a.get("frames") or 60)]
     return ["shoot", target(a), *much, *options(a, good_frames="--accepted", filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
@@ -419,8 +424,8 @@ TOOLS = {
     "patrol_field": ("move", "A discovery patrol now: a programme's field imaged and searched against its reference.",
                      {"programme": text("e.g. m31-novae", ID), "minutes": number("how long", 1, 240)}, ["programme"],
                      lambda a: ["patrol", a["programme"], *options(a, minutes="--minutes")], "dry task"),
-    "watch_star": ("move", "Follow one star's brightness now, for a dip, a transit or a variable.", {"star": STAR, "minutes": MINUTES}, ["star"],
-                   lambda a: ["starwatch", a["star"], *options(a, minutes="--minutes")], "dry task"),
+    "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": MINUTES}, ["star"],
+                   lambda a: ["starwatch", star(a), *options(a, minutes="--minutes")], "dry task"),
     "measure_star": ("work", "One star measured in every frame of a run against comparison stars.", {"run": RUN, "star": STAR}, ["run"],
                      lambda a: ["photometry", a["run"], *options(a, star="--star")], "task"),
     "find_variables": ("work", "Stars that changed during a target's runs.", {"target": text("a target imaged here")}, ["target"], lambda a: ["variables", a["target"]], "task"),

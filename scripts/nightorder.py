@@ -135,7 +135,7 @@ def prepare(want, now=None):
                 refuse(f"kind is one of {', '.join(KINDS)}")
             if kind == "patrol" and not (config.ROOT / "programmes" / f"{name}.toml").exists():
                 refuse("the programmes are " + ", ".join(sorted(p.stem for p in (config.ROOT / "programmes").glob("*.toml"))))
-            target = mount.find_target(name)["id"] if kind == "image" else name
+            target = mount.find_target(name)["id"] if kind == "image" else watched_star(name) if kind == "star_watch" else name
             if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or not MINUTES[0] <= minutes <= MINUTES[1]:
                 refuse(f"minutes is a number from {MINUTES[0]} to {MINUTES[1]}")
             if filt is not None and kind != "image":
@@ -161,6 +161,13 @@ def prepare(want, now=None):
     number = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:10]
     records.write(FOLDER / "plans" / f"{number}.json", plan)
     return {"plan": number, "targets": good, "refused": refused, "warnings": in_the_way(good, now)}
+
+
+def watched_star(name):
+    """The star watch's own word for a star, from any name it has there; refused for one it does not follow."""
+    from tylib.watchedstars import STARS, named
+    return named(name) or refuse(f"the stars followed here are {', '.join(s['name'] for s in STARS.values())}; another star is a picture of "
+                                 "its field, measured afterwards")
 
 
 def in_the_way(targets, now):

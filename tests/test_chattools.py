@@ -189,9 +189,16 @@ def test_a_task_that_is_not_a_chats_is_left_alone(ran, monkeypatch):
 
 def test_a_night_of_more_than_pictures(ran):
     plan = nightorder.prepare({"targets": [{"target": "m31-novae", "minutes": 30, "kind": "patrol"}, {"target": "KIC 8462852", "minutes": 60, "kind": "star_watch"},
-                                           {"target": "M33", "minutes": 40}, {"target": "nowhere", "minutes": 9, "kind": "patrol"}]})
-    assert [r["target"] for r in plan["refused"]] == ["nowhere"]
-    assert [s["command"][1:3] for s in nightorder.steps(plan)] == [["patrol", "m31-novae"], ["starwatch", "KIC 8462852"], ["shoot", "M33"]]
+                                           {"target": "M33", "minutes": 40}, {"target": "nowhere", "minutes": 9, "kind": "patrol"},
+                                           {"target": "AE UMa", "minutes": 9, "kind": "star_watch"}]})
+    assert [r["target"] for r in plan["refused"]] == ["nowhere", "AE UMa"]
+    assert [s["command"][1:3] for s in nightorder.steps(plan)] == [["patrol", "m31-novae"], ["starwatch", "tabby"], ["shoot", "M33"]]
+
+
+@pytest.mark.parametrize("name", ["tabby", "Tabby's Star", "KIC8462852", "Boyajian's star"])
+def test_a_watched_star_by_any_of_its_names(name):
+    from planning import targets
+    assert nightorder.watched_star(name) == "tabby" and targets.find_target(name)["id"] == "KIC 8462852"
 
 
 def test_the_procedures_are_there():

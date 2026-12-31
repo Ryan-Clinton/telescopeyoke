@@ -109,6 +109,11 @@ def find_target(name):
                 # "kind": "field" marks a place kept by name that is not one star, as M81-M82.
                 return {"id": key, "alt_id": t.get("alt_id", ""), "name": "transient", "kind": t.get("kind"),
                         "ra": t["ra"], "dec": t["dec"]}
+    # A star watched here (starwatch.py), by any of its names.
+    from tylib import watchedstars
+    if key := watchedstars.named(name):
+        s = watchedstars.STARS[key]
+        return {"id": s["id"], "alt_id": "", "name": s["name"], "ra": s["ra"], "dec": s["dec"]}
     # A star another project asked for, by its request's name (askedfor.py).
     import askedfor
     asked = askedfor.find(name)
