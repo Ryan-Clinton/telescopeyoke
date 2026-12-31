@@ -2,9 +2,10 @@
 """A night asked for by its targets, and whether a chat elsewhere may start one tonight.
 
     ./ty nightorder arm [--until HH:MM]    a permitted chat may start and change tonight's plan, until then (07:00)
+    ./ty nightorder arm --indoors          its camera, focuser and filter wheel only: darks, a test picture. The mount stays still
     ./ty nightorder disarm                 no longer, from now; a night already running goes on
     ./ty nightorder status                 armed or not, and the night it is running
-    ./ty nightorder prepare FILE           the plan for {"targets": [{"target", "minutes", "filter"}]}, and what is refused
+    ./ty nightorder prepare FILE           the plan for {"targets": [{"target", "minutes", "filter", "kind"}]}, and what is refused
     ./ty nightorder start PLAN             run it: the setup, each target in turn, parked at the end
     ./ty nightorder change PLAN            swap what is still queued for that plan
     ./ty nightorder pause                  finish the frame, stop tracking and hold, two hours at most (then it is ended)
@@ -12,7 +13,7 @@
     ./ty nightorder stop                   end the night: park, then warm the camera
     ./ty nightorder park                   the emergency park, at once
 
-What a chat gives is targets, minutes and filters. Nothing it gives is ever a command: this makes those, so a chat can ask
+What a chat gives is targets, minutes, filters and which of KINDS. Nothing it gives is ever a command: this makes those, so a chat can ask
 for nothing the schedule's own steps would not do. How a night is run is behind prepare(), start(), change(), pause(), resume(),
 stop() and state(): schedule.py today, and Ekos's Scheduler for the imaging later, with nothing to change in a chat.
 
@@ -40,6 +41,8 @@ ARMED, RUNNING = FOLDER / "armed.json", FOLDER / "running.json"
 PLAN_S = 12 * 3600      # a plan older than this was made for another sky
 ARMED_H = 16            # the longest one arming lasts
 TARGETS, MINUTES = 12, (5, 600)
+PICTURE = {"gain": (0, 10000), "exposure": (0.001, 600), "good_frames": (1, 5000)}      # what a picture may also be given
+KINDS = ("image", "patrol", "star_watch", "darks")      # a picture; a programme's field searched; one star followed; the camera's darks
 SETUP_MIN, END_MIN = 90, 5
 OPEN = ("queued", "running")
 
@@ -50,12 +53,12 @@ def refuse(words, code="INVALID_REQUEST"):
 
 # Arming
 
-def arm(until="07:00", now=None):
+def arm(until="07:00", now=None, indoors=False):
     import jobs
     import kitwatch
     now = now or time.time()
-    if kitwatch.status().get("state") != "out":
-        refuse("The telescope is not recorded outside: ./ty kitwatch --out first.")
+    if not indoors and kitwatch.status().get("state") != "out":
+        refuse("The telescope is not recorded outside: ./ty kitwatch --out first, or arm --indoors for its camera alone.")
     try:
         hour, minute = map(int, until.split(":"))
         end = datetime.fromtimestamp(now).replace(hour=hour, minute=minute, second=0, microsecond=0)
@@ -64,7 +67,7 @@ def arm(until="07:00", now=None):
     end = (end + timedelta(days=end.timestamp() <= now)).timestamp()
     if end - now > ARMED_H * 3600:
         refuse(f"{until} has passed: a later time, for a night that starts now.")
-    records.write(ARMED, {"at": now, "until": end, "boot": jobs.boot_id()})
+    records.write(ARMED, {"at": now, "until": end, "boot": jobs.boot_id(), "indoors": bool(indoors)})
     return state(now)
 
 
@@ -73,8 +76,8 @@ def disarm():
     return state()
 
 
-def unarmed(now=None):
-    """Why no chat may start or change a night now, or None: it may."""
+def unarmed(now=None, moving=True):
+    """Why no chat may start or change a night now, or None: it may. With moving False: why it may not use the camera."""
     import jobs
     import kitwatch
     import schedule
@@ -89,7 +92,9 @@ def unarmed(now=None):
         return "tonight's arming has run out"
     if not kept.get("boot") or kept["boot"] != jobs.boot_id():
         return "the telescope's computer has restarted since it was armed"
-    if kitwatch.status().get("state") != "out":
+    if moving and kept.get("indoors"):
+        return "it is armed for the camera indoors, not to move"
+    if not kept.get("indoors") and kitwatch.status().get("state") != "out":
         return "the telescope is not recorded outside"
     if schedule.night_ended_since(kept["at"]):
         return "the night it was armed for has ended"
@@ -122,19 +127,34 @@ def prepare(want, now=None):
     have, good, refused = filters_here(), [], []
     for one in asked:
         one = one if isinstance(one, dict) else {}
-        name, minutes, filt = one.get("target"), one.get("minutes"), one.get("filter")
+        name, minutes, filt, kind = one.get("target"), one.get("minutes"), one.get("filter"), one.get("kind") or "image"
         try:
             if not isinstance(name, str) or not re.fullmatch(r"[\w][\w .+'-]{0,39}", name):
                 refuse("not a target's name")
-            target = mount.find_target(name)
+            if kind not in KINDS:
+                refuse(f"kind is one of {', '.join(KINDS)}")
+            if kind == "patrol" and not (config.ROOT / "programmes" / f"{name}.toml").exists():
+                refuse("the programmes are " + ", ".join(sorted(p.stem for p in (config.ROOT / "programmes").glob("*.toml"))))
+            target = mount.find_target(name)["id"] if kind == "image" else name
             if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or not MINUTES[0] <= minutes <= MINUTES[1]:
                 refuse(f"minutes is a number from {MINUTES[0]} to {MINUTES[1]}")
+            if filt is not None and kind != "image":
+                refuse("only a picture has a filter of its own here")
             if filt is not None and filt not in have:
                 refuse(f"the filters here are {', '.join(have)}" if have else "this telescope has no filter wheel")
+            more = {k: one[k] for k in PICTURE if one.get(k) is not None}
+            if more and kind != "image":
+                refuse(f"only a picture is given its {' or '.join(more)}")
+            for key, value in more.items():
+                low, high = PICTURE[key]
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high or (
+                        key != "exposure" and value != int(value)):
+                    refuse(f"{key} is a {'number' if key == 'exposure' else 'whole number'} from {low:g} to {high:g}")
         except interface.Refusal as why:
             refused.append({"target": str(name)[:40], "why": why.message})
             continue
-        good.append({"target": target["id"], "minutes": round(float(minutes), 1), **({"filter": filt} if filt else {})})
+        good.append({"target": target, "minutes": round(float(minutes), 1), **({"filter": filt} if filt else {}), **more,
+                     **({"kind": kind} if kind != "image" else {})})
     if not good:
         return {"plan": None, "targets": [], "refused": refused, "warnings": []}
     plan = {"targets": good, "made": now}
@@ -161,13 +181,22 @@ def ready():
 
 
 def command(one):
-    """The imaging run for one target."""
+    """The run for one step of a plan."""
     import readiness
+    if one.get("kind") == "darks":
+        return ["./ty", "calibrate", "dark"]
+    if one.get("kind"):
+        return ["./ty", {"patrol": "patrol", "star_watch": "starwatch"}[one["kind"]], one["target"], "--minutes", f"{one['minutes']:g}"]
     words = ["./ty", "shoot", one["target"], "--minutes", f"{one['minutes']:g}"]
     if one.get("filter"):
         words += ["--filter", one["filter"]]
-    if not config.DEMO and readiness.check_guider()["state"] == "ok":
-        words += ["--guide", "--exposure", "ladder"]
+    if one.get("gain") is not None:
+        words += ["--gain", f"{one['gain']:g}"]
+    if one.get("good_frames"):
+        words += ["--accepted", f"{one['good_frames']:g}"]
+    guided = not config.DEMO and readiness.check_guider()["state"] == "ok"
+    if guided or one.get("exposure"):
+        words += [*(["--guide"] if guided else []), "--exposure", f"{one['exposure']:g}" if one.get("exposure") else "ladder"]
     return words
 
 
@@ -203,10 +232,10 @@ def current(now=None):
     return kept if going or (now or time.time()) - kept["started"] < 60 else None
 
 
-def away(name, *words):
+def away(name, *words, kind="finite"):
     """A job of its own, outside whatever asked for it: the chat link's service may stop or restart, and its share of the
     processor and memory is last in line, neither of which is the night's."""
-    job = [sys.executable, str(config.SRC / "jobs.py"), "bg", name, "--new", "asked for through nightorder.py", "--",
+    job = [sys.executable, str(config.SRC / "jobs.py"), "bg", name, "--kind", kind, "--new", "asked for through nightorder.py", "--",
            str(config.ROOT / "ty"), *words]
     if os.environ.get("INVOCATION_ID") and shutil.which("systemd-run"):     # in a systemd service
         env = [f"--setenv={k}={os.environ[k]}" for k in ("TY_DATA", "TY_RIG", "TY_DEMO", "TY_DEMO_FAST", "PATH") if os.environ.get(k)]
@@ -319,7 +348,7 @@ def state(now=None):
     now = now or time.time()
     why, on = unarmed(now), current(now)
     kept = {} if why else records.read(ARMED, {})
-    return {"armed": why is None, "why_not": why,
+    return {"armed": why is None, "why_not": why, "camera_armed": unarmed(now, moving=False) is None,
             "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept else None,
             "running": on and {"plan": on["plan"], "by": on["by"], "paused": bool(schedule.load().get("paused")),
                                "steps": [{"what": s["label"], "minutes": s["minutes"], "status": s["status"],
@@ -333,6 +362,7 @@ def main(argv=None):
     ap.add_argument("do", choices=("arm", "disarm", "status", "prepare", "start", "change", "pause", "resume", "stop", "park"))
     ap.add_argument("what", nargs="?", help="prepare: a JSON file; start and change: a plan's number")
     ap.add_argument("--until", default="07:00", metavar="HH:MM")
+    ap.add_argument("--indoors", action="store_true", help="arm: the camera, focuser and wheel only; the mount stays still")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
@@ -343,7 +373,7 @@ def main(argv=None):
             with open(args.what, encoding="utf-8") as f:
                 got = prepare(json.load(f))
         else:
-            got = {"arm": lambda: arm(args.until), "disarm": disarm, "status": state, "start": lambda: start(args.what),
+            got = {"arm": lambda: arm(args.until, indoors=args.indoors), "disarm": disarm, "status": state, "start": lambda: start(args.what),
                    "change": lambda: change(args.what), "pause": pause, "resume": resume, "stop": stop, "park": park}[args.do]()
         if not args.json:
             print(json.dumps(got, indent=1, ensure_ascii=False))

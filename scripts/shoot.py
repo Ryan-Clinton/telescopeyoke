@@ -870,6 +870,12 @@ def short_changed(taken, exposure):
     return typical if typical < 0.97 * exposure else None
 
 
+def stacks_here():
+    """Whether the quality pass runs inside this run. Never in a night's schedule: the runner stops the mount for a pause, or
+    starts the next target, only once the run has ended (31 December 2026: a pause waited six minutes on a stack in the demo)."""
+    return bool(config.DEMO and not os.environ.get("TY_SCHEDULED"))
+
+
 def restack_later(folder, say=lambda line: print(line, flush=True)):
     """The quality pass (restack.py, which then searches the session) in the
     background at low priority, so the run ends as soon as its frames are in
@@ -2342,10 +2348,10 @@ def image(args, session, exposure, moving, holding, tracker):
     if told["cloud"] and not args.no_live and not config.DEMO:
         watch_on()
     if session.save and not args.no_restack:
-        if os.environ.get("TY_PATROL") or args.profile or config.DEMO:
+        if os.environ.get("TY_PATROL") or args.profile or stacks_here():
             # A patrol holding the telescope for its search (--wait) needs the
             # picture before it searches; a profile wants the timings here;
-            # the demo has no telescope to free, and ends on its picture.
+            # a run by itself in the demo ends on its picture.
             print("\nQuality pass over the raw frames:")
             restack.run(session.folder, profile=args.profile)
             import patrol

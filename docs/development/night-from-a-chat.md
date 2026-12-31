@@ -71,7 +71,7 @@ nothing to change in a chat or its connection.
 | `prepare_night` | takes targets, filters, minutes or good frames wanted, and order; answers with the plan in full and what was refused. Changes nothing. It checks as it goes, so there is no separate validate |
 | `start_night` | starts a prepared plan by its number; one that has changed or grown old is refused. Asked twice, it answers with the night already running and starts nothing |
 | `change_night` | swaps the steps still queued for a newly prepared plan |
-| `pause_night`, `resume_night` | ends the exposure cleanly, queues what the target is still owed and, once that run's picture is stacked (minutes, and up to half an hour), stops the mount's tracking, so a long hold brings it no nearer a limit. Not resumed within two hours, the night is ended and parked |
+| `pause_night`, `resume_night` | ends the exposure cleanly, queues what the target is still owed and stops the mount's tracking, the picture being stacked apart from it, so a long hold brings it no nearer a limit. Not resumed within two hours, the night is ended and parked |
 | `get_night_state` | armed or not and why, and the night running, step by step |
 | `stop_night` | ends the night in the usual order: park, then warm the camera |
 | `park_now` | the emergency park, at once |

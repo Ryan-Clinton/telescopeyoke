@@ -107,6 +107,7 @@ COMMANDS = {
     "mcp_server.py": ("read_only", {}, {}),
     "livestate.py": ("read_only", {}, {}),      # the sky's and the guiding's readings, with their ages
     "chatlink.py": ("external", {"status": "read_only", "log": "read_only", "off": "local_write", "forbid": "local_write"}, {}),   # on, code, permit: let a chat read this telescope
+    "chattools.py": ("read_only", {}, {}),       # lists what a chat may ask; it is asked through chatlink.py
     "relay.py": ("external", {}, {}),           # runs on a web server, never beside the telescope
     "mosaic.py": ("local_write", {}, {}),
     "mount.py": ("hardware", {"status": "read_only", "link": "local_write"}, DRY),
@@ -150,6 +151,7 @@ COMMANDS = {
     "kitwatch.py": ("local_write", {"--status": "read_only"}, {}),
     "realsnapshot.py": ("local_write", {"check": "read_only"}, {}),
     "readiness.py": ("read_only", {}, {}),
+    "goals.py": ("read_only", {}, {}),           # what each field is for and when it has enough
     "precision.py": ("local_write", {}, {}),     # a night's frames measured every way; keeps its answer in the session
     "plant.py": ("local_write", {}, {}),
     "eqmodcrash.py": ("read_only", {}, {}),      # a pretend board, sealed

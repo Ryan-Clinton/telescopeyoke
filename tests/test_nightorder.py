@@ -221,7 +221,7 @@ def test_another_nights_pause_holds_nothing(night, monkeypatch):
 
 # From a chat
 
-def ask(name, link="abc", **arguments):
+def ask(name, link="abc", /, **arguments):
     return chatlink.answer({"id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}, "Claude at claude.ai", link)
 
 
@@ -243,7 +243,7 @@ def test_a_chat_that_only_reads_is_neither_shown_nor_given_them(chat):
     chatlink.permit("abc", True)
     for link in ("another", None):
         names = {t["name"] for t in chatlink.answer({"id": 1, "method": "tools/list"}, "x", link)["result"]["tools"]}
-        assert names == chatlink.READS
+        assert names >= chatlink.READS and not names & set(mcp_server.NIGHT_TOOLS)
         assert all("error" in ask(name, link) for name in mcp_server.NIGHT_TOOLS)
     chatlink.permit("abc", False)
     assert "error" in ask("park_now") and not chat["launched"]
@@ -259,3 +259,13 @@ def test_no_chat_may_on_the_real_telescope(chat, monkeypatch):
 
 def test_no_tool_arms_a_night():
     assert not [n for n in mcp_server.NIGHT_TOOLS if "arm" in n] and not set(mcp_server.NIGHT_TOOLS) & set(mcp_server.TOOLS)
+
+
+def test_a_scheduled_run_never_stacks_before_it_ends(monkeypatch):
+    """A pause stops the mount once the run has ended: a stack made inside the run held it six minutes."""
+    import shoot
+    monkeypatch.setattr(shoot.config, "DEMO", True)
+    monkeypatch.delenv("TY_SCHEDULED", raising=False)
+    assert shoot.stacks_here()
+    monkeypatch.setenv("TY_SCHEDULED", "1")
+    assert not shoot.stacks_here()

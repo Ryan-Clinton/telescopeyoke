@@ -11,6 +11,7 @@ import urllib.parse
 import pytest
 
 import chatlink
+import chattools
 import interface
 import livestate
 import mcp_server
@@ -360,7 +361,7 @@ def test_only_named_reading_tools_from_outside(monkeypatch, log):
     assert "error" in call("park") and not ran                              # a tool added later is not let out by being added
     assert "error" in call(None) and "error" in call(["get_status"])
     names = {t["name"] for t in chatlink.answer({"id": 1, "method": "tools/list"})["result"]["tools"]}
-    assert names == chatlink.READS == set(mcp_server.TOOLS) - {"park"}
+    assert names - {n for n, t in chattools.TOOLS.items() if t[0] == "read"} == chatlink.READS == set(mcp_server.TOOLS) - {"park"}
     assert "error" in chatlink.answer({"id": 1, "method": "shell"}) and "error" in chatlink.answer("text")
     assert [r["ok"] for r in log()] == [False, False, False, True, False, False] and log()[0]["what"] == "park"
 

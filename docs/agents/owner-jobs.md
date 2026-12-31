@@ -369,7 +369,6 @@ the commands are in that README.
   way back to EQMod 1.2 run on that.
 
 - `./ty nightsetup` (30 December 2026: the setup as one resumable command) on the real telescope: needs the kit outside and a clear spell, an agent only watching. Not yet met: Ekos's polar check and True home from it, the focuser, the mount server started by it. Then its row in `setup-times.md`, aiming at about 10 minutes, and its line in `validation.md`. After it, a night with no agent (`docs/development/night-from-a-chat.md`, step 2).
-- `./ty nightorder pause`: the mount goes on tracking until the paused run has stacked its picture (31 December, in the demo: minutes). `shoot.py` could let go of the mount as its last frame closes, and the pause stop it then.
 - The laptop restarting in a slew: nothing stops the mount until `./ty nightsetup` or `./ty indimount serve` is started again, and nothing starts either by itself. The motors go on to the end of the move they were given. (The server alone dying was mended on 31 December 2026: `docs/validation.md`.)
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
@@ -612,6 +611,19 @@ counted from the frames (`./ty plan`).
 
 OIII suffers most from moonlight. A narrowband filter's first use in a queue still needs the wheel moved
 and `./ty focus --auto` run in it (job 33).
+
+### A film of a night run from an ordinary chat (from 31 December 2026)
+
+Starts only once the chat's tools (`docs/development/night-from-a-chat.md`) are built, tested through real Claude and ChatGPT chats, and the
+README, website and guides are updated (the owner's order). No real night is needed.
+
+- **Source**: the simulated nights those tests ran, built on what was asked for on real nights: a good one, one of cloud and faults, one of science
+  with changing priorities and processing. Keep each chat's words, the tool calls and answers, the simulator's events and the pictures as they happen.
+- **Shows**: connecting, preparing, choosing targets, starting, watching guiding, focus and pictures, changing the plan, cloud and recovery, parking and
+  warming, the results and finished picture. Claude and ChatGPT both.
+- **Honest**: the chats redrawn from the real words and labelled as reconstructions, waiting compressed, nothing made up to look like a success, and
+  "Simulated telescope · Genuine AI conversation" on screen throughout. No credentials or private details.
+- **Where**: YouTube, then prominent on the TelescopeYoke home page, linked from the README and the page on using a chat. The owner approves the film before it goes up.
 
 ## Deferred or legacy
 

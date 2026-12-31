@@ -6,7 +6,7 @@
     ./ty chatlink status       whether it is on, and which chats are connected
     ./ty chatlink log          what has been asked from outside, newest last
     ./ty chatlink revoke       end every chat's connection at once (or one: revoke ID)
-    ./ty chatlink permit ID    that chat may also start, change, stop and park a night (the pretend telescope only, for now)
+    ./ty chatlink permit ID    that chat may also run a night and use the telescope (chattools.py; the pretend telescope only, for now)
     ./ty chatlink forbid ID    it only reads again
     ./ty chatlink off          stop, and stay off
 
@@ -17,8 +17,8 @@ program on this computer reaches.
 
 It only reads, but for a chat permitted here to run a night (nightorder.py), and that is decided here and not by the chat:
 READS names every tool that may be used from outside, so one added to the
-MCP server later is refused until it is named; and in this process
-Mount.may_move refuses, whatever calls it.
+MCP server later is refused until it is named; chattools.py says of each of its own how far it reaches; and in this process
+Mount.may_move refuses, whatever calls it: a move is always a command of its own, with its own checks.
 
 Nothing the telescope does waits for it. It is a process of its own, last
 in line for the processor: with the internet gone it tries again, and the
@@ -60,7 +60,13 @@ SLOW = {"get_agent_context", "get_night_plan", "list_targets", "get_target", "ge
 RUN = secrets.token_hex(8)          # this process, to the relay: what an earlier one was given is asked again
 _report, _log = threading.Lock(), threading.Lock()
 TOO_BIG = 145_000                   # characters: Claude takes about 150,000
+LONG = {"content": [{"type": "text", "text": "The answer is too long for a chat. Ask for less (a smaller limit, or no frames)."}], "isError": True}
 
+HANDS = ("You help a person run their telescope. Call get_agent_context first, then get_procedure for the job in hand and follow it. "
+         "What they ask for you do at once with the tools here; a question is answered, not taken as a request. Tools that use the camera "
+         "or the mount need the telescope armed at its own computer. A long job answers with a task: tell the person it has started, and "
+         "read it with get_task when they ask or before the next step that needs it. Record only what the person has said. If they say "
+         "park it, call park_now before anything else.")
 REMOTE = (" You are reached from a chat over the internet, with no shell: commands named in an answer (./ty ...) are for "
           "the person to type on the telescope's computer, never for you to offer to run. Every live reading has a state: "
           "say when one is stale or unavailable, give its age, and never tell a stale reading or a forecast as the sky now. "
@@ -138,6 +144,7 @@ def permit(link, on):
 
 def answer(message, client="?", link=None):
     """The answer to one MCP message from outside, by mcp_server.handle()."""
+    import chattools
     import mcp_server
     began = time.time()
     message = message if isinstance(message, dict) else {}
@@ -147,6 +154,10 @@ def answer(message, client="?", link=None):
     night = runs_a_night(link)
     if night and method == "tools/call" and isinstance(tool, str) and tool in mcp_server.NIGHT_TOOLS:
         got = {"jsonrpc": "2.0", "id": message.get("id"), "result": mcp_server.call_night_tool(tool, params.get("arguments"), str(client)[:60])}
+    elif method == "tools/call" and isinstance(tool, str) and tool in chattools.TOOLS and (night or chattools.TOOLS[tool][0] == "read"):
+        got = {"jsonrpc": "2.0", "id": message.get("id"), "result": chattools.call(tool, params.get("arguments"), str(client)[:60])}
+        if len(got["result"]["content"][0]["text"]) > TOO_BIG:
+            got["result"] = LONG
     elif method not in METHODS or (method == "tools/call" and not (isinstance(tool, str) and tool in READS)):
         got = {"jsonrpc": "2.0", "id": message.get("id"),
                "error": {"code": -32601, "message": "Not offered from outside: only what reads the telescope is."}}
@@ -155,16 +166,15 @@ def answer(message, client="?", link=None):
             got = mcp_server.handle(dict(message, id=message.get("id", 0)))
         result = got.get("result", {})
         if method == "initialize":
-            result["instructions"] = result.get("instructions", "") + REMOTE
+            result["instructions"] = (HANDS if night else result.get("instructions", "")) + REMOTE
         elif method == "tools/list":
             # No outputSchema: it promises structuredContent, which is left out below.
             result["tools"] = [{k: v for k, v in t.items() if k != "outputSchema"} for t in result["tools"] if t["name"] in READS]
-            result["tools"] += mcp_server.night_tool_list() if night else []
+            result["tools"] += chattools.listing(night) + (mcp_server.night_tool_list() if night else [])
         elif method == "tools/call" and "structuredContent" in result:
             del result["structuredContent"]         # the same again as the text: twice the size, for nothing a chat reads
             if len(result["content"][0]["text"]) > TOO_BIG:
-                result = got["result"] = {"content": [{"type": "text", "text": "The answer is too long for a chat. Ask for less "
-                                                       "(a smaller limit, or no frames)."}], "isError": True}
+                result = got["result"] = LONG
     failed = "error" in got or got.get("result", {}).get("isError", False)
     note({"t": round(began, 1), "client": str(client)[:120], "method": str(method)[:40], "what": str(tool)[:80] if tool else None,
           "arguments": json.dumps(params.get("arguments"))[:300] if params.get("arguments") else None,

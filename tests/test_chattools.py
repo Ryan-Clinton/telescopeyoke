@@ -1,0 +1,207 @@
+"""What a chat may ask of the telescope (chattools.py): who, when, with what values, and that nothing it gives is a command."""
+import json
+import time
+
+import pytest
+
+import chatlink
+import chattools
+import config
+import mcp_server
+import nightorder
+import policy
+from test_nightorder import ask, chat, night  # noqa: F401  (fixtures)
+
+VALUES = {"target": "M31", "run": "M31/20261231-015238", "star": "KIC 8462852", "programme": "m31-novae", "filter": "Ha", "task": "chat-x",
+          "field": "m31-novae", "candidate": "C1", "night": "2026-12-30", "name": "chimney", "where": "scope", "room": "Kitchen", "value": 5,
+          "section": "imaging", "key": "gain", "until": "23:00", "time": "23:00", "not_before": "23:00", "step": "M31"}
+
+
+def values(name):
+    """Every value the tool takes, filled in: once for each choice it offers."""
+    _, _, takes, _, _, _ = chattools.TOOLS[name]
+    base = {k: v["enum"][0] if "enum" in v else VALUES[k] if k in VALUES else True if v["type"] == "boolean" else v["minimum"]
+            if "minimum" in v else "words" for k, v in takes.items()}
+    return [base] + [dict(base, **{k: one}) for k, v in takes.items() for one in v.get("enum", [])[1:]]
+
+
+def commands():
+    return [(name, chattools.argv(name, chattools.checked(name, v))) for name, t in chattools.TOOLS.items() if t[5] != "here" for v in values(name)]
+
+
+@pytest.fixture
+def ran(chat, monkeypatch):  # noqa: F811
+    """A permitted, armed chat, with every command caught instead of run."""
+    chatlink.permit("abc", True)
+    chat["ran"] = []
+    monkeypatch.setattr(chattools, "answered", lambda its, wait=0, asking=False: chat["ran"].append(its) or {"said": "done"})
+    monkeypatch.setattr(chattools, "begin", lambda name, its, kind="finite": chat["ran"].append(its) or {"task": name})
+    monkeypatch.setattr(chattools, "schedule_running", lambda: False)
+    monkeypatch.setattr(chattools, "NOT_PRETEND", set())
+    return chat
+
+
+def refusal(got):
+    said = json.loads(got["result"]["content"][0]["text"])
+    return None if said["ok"] else said["errors"][0]["code"]
+
+
+def names(link="abc"):
+    return {t["name"] for t in chatlink.answer({"id": 1, "method": "tools/list"}, "x", link)["result"]["tools"]}
+
+
+def test_every_command_is_the_projects_own_and_reaches_no_further_than_its_level():
+    for name, its in commands():
+        level, how = chattools.TOOLS[name][0], chattools.TOOLS[name][5]
+        assert policy.ty_script(its) or its[0] in policy.TY_READS or its[0] in policy.TY, (name, its)
+        reach = policy.classify(["./ty", *its])
+        if level == "read":
+            assert reach == "read_only", (name, its, reach)
+        if "dry" in how:
+            assert policy.classify(["./ty", *its, "--dry-run"]) in ("read_only", "local_write"), (name, its)
+
+
+def test_every_command_of_the_project_is_reached_or_has_its_reason():
+    reached = {(policy.ty_script(its) or "agent.py") for _, its in commands()} | {
+        policy.ty_script(c) for _, c in chattools.SERVICES.values()} | {"seccam.py", "config.py", "jobs.py", "keeper.py"}
+    excused = {f"{n}.py" for which in chattools.WHY_NOT.values() for n in which.split()}
+    assert not sorted(set(policy.COMMANDS) - reached - excused)
+    assert not sorted(excused - {p.name for p in config.SRC.glob("*.py")})
+
+
+def test_no_tool_takes_a_command_or_a_path():
+    for name, (level, _, takes, needed, _, _) in chattools.TOOLS.items():
+        assert level in chattools.LEVELS and set(needed) <= set(takes), name
+        for key, shape in takes.items():
+            assert shape["type"] != "string" or "enum" in shape or "pattern" in shape, (name, key)
+    assert not set(chattools.TOOLS) & (set(mcp_server.TOOLS) | set(mcp_server.NIGHT_TOOLS))
+
+
+@pytest.mark.parametrize("tool, given", [
+    ("go_to", {"target": "--solve"}), ("go_to", {"target": "M31; rm -rf ~"}), ("go_to", {"target": "M31\n"}), ("go_to", {}),
+    ("stack_run", {"run": "M31/.."}), ("stack_run", {"run": "../M31"}), ("stack_run", {"run": "/etc"}),
+    ("find_fault", {"what": "--cause"}), ("point_at", {"bearing": 10, "height": 5}), ("get_procedure", {"name": "../../AGENTS"}),
+    ("change_schedule", {"change": "run"}), ("go_to", {"target": "M31", "force": True}), ("message_phone", {"message": "a\x00b"})])
+def test_what_is_not_a_value_is_refused(ran, tool, given):
+    assert refusal(ask(tool, **given)) == "INVALID_REQUEST" and not ran["ran"]
+
+
+def test_a_chat_that_only_reads_gets_only_what_reads(ran):
+    reads = {n for n, t in chattools.TOOLS.items() if t[0] == "read"}
+    for link in ("another", None):
+        assert names(link) == chatlink.READS | reads
+        assert all("error" in ask(n, link) for n in set(chattools.TOOLS) - reads)
+    assert not ran["ran"] and names() >= set(chattools.TOOLS)
+
+
+def test_the_real_telescope_only_reads(ran, monkeypatch):
+    monkeypatch.setattr(config, "DEMO", False)
+    assert "error" in ask("go_to", target="M31") and "error" in ask("stop_mount") and not ran["ran"]
+
+
+def test_nothing_uses_the_kit_unarmed_and_stopping_always_may(ran):
+    nightorder.disarm()
+    for name, t in chattools.TOOLS.items():
+        if t[0] in ("camera", "move"):
+            assert refusal(ask(name, **values(name)[0])) == "NOT_ARMED", name
+    assert not ran["ran"]
+    assert refusal(ask("stop_mount")) is None and refusal(ask("warm_camera")) is None
+
+
+def test_arming_that_has_run_out(ran, monkeypatch):
+    kept = nightorder.records.read(nightorder.ARMED)
+    nightorder.records.write(nightorder.ARMED, dict(kept, until=kept["at"] + 0.001))
+    assert refusal(ask("go_to", target="M31")) == "NOT_ARMED" and not ran["ran"]
+
+
+def test_armed_indoors_is_for_the_camera_alone(ran):
+    nightorder.disarm()
+    ran["state"] = "in"
+    nightorder.arm("23:59" if time.localtime().tm_hour > 8 else "12:00", indoors=True)
+    assert refusal(ask("take_calibration_frames", kind="dark")) is None
+    assert refusal(ask("go_to", target="M31")) == "NOT_ARMED"
+    assert refusal(ask("start_night", plan="0" * 10)) == "NOT_ARMED"
+
+
+def test_a_move_is_tried_dry_first_and_a_refusal_there_ends_it(ran, monkeypatch):
+    ask("go_to", target="M31", centre=True)
+    assert ran["ran"] == [["mount", "goto", "M31", "--solve", "--dry-run"], ["mount", "goto", "M31", "--solve"]]
+    ran["ran"].clear()
+    monkeypatch.setattr(chattools, "answered", lambda its, wait=0, asking=False: chattools.refuse("locked", "MOTION_LOCKED"))
+    assert refusal(ask("go_to", target="M31")) == "MOTION_LOCKED" and not ran["ran"]
+
+
+def test_a_night_running_keeps_the_mount_and_a_paused_one_lends_it(ran, monkeypatch):
+    night_ = {"paused": False}
+    monkeypatch.setattr(nightorder, "state", lambda now=None: {"running": night_})
+    assert refusal(ask("go_to", target="M31")) == refusal(ask("take_picture")) == "NIGHT_RUNNING"
+    assert refusal(ask("tell_imaging_run", order="recentre")) is None and refusal(ask("stop_mount")) is None
+    night_["paused"] = True
+    assert refusal(ask("go_to", target="M31")) is None
+
+
+def test_the_schedule_is_not_changed_unarmed_while_it_runs(ran, monkeypatch):
+    nightorder.disarm()
+    assert refusal(ask("change_schedule", change="next")) is None
+    monkeypatch.setattr(chattools, "schedule_running", lambda: True)
+    assert refusal(ask("change_schedule", change="next")) == "NOT_ARMED"
+
+
+def test_asked_for_twice_it_is_started_once(tmp_path, monkeypatch):
+    import threading
+
+    import jobs
+    there, started = {}, []
+    monkeypatch.setattr(nightorder, "FOLDER", tmp_path)
+    monkeypatch.setattr(jobs, "find", there.get)
+    monkeypatch.setattr(jobs, "look", lambda job: {"phase": "running"})
+    monkeypatch.setattr(nightorder, "away", lambda name, *its, kind: started.append(name) or there.update({name: "J1"}))
+    got = []
+    asking = [threading.Thread(target=lambda: got.append(chattools.begin("chat-x", ["focus", "--check"]))) for _ in range(4)]
+    [t.start() for t in asking], [t.join() for t in asking]
+    assert started == ["chat-x"] and sorted(g["already"] for g in got) == [False, True, True, True]
+
+
+def test_a_picture_goes_as_one_a_chat_can_take(ran, tmp_path, monkeypatch):
+    import numpy as np
+    from PIL import Image
+    (tmp_path / "web").mkdir()
+    Image.fromarray(np.random.default_rng(1).integers(0, 255, (3000, 4000, 3), dtype="uint8")).save(tmp_path / "web" / "latest.jpg")
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    got = ask("get_picture", which="newest_frame")["result"]["content"]
+    assert got[1]["mimeType"] == "image/jpeg" and "_image" not in got[0]["text"]
+
+
+def test_settings_are_checked_and_the_demos_are_not_written(ran, monkeypatch):
+    monkeypatch.setattr(config, "save", lambda *_: pytest.fail("written"))
+    assert refusal(ask("change_setting", section="imaging", key="gain", value=800)) is None
+    assert refusal(ask("change_setting", section="telegram", key="token", value="x")) == "INVALID_REQUEST"
+    assert "token" not in ask("get_settings")["result"]["content"][0]["text"].lower()
+
+
+def test_a_task_that_is_not_a_chats_is_left_alone(ran, monkeypatch):
+    import jobs
+    monkeypatch.setattr(jobs, "find", lambda word: word)
+    monkeypatch.setattr(jobs, "look", lambda job: {"name": "schedule"})
+    monkeypatch.setattr(jobs, "stop", lambda job: pytest.fail("stopped"))
+    assert refusal(ask("stop_task", task="schedule")) == "INVALID_REQUEST"
+
+
+def test_a_night_of_more_than_pictures(ran):
+    plan = nightorder.prepare({"targets": [{"target": "m31-novae", "minutes": 30, "kind": "patrol"}, {"target": "KIC 8462852", "minutes": 60, "kind": "star_watch"},
+                                           {"target": "M33", "minutes": 40}, {"target": "nowhere", "minutes": 9, "kind": "patrol"}]})
+    assert [r["target"] for r in plan["refused"]] == ["nowhere"]
+    assert [s["command"][1:3] for s in nightorder.steps(plan)] == [["patrol", "m31-novae"], ["starwatch", "KIC 8462852"], ["shoot", "M33"]]
+
+
+def test_the_procedures_are_there():
+    for name in chattools.PROCEDURES:
+        assert len(chattools.procedure({"name": name})["procedure"]) > 500
+    assert "get_procedure" in chatlink.HANDS
+
+
+def test_a_picture_given_its_own_gain_and_frames(night):  # noqa: F811
+    want = {"target": "IC 405", "minutes": 60, "gain": 800, "exposure": 120, "good_frames": 30}
+    plan = nightorder.prepare({"targets": [want, dict(want, gain="800"), dict(want, target="m31-novae", kind="patrol")]})
+    assert len(plan["refused"]) == 2
+    assert nightorder.steps(plan)[0]["command"][3:] == ["--minutes", "60", "--gain", "800", "--accepted", "30", "--exposure", "120"]

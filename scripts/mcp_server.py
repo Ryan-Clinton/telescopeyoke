@@ -105,7 +105,12 @@ NIGHT_TOOLS = {
         {"targets": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "object", "properties": {
             "target": {"type": "string", "description": "a catalogue name, e.g. M33"},
             "minutes": {"type": "number", "minimum": 5, "maximum": 600},
-            "filter": {"type": "string", "description": "only where the telescope has a filter wheel, e.g. L or Ha"}},
+            "filter": {"type": "string", "description": "only where the telescope has a filter wheel, e.g. L or Ha"},
+            "gain": {"type": "integer", "minimum": 0, "maximum": 10000, "description": "only to change it from the telescope's own"},
+            "exposure": {"type": "number", "minimum": 0.001, "maximum": 600, "description": "seconds a frame, only to change it"},
+            "good_frames": {"type": "integer", "minimum": 1, "maximum": 5000, "description": "go on until this many are kept; minutes is then the most"},
+            "kind": {"type": "string", "enum": ["image", "patrol", "star_watch", "darks"], "description": "image (the usual); patrol: target is a "
+                     "discovery programme, e.g. m31-novae; star_watch: target is a star to follow; darks: the camera's, cap on"}},
             "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),
     "start_night": (
         "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "
@@ -118,7 +123,7 @@ NIGHT_TOOLS = {
         "Whether a night may be started from a chat now, and why not; and the night running, step by step.",
         {}, [], lambda a, by: _order().state(), False),
     "pause_night": (
-        "Hold the night: the frame going is finished and its picture stacked (minutes), then the telescope stops and waits. It is ended and parked if nobody resumes "
+        "Hold the night: the frame going is finished, then the telescope stops and waits; the picture is stacked meanwhile. It is ended and parked if nobody resumes "
         "it within two hours.", {}, [], lambda a, by: _order().pause(by), False),
     "resume_night": (
         "Go on with a paused night, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), False),

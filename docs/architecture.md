@@ -349,6 +349,7 @@ a missed one fails only when that line runs.
 | [`realsnapshot.py`](../scripts/realsnapshot.py) | The real install's files noted before a test run and checked after, from outside it |
 | [`readiness.py`](../scripts/readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |
 | [`eqmodcrash.py`](../scripts/eqmodcrash.py) | EQMod's server killed in a slew and started again, on a pretend board in the seal |
+| [`chattools.py`](../scripts/chattools.py) | One table of what a chat may ask of the telescope beyond that: each tool's checked values, the project's command behind it, and how far it reaches |
 | [`nightorder.py`](../scripts/nightorder.py) | A night asked for by its targets: arming, the plan made from them, started, changed, paused and ended through the schedule. What a permitted chat's tools call |
 | [`nightsetup.py`](../scripts/nightsetup.py) | The evening's setup from outside to ready, by itself: does what `readiness.py` finds missing, waits for cloud, tries again only when something changed, stops with the reason |
 | [`companion.py`](../scripts/companion.py) | Reads another observatory's night |

@@ -1,0 +1,602 @@
+#!/usr/bin/env python3
+"""What an ordinary chat may ask of the telescope, beyond its state and running a night (mcp_server.py has those).
+
+    ./ty chattools            every tool, and how far it reaches
+    ./ty chattools --missing  the project's commands no chat reaches, each with its reason
+    ./ty chattools --try      every tool that only reads, asked for real: how long it took and what came back
+    ./ty chattools --json     the lists
+
+One table. A tool has a name, values that are checked, and one of this project's own commands: nothing a chat sends is ever a
+command, an option or a path. What takes long runs as a job (./ty jobs), and the chat follows it with get_tasks and get_task.
+chatlink.py offers these. The motion lock, the limits, the claim on the mount, the dry runs and the cooling ramp are in the
+commands themselves, where every other way in meets them too. What the table holds came from what was asked for on thirteen
+December nights at the telescope (docs/development/night-from-a-chat.md).
+
+How far a tool reaches:
+  read     looks only. Offered to every connected chat
+  look     asks a device where it is. For a chat permitted at the telescope's computer (./ty chatlink permit)
+  work     writes files here, keeps the person's own word, or uses the lights and the security camera. The same
+  plan     changes the schedule. The same, and armed while the schedule is running
+  camera   uses the telescope's camera, focuser or wheel. Permitted and armed (./ty nightorder arm; --indoors for these alone)
+  move     moves the mount. Permitted, armed with the telescope outside, after a dry run where the command has one
+  always   stops something. For a permitted chat, armed or not
+While a night is running and not paused, camera and move are the night's own.
+"""
+import argparse
+import base64
+import io
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+
+import config
+import interface
+
+LEVELS = ("read", "look", "work", "plan", "camera", "move", "always")
+ANSWER_S = 75                   # the relay gives up at 90
+MOST = 40_000                   # characters of an answer
+PICTURE_PX, PICTURE_BYTES = 1100, 90_000
+NAME, ID = r"^[A-Za-z0-9][\w .+*'()-]{0,59}$", r"^[A-Za-z0-9][\w.:+-]{0,60}$"
+SESSION, CLOCK = r"^[A-Za-z0-9][\w.+-]{0,80}(/[A-Za-z0-9][\w.+-]{0,60})?$", r"^([01]\d|2[0-3]):[0-5]\d$"
+# The procedures an agent works from, for a chat, which has none of them in its instructions.
+PROCEDURES = ("first-night", "nightly-setup", "focus", "polar-align", "imaging-run", "discovery-night", "end-of-night", "cloudy-day",
+              "morning-summary", "troubleshoot")
+# name: (its job's name, its command)
+SERVICES = {"rain_watch": ("rainwatch", ["rain", "--watch", "--every", "5", "--until", "in", "--wake"]),
+            "camera_cooling": ("keeper", ["keeper", "start"]), "focuser": ("myfp2", ["myfp2", "serve"]),
+            "mount_link": ("eqmod", ["indimount", "serve"]), "cloud_watch": ("skycam", ["skycam", "watch"]),
+            "imaging_watch": ("watch-run", ["runwatch", "--follow"]), "transient_watch": ("transients", ["brokers", "--watch"]),
+            "live_stream": ("stream", ["stream", "watch", "--tonight"])}
+NOT_PRETEND = {"rain_watch", "camera_cooling", "focuser", "mount_link", "cloud_watch", "live_stream",      # services, then tools:
+               "move_focuser", "look_with_security_camera", "point_security_camera", "set_security_camera_lights",
+               "record_security_camera", "help_turn_bolts", "free_disk_space"}
+DURING = {"tell_imaging_run", "start_service"}      # of use to a night that is running
+
+
+def text(what, pattern=NAME):
+    return {"type": "string", "description": what, "pattern": pattern}
+
+
+def words(what, most=200):
+    return {"type": "string", "description": what, "minLength": 1, "maxLength": most, "pattern": r"^[^-]"}
+
+
+def number(what, low, high, whole=False):
+    return {"type": "integer" if whole else "number", "description": what, "minimum": low, "maximum": high}
+
+
+def one_of(what, *these):
+    return {"type": "string", "description": what, "enum": list(these)}
+
+
+def yes(what):
+    return {"type": "boolean", "description": what}
+
+
+def options(a, **flags):
+    """--flag value for each value given; a bare --flag for a True."""
+    out = []
+    for key, flag in flags.items():
+        if a.get(key) is True:
+            out.append(flag)
+        elif a.get(key) not in (None, False, ""):
+            out += [flag, f"{a[key]:g}" if isinstance(a[key], float) else str(a[key])]
+    return out
+
+
+def refuse(said, code="INVALID_REQUEST"):
+    raise interface.Refusal(code, said)
+
+
+def target(a):
+    """The catalogue's own name for a target, which is what the commands are given."""
+    import mount
+    return mount.find_target(a["target"])["id"]
+
+
+def shoot(a):
+    much = ["--minutes", f"{a['minutes']:g}"] if a.get("minutes") else ["--frames", str(a.get("frames") or 60)]
+    return ["shoot", target(a), *much, *options(a, filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
+                                                dither="--dither", recentre_every="--recentre")]
+
+
+def polar(a):
+    turns = [a.get("azimuth_turns") or 0, a.get("altitude_turns") or 0]
+    return ["polaralign", "--step", "20", *(["--turned", *(f"{t:g}" for t in turns)] if any(turns) else [])]
+
+
+def change_schedule(a):
+    do, step, value, why = a["change"], a.get("step"), a.get("value"), [a["why"]] if a.get("why") else []
+    if do in ("skip", "move") and not step:
+        refuse(f"{do} needs step: its number or name in get_schedule.")
+    if do in ("move", "extend", "shorten", "goal") and value is None:
+        refuse(f"{do} needs value.")
+    return ["schedule"] + {"coming_in": ["coming-in", a.get("time") or "all-night", *why], "next": ["next"], "defer": ["defer", *why],
+                           "skip": ["skip", step], "move": ["move", step, f"{value or 0:g}"]}.get(do, [do, f"{value or 0:g}", *why])
+
+
+# Tools that are not a command: a file read, a picture, a setting, a job.
+
+def procedure(a):
+    path = config.ROOT / ".claude" / "skills" / a["name"] / "SKILL.md"
+    return {"name": a["name"], "procedure": path.read_text(encoding="utf-8"),
+            "read_it_so": "Written for an agent at the telescope's computer. Follow its order and its reasons. Where it names a command "
+                          "(./ty ...), use the tool here that does the same; where there is none, the person runs it there. The owner's "
+                          "rig in it is one telescope: get_setup_progress and get_settings say what this one is."}
+
+
+LIVE = ("queued", "running", "waiting", "stalled")
+
+
+def tasks(a):
+    import jobs
+    rows = [j for j in jobs.look_all() if j["phase"] in LIVE or time.time() - (j.get("ended") or 0) < 12 * 3600]
+    return {"tasks": [{"task": j["id"], "name": j["name"], "state": j["phase"], "last_line": jobs._last_line(j["log"])}
+                      for j in sorted(rows, key=lambda j: j.get("started") or 0, reverse=True)[:40]]}
+
+
+def the_task(a):
+    import jobs
+    found = jobs.find(a["task"])
+    return found or refuse("There is no such task: get_tasks lists them.")
+
+
+def task(a):
+    import jobs
+    j = jobs.look(the_task(a))
+    log = Path(j["log"])
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []
+    return {"task": j["id"], "name": j["name"], "state": j["phase"], "exit_code": j.get("exit_code"), "lines": lines[-int(a.get("lines") or 40):]}
+
+
+def stop_task(a):
+    import jobs
+    found = the_task(a)
+    name = jobs.look(found)["name"]
+    if name == "keeper":
+        return begin("keeper-stop", ["keeper", "stop"])         # warmed slowly, never cut off
+    if not name.startswith("chat-") and name not in {job for job, _ in SERVICES.values()}:
+        refuse("Only a task a chat started, or a service, is stopped from here. A night is ended with stop_night.")
+    try:
+        return {"said": jobs.stop(found)}
+    except SystemExit as problem:
+        refuse(str(problem))
+
+
+def picture(a):
+    """The newest frame, the stack so far or a finished picture, made small enough for a chat."""
+    web = config.DATA / "web"
+    if a["which"] == "finished":
+        if not a.get("target"):
+            refuse("finished needs target.")
+        name = target(a).replace(" ", "")
+        path = next((p for p in (web / f"{name}-final.jpg", web / f"{name}.jpg") if p.exists()), web / f"{name}.jpg")
+    else:
+        path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg"}[a["which"]]
+    return shown(path)
+
+
+def shown(path):
+    from PIL import Image
+    if not path.exists():
+        refuse("There is no such picture yet.")
+    image = Image.open(path).convert("RGB")
+    image.thumbnail((PICTURE_PX, PICTURE_PX))
+    for quality in (85, 70, 55, 40, 25):
+        kept = io.BytesIO()
+        image.save(kept, "JPEG", quality=quality)
+        if kept.tell() < PICTURE_BYTES:
+            break
+    return {"_image": base64.b64encode(kept.getvalue()).decode(), "file": path.name,
+            "taken": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(path.stat().st_mtime))}
+
+
+def security_picture(a):
+    """A picture from the security camera now: seccam.py takes it and says where it is."""
+    said = answered(["seccam", "look"]).get("said", "")
+    found = next((p for p in (Path(w.strip(".,()")) for w in said.split()) if p.suffix == ".jpg"), None)
+    if not found:
+        refuse(said[-500:] or "The security camera gave no picture.")
+    return dict(shown(found if found.is_absolute() else config.ROOT / found), said=said[:500])
+
+
+def settings(a):
+    here = config.hardware() if config.DEMO or not config.FILE.exists() else config.load()
+    return {"settings": [{"section": s, "key": k, "label": label, "value": config.section_of(here, s).get(k), "kind": kind, "help": note,
+                          "limits": limits} for s, k, label, kind, note, limits in config.SETTINGS]}
+
+
+def change_setting(a):
+    value = config.checked(a["section"], a["key"], a.get("value"))
+    if config.DEMO:
+        return {"changed": False, "would_be": value, "note": "The pretend telescope keeps the example's settings: checked, not written."}
+    config.save({(a["section"], a["key"]): value})
+    return {"changed": True, "section": a["section"], "key": a["key"], "value": value, "note": "The old file is kept as config.toml.bak."}
+
+
+def calibration_index(a):
+    path = config.DATA / "calibration" / "INDEX.md"
+    return {"masters": path.read_text(encoding="utf-8")[:MOST] if path.exists() else "None made yet."}
+
+
+def start_service(a):
+    if config.DEMO and a["service"] in NOT_PRETEND:
+        refuse("There is no pretend one of those: set_up_night does what the pretend telescope needs.", "DEMO_UNSUPPORTED")
+    job, command = SERVICES[a["service"]]
+    return begin(job, command, kind="service")
+
+
+STAR = text("the star, as in its programme or a catalogue, e.g. KIC 8462852")
+RUN = text("an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238", SESSION)
+MINUTES = number("how long", 1, 600)
+TURNS = "turns of the bolts made since the last measurement, signed as it asked"
+
+# name: (level, what it does, its values, those required, its command's words or a function here, how it is run)
+# How: "answer" waits for it, "task" starts it as a job, "here" is a function above; "dry" tries it with --dry-run first.
+TOOLS = {
+    # How to do a thing, and what is being done
+    "get_procedure": ("read", "How a job is done with this telescope, step by step and why. Read the one for the job before doing it: first-night "
+                      "sets up a new telescope, nightly-setup is a whole evening, troubleshoot is for faults.",
+                      {"name": one_of("which", *PROCEDURES)}, ["name"], procedure, "here"),
+    "get_tasks": ("read", "What is running at the telescope now and what ended in the last 12 hours, each with its last line.", {}, [], tasks, "here"),
+    "get_task": ("read", "How one task is getting on or ended: its state and last lines. A long tool answers with its task; look again here.",
+                 {"task": text("its ID or name", ID), "lines": number("how many", 1, 200, True)}, ["task"], task, "here"),
+    "stop_task": ("always", "Stop a task a chat started, or a service. The camera's cooling is ended by a slow warm-up. Never a focus run part way.",
+                  {"task": text("its ID or name", ID)}, ["task"], stop_task, "here"),
+    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, the cloud map or a landmark.",
+                    {"which": one_of("which", "newest_frame", "stack", "finished", "cloud_map", "landmark"), "target": text("for finished")},
+                    ["which"], picture, "here"),
+    "get_readiness": ("read", "Whether the telescope can be left to itself, check by check: kit out, rain watch, camera cold, schedule, focus, polar axis, home.",
+                      {}, [], ["readiness"], "answer"),
+    # Setting a telescope up
+    "get_setup_progress": ("read", "How far this telescope's first setup has got: what was detected, measured, set, or said by the person, and what is next. "
+                           "Start here with someone new.", {}, [], ["onboard", "--json"], "answer"),
+    "find_equipment": ("read", "The mount, camera and other devices plugged in now, and what each is known to be. The pretend telescope's own parts are not on USB: check_equipment has them.", {}, [], ["newhardware", "--json"], "answer"),
+    "check_equipment": ("read", "Whether each part answers and what is wrong with it: camera, mount lead, solver, star database.", {}, [],
+                        ["doctor", "--offline", "--skip-handset", "--json"], "answer"),
+    "check_software": ("read", "The programs TelescopeYoke uses and which are missing. The person installs them at the computer: ./install.sh.",
+                       {}, [], ["software", "--json"], "answer"),
+    "check_services": ("read", "Weather, satellite, phone and other outside services: which are set up. The person types keys at the computer: ./ty services connect.",
+                       {}, [], ["services", "--json"], "answer"),
+    "record_answers": ("work", "Keep what the person says they want and have. Their own words only.",
+                       {"goal": one_of("what the telescope is for", "pictures", "planets", "science", "automate", "learn"),
+                        "experience": one_of("theirs", "new", "experienced", "ekos"), "equipment": words("what they have, as they say it")}, [],
+                       lambda a: ["onboard", *options(a, goal="--goal", experience="--experience", equipment="--equipment")], "answer"),
+    "confirm_setup_step": ("work", "Keep the person's word for a setup step: the telescope and camera are theirs, a test frame seen, the first moves watched "
+                           "and right, first light. Only when they have said so, never on your own judgement.",
+                           {"step": one_of("which", "telescope", "camera", "frame", "moves", "first-light", "motor-focuser", "manual-focuser")}, ["step"],
+                           lambda a: ["onboard", "--confirm", a["step"]], "answer"),
+    "get_settings": ("read", "This telescope's settings: site, mount, optics, camera, filters, focuser, imaging, each with its limits.", {}, [], settings, "here"),
+    "change_setting": ("plan", "Change one setting, within its limits. Say the old and new value to the person first.",
+                       {"section": text("as in get_settings", ID), "key": text("as in get_settings", ID),
+                        "value": {"type": ["string", "number", "boolean", "null"], "description": "null leaves it to its default", "maxLength": 200}},
+                       ["section", "key"], change_setting, "here"),
+    "record_where_telescope_is": ("work", "Record the telescope as outside, bagged (outside under its cover) or indoors, the moment the person says so, and only then. "
+                                  "Rain is warned of while it is outside.", {"where": one_of("where", "outside", "bagged", "indoors")}, ["where"],
+                                  lambda a: ["kitwatch", {"outside": "--out", "bagged": "--bagged", "indoors": "--in"}[a["where"]]], "answer"),
+    "start_service": ("camera", "Start one of the evening's services, which then stay up: rain_watch wakes the person, camera_cooling is slow and stays cold, "
+                      "cloud_watch is the security camera's, imaging_watch says when frames go bad, transient_watch new bright transients. live_stream is public: "
+                      "only when the person asks for the stream tonight. set_up_night starts what it needs itself.",
+                      {"service": one_of("which", *SERVICES)}, ["service"], start_service, "here"),
+    # The evening's setup and the mount
+    "set_up_night": ("move", "The evening's setup, from outside to ready for the first target: link, clock, cooling, focus, polar measurement, true home. "
+                     "Does only what is missing. Half an hour or more. start_night does it by itself.", {}, [], ["nightsetup"], "dry task"),
+    "get_mount_position": ("look", "Where the mount points and whether it is still.", {}, [], ["mount", "status"], "answer"),
+    "set_mount_clock": ("camera", "Give the mount the time and place: first of all each evening. Moves nothing.", {}, [], ["mount", "settime"], "answer"),
+    "record_home": ("camera", "Record that the tube is at its home position now (counterweight down, tube at the pole). Only on the person's word. Moves nothing.",
+                    {}, [], ["mount", "sethome"], "answer"),
+    "go_to": ("move", "Point the telescope at a target and track it. centre plate-solves and puts it in the middle.",
+              {"target": text("a catalogue object, planet or bright star"), "centre": yes("solve and centre it")}, ["target"],
+              lambda a: ["mount", "goto", target(a), *options(a, centre="--solve")], "dry task"),
+    "point_at": ("move", "Point at a compass bearing and height, and hold there.", {"bearing": number("degrees", 0, 360), "height": number("degrees up", 20, 89)},
+                 ["bearing", "height"], lambda a: ["mount", "point", f"{a['bearing']:g}", f"{a['height']:g}"], "dry task"),
+    "nudge_axis": ("move", "Turn one axis a few degrees, for the person to see or hear it.",
+                   {"axis": one_of("which", "ra", "dec"), "degrees": number("how far", 1, 10)}, ["axis", "degrees"],
+                   lambda a: ["mount", "jog", a["axis"], f"{a['degrees']:g}"], "task"),
+    "go_home": ("move", "Send the telescope to its home position.", {}, [], ["mount", "home"], "dry task"),
+    "stop_mount": ("always", "Stop the mount now, tracking included.", {}, [], ["mount", "stop"], "answer"),
+    "measure_polar_alignment": ("move", "Measure the polar axis by three plate solves: which bolt the person turns, which way and how far. Run it again with what they "
+                                "turned. Within 10 arcminutes on each axis is good. Focus first, and start from a clear part of the sky.",
+                                {"azimuth_turns": number(TURNS, -30, 30), "altitude_turns": number(TURNS, -30, 30)}, [], polar, "dry task"),
+    "help_turn_bolts": ("move", "The numbers said aloud at the telescope as the person turns the polar bolts, until stop_task. Only where Ekos's bolt guide is installed.",
+                        {}, [], ["ekosmount", "bolts"], "task"),
+    "find_true_home": ("move", "Work out where home really is from eight plate solves. After polar alignment.", {}, [], ["mount", "findhome"], "dry task"),
+    "go_to_true_home": ("move", "Go to the home find_true_home measured and record it. When it was out by more than 0.3 degrees.", {}, [], ["mount", "truehome"], "dry task"),
+    "measure_pointing": ("move", "How far out the aim is at eight places each side of the meridian.", {}, [], ["mount", "pointing"], "dry task"),
+    "get_skyline": ("read", "The measured skyline: how high the sky opens at each bearing.", {}, [], ["horizon", "--show", "--json"], "answer"),
+    "survey_skyline": ("move", "Measure the skyline by looking at every bearing. Up to an hour, moving all round.", {"by_day": yes("by daylight")}, [],
+                       lambda a: ["horizon", "--trace", *options(a, by_day="--daylight")], "dry task"),
+    "list_landmarks": ("read", "The fixed things (a chimney, a lamp) the telescope can find again by day or under cloud.", {}, [], ["landmark", "list"], "answer"),
+    "remember_landmark": ("camera", "Keep what the telescope looks at now as a landmark. Moves nothing.", {"name": text("a short name, e.g. chimney", ID)}, ["name"],
+                          lambda a: ["landmark", "remember", a["name"]], "task"),
+    "turn_to_landmark": ("move", "Turn to a landmark and show where it sits now: get_picture landmark.", {"name": text("as in list_landmarks", ID)}, ["name"],
+                         lambda a: ["landmark", "check", a["name"]], "dry task"),
+    "look_around": ("move", "A grid of pictures round where the telescope points, such as 3 by 3, to find a landmark or lamp.",
+                    {"across": number("looks", 2, 9, True), "down": number("looks", 2, 9, True)}, [],
+                    lambda a: ["landmark", "scan", "--cols", str(a.get("across", 3)), "--rows", str(a.get("down", 3))], "dry task"),
+    "measure_dec_slack": ("move", "The slack in the Dec drive, measured on a fixed light or scene in view, with no stars: before and after a change to the gears.",
+                          {"rounds": number("out and back", 1, 10, True)}, [], lambda a: ["landmark", "lash", *options(a, rounds="--rounds")], "dry task"),
+    # Focus
+    "check_focus": ("camera", "How sharp the stars are against the usual best: three frames. Always before any focusing. Few stars, or a count that changes, is cloud.",
+                    {}, [], ["focus", "--check"], "task"),
+    "autofocus": ("camera", "Focus with the motor focuser, by Ekos. Only when check_focus says it is soft with plenty of steady stars. Minutes; never stopped part way.",
+                  {}, [], ["focus", "--auto"], "task"),
+    "help_hand_focus": ("camera", "For a focuser turned by hand: a reading every few seconds while the person turns the knob, spoken at the computer and in get_task. "
+                        "Only with them at the knob and stars in view.", {"minutes": number("how long", 1, 30)}, [],
+                        lambda a: ["focus", "--hand", "--minutes", f"{a.get('minutes', 5):g}"], "task"),
+    "move_focuser": ("camera", "Turn the motor focuser by some half-steps, as the person asks.", {"half_steps": number("minus for the other way", -1600, 1600, True)},
+                     ["half_steps"], lambda a: ["focuser", "move", str(a["half_steps"])], "task"),
+    "check_collimation": ("camera", "How well the mirrors are lined up, from stars in view.", {}, [], ["collimation"], "task"),
+    # Imaging, cooling, filters, guiding
+    "take_picture": ("camera", "One frame where the telescope points now, to look at with get_picture.", {"exposure": number("seconds", 0.001, 60)}, [],
+                     lambda a: ["snap", "--exposure", f"{a.get('exposure', 2):g}"], "task"),
+    "watch_for_stars": ("camera", "A frame a minute until stars show: for waiting on a gap in the cloud. Its task ends when they do.", {"until": text("HH:MM", CLOCK)}, [],
+                        lambda a: ["skywatch", *options(a, until="--until")], "task"),
+    "image_target": ("move", "Image one target now: goes to it, centres it, stacks as it goes. For a whole evening, prepare_night.",
+                     {"target": text("a catalogue object"), "minutes": MINUTES, "frames": number("in place of minutes", 1, 5000, True),
+                      "filter": text("only with a filter wheel, e.g. L or Ha"), "exposure": number("seconds a frame", 0.001, 600),
+                      "gain": number("the camera's own units", 0, 10000, True), "guide": yes("autoguide, where there is a guider"),
+                      "dither": number("a small shift every so many frames", 1, 100, True), "recentre_every": number("frames", 1, 1000, True)},
+                     ["target"], shoot, "dry task"),
+    "tell_imaging_run": ("camera", "Tell the imaging run going now to finish after this frame, or to centre its target again.", {"order": one_of("which", "stop", "recentre")},
+                         ["order"], lambda a: ["run", a["order"]], "answer"),
+    "get_camera_cooling": ("look", "The camera's temperature, its target, and whether it is ready.", {}, [], ["keeper", "status"], "answer"),
+    "warm_camera": ("always", "Warm the camera slowly and close it. The night's end does this itself.", {}, [], ["keeper", "stop"], "task"),
+    "get_filter": ("look", "Which filter is in the light path.", {}, [], ["sxwheel", "status"], "answer"),
+    "change_filter": ("camera", "Turn the filter wheel.", {"filter": text("its name")}, ["filter"], lambda a: ["sxwheel", "move", a["filter"]], "task"),
+    "guide_here": ("move", "Autoguide where the telescope points, with no imaging, to see how well it goes: a figure each minute.", {"minutes": number("how long", 1, 60)}, [],
+                   lambda a: ["phd2", "guide", "--minutes", f"{a.get('minutes', 5):g}"], "task"),
+    "set_guiding_strength": ("camera", "How hard the guider corrects one axis.", {"axis": one_of("which", "ra", "dec"), "strength": number("1 is all of the error", 0.2, 1)},
+                             ["axis", "strength"], lambda a: ["phd2", "strength", a["axis"], f"{a['strength']:g}"], "answer"),
+    "image_moon_or_planet": ("move", "Short video of the Moon or a planet, the sharpest frames kept and stacked.",
+                             {"target": one_of("which", "Moon", "Jupiter", "Saturn", "Mars", "Venus")}, ["target"],
+                             lambda a: ["moon"] if a["target"] == "Moon" else ["planet", a["target"]], "dry task"),
+    # The person, the house and the security camera
+    "message_phone": ("work", "Send the person a message on their phone, when they asked to be told.", {"message": words("the message", 500)}, ["message"],
+                      lambda a: ["notify", a["message"]], "answer"),
+    "flash_lights": ("work", "Flash one room's lights to call the person in, when they asked for it. Never a child's room.", {"room": text("as in their Hue app")}, ["room"],
+                     lambda a: ["alert", "flash", a["room"]], "answer"),
+    "look_with_security_camera": ("work", "A picture from the security camera now: the sky, or the telescope.", {}, [], security_picture, "here"),
+    "point_security_camera": ("work", "Turn the security camera to one of its saved framings, such as the scope.", {"where": text("the framing's name")}, ["where"],
+                              lambda a: ["seccam", "point", a["where"]], "answer"),
+    "set_security_camera_lights": ("work", "The security camera's spotlight: on while the person works, off or locked off while imaging.",
+                                   {"lights": one_of("which", "on", "off", "night", "lock", "unlock")}, ["lights"], lambda a: ["seccam", "lights", a["lights"]], "answer"),
+    "record_security_camera": ("work", "Film with the security camera, with sound.", {"name": text("the film's name", ID), "minutes": number("how long", 1, 240)}, ["name"],
+                               lambda a: ["seccam", "record", a["name"], *options(a, minutes="--minutes")], "task"),
+    "get_disk_space": ("read", "Room left for pictures, here and on the storage disk.", {}, [], ["storage"], "answer"),
+    "free_disk_space": ("work", "Move finished raw frames and videos to the storage disk. Deletes nothing. Ask the person first.", {}, [], ["storage", "--tidy"], "task"),
+    # Planning and the schedule
+    "get_outlook": ("read", "What to do with tonight, in the order to say it: the clear spell, targets and why, what is left out.", {}, [], ["outlook"], "answer"),
+    "get_schedule": ("read", "Tonight's steps with their times and how each went.", {}, [], ["schedule"], "answer"),
+    "change_schedule": ("plan", "Fine changes to tonight's schedule: skip or move a step, end the running one (next), put it off (defer), give it more or fewer minutes, "
+                        "set its good frames (goal), or record when the person brings the telescope in (coming_in). To swap targets, change_night.",
+                        {"change": one_of("what", "skip", "move", "next", "defer", "extend", "shorten", "goal", "coming_in"), "step": text("for skip and move"),
+                         "value": number("position, minutes or frames", 1, 5000), "time": text("for coming_in, HH:MM; all night without it", CLOCK), "why": words("why")},
+                        ["change"], change_schedule, "answer"),
+    "get_field_goals": ("read", "What each programme and planned target is for, how much it has, and when that is enough.", {}, [], ["goals"], "answer"),
+    # Sky and faults
+    "get_cloud_report": ("work", "The full look at the cloud: satellite, airports, where it is clear and when it may clear. A minute or two; get_sky_now is quicker.",
+                         {}, [], ["clouds", "--approach"], "task"),
+    "get_rain": ("work", "The rain radar: what is falling here and what is coming. A warning, never a reason of its own to stop.", {}, [], ["rain", "--json"], "answer"),
+    "get_cloud_history": ("work", "How the cloud here has changed over the last hours.", {}, [], ["clouds", "--history"], "answer"),
+    "find_fault": ("work", "Look for what is wrong: every device, the jobs and the records measured together, with leads. Moves nothing.",
+                   {"what": words("what the person sees")}, [], lambda a: ["diagnose", "look", "--no-frames", *([a["what"]] if a.get("what") else [])], "task"),
+    # Calibration and processing
+    "get_calibration_frames": ("read", "The master darks, bias and flats there are. Look before taking more.", {}, [], calibration_index, "here"),
+    "take_calibration_frames": ("camera", "Darks and bias need the cap on, flats an even light: ask the person first. Darks at the pictures' own exposure and gain.",
+                                {"kind": one_of("which", "dark", "bias", "flat"), "frames": number("how many", 1, 200, True), "exposure": number("seconds", 0.001, 600),
+                                 "gain": number("the camera's own units", 0, 10000, True), "filter": text("for flats, with a wheel")}, ["kind"],
+                                lambda a: ["calibrate", a["kind"], *options(a, frames="--frames", exposure="--exposure", gain="--gain", filter="--filters")], "task"),
+    "stack_run": ("work", "Stack an imaging run again from its raw frames. Every run is stacked by itself: only for a reason.", {"run": RUN}, ["run"],
+                  lambda a: ["restack", a["run"]], "task"),
+    "combine_nights": ("work", "Every night's stacks of one target or mosaic made into one deep picture, by Siril.", {"target": text("a target or mosaic")}, ["target"],
+                       lambda a: ["stitch", a["target"]], "task"),
+    "finish_picture": ("work", "The finished picture from a target's stack, by Siril's own workflow. Then get_picture finished.", {"target": text("a catalogue object")},
+                       ["target"], lambda a: ["process", target(a)], "task"),
+    # Results and science
+    "get_night_results": ("read", "What a night's observing got, run by run.", {"night": text("YYYY-MM-DD; the last without it", r"^\d{4}-\d\d-\d\d$")}, [],
+                          lambda a: ["outcome", "--night", *([a["night"]] if a.get("night") else [])], "answer"),
+    "get_observing_record": ("work", "This observatory in figures: nights, hours, frames kept. A minute or more.", {}, [], ["stats"], "task"),
+    "get_discovery_work": ("read", "Tonight's discovery work: patrols, candidates and Tabby's star.", {}, [], ["discovery", "--json"], "answer"),
+    "get_observing_requests": ("work", "What other observers and projects have asked to have watched.", {}, [], ["askedfor", "--json"], "answer"),
+    "get_candidates": ("read", "Open candidates: new points of light, night by night.", {"field": text("one field; all without it", ID)}, [],
+                       lambda a: ["candidates", *([a["field"]] if a.get("field") else [])], "answer"),
+    "dismiss_candidate": ("work", "Set a candidate aside, with the reason. The person decides.",
+                          {"field": text("its field", ID), "candidate": text("its ID", ID),
+                           "reason": one_of("why", "noise", "hot pixel", "edge", "bad subtraction", "satellite", "cosmic ray", "bright-star halo", "cloud or tree",
+                                            "real star", "asteroid", "variable star")}, ["field", "candidate", "reason"],
+                          lambda a: ["candidates", a["field"], "--dismiss", a["candidate"], "--reason", a["reason"]], "answer"),
+    "report_candidate": ("work", "Everything a report of a candidate needs, and what is still wanting. Sends nothing.", {"candidate": text("its ID", ID)}, ["candidate"],
+                         lambda a: ["report", a["candidate"]], "task"),
+    "find_transients": ("work", "New novae, supernovae and outbursts bright enough for this telescope and up tonight.", {"days": number("found in the last", 1, 30, True)}, [],
+                        lambda a: ["brokers", *options(a, days="--days")], "task"),
+    "find_transits": ("work", "Exoplanet transits that are whole and in the dark here tonight.", {}, [], ["transits", "tonight"], "task"),
+    "measure_transit": ("work", "An exoplanet's transit measured from a run.", {"run": RUN}, ["run"], lambda a: ["transits", "measure", a["run"]], "task"),
+    "patrol_field": ("move", "A discovery patrol now: a programme's field imaged and searched against its reference.",
+                     {"programme": text("e.g. m31-novae", ID), "minutes": number("how long", 1, 240)}, ["programme"],
+                     lambda a: ["patrol", a["programme"], *options(a, minutes="--minutes")], "dry task"),
+    "watch_star": ("move", "Follow one star's brightness now, for a dip, a transit or a variable.", {"star": STAR, "minutes": MINUTES}, ["star"],
+                   lambda a: ["starwatch", a["star"], *options(a, minutes="--minutes")], "dry task"),
+    "measure_star": ("work", "One star measured in every frame of a run against comparison stars.", {"run": RUN, "star": STAR}, ["run"],
+                     lambda a: ["photometry", a["run"], *options(a, star="--star")], "task"),
+    "find_variables": ("work", "Stars that changed during a target's runs.", {"target": text("a target imaged here")}, ["target"], lambda a: ["variables", a["target"]], "task"),
+    "search_run": ("work", "Check a run's possible new objects against known asteroids, variables and reports.", {"run": RUN}, ["run"], lambda a: ["vet", a["run"]], "task"),
+    "search_star_archive": ("work", "Dips in a star's Kepler or TESS light curve, from the public archive.", {"star": STAR}, ["star"], lambda a: ["archive", "dips", a["star"]], "task"),
+    "get_new_papers": ("work", "New papers bearing on this observatory's programmes.", {"days": number("of the last", 1, 60)}, [],
+                       lambda a: ["literature", *options(a, days="--days")], "task"),
+}
+
+# The commands no chat reaches, each with its reason. A new command is in a tool, or here: tests/test_chattools.py.
+WHY_NOT = {
+    "At the computer by design: who may ask, keys, installing and publishing are the person's own": "chatlink relay release offer youtube notify",
+    "Offered by mcp_server.py, as reading and as running a night": "agent tonight nightplan nightorder emergencypark livestate situation mcp_server chattools",
+    "Another way to see or press the same things: a window, a page or a server": "app console serve liveview steer live alpaca watch focusdial tour tabbypage companion bigwindows",
+    "Run by the commands and services that are offered, never asked for alone": (
+        "activity records runwatch nightafter ekos difference depth reference realbogus forced compare solve refocus guidecam usbpower stitch cameras "
+        "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners"),
+    "Software development and its tests, which the owner left out": (
+        "agentlog bench boltsim bughunt build_catalogue darktest ekoscapture ekoscold ekoshome ekospolar ekosscheduler ekosshoot ekossim eqmodcrash "
+        "hometest indicam kstarsdev kstarswindow leadtest lighttest movesound nightreplay plant policy pulsetest replay sessiontest simulator testmode "
+        "camera_probe camera_test history skylineexport"),
+    "Needs the person at the screen: a picture to mark, or a camera's first settings": "panorama skysweep camera_setup",
+    "Long research that writes the project's own reports": "investigate streak",
+}
+
+
+def listing(permitted):
+    """The tools for one connection, as MCP lists them."""
+    return [{"name": name, "description": what,
+             "inputSchema": {"type": "object", "properties": values, "required": needed, "additionalProperties": False},
+             "annotations": {"readOnlyHint": level in ("read", "look"), "destructiveHint": False, "idempotentHint": level in ("read", "look", "always"),
+                             "openWorldHint": False}}
+            for name, (level, what, values, needed, _, _) in TOOLS.items() if permitted or level == "read"]
+
+
+def checked(name, given):
+    """The values a tool was given, or a refusal saying which is wrong."""
+    import jsonschema
+    given = {k: v for k, v in (given if isinstance(given, dict) else {}).items() if v is not None or k == "value"}
+    _, _, values, needed, _, _ = TOOLS[name]
+    shape = {"type": "object", "properties": values, "required": needed, "additionalProperties": False}
+    wrong = next(iter(jsonschema.Draft202012Validator(shape).iter_errors(given)), None)
+    if wrong:
+        refuse(f"{'.'.join(map(str, wrong.path)) or 'the values'}: {wrong.message[:200]}")
+    if any(isinstance(v, str) and any(ord(c) < 32 for c in v) for v in given.values()):
+        refuse("A value has characters that cannot be used.")
+    return given
+
+
+def argv(name, given):
+    """The words of the project's command behind a tool."""
+    command = TOOLS[name][4]
+    return [str(w) for w in (command(given) if callable(command) else command)]
+
+
+def schedule_running():
+    import schedule
+    try:
+        return schedule.alive(schedule.RUNNER.read_text(encoding="utf-8").strip())
+    except OSError:
+        return False
+
+
+def allowed(name):
+    """Refused unless this tool may be used now."""
+    import nightorder
+    level = TOOLS[name][0]
+    if config.DEMO and name in NOT_PRETEND:
+        refuse("There is no pretend one of those: it is only on a real telescope.", "DEMO_UNSUPPORTED")
+    if level in ("camera", "move") or (level == "plan" and schedule_running()):
+        why = nightorder.unarmed(moving=level != "camera")
+        if why:
+            refuse(f"Not started: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
+    night = nightorder.state()["running"] if level in ("camera", "move") and name not in DURING else None
+    if night and not night["paused"]:
+        refuse("A night is running and has the mount and the camera: pause it, change it or stop it first.", "NIGHT_RUNNING")
+
+
+def begin(name, command, kind="finite"):
+    """Start a job; asked for again while it runs, the one running is the answer."""
+    import jobs
+    import nightorder
+    import records
+    with records.locked(nightorder.FOLDER / "tasks.json"):
+        there = jobs.find(name)
+        if there and jobs.look(there)["phase"] in LIVE:
+            return {"task": there, "already": True, "note": "it was running already; get_task says how it goes"}
+        nightorder.away(name, *command, kind=kind)
+        for _ in range(60):             # through systemd it is recorded a moment later
+            now = jobs.find(name)
+            if now and now != there:
+                return {"task": now, "already": False, "note": "started; get_task says how it goes"}
+            time.sleep(0.25)
+    refuse("It was asked for and has not appeared: look at get_tasks.", "INTERNAL_ERROR")
+
+
+def answered(command, wait=ANSWER_S, asking=False):
+    """A command run and waited for: its own JSON where it gives some, else what it said."""
+    try:
+        done = subprocess.run([str(config.ROOT / "ty"), *command], cwd=config.ROOT, capture_output=True, text=True, timeout=wait,
+                              stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        refuse(f"It did not answer in {wait} s.", "INTERNAL_ERROR")
+    said = done.stdout.strip()
+    try:
+        found = json.loads(said)
+    except ValueError:
+        if done.returncode and not (asking and said):       # asked whether it is ready, "no" is an answer
+            refuse(f"{said}\n{done.stderr.strip()}".strip()[-1500:] or f"It ended with {done.returncode}.")
+        return {"said": said[:MOST] or done.stderr.strip()[-MOST:]}
+    if isinstance(found, dict) and "ok" in found and "data" in found:
+        if not found["ok"]:
+            wrong = (found.get("errors") or [{}])[0]
+            refuse(str(wrong.get("message") or said)[:1500], wrong.get("code") if wrong.get("code") in interface.ERRORS else "INVALID_REQUEST")
+        found = found["data"]
+    return found if isinstance(found, dict) else {"found": found}
+
+
+def work(name, given):
+    given = checked(name, given)
+    allowed(name)
+    command, how = TOOLS[name][4], TOOLS[name][5]
+    try:
+        if how == "here":
+            return command(given)
+        its = argv(name, given)
+    except ValueError as problem:
+        refuse(str(problem))
+    if "dry" in how:
+        answered([*its, "--dry-run"])
+    return begin(f"chat-{name.replace('_', '-')}", its) if "task" in how else answered(its, asking=TOOLS[name][0] in ("read", "look"))
+
+
+def call(name, given, by):
+    """One tool for a chat, as MCP answers it. A picture goes as a picture."""
+    result = interface.run(name, lambda: work(name, given))
+    data = result["data"] if isinstance(result.get("data"), dict) else {}
+    image = data.pop("_image", None)
+    content = [{"type": "text", "text": json.dumps(result, default=interface.jsonable)}]
+    if image:
+        content.append({"type": "image", "data": image, "mimeType": "image/jpeg"})
+    if result["ok"] and TOOLS[name][0] in ("move", "always"):
+        import nightorder
+        nightorder.tell(f"{by} asked the telescope to {name.replace('_', ' ')}.")
+    return {"content": content, "isError": not result["ok"]}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--missing", action="store_true", help="the commands no chat reaches, and why")
+    ap.add_argument("--try", dest="tried", action="store_true", help="ask every tool that only reads")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args()
+
+    def one(name):
+        began, given = time.time(), {"get_procedure": {"name": "focus"}, "get_task": {"task": "schedule"}, "get_picture": {"which": "stack"}}.get(name, {})
+        got = interface.run(name, lambda: work(name, given))
+        said = got["errors"][0]["message"] if got["errors"] else json.dumps(got["data"], default=interface.jsonable)
+        return {"tool": name, "ok": got["ok"], "seconds": round(time.time() - began, 1), "characters": len(said), "said": said[:110]}
+
+    def table():
+        if args.tried:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(4) as four:
+                rows = list(four.map(one, [n for n, t in TOOLS.items() if t[0] == "read"]))
+            for r in rows if not args.json else []:
+                print(f"{'ok ' if r['ok'] else 'NOT'} {r['seconds']:5} s {r['characters']:6} {r['tool']:24} {r['said']}")
+            return {"tried": rows}
+        rows = [{"tool": n, "reaches": t[0], "does": t[1], "run": t[5]} for n, t in TOOLS.items()]
+        if not args.json and args.missing:
+            for why, which in WHY_NOT.items():
+                print(f"{why}:\n  {which}\n")
+        elif not args.json:
+            for r in rows:
+                print(f"{r['reaches']:7} {r['tool']:28} {re.split(r'(?<=[.:]) ', r['does'])[0]}")
+        return {"tools": rows, "missing": WHY_NOT}
+    interface.main("chattools", table, args.json)
+
+
+if __name__ == "__main__":
+    main()
