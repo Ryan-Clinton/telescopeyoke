@@ -26,6 +26,22 @@ OK, WARN, FAIL = "ok", "warn", "fail"    # the same words doctor.py uses
 QUIET = {"creationflags": subprocess.CREATE_NO_WINDOW} if WINDOWS else {}
 
 
+# The rain watch's and cloud mask's own Python environment, and what puts it in.
+WEATHER_PY = Path(__file__).resolve().parents[1] / "cache" / "weather-venv" / ("Scripts/python.exe" if WINDOWS else "bin/python")
+WEATHER_INSTALL = r".\install.ps1 -Weather" if WINDOWS else "./install.sh --weather"
+
+
+def try_lock(file):
+    """Hold an open file for this process, or OSError at once when another holds it. Closing it lets go, as does the process ending."""
+    if WINDOWS:
+        import msvcrt
+        file.seek(0)
+        msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 def utf8_output():
     """Windows prints Unicode to a console but uses the locale's encoding
     (cp1252 here) for a pipe or a file until Python 3.15."""

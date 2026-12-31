@@ -30,6 +30,7 @@ import time
 from pathlib import Path
 
 import config
+import host
 
 VENDOR, PRODUCT = 0x1278, 0x0920
 SHORTER_WAY = 0x80          # added to the filter number: INDI's "bidirectional" move
@@ -110,13 +111,7 @@ def _claim(wait=BUSY_WAIT, sleep=time.sleep, clock=time.monotonic):
     end = clock() + wait
     while True:
         try:
-            if sys.platform == "win32":
-                import msvcrt
-                claim.seek(0)
-                msvcrt.locking(claim.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(claim.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            host.try_lock(claim)
             return claim
         except OSError:
             if clock() > end:

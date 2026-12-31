@@ -3,6 +3,8 @@
 #   .\install.ps1
 #   .\install.ps1 -Demo     the same, then opens TelescopeYoke (demo); it is
 #                           what try-demo.cmd runs when it is double-clicked
+#   .\install.ps1 -Weather  only the weather environment (cache\weather-venv): the
+#                           rain watch's and the cloud mask's libraries. Again to mend it.
 #
 # If Windows says running scripts is disabled, run it this once as:
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -13,7 +15,7 @@
 # without asking). It needs no administrator rights and changes no system
 # setting. The camera driver and ffmpeg are installed by hand; it lists them
 # at the end.
-param([switch]$Demo, [switch]$Python, [switch]$Stars)
+param([switch]$Demo, [switch]$Python, [switch]$Stars, [switch]$Weather)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -69,6 +71,28 @@ if ($bits -ne "64") {
     exit 1
 }
 Write-Host "Python $version, 64-bit: OK"
+
+# The rain watch's and the cloud mask's libraries, in an environment of their own (requirements-weather.txt), as install.sh --weather makes it.
+function Add-Weather {
+    $inside = "cache\weather-venv\Scripts\python.exe"
+    New-Item -ItemType Directory -Force cache | Out-Null
+    # Out-Host: what a program prints inside a function would otherwise be part of its answer.
+    python -m venv --system-site-packages cache\weather-venv | Out-Host
+    if ($LASTEXITCODE -eq 0) { & $inside -m pip install --no-input -r requirements-weather.txt | Out-Host }
+    if ($LASTEXITCODE -eq 0) { & $inside -c "import pysteps, satpy, eumdac, netCDF4, h5py, cv2" | Out-Host }
+    return $LASTEXITCODE -eq 0
+}
+if ($Weather) {
+    if (-not (Add-Weather)) {
+        Write-Host "The weather libraries did not install; see the messages above. Until they do there is no rain warning."
+        exit 1
+    }
+    Write-Host ""
+    Write-Host "Done. Rain (UK, no account):  .\ty rain"
+    Write-Host "Cloud mask, once, with a free EUMETSAT account:  .\ty services connect eumetsat"
+    Write-Host "What answers now, and what is kept as answering:  .\ty services test"
+    exit 0
+}
 
 # "python -m pip", not "pip": pip on PATH may belong to a different Python.
 python -m pip install .
@@ -163,6 +187,14 @@ if ($lacking -and $Stars) {
     }
 }
 
+# The rain warning. A person is asked; without it nothing warns of rain, so it is also in the list at the end.
+$rain = Test-Path cache\weather-venv\Scripts\python.exe
+if (-not $rain -and -not [Console]::IsInputRedirected -and (Read-Host "Fetch the rain and cloud libraries now (about 300 MB)? They warn you of rain while the telescope is out; the rain radar covers the UK. [y/n]") -match "^\s*y") {
+    $rain = Add-Weather
+    if (-not $rain) { Write-Host "They did not install; see the messages above." }
+}
+$rainLine = if ($rain) { "" } else { "`n  [ ] Rain warnings (UK) and the cloud mask:  .\install.ps1 -Weather" }
+
 # What is here now, and how to get the rest (scripts\software.toml).
 Write-Host ""
 .\ty.cmd software
@@ -176,7 +208,7 @@ Done. Still to do by hand:
   [ ] Camera: download "Altair Camera SDK" from altairastro.help (you have
       to register there) and leave the zip in Downloads. Then plug the
       camera in and run:  .\ty.cmd camera_setup
-  [ ] Plate solver, if it is still missing above:  .\install.ps1 -Stars
+  [ ] Plate solver, if it is still missing above:  .\install.ps1 -Stars$rainLine
   [ ] ffmpeg on PATH: for the webcam.
       Name the webcam under [webcam] in config.toml.
 

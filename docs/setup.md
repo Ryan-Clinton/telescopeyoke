@@ -115,7 +115,7 @@ have a Python environment of their own, `cache/weather-venv`. `install.sh`
 does not make it unless asked. Without it `./ty rain` answers "not known",
 never "dry", and no rain warning can come.
 
-1. `./install.sh --weather` makes it, or mends it, from
+1. `./install.sh --weather` (Windows: `.\install.ps1 -Weather`) makes it, or mends it, from
    `requirements-weather.txt`: pySTEPS, Satpy, EUMDAC, xarray, and NetCDF
    and HDF5 support. It needs `python3-venv`.
 2. Rain needs no account: the Met Office's radar composite and IMPROVER blend

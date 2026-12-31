@@ -40,6 +40,7 @@ import numpy as np
 from PIL import Image
 
 import config
+import host
 import interface
 
 WARN_MIN = 45            # rain due within this: a warning
@@ -47,7 +48,7 @@ STALE_MIN = 30           # a composite older than this is history, not the rain 
 SHOWER_MIN = 30          # rain lasting no more than this: a shower
 STATE = config.DATA / "cache" / "rain.json"
 MAP = config.DATA / "cache" / "rain-map.npz"      # the newest composite's rain, for the stream's cloud map
-WEATHER_PY = config.ROOT / "cache" / "weather-venv" / "bin" / "python"
+WEATHER_PY = host.WEATHER_PY
 IMPROVER_DUE = 0.6       # the blend's chance of rain this high within WARN_MIN: due, whatever the radar.
                          # Over 60% it rained 58% of the time over the site in the 7-day replay; it
                          # caught rain forming in place that extrapolation cannot (14 Dec 09:30, 17 Dec
@@ -106,13 +107,13 @@ def look(site=None):
         if not WEATHER_PY.exists():
             raise FileNotFoundError(WEATHER_PY)
         run = subprocess.run([str(WEATHER_PY), str(Path(__file__).with_name("metoffice.py")), "--look"],
-                             capture_output=True, text=True, timeout=240)
+                             capture_output=True, text=True, encoding="utf-8", timeout=240, **host.QUIET)
         if not run.stdout.strip() and "ModuleNotFoundError" in run.stderr:      # made, and its packages not all there
-            answer = {"error": "the weather environment is not complete: still installing, or ./install.sh --weather again"}
+            answer = {"error": f"the weather environment is not complete: still installing, or {host.WEATHER_INSTALL} again"}
         else:
             answer = json.loads(run.stdout.strip().splitlines()[-1])
     except FileNotFoundError:
-        answer = {"error": "the weather environment is not installed: ./install.sh --weather"}
+        answer = {"error": f"the weather environment is not installed: {host.WEATHER_INSTALL}"}
     except (OSError, subprocess.SubprocessError, ValueError, IndexError) as e:
         answer = {"error": f"the Met Office radar could not be read ({type(e).__name__})"}
     try:

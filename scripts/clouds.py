@@ -75,6 +75,7 @@ import requests
 from PIL import Image, ImageDraw
 
 import config
+import host
 import filepaths
 import records
 
@@ -199,7 +200,7 @@ def update(site, when=None, timeout=60, save="auto", view="close"):
 
 
 MASK_FEED = "EUMETSAT"     # or "KNMI": the operational cloud mask used (weather-evaluation.md, 18 December 2026)
-WEATHER_PY = config.ROOT / "cache" / "weather-venv" / "bin" / "python"
+WEATHER_PY = host.WEATHER_PY
 
 
 def cloud_masks(v, times, timeout=240):
@@ -217,7 +218,7 @@ def cloud_masks(v, times, timeout=240):
         try:
             subprocess.run([str(WEATHER_PY), str(Path(__file__).with_name("metoffice.py")), "--feed", MASK_FEED,
                             "--grid", ",".join(f"{b:.4f}" for b in v.box), str(v.width), str(v.height), *want],
-                           timeout=timeout, capture_output=True)
+                           timeout=timeout, capture_output=True, **host.QUIET)
         except (OSError, subprocess.SubprocessError):
             pass
     _prune()
@@ -412,7 +413,6 @@ def _refresh(max_age_s):
     """A new look, taken by one script at a time: another that wants it
     waits (BUDGET_S at most) for the first's look instead of fetching too.
     (_gather says what happens to a request that outruns the budget.)"""
-    import fcntl
     import json
     import os
     EVIDENCE.parent.mkdir(exist_ok=True)
@@ -420,9 +420,9 @@ def _refresh(max_age_s):
         give_up = time.monotonic() + BUDGET_S + 5
         while True:
             try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                host.try_lock(lock)
                 break
-            except BlockingIOError:
+            except OSError:
                 if time.monotonic() > give_up:
                     # Another look still running: the last kept one only if it is
                     # still within twice the age asked (never an old night's verdict).

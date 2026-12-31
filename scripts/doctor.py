@@ -106,7 +106,7 @@ def check_weather():
     except ImportError as missing:      # before the installer: an answer, not a failure of the check
         return WARN, f"the rain watch waits for the Python libraries ({missing.name} is missing): run the installer first"
     if not rain.WEATHER_PY.exists():
-        return WARN, "no weather environment: no rain warning or cloud mask until ./install.sh --weather"
+        return WARN, f"no weather environment: no rain warning or cloud mask until {host.WEATHER_INSTALL}"
     if not (Path.home() / ".eumdac" / "tokens").exists():
         return WARN, ("weather environment installed; not signed in to EUMETSAT, so no cloud mask: "
                       "./ty services connect eumetsat, typed by the person at this computer")

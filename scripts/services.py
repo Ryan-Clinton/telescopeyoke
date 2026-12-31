@@ -28,12 +28,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import config
+import host
 import interface
 import records
 
 LIST = Path(__file__).with_name("services.toml")
 RECORD = config.DATA / "cache" / "services.json"
-WEATHER_PY = config.ROOT / "cache" / "weather-venv" / "bin" / "python"
+WEATHER_PY = host.WEATHER_PY
 SAYS = {"ready": "answered", "untried": "not tried yet", "set up": "set up; its own command tries it", "not set up": "not set up", "failed": "did not answer", "old": "answered too long ago to count",
         "not here": "does not cover this site", "no site": "waits for your location"}
 OLD_DAYS = 30        # an answer older than this no longer counts; services.toml's lasts_days says a shorter life
@@ -127,7 +128,7 @@ def report():
         tested = last.get("at") if state in ("ready", "failed", "old") else None
         nxt = None
         if state == "not set up":
-            nxt = "./install.sh --weather" if lacks else s.get("command") or f"./ty services connect {s['id']}"
+            nxt = host.WEATHER_INSTALL if lacks else s.get("command") or f"./ty services connect {s['id']}"
         elif state == "failed":
             nxt = f"./ty services connect {s['id']}" if s["account"] in ("key", "sign-in") else f"./ty services test {s['id']}"
         elif state in ("untried", "old"):
@@ -234,9 +235,9 @@ def test_eumetsat(at, given):
     """Signed in, then the newest cloud mask downloaded and read over the site: the catalogue alone proves neither."""
     try:
         done = subprocess.run([str(WEATHER_PY), "-W", "ignore", str(Path(__file__).with_name("products.py")), "--check"],
-                              capture_output=True, text=True, timeout=150)
+                              capture_output=True, text=True, encoding="utf-8", timeout=150, **host.QUIET)
     except (OSError, subprocess.TimeoutExpired):
-        raise Failed("the weather environment did not answer (./install.sh --weather)") from None
+        raise Failed(f"the weather environment did not answer ({host.WEATHER_INSTALL})") from None
     got = {}
     for line in done.stdout.splitlines():
         if line.startswith("CHECK "):
@@ -244,7 +245,7 @@ def test_eumetsat(at, given):
             got[row["step"]] = row
     entry, mask = got.get("sign-in"), got.get("mask", {})
     if not entry:
-        raise Failed("could not be asked (./install.sh --weather mends its libraries)")
+        raise Failed(f"could not be asked ({host.WEATHER_INSTALL} mends its libraries)")
     checks = [step("sign-in", entry["ok"], entry.get("kind"))]
     if not entry["ok"]:
         raise Failed("the sign-in has run out: sign in again" if entry["refused"] else "could not be reached", checks)
@@ -381,12 +382,12 @@ def connect(name, given):
 def sign_in(code=None):
     """EUMETSAT's own page in the browser; then, with what it copied, the sign-in kept."""
     if not WEATHER_PY.exists():
-        raise interface.Refusal("NOT_READY", "The cloud mask's libraries come first: ./install.sh --weather")
+        raise interface.Refusal("NOT_READY", f"The cloud mask's libraries come first: {host.WEATHER_INSTALL}")
     if code is not None and (len(code) > 4000 or not code.strip().isprintable() or code.strip().startswith("-")):
         raise interface.Refusal("INVALID_REQUEST", "That is not what EUMETSAT's page copies.")
     try:        # the code goes in on stdin: a command's words can be read by anyone on the computer
         done = subprocess.run([str(WEATHER_PY), str(Path(__file__).with_name("eumetsat_login.py")), *(["-"] if code else [])],
-                              input=(code or "").strip(), capture_output=True, text=True, timeout=60)
+                              input=(code or "").strip(), capture_output=True, text=True, encoding="utf-8", timeout=60, **host.QUIET)
     except (OSError, subprocess.TimeoutExpired):
         raise interface.Refusal("NOT_READY", "EUMETSAT's sign-in did not answer. Start it again.") from None
     if done.returncode:
