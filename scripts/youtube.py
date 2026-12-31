@@ -477,17 +477,19 @@ CHUNK = 32 * 1024 * 1024      # a recording goes up in pieces, each tried again 
 
 
 def upload(video, title, description, tags=(), privacy="private", thumbnail=None, say=print,
-           post=requests.post, put=requests.put, sleep=time.sleep):
+           post=requests.post, put=requests.put, sleep=time.sleep, altered=False, language="en"):
     """A finished recording put on the channel; its YouTube ID. It goes up
-    private unless told otherwise, so it can be looked at before anyone sees it."""
+    private unless told otherwise, so it can be looked at before anyone sees it. `altered` answers YouTube's
+    question about realistic scenes made or changed with AI."""
     video, size = Path(video), Path(video).stat().st_size
     token = _access(post)
     if not token:
         raise SystemExit("Not signed in to YouTube: ./ty stream youtube-login")
     auth = {"Authorization": f"Bearer {token}"}
     body = {"snippet": {"title": title[:TITLE_MOST], "description": description[:DESCRIPTION_MOST],
-                        "tags": list(tags), "categoryId": SCIENCE, "defaultLanguage": "en"},
-            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False}}
+                        "tags": list(tags), "categoryId": SCIENCE, "defaultLanguage": language, "defaultAudioLanguage": language},
+            "status": {"privacyStatus": privacy, "selfDeclaredMadeForKids": False,
+                       "containsSyntheticMedia": bool(altered)}}
     begun = post(f"{UPLOAD}/videos", params={"uploadType": "resumable", "part": "snippet,status"}, json=body,
                  headers=dict(auth, **{"X-Upload-Content-Length": str(size), "X-Upload-Content-Type": "video/*"}),
                  timeout=60)
@@ -546,7 +548,8 @@ def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, p
     if status is None:
         say(f"{video} is not on this channel.")
         return False
-    keep = {k: status[k] for k in ("license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids")
+    keep = {k: status[k] for k in ("license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids",
+                                      "containsSyntheticMedia")
             if k in status}
     reply = put(f"{API}/videos", params={"part": "status"}, headers=auth, timeout=30,
                 json={"id": video, "status": dict(keep, privacyStatus=privacy)})
@@ -581,14 +584,14 @@ def main(argv=None):
     ap.add_argument("action", choices=["status", "open", "upload", "details", "privacy"])
     ap.add_argument("what", nargs="?", help="upload: the video file; details and privacy: the video's ID")
     ap.add_argument("privacy", nargs="?", choices=["public", "unlisted", "private"], help="with privacy")
-    ap.add_argument("--details", help="with upload and details: a JSON file with title, description, tags and thumbnail")
+    ap.add_argument("--details", help="with upload and details: a JSON file with title, description, tags and thumbnail, altered (made or changed with AI) and language")
     args = ap.parse_args(argv)
     if args.action == "upload":
         if not args.what or not args.details:
             ap.error("upload FILE --details FILE.json")
         d = json.loads(Path(args.details).read_text(encoding="utf-8"))
         upload(args.what, d["title"], d["description"], d.get("tags", ()), thumbnail=d.get("thumbnail"),
-               say=lambda words: print(words, flush=True))
+               altered=d.get("altered", False), language=d.get("language", "en"), say=lambda words: print(words, flush=True))
         return 0
     if args.action == "details":
         if not args.what or not args.details:
