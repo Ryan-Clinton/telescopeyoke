@@ -533,6 +533,13 @@ def test_one_near_the_sun_is_told_and_not_stopped_where_it_would_come_nearer(ins
     assert did == [] and "come nearer" in inside["told"][0]
 
 
+def test_a_chats_own_near_the_sun_that_cannot_go_home_is_told_and_not_stopped(inside, monkeypatch):
+    moved_by_a_chat()
+    _, did, _ = by_hours(monkeypatch, inside, limit=lambda h: "it is near the Sun", home=(False, "the motion is locked"), mount_at=lambda h: at("stopped") if h > 2.5 else at())
+    assert did and all("stop" not in one for one in did)
+    assert 2 <= sum("could not be sent home" in words for words in inside["told"]) <= 3
+
+
 def test_one_no_chat_pointed_that_is_switched_off_is_no_alarm(inside):
     moved_by_a_chat(elsewhere=True)
     _, did, _ = held([at(), None])

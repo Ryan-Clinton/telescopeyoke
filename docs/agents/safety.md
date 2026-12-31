@@ -77,7 +77,7 @@ that makes the telescope wait for a person ([AGENTS.md](../../AGENTS.md), "Auton
 | Rain warns, never parks | the owner, 26 December 2026 | kept |
 | Cooling and warming a degree a minute | the camera | kept |
 | 12 targets; 5 minutes at the least, 20 for a star; 10 hours at the most; a plan good for 12 hours; a pause for 2 | nothing: agents' guesses | gone. 100 targets is what one message holds; a pause lasts till morning |
-| No night resumed after a restart | arming ended with it | under a standing arming it goes on by itself, in the same night's dark, three tries at the most, and only with the mount still tracking: one that lost its power has lost its place. Otherwise the phone is told |
+| No night resumed after a restart | arming ended with it | under a standing arming it goes on by itself, in the same night's dark, three tries at the most, and only with the mount still tracking: one that lost its power has lost its place. Otherwise the phone is told, as it is after a restart on the EQMod link, whose INDI server went with the computer |
 | No chat moving a mount on Windows | the guard was Linux's | the same guard by Task Scheduler. Not yet run on Windows, nor any mount driven there |
 
 **Still true:** nothing on a computer that has died can stop the mount, whoever moved it

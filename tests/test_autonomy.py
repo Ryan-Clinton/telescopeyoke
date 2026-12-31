@@ -112,6 +112,27 @@ def test_and_not_when_something_is_wrong_or_somebody_stopped_it(outside, night, 
     assert any("does not go on by itself" in words for words in night["told"]) == told
 
 
+@pytest.mark.parametrize("since", ["a step began", "it was seen up"])
+def test_a_night_gone_on_with_and_then_stopped_stays_stopped(outside, night, monkeypatch, since):  # noqa: F811
+    lost(monkeypatch)
+    nightorder.arm(standing=True)
+    assert twice(lambda *a, **k: None) == (False, True)
+    book = schedule.load()
+    again = next(s for s in book["steps"] if s["status"] == "queued")
+    if since == "a step began":
+        schedule.mark_id(again["id"], status="failed", started=time.time() + 700, exit=1)
+    else:
+        with monkeypatch.context() as up:
+            up.setattr(nightorder, "current", lambda now=None: nightorder.records.read(nightorder.RUNNING))
+            nightorder.recover(now=time.time() + 1200, look=lambda: TRACKS)
+    for hours in (1, 2):
+        assert not nightorder.recover(now=time.time() + hours * 3600, launch=lambda *a, **k: pytest.fail("started"), look=lambda: TRACKS)
+
+
+def test_going_on_by_hand_forgets_an_earlier_loss():
+    assert nightorder.whole({"started": 1, "lost_at": 2, "given_up": "x", "going_on": True, "recovered": [3]}) == {"started": 1, "recovered": [3]}
+
+
 def test_putting_the_kit_away_ends_a_nights_arming_and_not_a_standing_one(outside):
     nightorder.arm("23:59")
     nightorder.put_away()

@@ -17,7 +17,7 @@ or an established relationship with OpenAI.) `relay.py` has two doors:
 | | `/mcp` | `/telescope` |
 |---|---|---|
 | For | a person's own connector | the directories |
-| Tools | what the telescope says that chat may have | thirteen that read (`relay.PUBLIC`), and 89 that run a night, move the telescope and use its camera (`publicview.ACTS`), said by the relay itself, the same for everyone |
+| Tools | what the telescope says that chat may have | thirteen that read (`relay.PUBLIC`), and 90 that run a night, move the telescope and use its camera (`publicview.ACTS`), said by the relay itself, the same for everyone |
 | Who may act | a chat permitted at the telescope's computer, while it is armed there | the same. Any other is told so, and how its owner can allow it |
 | Refused by | the telescope | the relay, and the telescope again |
 | Answers | whole | by `publicview.py`. The thirteen are short, every field named, the sky worked out for [a coarse place](#where-the-telescope-is). The others have the site's name, coordinates, folders and commands taken out |

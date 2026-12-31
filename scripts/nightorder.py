@@ -498,10 +498,15 @@ def go_on(by, now, launch=None):
         again, first = failed_step(on, steps_)
         if again:
             schedule._requeue(again, first, f"the night was resumed by {by}")
-        records.write(RUNNING, dict(on, resumed=now))
+        records.write(RUNNING, dict(whole(on), resumed=now))
         (launch or away)("schedule", "schedule", "run")
     tell(f"The night was resumed by {by}" + (f", {again['label']} first." if again else "."))
     return dict(state(now), said="going on" + (f", with {again['label']} again first" if again else ""))
+
+
+def whole(on):
+    """The night's record without what recover() noted of an earlier loss, which is over once the night runs again."""
+    return {k: v for k, v in on.items() if k not in ("lost_at", "going_on", "given_up")}
 
 
 def recover(now=None, launch=None, look=None):
@@ -516,12 +521,17 @@ def recover(now=None, launch=None, look=None):
     import schedule
     now = now or time.time()
     kept = records.read(ARMED, empty=None) or {}
+    runs = current(now)
+    if runs and whole(runs) != runs:
+        records.write(RUNNING, whole(runs))
     on = halted(now) if kept.get("standing") else None
     if not on or on.get("given_up"):
         return False
-    lost = [s for s in schedule.load()["steps"] if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
+    steps_ = schedule.load()["steps"]
+    lost = [s for s in steps_ if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
     tries = on.get("recovered", [])
-    begun = bool(tries) and on.get("going_on")          # put back in the queue already, and what runs it did not come up
+    # put back in the queue already, and what runs it did not come up: once it has begun a step, a stop is somebody's, or that step's fault
+    begun = bool(tries) and on.get("going_on") and not any((s.get("started") or 0) > tries[-1] for s in steps_)
     if not (lost or begun) or tries and now - tries[-1] < RECOVER_S:
         return False
     if not on.get("lost_at"):
@@ -552,7 +562,7 @@ def recover(now=None, launch=None, look=None):
         if lost and not ready() and not any(schedule.is_setup(s) for s in lost):
             queued = [s["id"] for s in schedule.load()["steps"] if s["status"] == "queued"]
             schedule._replan([{"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]}, *queued], "")
-        records.write(RUNNING, {**{k: v for k, v in on.items() if k != "lost_at"}, "resumed": now, "recovered": [*tries, now], "going_on": True})
+        records.write(RUNNING, {**whole(on), "resumed": now, "recovered": [*tries, now], "going_on": True})
         (launch or away)("schedule", "schedule", "run")
     tell("The night had lost what ran it (a restart, or a fault). It is being gone on with by itself" + (
         ", with " + ", ".join(s["label"] for s in lost) + " again." if lost else "."))
@@ -769,6 +779,7 @@ class Hold:
         self.mark = self.place = self.turning = None
         self.settled = 0
         self.since, self.next, self.unseen, self.busy = clock(), 0, 0, False
+        self.sun_at = 0
         self.failed, self.silent, self.tell_at, self.tell_after = bool(left().get("problem")), bool(left().get("silent")), 0, TOLD_AGAIN_S
         self.blind, self.elsewhere, self.past = 0, None, None
         self.others_now = bool(left().get("elsewhere"))
@@ -813,6 +824,13 @@ class Hold:
             tell(words or "What watches over a telescope a chat left tracking has a fault: IT MAY NOT BE STOPPED. Look at it. Switching the mount off stops it.")
             self.tell_at, self.tell_after = now + self.tell_after, min(2 * self.tell_after, 4 * 3600)
 
+    def sun_told(self, now, who):
+        """Every hour while it lasts, on a clock of its own: a mount that cannot be stopped is another matter, and is told of at once."""
+        if now >= self.sun_at:
+            tell(f"The telescope is tracking within 40 degrees of the Sun, {who}. It is not stopped, as the Sun would come nearer to one that stands "
+                 "still. Send it home, or cover it.")
+            self.sun_at = now + 3600
+
     def mended(self, how):
         """What was told as a fault is over, and that is told too."""
         self.failed, self.silent, self.tell_at, self.tell_after = False, False, 0, TOLD_AGAIN_S
@@ -832,8 +850,7 @@ class Hold:
         """Past a limit while a night, a job or a command has it (PAST_S, or OTHERS_S where it is only low): stopped where it is, and told. It
         is watched on."""
         if SUN in why:
-            return self.unsafe_told(now, f"The telescope is tracking within 40 degrees of the Sun, while {who} has it. It is not stopped, as the Sun would "
-                                         "come nearer to one that stands still. Send it home, or cover it.")
+            return self.sun_told(now, f"while {who} has it")
         self.past = None
         done, _ = self.do("mount", "stop")
         if not (done and self.still()):
@@ -945,6 +962,8 @@ class Hold:
         went, said = self.do("mount", "home") if can_go else (False, "")
         if not went and not limit and self.others(said, now):
             return None
+        if can_go and not went and SUN in why:
+            return self.sun_told(now, "and it could not be sent home: " + (said.strip().splitlines() or ["no reason given"])[-1][:200])
         stopped, words = (True, "") if went else self.do("mount", "stop")
         if not stopped and not limit and self.others(words, now):
             return None                             # another program has the mount's lead: its own to stop, for as long as an evening's look

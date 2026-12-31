@@ -1760,7 +1760,7 @@ class Mount:
             if faults:     # judged before any further move: it stays where it stopped
                 self.stop()
                 import moved
-                self.demo or moved.suspect(f"a {axis} jog: " + "; ".join(faults) + ".")
+                self.demo or moved.suspect(f"a {axis} jog: " + "; ".join(faults) + ".", stuck=True)
                 raise Refusal("MOUNT_NOT_MOVING", "By the motor counts, " + "; ".join(faults) +
                               ". Stopped there, not sent back.")
             if not back:     # --one-way: steps through a stretch of the axis (3 December 2026)
