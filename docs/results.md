@@ -812,8 +812,19 @@ not a detection says so, and why.
 - **Result:** three of eight places measured, then cloud from 21:31 UT. It kept the three and from 21:37 looked at one missed place every 2.7 minutes, 15 times without a star. At 22:20 that place solved, and the other four
   within a minute and a half. Home was then worked out from all eight, 0.50° and 0.50° out, set, checked and the mount parked at 22:25, with nobody touching it. `./ty mount findhome` straight after, 14 places of 16: +0.03° and -0.01° (±0.01° each).
 - **Limits:** one mount, one night; earlier that evening another run had waited out a shorter gap, one place of eight left out. Its limit of two hours was not reached, no cloud came during the check after home was set, and it does nothing about rain.
-  How accurate True home is, is judged by four runs of their own, in the test list.
+  How accurate True home is, is judged by four runs of their own, in the next entry.
 - **Record:** [the test list](development/ekos-sky-test.md), "S7 on `app-dec`"; the run's record and Ekos's own log, private, with the night's logs.
+
+## True home against our own measurement: 29 and 31 December 2026
+
+- **Evidence:** real-sky operation, compared with a second measurement.
+- **Question:** does True home in our own KStars find and set the mount's home to within 0.05° on each axis?
+- **How:** the 150P on the EQ3 Pro, KStars at `0ef1d43`, EQMod with "this is home". Four runs, their limits written first: home as found, put out by +0.5° on both axes, by -0.5°, and measuring only. After each, `./ty mount findhome`, with its own
+  pictures at another declination, 14 to 16 places. For the fourth, before it too.
+- **Result:** passed, four of four. After the three that set home, `findhome` had it out by +0.038°, +0.026° and +0.021° in RA and +0.005°, -0.005° and -0.007° in Dec (±0.01° each). The fourth, 31 December: True home said -1.02° and +1.52°; `findhome`
+  -1.009° and +1.526° before it, -0.993° and +1.521° after it, with nothing moved.
+- **Limits:** one mount, two nights. Both use the same camera and work home out the same way, so an error common to both would not show. In RA they differ the same way each time, by 0.01° to 0.04°. The fourth was first tried on the 29th, and cloud took its check.
+- **Record:** [the test list](development/ekos-sky-test.md), "S7 on `app-dec`"; the runs' records and Ekos's own logs, private, with the night's logs.
 
 ## Ekos focuses through its one way in: 29 December 2026
 

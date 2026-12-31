@@ -196,7 +196,7 @@ Written and being tested, **not sent yet**:
 | What | For | What it has shown |
 |---|---|---|
 | A device lost while the Scheduler runs is connected again | KStars | simulators: camera and focuser back in seconds, 7 frames of 7, where KStars had not connected the camera in two minutes. On the real camera, indoors: back in 5 s after a disconnection, its list finished |
-| True Home: the mount's home found from the stars and set | KStars | worked on the sky; its last runs are under way |
+| True Home: the mount's home found from the stars and set | KStars | passed its four runs on the sky; not with KStars yet |
 | "This is home" button | INDI's EQMod | tried on the mount |
 | A camera's cooler started gently and taken down in even steps, and a failed reading not taken for 0 °C | INDI's Altair driver and INDI itself | on the real camera: gentle cold starts, and two hours at -5 °C with Ekos taking 120 one-minute frames (within 0.4 °C in each; up to 0.6 °C out between and just after them). A warm start after a loss had plunged: [the cause is found](docs/development/cooler-plunge.md), and on the final driver every start has been gentle, one with 31% of the power kept and one after a real loss. A fault of our own in it is mended, but the start that showed it has not come again to prove that |
 | A filter wheel that loses its USB power found again, on the filter it was on | INDI's Starlight Xpress driver | on the real wheel: three power cuts of three, by itself after 8 s; after 30 s it says it is gone, so that it can be connected again ([record](docs/nights/2026-12-30/wheel-power-cut-8ab152b.json)) |
