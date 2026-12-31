@@ -20,4 +20,4 @@ The connector lets you ask Claude or ChatGPT about your own telescope and, if yo
 - Nothing here takes away rights the law gives you. The law of Northern Ireland applies.
 
 How your data is handled is in the [privacy page](https://ryanclinton.uk/projects/telescopeyoke/privacy/). For help:
-[GitHub issues](https://github.com/Ryan-Clinton/telescopeyoke/issues). For a security problem: [contact to be settled], not a public issue.
+[GitHub issues](https://github.com/Ryan-Clinton/telescopeyoke/issues). For a security problem: [telescopeyoke@ryanclinton.uk](mailto:telescopeyoke@ryanclinton.uk), not a public issue.

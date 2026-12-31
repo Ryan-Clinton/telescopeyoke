@@ -25,7 +25,7 @@ now always win:** they are read again just before submitting, and after any noti
 | 2A, 2B | Each description narrow, says what and when, and matches what the tool does | `relay.PUBLIC`, `publicview.ACTS`; `check.py` calls the thirteen and, with `--act`, an evening of the rest | met |
 | 2D, 2E, 2F, 2G | No calling, blocking or instructing; no instructions fetched from elsewhere; none hidden | `test_the_public_descriptions_describe_and_do_not_direct`; no `get_procedure` or `get_agent_context` | met |
 | 3A | A privacy policy link: what is collected, why, how long | [Draft](relay-privacy.md) | **not published** |
-| 3B, terms | A support contact, and a way to report a security problem | | **contact not settled** |
+| 3B, terms | A support contact, and a way to report a security problem | telescopeyoke@ryanclinton.uk, in the drafts | made and tested; **the pages are not published** |
 | 3C | Public documentation: how it works, what for, troubleshooting | [Draft](connector-help.md) | written, **not published** |
 | 3D | A test account with sample data | The reviewer's login and the pretend telescope | met |
 | 3E | Three working example prompts | The first three in `plugin.json` | written, **not run in Claude** |
@@ -54,7 +54,7 @@ now always win:** they are read again just before submitting, and after any noti
 | 1.3 | A distinct name without "MCP" or "Plugin"; **no price** or promotion, no comparisons | `plugin.json`; the test above | met; it said "free" until 31 December |
 | 1.4 | A login and password to a full demo account: no sign-up, no second factor, nothing to set up | The reviewer's login | met |
 | 2.1 | A verified person or business, the same name as the listing | | **the owner's** |
-| 2.2 | A support contact people can reach | | **contact not settled** |
+| 2.2 | A support contact people can reach | telescopeyoke@ryanclinton.uk | made and tested; **the pages are not published** |
 | 3.2 | Fit for ages 13 to 17; not aimed at under 13s | | met |
 | 4.1 | A published policy: what data, why, who receives it, how long, what the user controls | [Draft](relay-privacy.md), a section for each | **not published** |
 | 4.2, 6.4 | The least data in; never precise location | No tool takes a place on the Earth. `get_settings` and `change_setting` leave the site out | met |

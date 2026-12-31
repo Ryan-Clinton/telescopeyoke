@@ -5,7 +5,7 @@
 
 This covers the connector in Claude's and ChatGPT's directories that lets you ask about your own telescope and operate it, and the service that
 carries the requests. Ryan Clinton, who wrote TelescopeYoke, runs it from the United Kingdom and is responsible for your data in it (the "controller").
-**Contact:** [to be settled].
+**Contact:** [telescopeyoke@ryanclinton.uk](mailto:telescopeyoke@ryanclinton.uk).
 
 **In short.** Your AI's request and your telescope's answer pass through the service, which does not store them. It keeps what it needs to connect
 your chat to your telescope and no one else's. You can delete that yourself at any time.
@@ -60,6 +60,7 @@ sold or used for advertising, and the service trains no AI with it.
 - **Cloudflare** carries the traffic to the service. It handles your internet address and may do so outside the UK, under
   [its own terms and safeguards](https://www.cloudflare.com/privacypolicy/).
 - **IONOS** rents out the server, which is in the UK.
+- **Google**, only if you write to the contact address: a copy of your email goes to a Gmail account, where it is read.
 - **Weather, satellite and star-catalogue services** are asked by your own computer, connector or not, and are told your location or a point near it. That does
   not go through this service. `./ty services` lists them.
 

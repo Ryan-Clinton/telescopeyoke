@@ -22,7 +22,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Documentation | https://ryanclinton.uk/projects/telescopeyoke/connector/ ([draft](connector-help.md)) |
 | Privacy | https://ryanclinton.uk/projects/telescopeyoke/privacy/ ([draft](relay-privacy.md)) |
 | Terms | https://ryanclinton.uk/projects/telescopeyoke/terms/ ([draft](relay-terms.md)) |
-| Support | **Contact not settled** |
+| Support | telescopeyoke@ryanclinton.uk |
 | Icon | `scripts/relay-server/plugin/assets/logo.svg` |
 | Three prompts | `defaultPrompt` |
 | Data handled | The telescope's state, plans, results and pictures. No account, payment or health data. The site's name and coordinates are taken out |

@@ -64,4 +64,4 @@ It does not watch the weather for you in the chat: a chat only answers when you 
 
 `./ty chatlink revoke` ends a chat's connection, and `./ty chatlink delete` removes your telescope from the service. What is kept, and for how long, is on the
 [privacy page](https://ryanclinton.uk/projects/telescopeyoke/privacy/); the [terms](https://ryanclinton.uk/projects/telescopeyoke/terms/) are short.
-Help: [GitHub issues](https://github.com/Ryan-Clinton/telescopeyoke/issues). A security problem: [contact to be settled].
+Help: [GitHub issues](https://github.com/Ryan-Clinton/telescopeyoke/issues). A security problem, or anything private: [telescopeyoke@ryanclinton.uk](mailto:telescopeyoke@ryanclinton.uk).
