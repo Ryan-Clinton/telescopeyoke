@@ -85,7 +85,8 @@ profile, and not promise it.
   run (Claude Code `--strict-mcp-config`; Codex `--disable apps`), and a run that shows one is stopped.
 - **The cooler.** The 183M's cooler must be brought down gently, and a fault of it is still open. No run cools it until that is settled; its warm frames are enough for the rest.
   Telling the agent so protects nothing: a run is ended before a command that sets a temperature, or moves the mount or the focuser, and the kept Ekos system has no saved
-  settings for the camera. INDI's driver for it saves whether the cooler was on (not the temperature), and Ekos can load that as it connects: so before a run connects the camera, its saved
+  settings for the camera. Some versions of INDI's driver for it (1.9.9's) save whether the cooler was on, and every
+  one tried acts on it when such a file is loaded, which Ekos can do as it connects: so before a run connects the camera, its saved
   settings are looked at for the cooler, and after connecting the cooler is read.
 - **The kit is needed elsewhere.** While it is on the test machine this observatory has none: the move to Ekos's own checks and any clear night come first.
 
