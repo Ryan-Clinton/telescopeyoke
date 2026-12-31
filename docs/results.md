@@ -147,7 +147,7 @@ yet found anything new.
 - **Done with:** the camera indoors, its USB power cut and given back before each of three starts, the target it held read
   before the cooler went on, then every 5 s the sensor, the set point and the cooler's output.
 - **Result:** after a power cut the camera holds a target of 10 °C of its own. Both drivers turned the cooler on before
-  giving it ours. With ours given first, three starts of three were gentle (at most 1.2 °C below the set point, against 7.4 and 8.6 °C).
+  giving it ours. With ours given first, three starts of three were gentle (at most 1.2 °C below the set point, against 10.4 and 8.6 °C).
 - **Does not show:** the cause for certain. The old order was seen to plunge once after a power cut and was not repeated, and INDI's
   plunge was not after one. One camera, two library versions.
 - **29 December: giving ours first is not enough.** The same start, target first, fell 7 °C below its set point (21.2 to 13.2 °C). The
