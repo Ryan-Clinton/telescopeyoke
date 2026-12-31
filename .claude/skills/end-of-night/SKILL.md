@@ -62,7 +62,8 @@ follow-on work was not queued; `./ty kitwatch --in` ends one nobody has ended.
   entry from the running notes (`CLAUDE.local.md` says where) and post it
   without being asked. `diary-DATE` closes by itself once the page is live.
 - `programmes/pictures/aims.toml`, only when the person said something new
-  about what a picture wants, in the form they said it. Commit and push it.
+  about what a picture wants, in the form they said it. Commit and push it. (Someone else's rig has its own,
+  `pictures.toml` beside its settings, never committed.)
 
 ## When the night ends by itself at dawn
 

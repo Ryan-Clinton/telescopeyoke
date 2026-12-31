@@ -691,7 +691,7 @@ def _span(group):
 def in_progress(rep, data=None, now=None, limit=5):
     """The pictures being built up that are up tonight, with the minutes
     stacked in each filter and what each still wants, as the owner said it
-    (programmes/pictures/aims.toml): never the thinnest filter topped up
+    (planning/pictures.py's FILE): never the thinnest filter topped up
     because it is thin."""
     from planning import pictures
     up = {stacking.folder_name(t["id"]): t for t in rep["targets"]}

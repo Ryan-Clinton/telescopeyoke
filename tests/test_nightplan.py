@@ -249,6 +249,8 @@ def test_an_older_session_cannot_overwrite_a_newer_briefing(ctx, tmp_path, asked
 def test_the_real_aims_and_requests_are_watched(tmp_path, monkeypatch):
     import askedfor
     import obligations
+    from planning import pictures
+    monkeypatch.setattr(pictures, "FILE", config.ROOT / "programmes" / "pictures" / "aims.toml")     # the author's own
     (tmp_path / "requests").mkdir()
     one = tmp_path / "requests" / "ssy-1.json"
     one.write_text("{}")

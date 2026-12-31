@@ -630,7 +630,7 @@ def pictures_wanted(ctx):
             command = shoot(ctx, p["target"], band, light, last.get("exposure"), last.get("gain"))
             out.append(candidate(
                 ctx, id=slug("picture", p["target"], band), name=f"{p['target']} in {band}", kind="picture in progress",
-                source="programmes/pictures/aims.toml", question=p["aim"], ra=found["ra"], dec=found["dec"],
+                source=pictures.WHERE, question=p["aim"], ra=found["ra"], dec=found["dec"],
                 minutes=light, least=least, band=band, moon_down=r["moon"] == "down", done=done,
                 missing=r["wanted"] + (f", {r['added']} min kept since {p['since']:%d %b}" if p.get("since") else ""),
                 limits=limits, state="not ready" if limits and not state else state, command=command,

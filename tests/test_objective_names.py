@@ -1,5 +1,6 @@
 """An objective with no tags knows its own steps by the objects it names (26 December 2026: four false "schedule out
 of step" alerts). The words are that night's."""
+import config
 import objective
 
 NIGHT = {"words": "One showcase nebula: replace the Flaming Star's (IC 405) gain-1500 light with gain 800, after finishing Tabby's star",
@@ -23,3 +24,13 @@ def test_what_is_not_its_work_is_still_said():
 def test_a_tag_of_two_words_matches_as_it_is_written():
     o = dict(NIGHT, words="x", criteria=[], tags=["ic 405"])
     assert wrong(o, "IC405 Ha", "IC-405 SII", "IC 4051 Ha", "Flaming Star") == ["IC 4051 Ha", "Flaming Star"]
+
+
+def test_the_authors_pictures_are_nobody_elses(monkeypatch, tmp_path):
+    """A new owner was told that the author's nebulae were their pictures in progress (31 December 2026)."""
+    from planning import pictures
+    assert pictures.FILE == config.DATA / "pictures.toml" and config.DATA != config.ROOT
+    monkeypatch.setattr(pictures, "FILE", tmp_path / "pictures.toml")
+    assert pictures.aims() == []
+    (tmp_path / "pictures.toml").write_text('[[picture]]\ntarget = "M81"\naim = "galaxies"\n[[picture]]\ntarget = "M51"\naim = "x"\nstatus = "finished"\n')
+    assert [p["target"] for p in pictures.aims()] == ["M81"]

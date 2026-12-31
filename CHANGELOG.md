@@ -21,6 +21,7 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
   before they are kept ([setup](docs/setup.md)).
 - **Your equipment is read from the software you already use** (`./ty existing`, and `./ty onboard`): KStars/Ekos and INDI, N.I.N.A. and PHD2. Each installation
   is kept apart, what was never set is said to be so, and a telescope changed in Ekos is noticed. N.I.N.A.'s and Windows' files are not yet tried on real ones.
+- **A new owner's pictures are their own**: the outlook and the plan no longer list the author's nebulae as in progress on someone else's telescope.
 - **The night's plan comes in about half the time or less**, and the observing snapshot says when its focus or imaging
   figures are from another night.
 - **Ask your telescope from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)): reading only, off until turned on, signed in by a

@@ -25,7 +25,10 @@ explained, unless `./ty onboard` already has both, and keep the answers
 `--experience new`, `experienced` or `ekos`; `--equipment "..."`, all they say
 they have, the mount and its handset or lead among it). Keep each answer the
 moment it is given, before installing anything: a session that ends half way
-leaves the next one only what was kept. Someone experienced is not
+leaves the next one only what was kept. Targets they name go in `pictures.toml`
+beside their settings (`[[picture]]` with `target` and `aim`, in their words;
+`programmes/pictures/aims.toml` is the author's own list and shows the form).
+Someone experienced is not
 told what polar alignment is. Then aim for the smallest success that fits
 what they have: no telescope yet, the demo (`./ty app --demo`); a camera
 that works but a mount TelescopeYoke cannot drive, a frame indoors and a

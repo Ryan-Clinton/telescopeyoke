@@ -1,5 +1,5 @@
-"""The pictures being built up (programmes/pictures/aims.toml) and how far each
-filter has got. Reads only."""
+"""The pictures being built up (the file FILE names) and how far each filter has
+got. Reads only."""
 import json
 import tomllib
 from datetime import datetime
@@ -8,13 +8,20 @@ from pathlib import Path
 import config
 
 # In a folder of its own: every programmes/*.toml is a discovery programme.
-FILE = config.ROOT / "programmes" / "pictures" / "aims.toml"
+# That file is the author's own list: a rig whose data is kept apart (a fresh install, a named rig, the demo) has its own,
+# in the same form, and none until its owner has said what they want (31 December 2026: a new owner was told that the
+# author's nebulae were their pictures in progress).
+FILE = config.ROOT / "programmes" / "pictures" / "aims.toml" if config.DATA == config.ROOT else config.DATA / "pictures.toml"
+WHERE = "programmes/pictures/aims.toml" if config.DATA == config.ROOT else str(FILE)      # as it is said
 RGB = ("R", "G", "B")
 
 
 def aims(path=None):
     """Every picture in the file that is not finished."""
-    found = tomllib.loads(Path(path or FILE).read_text(encoding="utf-8")).get("picture", [])
+    try:
+        found = tomllib.loads(Path(path or FILE).read_text(encoding="utf-8")).get("picture", [])
+    except FileNotFoundError:
+        return []
     return [p for p in found if p.get("status", "active") != "finished"]
 
 
