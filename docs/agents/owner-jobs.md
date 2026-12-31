@@ -614,10 +614,10 @@ and `./ty focus --auto` run in it (job 33).
 - **The keeper getting the camera back by itself after its USB is lost**: its retry was called off on 31 December. Waits for the kept cooler fault to be cleared on the owner's word.
 - **On the real telescope**: nothing. A chat stays reading only there, and no night is given up to try it.
 
-### A film of a night run from an ordinary chat (from 31 December 2026)
+### Two films of nights run from ordinary chats, ChatGPT's and Claude's (from 31 December 2026)
 
-Made, and **waiting for the owner to watch and approve it**: `~/telescopeyoke-logs/film/telescopeyoke-conversation.mp4` (its sources beside it,
-`./draw.sh OUT.mp4` draws it again). On their yes: YouTube, then the pages named below. Until then no page says it is out.
+Made, and **waiting for the owner to watch and approve them**: `~/telescopeyoke-logs/film/telescopeyoke-chatgpt.mp4` and `telescopeyoke-claude.mp4`, each looking as
+that chat's own page does (their sources beside them; `./draw.sh chatgpt` or `./draw.sh claude` draws one again). On their yes: YouTube, then the pages named below. Until then no page says it is out.
 
 - **Source**: the simulated nights those tests ran, built on what was asked for on real nights: a good one, one of cloud and faults, one of science
   with changing priorities and processing. Keep each chat's words, the tool calls and answers, the simulator's events and the pictures as they happen.
