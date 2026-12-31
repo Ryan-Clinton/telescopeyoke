@@ -1187,8 +1187,6 @@ def real(args, say):
     import filters
     import mount
     import myfp2
-    if config.DEMO and args.command == "bolts":
-        return pretend_bolts(say)
     if config.DEMO:         # it would hand over the real camera, and Ekos would drive the real mount
         raise Refusal("DEMO_UNSUPPORTED", "Ekos drives the real mount and camera: --sim is its pretend run.")
     if mount.motion_locked():
@@ -1293,6 +1291,8 @@ def main():
         import re
 
         import simulator
+        if not (shutil.which("flatpak") and shutil.which("unshare") and shutil.which("indiserver") and kstarsdev.APP.exists()):
+            sys.exit(pretend_bolts(say))
         done = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--sim"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 env={key: value for key, value in os.environ.items() if key != "TY_DEMO"})
         for line in done.stdout:
@@ -1300,7 +1300,7 @@ def main():
                 say(line.rstrip())
             if turned := re.search(r"bolts turned to ([-+][\d.]+)', ([-+][\d.]+)'", line):
                 simulator.set_sky(polar=[round(float(n) / 60, 3) for n in turned.groups()])     # its axis is there from now on
-        sys.exit(done.wait())
+        sys.exit(pretend_bolts(say) if done.wait() == ekospolar.UNSEALED else done.returncode)
     if not args.sim:
         try:
             code = real(args, say)

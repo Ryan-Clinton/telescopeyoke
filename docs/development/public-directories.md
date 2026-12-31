@@ -41,6 +41,16 @@ mount](night-from-a-chat.md#what-stands-between-a-chat-and-the-mount). The list 
 A reviewer has nobody at the telescope's computer to permit the chat or arm it, so on this one both are given (`TY_DEMO_OPEN`, heeded by the
 pretend telescope only, and started afresh each day). It has a mount, camera, filter wheel and sky of the built-in demo, the code being the real one.
 
+Its night (`scripts/relay-server/sample.sh`) has two runs of M81 with 45 raw frames each, a reference to search them against, a candidate, guide logs,
+calibration frames and a landmark, so that the tools that stack, measure, search and report work on something. What they answer is worked out there
+and then; none has an answer written for it. Two things Ekos does on a real telescope are done by the demo's own code there, as its server has no
+KStars: the autofocus sweep and the numbers for the polar bolts. Each says so in its answer.
+
+**Its memory, measured on 31 December.** With 1.5 GB it was ended by the server part way through stacking 26 frames, and started again with its night
+gone. What counts is the programs' own memory, as the file cache beside it is given back when wanted: 0.2 GB reading, 0.7 GB searching and measuring,
+1.9 GB with a stack running beside another chat's moves. So it has 3 GB, two of the server's six cores, a program that runs out is ended by itself,
+and work on pictures asked for from a chat now waits its turn, on every telescope.
+
 ## Where the telescope is
 
 What is asked of a public connector is the least location that still answers the question, not none. Until 31 December the answers gave more
