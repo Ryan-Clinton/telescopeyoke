@@ -47,6 +47,7 @@ COLD_S = 60 * 60        # nor cooling this
 BOLTS_MIN = 15          # how long Ekos reads the bolts out for
 SERVICE_S = 120
 END_S = 3               # a child stopped is given this long: with the 2 s after it, inside what the emergency park gives this
+USUAL_END = "05:00"
 LONGEST_H = 16          # a night: a --until further off than this has passed already
 KNOCKED = 0.5           # degrees a plate solve may miss the aim by, polar and home measured, before something has moved
 SAME_SOFT = 0.15        # two soft readings this close are focus, not cloud
@@ -69,16 +70,28 @@ def settings():
     return config.example() if config.DEMO else config.load()
 
 
+def dark_until(when):
+    """When the Sun next comes up to where the stars go, to ten minutes; `when` itself where it is that high already."""
+    import sky
+    from astropy.time import Time
+    site = settings()["site"]
+    ahead = [when + 600 * n for n in range(LONGEST_H * 6 + 1)]
+    light = [t for t in ahead if sky.sun_now(site, Time(t, format="unix"))[0] >= DARK]
+    return float(light[0]) if light else when
+
+
 class Setup:
-    def __init__(self, until="05:00", say=print, sleep=time.sleep, clock=time.time, tell=None, stage=stage):
+    def __init__(self, until=None, say=print, sleep=time.sleep, clock=time.time, tell=None, stage=stage):
         self.say, self.sleep, self.clock, self.tell, self.stage = say, sleep, clock, tell, stage
         self.began = clock()
         now = datetime.fromtimestamp(self.began)
-        hour, minute = map(int, until.split(":"))
+        hour, minute = map(int, (until or USUAL_END).split(":"))
         end = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         self.end = (end + timedelta(days=end <= now)).timestamp()
-        if self.end - self.began > LONGEST_H * 3600:
-            raise interface.Refusal("INVALID_REQUEST", f"{until} has passed: --until a later time, for a setup that is wanted now.")
+        if self.end - self.began > LONGEST_H * 3600 and until is None:
+            self.end = dark_until(self.began)       # asked for late in a long night
+        if not self.began < self.end <= self.began + LONGEST_H * 3600:
+            raise interface.Refusal("INVALID_REQUEST", f"{until or USUAL_END} has passed: --until a later time, for a setup that is wanted now.")
         self.child, self.field, self.log = None, None, []
         self.faults, self.focused = {}, 0
         self.motor = None
@@ -463,7 +476,7 @@ def last(said):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="say what is still to do; start and move nothing")
-    ap.add_argument("--until", default="05:00", metavar="HH:MM", help="stop waiting for stars at this time")
+    ap.add_argument("--until", metavar="HH:MM", help=f"stop waiting for stars at this time ({USUAL_END}; after that, when it gets light)")
     args = ap.parse_args(argv)
     now = stage()
     if args.dry_run or now["stage"] == "indoors":

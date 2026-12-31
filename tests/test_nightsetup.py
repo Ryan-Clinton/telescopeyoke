@@ -8,6 +8,7 @@ import time
 import pytest
 
 import emergencypark
+import interface
 import nightsetup
 import policy
 import readiness
@@ -32,7 +33,7 @@ class Night(nightsetup.Setup):
     def __init__(self, left, answers, minutes=None):
         self.now, self.to_do, self.answers, self.ran, self.told = time.time(), dict(left), answers, [], []
         self.minutes = minutes or {}
-        super().__init__(until="05:00", say=lambda w: None, sleep=self.wait, clock=lambda: self.now, tell=self.told.append,
+        super().__init__(until=time.strftime("%H:%M", time.localtime(self.now + 8 * 3600)), say=lambda w: None, sleep=self.wait, clock=lambda: self.now, tell=self.told.append,
                          stage=lambda: {"left": [{"check": k, "detail": v} for k, v in self.to_do.items()]})
         self.end = self.now + 8 * 3600
         self.motor, self.served = True, 0
@@ -436,3 +437,14 @@ def test_a_setup_clouded_out_leaves_out_the_pictures_and_still_ends_the_night(mo
     ran, _, called = night_of(monkeypatch, tmp_path, "NO_SKY")
     assert ran == ["Setup", "End"] and not called
     assert next(s for s in schedule.load()["steps"] if s["id"] == "M45")["status"] == "skipped"
+
+
+def test_asked_for_after_five_on_a_long_night_it_has_until_it_gets_light(monkeypatch):
+    import datetime as d
+    site = {"latitude": 51.5, "longitude": 0.0, "elevation": 10}
+    monkeypatch.setattr(nightsetup, "settings", lambda: {"site": site})
+    half_past_five = d.datetime(2026, 12, 31, 5, 30).timestamp()
+    end = d.datetime.fromtimestamp(nightsetup.Setup(clock=lambda: half_past_five).end)
+    assert (6, 0) < (end.hour, end.minute) < (8, 0)
+    with pytest.raises(interface.Refusal, match="05:00 has passed"):
+        nightsetup.Setup(clock=lambda: half_past_five + 5 * 3600)
