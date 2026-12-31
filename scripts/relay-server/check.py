@@ -73,7 +73,7 @@ SETUP = [
     ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
     ("make_reference", {"run": "STAR"}),
     ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "UP"}), ("help_turn_bolts", {}),
-    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 1}),
+    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 15}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 6}]}), ("change_night", {"plan": "PLAN"}), ("park_now", {}), ("get_mount_position", {}, "at home"),
 ]
@@ -126,7 +126,7 @@ def evening(mcp, check):
         fine = fine and wanted in said
         got = json.loads(said) if fine and said.startswith("{") else {}
         plan[0] = got.get("plan") or plan[0]
-        while got.get("task") and time.time() - began < 900:
+        while got.get("task") and time.time() - began < 1800:
             its = json.loads(call("get_task", {"task": got["task"], "lines": 60 if name == "find_transits" else 6})[1])
             if during and its["state"] == "running" and call(*during)[0]:       # something that is asked for only while this goes on
                 check(during[0], True, f"during {name}")

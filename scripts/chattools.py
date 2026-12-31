@@ -302,6 +302,7 @@ def start_service(a):
 STAR = text("the star, as in its programme or a catalogue, e.g. KIC 8462852")
 RUN = text("an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238", SESSION)
 MINUTES = number("how long", 1, 600)
+WATCHED = number("how long", 15, 600)        # shorter, there are not the five points a look has to have (starwatch.MIN_BATCHES)
 TURNS = "turns of the bolts made since the last measurement, signed as it asked"
 
 # name: (level, what it does, its values, those required, its command's words or a function here, how it is run)
@@ -510,7 +511,7 @@ TOOLS = {
                      lambda a: ["patrol", a["programme"], *options(a, minutes="--minutes")], "dry task"),
     "make_reference": ("work", "Keep a run's stack as what later patrols of its field are searched against: a deep, clean night with nothing new in it.",
                        {"run": RUN}, ["run"], lambda a: ["reference", a["run"].split("/")[0], "--make", "--from", a["run"]], "task"),
-    "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": MINUTES}, ["star"],
+    "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": WATCHED}, ["star"],
                    lambda a: ["starwatch", star(a), *options(a, minutes="--minutes")], "dry task"),
     "measure_star": ("work", "One star measured in every frame of a run against comparison stars: by name, or by its RA and Dec in degrees, e.g. 149.03,+69.03. "
                      "Without a star, the one the run was pointed at.", {"run": RUN, "star": text("its name, or RA,Dec in degrees", r"^[A-Za-z0-9][\w .,+*'()-]{0,59}$")}, ["run"],

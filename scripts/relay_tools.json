@@ -54,7 +54,7 @@
          "star_watch",
          "darks"
         ],
-        "description": "image (the usual); patrol: target is a discovery programme, e.g. m31-novae; star_watch: target is a star to follow; darks: the camera's, cap on"
+        "description": "image (the usual); patrol: target is a discovery programme, e.g. m31-novae; star_watch: target is a star to follow, 15 minutes or more; darks: the camera's, cap on"
        }
       },
       "required": [
@@ -2042,7 +2042,7 @@
     "minutes": {
      "type": "number",
      "description": "how long",
-     "minimum": 1,
+     "minimum": 15,
      "maximum": 600
     }
    },

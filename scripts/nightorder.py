@@ -54,7 +54,7 @@ TRIAL_S = 3600          # a trial indoors, somebody beside it: the longest one a
 TRIAL = ("go_to", "point_at", "nudge_axis", "go_home")       # and all that may move it then
 SETTLE_S, LEFT_S = 120, 12 * 3600      # a move asked for is under way by then; one left longer ago than this is no longer the chat's
 TURNING_S, UNSEEN = 900, 3      # no slew takes this long; looks in a row with no answer before it is stopped
-TARGETS, MINUTES = 12, (5, 600)
+TARGETS, MINUTES, WATCHED_MIN = 12, (5, 600), 15
 PICTURE = {"gain": (0, 10000), "exposure": (0.001, 600), "good_frames": (1, 5000)}      # what a picture may also be given
 KINDS = ("image", "patrol", "star_watch", "darks")      # a picture; a programme's field searched; one star followed; the camera's darks
 SETUP_MIN, END_MIN = 90, 5
@@ -186,6 +186,8 @@ def prepare(want, now=None):
             target = mount.find_target(name)["id"] if kind == "image" else watched_star(name) if kind == "star_watch" else name
             if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or not MINUTES[0] <= minutes <= MINUTES[1]:
                 refuse(f"minutes is a number from {MINUTES[0]} to {MINUTES[1]}")
+            if kind == "star_watch" and minutes < WATCHED_MIN:
+                refuse(f"a star is followed for {WATCHED_MIN} minutes or more: fewer do not make a look")
             if filt is not None and kind != "image":
                 refuse("only a picture has a filter of its own here")
             if filt is not None and filt not in have:
