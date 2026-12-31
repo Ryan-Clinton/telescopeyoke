@@ -26,7 +26,8 @@ or an established relationship with OpenAI.) `relay.py` has two doors:
 A sign-in at one is no good at the other. A new telescope gets its key with `./ty chatlink join`; at most 40 a day may, one address about one a
 minute, and unused ones are swept. A reviewer signs in with a login and password to a **pretend** telescope only: the relay will not make such a
 login for a real one, so ordinary pairing is as strict as it was. That telescope runs on the relay's server under its own user, from
-`scripts/relay-server/` (`reviewer.service`, `sample.sh`).
+`scripts/relay-server/` (`reviewer.service`, `sample.sh`). It has PHD2 and Siril, for guiding and the finished pictures
+(`libindi1.sh` there: the library PHD2 needs, which INDI no longer publishes for that Ubuntu).
 
 What the public one leaves out, each with its reason in `publicview.NOT_OFFERED`: the project's procedures (instructions for an AI, which Anthropic does not
 want a tool to give); the owner's lights, phone and security camera (the house, not the telescope); and four weather reports that name places nearby, for
