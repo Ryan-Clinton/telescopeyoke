@@ -370,9 +370,10 @@ cd TelescopeYoke-v0.5.0
 On Windows 10 or 11: install 64-bit Python 3.11 or newer from python.org
 (tick "Add python.exe to PATH"),
 [download TelescopeYoke-v0.5.0.zip](https://github.com/Ryan-Clinton/telescopeyoke/releases/download/v0.5.0/TelescopeYoke-v0.5.0.zip),
-unpack it, and double-click **`try-demo.cmd`**. Not yet run on a real Windows
-machine: on Windows the camera has taken frames indoors, but `try-demo.cmd`,
-`install.ps1`, the Start Menu entries and the application's window are untried.
+unpack it, and double-click **`try-demo.cmd`**. The code since that release
+fetches Python itself if you say yes. On a clean Windows 11 `install.ps1` has
+run to its end (31 December 2026) and the camera has taken frames indoors;
+`try-demo.cmd` and the application's window have not been tried there.
 
 With PHD2 installed, a guided run
 goes through PHD2's own simulator, and faults can be made on purpose:

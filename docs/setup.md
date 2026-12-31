@@ -248,8 +248,8 @@ terminal it is `./ty app` (`.\ty app` on Windows).
 To go straight to the demo on a computer with nothing set up:
 `./install.sh --demo` installs only what the planner and the demo need and
 then opens TelescopeYoke (demo). On Windows, double-clicking `try-demo.cmd`
-does the same (it runs `install.ps1 -Demo`); Python has to be installed
-first.
+does the same (it runs `install.ps1 -Demo`). With no Python there it offers
+to fetch it; the 0.5.0 download does not, so install it first for that one.
 
 It opens in a window of its own. The first time, or whenever something the
 telescope needs is missing, it opens on a Welcome screen that lists what is
