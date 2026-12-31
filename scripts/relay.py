@@ -98,7 +98,8 @@ def number(what, low, high):
 
 # The public door's tools: name: (what it does, its values, those required, reaches the public internet).
 # chatlink.py answers them through publicview.py, which keeps the answers short and leaves out where the telescope is.
-# A description says what a tool returns, and never what the AI should do: Anthropic's policy, 2F.
+# A description says what a tool returns, and never what the AI should do: Anthropic's policy, 2F. The directories' rules, which hold for
+# every change here: docs/development/directory-rules.md.
 PUBLIC = {
     "get_status": ("The state of the user's telescope: mount, camera, imaging run and plate solver, each as a fixed word such as idle or capturing.",
                    {}, [], False),

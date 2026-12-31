@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "telescopeyoke",
   "version": "1.0.0",
-  "description": "Ask about your own telescope: tonight's plan, the sky over it now, how the imaging and guiding are going, and its pictures. For telescopes running the free TelescopeYoke software. It only reads.",
+  "description": "Ask about your own telescope: tonight's plan, the sky over it now, how the imaging and guiding are going, and its pictures. For telescopes running the TelescopeYoke software, by its author. It only reads.",
   "author": {
     "name": "Ryan Clinton",
     "url": "https://ryanclinton.uk/"
@@ -22,7 +22,7 @@
       "interface": {
         "displayName": "TelescopeYoke",
         "shortDescription": "Ask about your own telescope",
-        "longDescription": "TelescopeYoke is free, open-source software that runs a computer-controlled telescope from a laptop beside it. With this connector you can ask about yours: whether tonight is worth it and what to look at, what the sky is doing over it now, how the imaging and guiding are going, what a night got, and the pictures so far.\n\nIt only reads: it cannot move the telescope, use the camera or change a setting.\n\nYou need TelescopeYoke installed on your telescope's computer. Connecting asks for a one-time code made there.",
+        "longDescription": "TelescopeYoke is open-source software that runs a computer-controlled telescope from a laptop beside it. With this connector, by the author of TelescopeYoke, you can ask about yours: whether tonight is worth it and what to look at, what the sky is doing over it now, how the imaging and guiding are going, what a night got, and the pictures so far.\n\nIt only reads: it cannot move the telescope, use the camera or change a setting.\n\nYou need TelescopeYoke installed on your telescope's computer. Connecting asks for a one-time code made there.",
         "developerName": "Ryan Clinton",
         "category": "Productivity",
         "capabilities": [

@@ -471,6 +471,23 @@ def signs_in(site, login, password, door="read"):
     return site.ask("POST", "/oauth/authorize", ask)[0] == 303
 
 
+def test_the_package_keeps_to_the_directories_limits():
+    """docs/development/directory-rules.md."""
+    here = chatlink.config.ROOT / "scripts/relay-server/plugin"
+    kept = json.loads((here / "plugin.json").read_text())
+    ours, server = kept["extensions"]["com.openai"], json.loads((here / "mcp.json").read_text())["mcpServers"]
+    said, cases = ours["interface"], ours["review"]["test_cases"]
+    assert len(said["displayName"]) <= 30 and len(said["shortDescription"]) <= 30 and len(said["longDescription"]) <= 2000
+    assert len(said["defaultPrompt"]) == 3 and all(len(p) <= 128 for p in said["defaultPrompt"]) and (here / said["logo"]).exists()
+    assert len(cases["positive"]) == 5 and len(cases["negative"]) == 3 and {c["tools_triggered"] for c in cases["positive"]} <= set(relay.PUBLIC)
+    words = " ".join([kept["description"], said["shortDescription"], said["longDescription"]]).lower().split()
+    assert not {"free", "price", "trial", "discount", "best", "mcp"} & {w.strip(".,:;") for w in words}
+    assert "password" not in json.dumps(kept).lower() and len(server) == 1
+    for tool in relay.public_tools():
+        assert len(tool["name"]) <= 64 and tool["title"] and tool["description"]
+        assert all(type(tool["annotations"][h]) is bool for h in ("readOnlyHint", "destructiveHint", "openWorldHint"))
+
+
 def test_a_reviewer_signs_in_to_a_pretend_telescope_only(site):
     real, pretend = site.store.add("real")[0], site.store.add("pretend", pretend=True)[0]
     assert site.store.reviewer(real, "reviewer") is None

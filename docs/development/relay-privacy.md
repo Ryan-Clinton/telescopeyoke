@@ -1,47 +1,64 @@
 # Privacy: the TelescopeYoke connector (draft, not published)
 
-*To go to https://ryanclinton.uk/projects/telescopeyoke/privacy/ on the owner's go. Checked against the code on 31 December 2026; a change to
-`relay.py` or `publicview.py` that alters what is kept or sent changes this page first.*
+*To go to https://ryanclinton.uk/projects/telescopeyoke/privacy/ on the owner's go. Checked against the code and the running server on 31 December
+2026, not by a lawyer. A change to `relay.py`, `publicview.py` or the server's logs that alters what is kept or sent changes this page first.*
 
-This covers the connector that lets you ask Claude or ChatGPT about your own telescope, and the service that carries the questions. It is run by
-Ryan Clinton, who wrote TelescopeYoke, free of charge. **Contact:** [to be settled].
+This covers the connector in Claude's and ChatGPT's directories that lets you ask about your own telescope, and the service that carries the
+questions. Ryan Clinton, who wrote TelescopeYoke, runs it from the United Kingdom and is responsible for your data in it (the "controller").
+**Contact:** [to be settled].
 
-**In short.** Your question's tool request and your telescope's answer pass through the service. It does not store them. It keeps what it needs to
-connect your chat to your telescope and no one else's. You can delete that yourself at any time.
+**In short.** Your AI's request and your telescope's answer pass through the service, which does not store them. It keeps what it needs to connect
+your chat to your telescope and no one else's. You can delete that yourself at any time.
 
 ## What passes through
 
-When you ask, your AI sends a request ("how is the guiding?") to the service, which passes it to your telescope's computer and passes the answer
-back. An answer can hold: the state of your telescope and what is plugged in; the sky over it, and whether it is recorded as outside or indoors;
-tonight's plan and targets; your imaging runs, guiding and results; and your telescope's pictures.
+Your AI sends a request, such as "get target: M31". The service passes it to your telescope's computer and passes the answer back. Both are held in
+memory for as long as that takes, 90 seconds at most, and are not written down.
 
-Your site's name and coordinates, and the names of nearby airports, are left out. **Your rough location could still be worked out** from what is
-left, such as how high an object stands at a given time.
+- **The request** is a tool's name and a few values: a target, a date, how many. The AI chooses them, and they can include words you typed. The
+  service does not receive your conversation.
+- **The answer** can hold: the state of your telescope and what is plugged in; the sky over it; whether you have recorded it as indoors or outside;
+  tonight's plan; your imaging runs, guiding, schedule and results, with the names you gave them; and your telescope's pictures.
 
-The requests are not the words of your conversation: the service never sees those. It is not encrypted end to end: whoever runs the service could
-technically read what passes. It is not read, recorded or used for anything else.
+It is encrypted on the way, but not from end to end: whoever runs the service could technically read what passes. It is not read, recorded or used for
+anything else.
+
+### Where you are
+
+Your site's name and coordinates are not sent, and nor are the names of the airports whose reports are used. Heights, times and tonight's plan are
+worked out for a point up to about 40 km from you, so they lead there and not to your telescope. **Your region can still be worked out**, and
+someone who collected the cloud and rain readings over many days and compared them with public maps could come closer. Those readings go only to
+the chats you connect.
 
 ## What the service keeps
 
 | What | Why | How long |
 |---|---|---|
-| Your telescope's record: the name you gave it, a random ID, a fingerprint of its key, when it joined and when it last connected | to know your telescope | until you delete it; by itself after 7 days if no chat was ever connected, or 180 days without your telescope connecting |
-| Each connected chat: Claude or ChatGPT, when it was connected and last used, and fingerprints of its sign-in tokens | to send its questions to your telescope only | until you or the chat disconnect it, or 60 days after it was last used |
-| A log line for each request: the telescope's ID, the kind of request and how long it took. Not what was asked or answered | to find faults | until the server's log is full and the oldest goes, usually some weeks |
-| Your internet address, only when a request is refused for coming too fast or fails | to stop abuse | 14 days |
+| Your telescope's record: the name you gave it, a random number, a fingerprint of its key, when it joined and was last heard from | to know your telescope | until you delete it. It is also deleted once it is 7 days old and has no chat connected, or when it has not been heard from for 180 days |
+| Each connected chat: Claude or ChatGPT, when it connected and was last used, and fingerprints of its sign-in tokens | to send its questions to your telescope only | until you or the chat disconnect it, or 60 days after it last renewed its sign-in. A chat in use renews it about once an hour |
+| A one-time code's fingerprint | to connect a chat | 10 minutes at most |
+| A log line for each request: your telescope's random number, the kind of request, whether it was answered and how long it took. Not which tool, what was asked, or the answer | to find faults | 30 days |
+| Your internet address and the page asked for, only when a request fails or comes too fast | to stop abuse and find faults | about two weeks |
 
-No email address, account or payment details are asked for. Nothing is sold, used for advertising or used to train AI.
+A fingerprint is a one-way code: the key or token can't be worked out from it. No email address, account or payment details are asked for. Nothing is
+sold or used for advertising, and the service trains no AI with it.
 
-## Who else is involved
+**Why the law allows it.** Carrying your questions and keeping your telescope's and chats' records is needed to give you the service you ask for
+(contract). The logs are kept in the legitimate interest of keeping the service working and safe.
 
-- **Anthropic or OpenAI**, whichever chat you use, receives your telescope's answers. Their own privacy policies cover what they do with them.
-- **Cloudflare** carries the traffic, and a rented server runs the service.
-- **Weather, satellite and star-catalogue services.** TelescopeYoke on your own computer asks these about your location to plan a night, connector
-  or not. That goes straight from your computer to them, not through this service. `./ty services` lists them.
+## Who else receives it
+
+- **Anthropic or OpenAI**, whichever chat you connect, receives your telescope's answers because you asked it to. Its own privacy policy covers what
+  it does with them, and where.
+- **Cloudflare** carries the traffic to the service. It handles your internet address and may do so outside the UK, under
+  [its own terms and safeguards](https://www.cloudflare.com/privacypolicy/).
+- **IONOS** rents out the server, which is in the UK.
+- **Weather, satellite and star-catalogue services** are asked by your own computer, connector or not, and are told your location or a point near it. That does
+  not go through this service. `./ty services` lists them.
 
 ## On your telescope's computer
 
-It keeps a log of what chats asked for, with the values given, up to about 2 MB. `./ty chatlink log` shows it. It is never sent to the service.
+It keeps its own log of what chats asked for, with the values given, up to about 2 MB. `./ty chatlink log` shows it. It is never sent to the service.
 
 ## What you control
 
@@ -51,10 +68,18 @@ On your telescope's computer:
 - `./ty chatlink revoke`: disconnect one or all, at once
 - `./ty chatlink newkey`: a new key, if you think yours has been seen
 - `./ty chatlink off`: stop answering
-- `./ty chatlink delete`: delete everything the service keeps of your telescope, its chats' connections, and the log on your computer. Log lines
-  with its random ID go as the server's log rolls over
+- `./ty chatlink delete`: delete your telescope's record, its chats' connections and your computer's log. Log lines with its random number go within
+  30 days
 
-If your telescope's computer is gone, write to the contact above. You can also ask what is held about you, or complain to your data protection
-authority (in the UK, the Information Commissioner's Office).
+You also have the right to ask for a copy of your data, to have it corrected or deleted, to have its use limited, to take it elsewhere, and to
+object to its use. Write to the contact above, with one of the random numbers `./ty chatlink status` shows if you can: without one, your telescope
+can't be told from anyone else's. If you are not satisfied you can complain to the [Information Commissioner's Office](https://ico.org.uk/make-a-complaint/), or to the data
+protection authority where you live.
 
 The connector is not meant for children under 13.
+
+## The private connector
+
+Someone can also add the service to their own chat by hand, at its other address, `/mcp`. That one sends more: whole answers, with the site's name and
+coordinates, and what it may do is decided at the telescope. For it the service also keeps the list of tools each chat was offered, for as long
+as the chat is connected. The rest of this page holds for both.
