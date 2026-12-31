@@ -185,6 +185,14 @@ def picture(a):
             return dict(shown(max(made, key=lambda p: p.stat().st_mtime)), what="the finished picture, by Siril")
         path = next((p for p in (web / f"{name}-final.jpg", web / f"{name}.jpg") if p.exists()), web / f"{name}.jpg")
         return dict(shown(path), what="only the run's own preview: no finished picture has been made (finish_picture)")
+    if a["which"] == "combined":
+        import stacking
+        if not a.get("target"):
+            refuse("combined needs target.")
+        made = list(web.glob(f"{stacking.folder_name(target(a))}-mosaic-*.jpg"))
+        if not made:
+            refuse("No combined picture of that target yet: combine_nights makes it.")
+        return dict(shown(max(made, key=lambda p: p.stat().st_mtime)), what="every night's stacks joined by Siril")
     path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg", "look_around": "landmark-search.jpg",
                   "guiding": "guide-graph.png"}[a["which"]]
     return shown(path)
@@ -275,8 +283,8 @@ TOOLS = {
                  {"task": text("its ID or name", ID), "lines": number("how many", 1, 200, True)}, ["task"], task, "here"),
     "stop_task": ("always", "Stop a task a chat started, or a service. The camera's cooling is ended by a slow warm-up. Never a focus run part way.",
                   {"task": text("its ID or name", ID)}, ["task"], stop_task, "here"),
-    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, the cloud map, a landmark or the guiding graph.",
-                    {"which": one_of("which", "newest_frame", "stack", "finished", "cloud_map", "landmark", "look_around", "guiding"), "target": text("for finished")},
+    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, every night of one combined, the cloud map, a landmark or the guiding graph.",
+                    {"which": one_of("which", "newest_frame", "stack", "finished", "combined", "cloud_map", "landmark", "look_around", "guiding"), "target": text("for finished and combined")},
                     ["which"], picture, "here"),
     "get_readiness": ("read", "Whether the telescope can be left to itself, check by check: kit out, rain watch, camera cold, schedule, focus, polar axis, home.",
                       {}, [], ["readiness"], "answer"),
@@ -424,7 +432,7 @@ TOOLS = {
                                 lambda a: ["calibrate", a["kind"], *options(a, frames="--frames", exposure="--exposure", gain="--gain", filter="--filters")], "task"),
     "stack_run": ("work", "Stack an imaging run again from its raw frames. Every run is stacked by itself: only for a reason.", {"run": RUN}, ["run"],
                   lambda a: ["restack", a["run"]], "task"),
-    "combine_nights": ("work", "Every night's stacks of one target or mosaic made into one deep picture, by Siril.", {"target": text("a target or mosaic")}, ["target"],
+    "combine_nights": ("work", "Every night's stacks of one target or mosaic made into one deep picture, by Siril; then get_picture combined.", {"target": text("a target or mosaic")}, ["target"],
                        lambda a: ["stitch", a["target"]], "task"),
     "finish_picture": ("work", "The finished picture of a target, by Siril's own workflow, from its stacks or, where it has none, its frames with matching "
                        "darks and flats. It says what is missing. Many minutes; then get_picture finished.",

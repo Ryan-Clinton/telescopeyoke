@@ -35,6 +35,10 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
   figures are from another night.
 - **Ask your telescope from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)): reading only, off until turned on, signed in by a
   one-time code made at the telescope. Tried from outside, and once each from a real ChatGPT Plus and a real Claude chat; only the owner's relay runs.
+- **Found by whole nights run from a chat**: a run asked for so many good frames is judged by that number (it was called short against its cap on
+  frames); a setup asked for after 05:00 on a long night goes on until it gets light; a chat's second, different request is refused while the first
+  runs, not answered with the first one's task; the mirror check refuses a ring it cannot measure; a star can be measured by its place; and a chat can
+  look at every night of a target combined (`get_picture` combined).
 - **The evening's setup is one command**, `./ty nightsetup`: clock, focus, polar check, home and cooling, each checked, cloud waited out,
   and the reason on the phone when it needs hands. On the pretend telescope only so far.
 - **A mount switched off and on, or knocked, is no longer taken as aligned**: home (and, knocked, the polar axis) count as unmeasured again.

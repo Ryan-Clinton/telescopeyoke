@@ -232,7 +232,7 @@ def of_session(session):
         state, why = "none", None
     record = {
         "session": str(session), "field": field, "programme": programme,
-        "requested": plan.get("frames"),
+        "requested": plan.get("wanted") or plan.get("frames"),      # good frames, where the run was given a number of them
         "captured": len(log) or stack.get("captured"),
         "accepted": sum(1 for f in log if f.get("accepted")) if log else None,
         "stacked": stack.get("stacked"),

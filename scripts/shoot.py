@@ -111,7 +111,7 @@ class Session:
     """One run on one target: the folder, the running stack and the log."""
 
     def __init__(self, name, exposure, gain, save=True, frames=None, preview_every=PREVIEW_EVERY, stages=None,
-                 guider=None):
+                 guider=None, wanted=None):
         self.name = stacking.folder_name(name)
         self.folder = config.DATA / "frames" / self.name / f"{datetime.now():%Y%m%d-%H%M%S}"
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -127,7 +127,7 @@ class Session:
                       {"name": self.name, "frames": frames, "exposure": exposure, "gain": gain,
                        "object_kind": sky.object_kind(name), "clock": clock_state(), "stages": self.stages,
                        **({"step": os.environ["TY_STEP_ID"]} if os.environ.get("TY_STEP_ID") else {}),
-                       **({"guider": guider} if guider else {})},
+                       **({"wanted": wanted} if wanted else {}), **({"guider": guider} if guider else {})},
                       indent=None)
         self.exposure, self.gain, self.save = exposure, gain, save
         self.calibration = stacking.Calibration(exposure, gain)
@@ -1820,7 +1820,7 @@ def held(args):
         # guide frame (6 December 2026: they used the 2 s guide exposure).
         args.supervisor.science_s = exposure
 
-    session = Session(args.name, exposure, args.gain, save=not args.no_save, frames=args.frames or None,
+    session = Session(args.name, exposure, args.gain, wanted=args.accepted, save=not args.no_save, frames=args.frames or None,
                       stages=stages, guider="phd2" if getattr(args, "guide", False) else None)
     session.size_check = bool(args.light_path and args.light_path["changed"] and args.light_path["name"]
                               != filters.DEFAULT)
@@ -2206,6 +2206,8 @@ def image(args, session, exposure, moving, holding, tracker):
                                 note_order("not done: the run is guided, and the guider owns Dec")
                         if valued(asked):
                             take_valued(args, asked, exposure)
+                            if args.accepted:       # what outcome.py judges the run by
+                                records.change(session.folder / "session.json", lambda kept: kept.update(wanted=args.accepted), empty={}, indent=None)
                         told["recentre"] = told["recentre"] or asked == "recentre"
                         if moving and session.unaligned >= UNALIGNED and not session.unaligned_solved:
                             # Frames good enough to keep whose stars no longer sit on the

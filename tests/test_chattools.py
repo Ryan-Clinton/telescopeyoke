@@ -1,5 +1,6 @@
 """What a chat may ask of the telescope (chattools.py): who, when, with what values, and that nothing it gives is a command."""
 import json
+import shutil
 import time
 
 import pytest
@@ -201,6 +202,10 @@ def test_the_finished_picture_is_sirils_and_a_preview_is_called_one(ran, tmp_pat
     Image.new("RGB", (40, 30)).save(web / "M81-OSC.jpg")
     (web / "M81-OSC.json").write_text(json.dumps({"made_by": "picture.py"}))
     assert chattools.picture({"which": "finished", "target": "M81"})["file"] == "M81-OSC.jpg"
+    with pytest.raises(interface.Refusal, match="combine_nights"):
+        chattools.picture({"which": "combined", "target": "M81"})
+    shutil.copy(web / "M81-OSC.jpg", web / "M81-mosaic-OSC.jpg")
+    assert chattools.picture({"which": "combined", "target": "M81"})["file"] == "M81-mosaic-OSC.jpg"
 
 
 def test_the_demos_frames_never_go_to_the_desktop(monkeypatch):
