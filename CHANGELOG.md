@@ -11,6 +11,10 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
 - **Operate a telescope through conversation, from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)), with no coding agent: setup, focus and
   bolts with you at the mount, a night's plan and changes to it, cloud waited out, faults, darks and results. The night goes on with the
   chat closed. Both have run whole nights on the simulated telescope ([what has been shown](docs/chat.md#what-has-been-shown)). On a real telescope a chat still only reads.
+- **The pretend camera sees real fields**: a target's own stars from Gaia and its galaxy from the DSS2 survey, with noise, hot pixels, dim corners
+  and dust, so its darks, bias and flats have something to correct. A night on the simulator now ends in a Siril picture. With no network it shows made-up stars, as before.
+- **Finished pictures**: a newly installed Siril works (it saved under another file ending than was looked for); a colour camera's sky is no longer
+  washed out; and a picture asked for as a run ends waits until its frames are judged, instead of leaving out the unjudged ones.
 - **One list of the software and one of the services** (`./ty software`, `./ty services`), read by the installer, `./ty doctor`,
   `./ty onboard` and the Welcome screen. The installer adds plate solving's stars, camera drivers, PHD2, Siril and KStars by
   group, only what is missing, and leaves an INDI or KStars already here alone. Keys are typed on this computer and tried

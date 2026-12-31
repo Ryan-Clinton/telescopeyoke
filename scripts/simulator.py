@@ -14,6 +14,7 @@ The demo's pretend sky and camera, as the application's demo panel sets them
     TY_DEMO=1 ./ty simulator sky --unplugged on        the camera's lead pulled out
     TY_DEMO=1 ./ty simulator sky --focus 0             the focuser turned to best focus
 """
+import functools
 import json
 import os
 import time
@@ -265,10 +266,14 @@ class SimulatedBoard:
 # tested, with nothing plugged in.
 
 SHAPE = (1100, 1300)              # half-size frame, in pixels: rows, columns
+BLACK = 48                        # what a dark pixel reads, by the sensor's offset
+SKY_LEVEL = 300.0                 # the sky's own light a half-size pixel, in two seconds
+READ_NOISE, GRAIN = 3.0, 2.0      # counts of noise in the dark, and the square of it a count of light adds
 BEST_FOCUS = 1.5                  # star width in pixels at best focus
 HOME_ERROR = (1.5, -1.0)          # how far a home position set by eye leaves the axes off: RA, Dec (degrees)
 POLAR_ERROR = (1.4, 0.8)          # the pretend mount's polar axis: degrees east of north, degrees too high
 SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0,
+       "cap": False, "panel": False,
        "polar": list(POLAR_ERROR), "home": list(HOME_ERROR)}
 DEMO_SCOPE = None                 # the simulated mount in this program, if one has been opened
 
@@ -350,19 +355,36 @@ def star_field(name, count=140):
     return xy, rng.uniform(2e4, 2e5, count)
 
 
-def render(xy, flux, sigma, sky_level=300.0, noise=4.0, seed=0):
-    """A brightness image with a round star at each (x, y)."""
+def spots(xy, light, sigma):
+    """(3, rows, columns): a round star at each (x, y) with its light in R, G and B."""
     import numpy as np
-    image = np.zeros(SHAPE, np.float32)
-    reach = int(6 * sigma) + 1
-    for (x, y), f in zip(xy, flux):
-        x0, y0 = int(round(x)), int(round(y))
+    image = np.zeros((3, *SHAPE), np.float32)
+    reach = int(5 * sigma) + 2
+    near = np.arange(-reach, reach + 1)
+    for (x, y), rgb in zip(xy, light, strict=True):
+        x0, y0 = int(round(float(x))), int(round(float(y)))
         if not (reach < x0 < SHAPE[1] - reach and reach < y0 < SHAPE[0] - reach):
             continue
-        yy, xx = np.mgrid[y0 - reach:y0 + reach + 1, x0 - reach:x0 + reach + 1]
-        spot = np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2 * sigma ** 2))
-        image[y0 - reach:y0 + reach + 1, x0 - reach:x0 + reach + 1] += f * spot / spot.sum()
-    return image + sky_level + np.random.default_rng(seed).normal(0, noise, SHAPE).astype(np.float32)
+        across, down = (np.exp(-(near + whole - at) ** 2 / (2 * sigma ** 2)) for whole, at in ((x0, x), (y0, y)))
+        spot = np.outer(down / down.sum(), across / across.sum())
+        image[:, y0 - reach:y0 + reach + 1, x0 - reach:x0 + reach + 1] += np.asarray(rgb)[:, None, None] * spot
+    return image
+
+
+@functools.lru_cache(maxsize=1)
+def sensor():
+    """The pretend sensor's own marks, the same in every frame: how much light each part gets (the corners a quarter
+    down, three specks of dust), and its hot pixels, in counts a second."""
+    import numpy as np
+    rows, columns = SHAPE
+    yy, xx = np.mgrid[0:rows, 0:columns].astype(np.float32)
+    dim = 1 - 0.25 * ((xx - columns / 2) ** 2 + (yy - rows / 2) ** 2) / ((columns / 2) ** 2 + (rows / 2) ** 2)
+    for x, y in ((310, 240), (905, 700), (560, 930)):
+        dim -= 0.06 * np.exp(-((np.hypot(xx - x, yy - y) - 16) / 6) ** 2)
+    rng = np.random.default_rng(183)
+    hot = np.zeros((rows * 2, columns * 2), np.float32)
+    hot[rng.integers(0, rows * 2, 1500), rng.integers(0, columns * 2, 1500)] = rng.exponential(60, 1500)
+    return dim, hot
 
 
 class SimulatedCamera:
@@ -391,6 +413,40 @@ class SimulatedCamera:
 
     close = __exit__
 
+    def exposed(self, state, offset, seconds, n):
+        """The sensor's reading of the pretend sky, each pixel with noise of its own: the target's real field where it
+        has been fetched (planning/pretendsky.py), else made-up stars; dimmer at the corners; a black level and hot
+        pixels, which are all there is with the cap on; or an even light, for flats."""
+        import numpy as np
+
+        from planning import pretendsky
+        rows, columns = SHAPE
+        dim, hot = sensor()
+        rng = np.random.default_rng(n)
+        planes = np.zeros((3, rows, columns), np.float32)
+        light = min(seconds, 4.0) / 2 * (0.25 if state["cloud"] else 1.0)
+        if state["panel"]:
+            planes = dim * np.array([0.8, 1.0, 0.9], np.float32)[:, None, None] * 24000.0 * seconds
+        elif not state["cap"]:
+            blur = 0.45 * abs(state["focus"])
+            field = pretendsky.load(state.get("target", "demo"))
+            if field is None:
+                xy, flux = star_field(state.get("target", "demo"))
+                stars = np.column_stack([xy + offset, np.repeat(flux[:, None], 3, axis=1)])
+            else:
+                from scipy.ndimage import gaussian_filter, shift
+                m = pretendsky.MARGIN
+                stars = field["stars"] + np.array([offset[0] - m, offset[1] - m, 0, 0, 0], np.float32)
+                planes = light * np.array([shift(gaussian_filter(g, blur) if blur else g, (offset[1], offset[0]), order=1)
+                                           [m:m + rows, m:m + columns] for g in field["glow"]])
+            planes = dim * (planes + spots(stars[:, :2], stars[:, 2:] * light, BEST_FOCUS + blur)
+                            + SKY_LEVEL * min(seconds, 4.0) / 2)
+        mosaic = np.empty((rows * 2, columns * 2), np.float32)
+        for (row, column), plane in zip(((0, 0), (0, 1), (1, 0), (1, 1)), (0, 1, 1, 2), strict=True):
+            mosaic[row::2, column::2] = planes[plane] / 4
+        noise = np.sqrt(READ_NOISE ** 2 + GRAIN * np.maximum(mosaic, 0)) * rng.standard_normal(mosaic.shape, np.float32)
+        return mosaic + noise + BLACK + hot * min(seconds, 60.0)
+
     def frame(self, seconds):
         import numpy as np
 
@@ -406,11 +462,7 @@ class SimulatedCamera:
         if state["drift"]:
             offset = [offset[0] + self.DRIFT[0], offset[1] + self.DRIFT[1]]
         set_sky(frames=n, offset=offset)
-        xy, flux = star_field(state.get("target", "demo"))
-        sigma = BEST_FOCUS + 0.45 * abs(state["focus"])
-        light = min(seconds, 4.0) / 2 * (0.25 if state["cloud"] else 1.0)
-        lum = render(xy + offset, flux * light, sigma, seed=n)
-        mosaic = np.repeat(np.repeat(lum / 4, 2, axis=0), 2, axis=1)
+        mosaic = self.exposed(state, offset, seconds, n)
         if self.binning > 1:
             # Each block of sensor pixels averaged into one, as a binned camera sends it.
             b = self.binning

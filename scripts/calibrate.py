@@ -707,6 +707,18 @@ def flat_in(cam, camera, folder, args, band=None):
 
 
 def run(args):
+    if not config.DEMO:
+        return taken(args)
+    # The pretend camera's cap goes on for darks and bias, and an even light over it for flats, and comes off after.
+    import simulator
+    simulator.set_sky(cap=args.kind in ("dark", "bias"), panel=args.kind == "flat")
+    try:
+        return taken(args)
+    finally:
+        simulator.set_sky(cap=False, panel=False)
+
+
+def taken(args):
     camera = config.camera_name()
     if stacking.dark_method(camera) == "matched":
         return run_matched(args, camera)

@@ -49,6 +49,7 @@ and for every picture:
     rgbcomp -lum=L colour                                             (LRGB)
     denoise
     autostretch [-linked for colour]
+    icc_assign sRGB                  (OSC, RGB: pcc leaves them marked linear, and saving brightened the sky a second time)
     rmgreen                          (SHO, on the stretched image)
     savejpg picture 95
 

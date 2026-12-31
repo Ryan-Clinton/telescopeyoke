@@ -73,7 +73,24 @@ def turned_down(session):
     every frame alike, so one with its stars half gone costs the picture (27 December 2026: every picture
     until then had them in)."""
     rows = stacking.log_entries(session / "frames.jsonl") if (session / "frames.jsonl").exists() else []
-    return {f"light-{r['index']:04d}.fits" for r in rows if r.get("accepted") is False and "index" in r}
+    out = {f"light-{r['index']:04d}.fits" for r in rows if r.get("accepted") is False and "index" in r}
+    # A frame the run had no time to judge was judged by the quality pass after it (restack.py).
+    kept = {Path(str(f)).name for f in (records.read(session / "restack.json", empty=None) or {}).get("kept", [])}
+    unjudged = {f"light-{r['index']:04d}.fits" for r in rows if r.get("deferred") and "index" in r}
+    return out - (unjudged & kept)
+
+
+def after_the_quality_pass(name, say, most_s=1800, sleep=time.sleep):
+    """Wait for the quality pass still judging this object's newest frames (31 December 2026: a picture asked for as a
+    run ended was made from the 23 frames judged by then, of 60)."""
+    import jobs
+    waited = 0
+    while waited < most_s and any(j["name"] == f"restack-{stacking.folder_name(name)}" and j["phase"] == "running"
+                                  for j in jobs.look_all()):
+        if not waited:
+            say("waiting for the quality pass to finish judging the last run's frames")
+        sleep(5)
+        waited += 5
 
 
 def stem_of(name, palette):
@@ -151,7 +168,8 @@ def plan(name, bands, say=print):
 def siril(script, folder, say):
     """Run a Siril script; its log kept beside it."""
     path = folder / f"step-{int(time.time() * 1000)}.ssf"
-    path.write_text("requires 1.3.0\nsetmem 0.5\n" + script)   # setmem: leave the desktop usable while it runs
+    # setmem: leave the desktop usable while it runs. setext: a fresh Siril writes .fit, and every step here looks for .fits
+    path.write_text("requires 1.3.0\nsetmem 0.5\nsetext fits\n" + script)
     done = subprocess.run([*siril_words(), "-d", str(folder), "-s", str(path)],
                           capture_output=True, text=True)
     path.with_suffix(".log").write_text(done.stdout + done.stderr)
@@ -275,7 +293,11 @@ def finish(palette, stacks, work, say):
     # Every picture is plate solved, so the FITS kept beside the JPEG carries its sky position (WCS).
     # The scale from the camera: restack.py's stacks are 2x2 blocks (config.scale), Siril's own are not.
     cam = config.hardware()["camera"]
-    block = 2 if fits.getheader(next(iter(stacks.values())))["NAXIS1"] < 0.75 * cam["width"] else 1
+    width = cam["width"]
+    if config.DEMO:
+        import simulator
+        width = 2 * simulator.SHAPE[1]      # the pretend sensor is a smaller one
+    block = 2 if fits.getheader(next(iter(stacks.values())))["NAXIS1"] < 0.75 * width else 1
     lines += [f"subsky {'-rbf' if (SKY or AIM_SKY) == 'rbf' else SKY or AIM_SKY}",   # Siril's gradient tutorial: RBF for a stacked image's gradients
               f"platesolve {CENTRE + ' ' if CENTRE else ''}-focal={config.focal_length(config.hardware()):.0f} "
               f"-pixelsize={cam['pixel_size_um'] * block:g} -catalog=localgaia"]
@@ -284,6 +306,9 @@ def finish(palette, stacks, work, say):
     if palette == "LRGB":
         lines += ["save colour", "rgbcomp -lum=L colour -out=lrgb", "load lrgb"]
     lines += ["denoise", "autostretch -linked" if palette in ("OSC", "RGB", "LRGB") else "autostretch",
+              # pcc leaves a colour stack marked as linear light, and saving then brightened it a second time: the sky of
+              # every colour-camera picture was at 136 of 255, the filters' at 64 (31 December 2026).
+              "icc_assign sRGB" if palette in ("OSC", "RGB") else "",
               "rmgreen" if palette == "SHO" else "",   # Siril's tutorial: green removal, stretched SHO
               f"save {work}/picture", f"savejpg {work}/picture 95"]
     script = "\n".join(x for x in lines if x) + "\n"
@@ -321,15 +346,20 @@ def tonight(hours=18):
 HOST_FOLDER = "telescopeyoke-laptop/freetools"
 
 
-def centre_arg(name):
-    """" --centre RA,DEC" from this computer's catalogue (the night's own fields, M81-M82, are not in the
-    other computer's); empty when it does not know the object."""
+def centre_of(name):
+    """"RA,DEC" in degrees from this computer's catalogue, or None when it does not know the object."""
     from planning.targets import find_target
     try:
         found = find_target(name)
     except SystemExit:
-        return ""
-    return f" --centre {found['ra']:.5f},{found['dec']:.5f}"
+        return None
+    return f"{found['ra']:.5f},{found['dec']:.5f}"
+
+
+def centre_arg(name):
+    """" --centre RA,DEC" for the other computer, whose catalogue lacks the night's own fields (M81-M82)."""
+    centre = centre_of(name)
+    return f" --centre {centre}" if centre else ""
 
 
 def send_code(host):
@@ -432,6 +462,10 @@ def main(argv=None):
     if not args.name:
         ap.error("name an object, or --tonight")
     globals()["AIM_SKY"] = pictures.sky_of(args.name)
+    # Siril's plate solve starts from it: the frames' own headers may not say where they point.
+    globals()["CENTRE"] = args.centre or centre_of(args.name)
+    if not args.plan:
+        after_the_quality_pass(args.name, print)
     if args.palette == "auto":
         args.palette = palette_for(args.name) or ap.error(f"{args.name}: no frames a picture can be made from")
     bands = list(dict.fromkeys(PALETTES[args.palette] + (("L",) if args.palette == "LRGB" else ())))
@@ -464,7 +498,7 @@ def main(argv=None):
     if args.plan:
         return 0
     tidy_work(Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures"), print)
-    work = Path(args.resume) if args.resume else (
+    work = Path(args.resume).resolve() if args.resume else (
         Path(os.environ.get("TY_PICTURE_WORK") or config.DATA / "pictures")
         / f"{stacking.folder_name(args.name)}-{args.palette}-{time.strftime('%Y%m%d-%H%M%S')}")
     work.mkdir(parents=True, exist_ok=True)
@@ -482,6 +516,9 @@ def main(argv=None):
               "stacked": {band: fits.getheader(path).get("STACKCNT") for band, path in stacks.items()},
               "siril": next((ln for ln in version.stdout.splitlines() if ln.startswith("siril")), None),
               "finish": script, "made_by": "picture.py", "finished": True}
+    if config.DEMO:
+        from planning import pretendsky
+        record["simulated"] = f"a pretend camera's frames, not an observation; {pretendsky.CREDIT}"
     records.write(out.with_suffix(".json"), record, stamp=True)
     print(f"saved {out}")
     return 0

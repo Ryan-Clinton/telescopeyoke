@@ -1,0 +1,54 @@
+"""The pretend camera's sky: real places the right way round, calibration frames that correct it, and no network needed."""
+import io
+import json
+
+import numpy as np
+from PIL import Image
+
+import picture
+import simulator
+from planning import pretendsky
+
+
+def test_east_is_left_and_north_the_last_rows():
+    stars = np.array([[150.0, 69.0, 10.0, 0.82], [150.2, 69.0, 10.0, 0.82], [150.0, 69.1, 10.0, 0.82]])
+    centre, east, north = pretendsky.placed(stars, 150.0, 69.0, 1300, 1500)
+    assert np.allclose(centre[:2], (750, 650)) and np.allclose(centre[2:], pretendsky.ZERO)
+    assert east[0] < 750 and north[1] > 650
+    assert abs(north[1] - 650 - 360 / pretendsky.SCALE) < 1
+
+
+def test_with_no_network_the_stars_are_made_up():
+    said = []
+
+    def broken(*a, **k):
+        raise OSError("no network")
+    assert pretendsky.fetch("M99", 1.0, 2.0, say=said.append, gaia=broken) is False
+    assert pretendsky.load("M99") is None and "made-up stars" in said[0]
+
+
+def test_a_field_is_kept_with_its_credit():
+    picture_file = io.BytesIO()
+    Image.fromarray(np.full((1300, 1500, 3), 20, np.uint8)).save(picture_file, "JPEG")
+    reply = type("Reply", (), {"content": picture_file.getvalue(), "raise_for_status": lambda self: None})()
+    stars = np.array([[10.1, 20.1, 9.0, 0.5], [10.0, 20.0, 14.0, 0.9]])     # the second is the galaxy's own middle
+    assert pretendsky.fetch("M98", 10.0, 20.0, say=lambda s: None, get=lambda *a, **k: reply, gaia=lambda *a: stars)
+    assert len(pretendsky.load("M98")["stars"]) == 1
+    assert "DSS2" in json.loads(pretendsky.kept("M98").with_suffix(".json").read_text())["from"]
+
+
+def test_the_cap_leaves_only_the_sensor_and_a_flat_shows_the_corners():
+    cam = simulator.SimulatedCamera(wait=False)
+    sky = dict(simulator.SKY, target="demo")
+    dark = cam.exposed(dict(sky, cap=True), [0, 0], 2.0, 1)
+    flat = cam.exposed(dict(sky, panel=True), [0, 0], 0.25, 2)
+    assert abs(np.median(dark) - simulator.BLACK) < 1 and dark.max() > 100
+    assert 0.7 < np.median(flat[:60, :60]) / np.median(flat[1070:1130, 1270:1330]) < 0.85
+
+
+def test_a_frame_judged_after_the_run_counts_as_it_was_judged(tmp_path):
+    rows = [{"index": 1, "accepted": True}, {"index": 2, "accepted": False, "deferred": True},
+            {"index": 3, "accepted": False, "deferred": True}, {"index": 4, "accepted": False}]
+    (tmp_path / "frames.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (tmp_path / "restack.json").write_text(json.dumps({"kept": ["light-0001.fits", "light-0002.fits"]}))
+    assert picture.turned_down(tmp_path) == {"light-0003.fits", "light-0004.fits"}

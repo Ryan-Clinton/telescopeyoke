@@ -1848,6 +1848,8 @@ class Mount:
             check_target(target, site, f"{target['id']} aimed {aim_off[0]:+.0f}' east, {aim_off[1]:+.0f}' north")
         if config.DEMO:
             import simulator
+            from planning import pretendsky
+            pretendsky.fetch(target["id"], target["ra"], target["dec"], say=self.say)
             simulator.set_sky(target=target["id"])     # the pretend sky shows this target's stars
         hour_angle, altitude = plan["hour_angle_hours"] * 15, plan["altitude_deg"]
         self.say(f"{target['id']} {target['name']}: altitude {altitude:.0f}°, "
