@@ -67,8 +67,9 @@ def refuse(words, code="INVALID_REQUEST"):
 
 # Arming
 
-def arm(until="07:00", now=None, indoors=False, trial=False):
-    """By somebody at the telescope's computer. `trial`: indoors, that person beside the mount, for single moves and an hour at most."""
+def arm(until=None, now=None, indoors=False, trial=False):
+    """By somebody at the telescope's computer. With no time given: to 07:00, or as long as one arming lasts where
+    that is sooner (armed by day). `trial`: indoors, that person beside the mount, for single moves and an hour at most."""
     import jobs
     import kitwatch
     now = now or time.time()
@@ -81,12 +82,15 @@ def arm(until="07:00", now=None, indoors=False, trial=False):
         return state(now)
     if not indoors and kitwatch.status().get("state") != "out":
         refuse("The telescope is not recorded outside: ./ty kitwatch --out first, or arm --indoors for its camera alone.")
+    asked, until = until, until or "07:00"
     try:
         hour, minute = map(int, until.split(":"))
         end = datetime.fromtimestamp(now).replace(hour=hour, minute=minute, second=0, microsecond=0)
     except ValueError:
         refuse(f"{until!r} is not a time: HH:MM")
     end = (end + timedelta(days=end.timestamp() <= now)).timestamp()
+    if not asked:
+        end = min(end, now + ARMED_H * 3600)
     if end - now > ARMED_H * 3600:
         refuse(f"{until} has passed: a later time, for a night that starts now.")
     records.write(ARMED, {"at": now, "until": end, "boot": jobs.boot_id(), "indoors": bool(indoors)})
@@ -904,7 +908,7 @@ def state(now=None):
     now = now or time.time()
     why, stopped = unarmed(now), halted(now)
     on = current(now) or stopped
-    kept = {} if why and unarmed(now, single=True) else records.read(ARMED, {})
+    kept = {} if unarmed(now, moving=False) else records.read(ARMED, {})
     single = unarmed(now, single=True) is None
     fault = {} if left().get("closed") else left()
     return {"armed": why is None, "why_not": why, **({"armed_for_a_trial": ", ".join(TRIAL)} if single and why else {}),
@@ -922,7 +926,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("do", choices=("arm", "disarm", "status", "prepare", "start", "change", "pause", "resume", "stop", "park", "hold"))
     ap.add_argument("what", nargs="?", help="prepare: a JSON file; start and change: a plan's number")
-    ap.add_argument("--until", default="07:00", metavar="HH:MM")
+    ap.add_argument("--until", metavar="HH:MM", help="arm: until then (07:00, or 16 hours where that is sooner)")
     ap.add_argument("--indoors", action="store_true", help="arm: the camera, focuser and wheel only; the mount stays still")
     ap.add_argument("--trial", action="store_true", help="arm: indoors, you beside the mount: single moves only, for an hour")
     ap.add_argument("--json", action="store_true")

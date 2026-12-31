@@ -371,11 +371,11 @@ def described():
         return {"joined": False, "chats": [], "not_here": "Linking a chat works on Linux only so far."}
     armed = nightorder.state()
     got = {"joined": bool(kept), "running": bool(kept) and systemctl("is-active", SERVICE).stdout.strip() == "active", "chats": [],
-           "armed": {k: armed.get(k) for k in ("armed", "armed_for_a_trial", "camera_armed", "why_not")}}
+           "armed": {k: armed.get(k) for k in ("armed", "armed_for_a_trial", "camera_armed", "armed_until", "why_not")}}
     if kept:
         links = told(kept, "links")
         allowed = set(records.read(PERMITTED, empty=None) or [])
-        got |= {"name": links["name"], "url": links["url"], "chats": [{**{k: one[k] for k in ("id", "client", "used")}, "permitted": one["id"] in allowed} for one in links["links"]]}
+        got |= {"name": links["name"], "url": links["url"], "chats": [{**{k: one.get(k) for k in ("id", "client", "host", "made", "used")}, "permitted": one["id"] in allowed} for one in links["links"]]}
     return got
 
 

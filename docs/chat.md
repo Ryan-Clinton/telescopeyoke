@@ -110,7 +110,7 @@ tried in a browser; neither on a phone.
 Connecting lets a chat ask. Two more things, done at the telescope's computer and never by the chat, let it act:
 
 1. **Permit that one chat:** `./ty chatlink permit ID` (`./ty chatlink status` lists them; `forbid ID` takes it back).
-2. **Arm the night:** `./ty nightorder arm --until 06:00`. Without it a plan can be prepared and not started. It ends at that hour, when the
+2. **Arm the night:** `./ty nightorder arm --until 06:00`. Without it a plan can be prepared and not started. It ends at that hour (07:00 if none is given, or 16 hours on when armed by day), when the
    night ends, when the telescope is brought in, or when you turn it off. For a first trial indoors, `./ty nightorder arm --trial`: one hour,
    single moves only, no night.
 

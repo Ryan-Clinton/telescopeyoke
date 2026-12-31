@@ -321,6 +321,14 @@ def test_a_scheduled_run_never_stacks_before_it_ends(monkeypatch):
     assert not shoot.stacks_here()
 
 
+def test_armed_by_day_with_no_time_given_lasts_as_long_as_one_arming_may(night):
+    import datetime
+    noon = datetime.datetime(2026, 12, 31, 12).timestamp()
+    got = nightorder.arm(now=noon, indoors=True)
+    assert got["camera_armed"] and not got["armed"] and got["armed_until"].startswith("2027-01-01T04:00")
+    assert nightorder.arm(now=noon + 8 * 3600, indoors=True)["armed_until"].startswith("2027-01-01T07:00")
+
+
 def test_it_is_not_armed_to_move_without_the_guard_that_sees_it_home(night, monkeypatch):
     monkeypatch.setattr(nightorder.config, "DEMO", False)
     nightorder.disarm()

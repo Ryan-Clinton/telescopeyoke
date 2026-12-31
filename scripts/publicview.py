@@ -430,17 +430,15 @@ def without_trace(lines):
 
 
 def _kept_elsewhere(found):
-    """The equipment KStars/Ekos keeps on that computer, for a chat to go over with its owner: each profile's name and its parts, and no more. Not
-    where KStars says it is, another computer's address, the skylines' names, or how the camera was last set."""
+    """The equipment another program (KStars/Ekos, N.I.N.A.) keeps on that computer, for a chat to go over with its owner: which program, each
+    profile's name, and each light path's name and parts. A telescope that is KStars's own sample is said to be no one's. Not where KStars says it is, another computer's address, the skylines' names, or how the camera was last set."""
     out = []
     for program in found.get("programs") or []:
         for p in program.get("profiles") or []:
-            parts = [some(t, "aperture_mm", "focal_length_mm", "reducer", "mount", "camera", "focuser", "filterwheel", "guider")
-                     | ({} if t.get("sample") else some(t, "telescope")) | ({"filters": [f["name"] for f in t["filters"]]} if t.get("filters") else {})
+            parts = [some(t, "name", "aperture_mm", "focal_length_mm", "reducer", "mount", "camera", "focuser", "filterwheel", "guider")
+                     | ({"telescope": "not set: it holds KStars's own sample, which is nobody's"} if t.get("sample") else some(t, "telescope")) | ({"filters": [f["name"] for f in t["filters"]]} if t.get("filters") else {})
                      for t in p.get("trains") or []]
-            row = {"program": program["program"], **some(p, "profile", "in_use", "guiding"), "equipment": [e for e in parts if e]}
-            if row not in out:      # two KStars on one computer (Ubuntu's and the Flatpak) with the same profile
-                out.append(row)
+            out.append({**some(program, "program", "which", "last_used"), **some(p, "profile", "in_use", "guiding"), "light_paths": [e for e in parts if e]})
     return out
 
 

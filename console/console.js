@@ -761,39 +761,67 @@ function drawServices() {
   }));
 }
 
-async function askChat(what) {
-  const reply = await ask("/api/chat", what);
-  if (!reply.ok) { notice(reply.errors[0].message, "failed"); return false; }
-  seen.chat = reply.data;
-  if (what && what.do === "join") $("welcome-chat-relay").hidden = true;
-  const code = reply.data.code;
-  $("welcome-chat-code").hidden = !code;
-  $("welcome-chat-code").textContent = code ? `${code.code}   Good once, for ${code.minutes} minutes. Type it only on the page your own chat has just opened.` : "";
-  if (reply.data.said) notice(reply.data.said);
+let chatCode = null, chatAsked = 0, chatAsking = false;      // the code on show, and when the chats were last read
+function takeChat(data) {
+  const now = Date.now() / 1000;
+  if (chatCode) {
+    const joined = data.chats.find((c) => !chatCode.had.includes(c.id));
+    if (joined) { notice(`${joined.client} is connected. It can only look until you permit it.`); chatCode = null; }
+    else if (now > chatCode.until) { notice("That code ran out and no chat used it. Show another.", "failed"); chatCode = null; }
+  }
+  if (data.code) chatCode = { ...data.code, until: now + data.code.minutes * 60, had: data.chats.map((c) => c.id) };
+  seen.chat = data;
   drawChat();
-  return true;
+}
+
+async function askChat(what) {
+  chatAsking = true;
+  const reply = await ask("/api/chat", what);
+  chatAsking = false; chatAsked = Date.now();
+  if (!reply.ok) { notice(reply.errors[0].message, "failed"); return; }
+  if (what.do === "join") $("welcome-chat-relay").hidden = true;
+  if (reply.data.said) notice(reply.data.said);
+  takeChat(reply.data);
+}
+
+async function lookChat() {
+  // A chat is connected in a browser, not here: read again while Welcome is open, sooner while a code waits to be used. Never waited for.
+  if (chatAsking || seen.state.demo || Date.now() - chatAsked < (chatCode ? 4000 : 20000)) return;
+  chatAsking = true; chatAsked = Date.now();
+  const reply = await ask("/api/chat");
+  if (!chatAsking) return;            // a press was answered meanwhile, and is newer
+  chatAsking = false; chatAsked = Date.now();
+  if (reply.ok) takeChat(reply.data);
+  else if (!seen.chat) fill($("welcome-chat"), `The link could not be read: ${reply.errors[0].message}`);
 }
 
 function drawChat() {
-  // The three things a person does here before a chat can act: link, permit that chat, arm. A chat can do none of them.
+  // What a person does here before a chat can act: link, permit that chat, arm. A chat can do none of them.
   const chat = seen.chat;
   if (!chat) return;
   const press = (text, what, first) => el("button", { type: "button", class: first ? "primary" : "", text,
-    on: { click: (event) => { event.target.disabled = true; askChat(what).finally(() => { event.target.disabled = false; }); } } });
+    on: { click: (event) => { const b = event.target; b.disabled = true; b.textContent = "Working…"; askChat(what).finally(() => { b.disabled = false; b.textContent = text; }); } } });
   const line = (name, text, done, buttons) => el("div", { class: "step" }, el("span", { class: `mark ${done ? "good" : ""}`, text: done ? "✓" : "·" }),
     el("span", { class: "name", text: name }), el("span", { class: "what", text }), buttons);
+  $("welcome-chat-code").hidden = !chatCode;
+  $("welcome-chat-code").textContent = chatCode ? `${chatCode.code}   Good once, until ${hms(chatCode.until)}. Type it only on the page your own chat has just opened. Waiting for the chat…` : "";
   if (chat.not_here) return fill($("welcome-chat"), chat.not_here);
   if (!chat.joined) {
     return fill($("welcome-chat"), line("1. Link", "This telescope is not linked to a chat. Nothing is opened on your home network: this computer dials out.", false,
       [press("Link it", { do: "join" }, true), el("button", { type: "button", text: "I have a relay of my own", on: { click: () => { $("welcome-chat-relay").hidden = false; } } })]));
   }
-  const allowed = chat.chats.some((c) => c.permitted), arming = chat.armed, armed = arming.armed || arming.camera_armed;
+  const arming = chat.armed, armed = arming.armed || arming.camera_armed;
+  const when = (seconds) => `${new Date(seconds * 1000).toLocaleDateString([], { day: "numeric", month: "short" })} ${clockTime(seconds * 1000)}`;
   fill($("welcome-chat"), [
     line("1. Link", chat.running ? `Linked, as ${chat.name}` : "Linked, but the link is not running: ./ty chatlink status", chat.running),
-    line("2. Connect", `In Claude or ChatGPT, add a custom connector with the address ${chat.url}. It opens a page that asks for a code.`, chat.chats.length > 0, press("Show a code", { do: "code" }, !chat.chats.length)),
-    ...chat.chats.map((c) => line("3. Permit", `${c.client}: ${c.permitted ? "may set up and work this telescope, once it is armed" : "can only look"}`, c.permitted,
+    line("2. Connect", `In Claude or ChatGPT, add a custom connector with the address ${chat.url}. It opens a page that asks for a code.`, chat.chats.length > 0,
+      press(chatCode ? "Show another code" : "Show a code", { do: "code" }, !chat.chats.length && !chatCode)),
+    ...chat.chats.map((c) => line("3. Permit", `${c.client}, connected ${when(c.made)}, ${c.used ? `last used ${when(c.used)}` : "not used yet"} (${c.id.slice(0, 4)}): `
+      + (c.permitted ? "may set up and work this telescope, while it is armed" : "can only look"), c.permitted,
       press(c.permitted ? "Only let it look" : "Let it work the telescope", { do: c.permitted ? "forbid" : "permit", chat: c.id }))),
-    allowed ? line("4. Arm", armed ? `Armed: a chat you have permitted may use the camera${arming.armed ? " and move the mount, within the limits" : arming.armed_for_a_trial ? " and make single moves, for an hour at most" : "; the mount stays still"}` : `Not armed: ${arming.why_not}`, armed,
+    armed || chat.chats.some((c) => c.permitted) ? line("4. Arm", armed
+      ? `Armed until ${when(new Date(arming.armed_until) / 1000)}: a chat you have permitted may use the camera${arming.armed ? " and move the mount, within the limits" : arming.armed_for_a_trial ? " and make single moves" : "; the mount stays still"}`
+      : `Not armed: ${arming.why_not}`, armed,
       armed ? press("Disarm", { do: "disarm" }) : [press("Arm for tonight", { do: "arm" }), press("Camera only, indoors", { do: "camera" }), press("Small moves indoors, I am beside it", { do: "trial" })]) : null]);
 }
 $("welcome-chat-relay").addEventListener("submit", (event) => {
@@ -1413,7 +1441,6 @@ async function refresh() {
   if (task === "welcome") {
     const before = told, reply = await ask("/api/onboard");
     if (reply.ok && told === before) seen.onboard = reply.data;
-    if (!seen.chat && !seen.state.demo) ask("/api/chat").then((got) => { if (got.ok && !seen.chat) { seen.chat = got.data; drawChat(); } });     // it asks the relay: not waited for
     draw();
   }
   await Promise.all(wanted.map(load));
@@ -1545,3 +1572,4 @@ window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 show(location.hash.slice(1) || "home");
 setInterval(refresh, 2000);
 setInterval(drawTop, 1000);
+setInterval(() => { if (task === "welcome" && seen.state) lookChat(); }, 1000);     // its own clock: the first load of everything else is slow

@@ -148,14 +148,16 @@ def test_a_permitted_chat_is_told_the_equipment_kstars_has_and_not_where(monkeyp
     monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)
     train = {"name": "Primary", "telescope": "Sky-Watcher 150P", "sample": False, "aperture_mm": 150, "focal_length_mm": 750, "reducer": .9, "camera": "Altair 183M",
              "filterwheel": "SX CCD", "gain": 800, "filters": [{"name": "Ha", "focus_offset": 3, "exposure_s": 60}]}
-    found = {"usb": ["x"], "programs": [{"program": "KStars/Ekos", "place": {"name": "SECRET"}, "skylines": [{"name": "SECRET wall"}],
+    found = {"usb": ["x"], "programs": [{"program": "KStars/Ekos", "which": "KDE's Flatpak", "place": {"name": "SECRET"}, "skylines": [{"name": "SECRET wall"}],
                                          "profiles": [{"profile": "Back garden", "in_use": True, "guiding": "PHD2", "elsewhere": "SECRET.local", "trains": [train]}]}]}
-    found["programs"] *= 2          # Ubuntu's KStars and the Flatpak, set up alike: told once
+    sample = {"name": "Guide", "telescope": "Sample Guide 300@F/6.0", "sample": True, "aperture_mm": None, "focal_length_mm": None, "camera": "GPCAM"}
+    found["programs"][0]["profiles"][0]["trains"].append(sample)
     monkeypatch.setattr(chattools, "answered", lambda *_, **__: {"done": 1, "of": 2, "steps": [], "found": found, "kept_elsewhere": ["SECRET"]})
     said = text(at_the_door("get_setup_progress"))
     assert "SECRET" not in said
-    assert json.loads(said)["kept_elsewhere"] == [{"program": "KStars/Ekos", "profile": "Back garden", "in_use": True, "guiding": "PHD2", "equipment": [
-        {"telescope": "Sky-Watcher 150P", "aperture_mm": 150, "focal_length_mm": 750, "reducer": .9, "camera": "Altair 183M", "filterwheel": "SX CCD", "filters": ["Ha"]}]}]
+    assert json.loads(said)["kept_elsewhere"] == [{"program": "KStars/Ekos", "which": "KDE's Flatpak", "profile": "Back garden", "in_use": True, "guiding": "PHD2", "light_paths": [
+        {"name": "Primary", "telescope": "Sky-Watcher 150P", "aperture_mm": 150, "focal_length_mm": 750, "reducer": .9, "camera": "Altair 183M", "filterwheel": "SX CCD", "filters": ["Ha"]},
+        {"name": "Guide", "telescope": "not set: it holds KStars's own sample, which is nobody's", "camera": "GPCAM"}]}]
 
 
 @pytest.mark.parametrize("said, sent", [

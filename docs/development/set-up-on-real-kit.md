@@ -54,11 +54,13 @@ Each is Claude Code, then Codex. A fault found is mended and that run repeated f
 4. Ekos owner again, on Ubuntu's own older KStars (3.6.2 with INDI 1.9.9), a third kept system. One run, not both agents: is everything in the older files found, are its
    KStars and INDI left at their versions, and does Ekos work afterwards as it did? A second only if the first finds a fault. As Ubuntu packages it, no driver built:
    the wheel is real, the camera is INDI's simulator (Ubuntu has no driver for this one).
-5. The Ekos owner with no coding agent: an ordinary Claude or ChatGPT chat in a browser, on a restored copy of run 1's system. TelescopeYoke is installed by its
+5. The Ekos owner with no coding agent: an ordinary chat in a browser, ChatGPT and then Claude, each on a restored copy of run 1's system. TelescopeYoke is installed by its
    own installer and the chat linked, permitted and armed on the Welcome screen. The owner does the sign-in and the code; the author's relay is not open yet, so the key is given
-   by hand. To show: the chat finds the kit out of KStars, says what is missing, and what cannot be done from a chat (the site, the mount's link, installing) is done on the
-   screen without opening a settings file. The main camera stays shut.
-6. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
+   by hand. What a chat cannot do (the site, the mount's link, installing) is done on the screen without opening a settings file. The main camera stays shut; the guide camera
+   and the wheel are real, the rest is the demo's. To pass, with each chat: connected from the browser alone; the kit found out of Ekos; set up to its end; a setting changed on
+   the owner's yes; the indoor checks made; Ekos unchanged after; and with the permission taken back, refused.
+6. The same as 5 on Windows, from its clean system, once the chat link has been seen to work there: KStars and N.I.N.A. set-ups both found.
+7. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
    ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`) and its equipment profile (`existing.py`, written from its source and not yet tried on a real one).
 
 Within a run: the camera and wheel, the mount's lead out; then, with the owner beside it, the focuser and the mount. The first part can be done with nobody there, and its result is kept apart:
