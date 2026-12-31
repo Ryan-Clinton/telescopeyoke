@@ -42,6 +42,7 @@ LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
+ASTRAY_DEG = 0.01
 ABORT, SKIP_THE_SET = 1, 2       # N.I.N.A.'s InstructionErrorBehavior
 UNPARK = {"$type": "NINA.Sequencer.SequenceItem.Telescope.UnparkScope, NINA.Sequencer", "Name": "Unpark Scope"}
 
@@ -87,7 +88,10 @@ def degrees_minutes(value):
 
 
 def aim(coordinates, target):
-    """N.I.N.A.'s own boxes for a place (J2000), filled in."""
+    """N.I.N.A.'s own boxes for a place (J2000), filled in. It reads them in the file's order and needs NegativeDec before the degrees:
+    after them, the minutes were added the wrong way and M42 was 0.8° out (seen 31 December 2026)."""
+    for box_name in ("RAHours", "RAMinutes", "RASeconds", "NegativeDec", "DecDegrees", "DecMinutes", "DecSeconds"):
+        coordinates.pop(box_name, None)
     h, m, s = degrees_minutes(target["ra"] % 360 / 15)
     d, dm, ds = degrees_minutes(abs(target["dec"]))
     south = target["dec"] < 0
@@ -120,7 +124,7 @@ def made(pattern, target, hours):
         raise interface.Refusal("INVALID_REQUEST", "The pattern's target has no coordinates to replace: save it again in N.I.N.A. 3.")
     aim(own["InputCoordinates"], target)
     own["TargetName"] = field["Name"] = target["id"]
-    within = {id(n) for n in inside(field)}
+    within, points = {id(n) for n in inside(field)}, False
     for step in inside(whole):
         if step is own or not isinstance(step.get("Coordinates"), dict):
             continue
@@ -128,6 +132,7 @@ def made(pattern, target, hours):
             raise interface.Refusal("INVALID_REQUEST", f"The pattern's '{step.get('Name') or kind(step)}' points somewhere of its own, which is not "
                                                        "checked: take it out, or let it use the target's place.")
         aim(step["Coordinates"], target)
+        points = True
         # N.I.N.A. goes on to the exposures after a slew that failed, wherever the tube is left. Its "skip to the end instructions"
         # says so in its log and goes on all the same; "skip this set" and "abort" do stop them (3.2, tried 31 December 2026).
         # Skipping the target's own set leaves the end steps to run, so the slew has to be in that set and not in one inside it.
@@ -140,6 +145,8 @@ def made(pattern, target, hours):
         if kind(step).startswith("Wait") and not (kind(step) == "WaitForTimeSpan" and (step.get("Time") or 0) <= SHORT_WAIT_S):
             raise interface.Refusal("INVALID_REQUEST", f"The pattern's '{step.get('Name') or kind(step)}' waits, so when the target is imaged is not "
                                                        "known: take it out, and start the night when it is time.")
+    if not points:
+        raise interface.Refusal("INVALID_REQUEST", "The pattern never points at its target: put a slew or a centring first under it.")
     minutes = max(1, round(hours * 60))
     held = field.setdefault("Conditions", of("Conditions.ISequenceCondition", []))
     # Once through, and no longer than was checked: a container goes round again for as long as all its conditions hold.
@@ -268,13 +275,28 @@ def start(name, pattern, hours, replace=False, port=nina.PORT):
     if before:
         records.write(KEPT / f"before-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}.json", before)
     act("load", json.dumps(whole), port)
-    records.write(KEPT / "loaded.json", {"target": told["target"], "shape": shape(nina.ask("sequence", port))})
+    loaded = nina.ask("sequence", port)
+    records.write(KEPT / "loaded.json", {"target": told["target"], "shape": shape(loaded)})
+    if wrong := astray(loaded, mount.find_target(name)):
+        raise interface.Refusal("INVALID_REQUEST", f"Loaded, not started: N.I.N.A. would point at {wrong}, not at {told['target']}.")
     if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED", f"Loaded, not started. Motion is locked: {mount.motion_locked()}")
     act("start", port=port)
     if not waited(lambda: running(port), 15):
         raise interface.Refusal("INVALID_REQUEST", "Loaded, and N.I.N.A. has not begun: look at its screen, where its own checks may be asking something.")
     return {**told, "started": True}
+
+
+def astray(tree, target):
+    """Where the loaded sequence would really point, by N.I.N.A.'s own reading of it, if that is not the target; or None."""
+    places = [n["Coordinates"] for n in inside(tree) if isinstance(n.get("Coordinates"), dict) and "RADegrees" in n["Coordinates"]]
+    if not places:
+        return "nowhere it says"
+    for one in places:
+        ra, dec = float(one["RADegrees"]), float(one["Dec"])
+        if mount.apart((ra, dec), (target["ra"], target["dec"])) > ASTRAY_DEG:
+            return f"RA {ra:.3f}°, Dec {dec:+.3f}°"
+    return None
 
 
 def shape(tree):

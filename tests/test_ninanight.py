@@ -41,9 +41,42 @@ def test_the_target_goes_everywhere_the_pattern_points_and_the_pattern_is_left_a
 
 
 def test_just_south_of_the_equator_keeps_its_sign():
-    place = {}
+    place = {"RAHours": 0, "DecDegrees": 0, "DecMinutes": 0, "DecSeconds": 0}
     ninanight.aim(place, SOUTH)
     assert place["NegativeDec"] and place["DecDegrees"] == 0 and place["DecMinutes"] == 30
+
+
+def as_nina_reads(place):
+    """N.I.N.A.'s InputCoordinates, filled box by box in the file's order."""
+    south, dec = False, 0.0
+    for name, value in place.items():
+        if name == "NegativeDec":
+            south = value
+        elif name == "DecDegrees":
+            dec = value
+        elif name in ("DecMinutes", "DecSeconds"):
+            dec += (-1 if south else 1) * value / (60 if name == "DecMinutes" else 3600)
+    return -dec if south and dec > 0 else dec
+
+
+@pytest.mark.parametrize("dec", [-5.38944, -0.5, 0.5, 69.0653])
+def test_nina_reads_back_the_declination_that_was_meant(dec):
+    place = {"RAHours": 0, "RAMinutes": 0, "RASeconds": 0, "DecDegrees": 0, "DecMinutes": 0, "DecSeconds": 0}
+    ninanight.aim(place, {"ra": 10.0, "dec": dec})
+    assert as_nina_reads(place) == pytest.approx(dec, abs=1e-5)
+
+
+def test_a_sequence_that_nina_would_point_elsewhere_is_not_started(rig):
+    state, pattern = rig
+    state["place"] = {"RADegrees": M33["ra"], "Dec": M33["dec"] - 0.8}
+    with pytest.raises(Refusal, match="would point at"):
+        ninanight.start("M33", pattern, 1)
+    assert state["asked"] == ["load"]
+
+
+def test_a_pattern_that_never_points_is_refused():
+    with pytest.raises(Refusal, match="never points"):
+        ninanight.made(field(Items={"$values": [FIELD["Items"]["$values"][1]]}), M33, 1)
 
 
 @pytest.mark.parametrize("step, words", [
@@ -89,7 +122,8 @@ def rig(monkeypatch, tmp_path):
     state = {"running": False, "open": [], "parked": False, "asked": []}
 
     def tree():
-        return [{"GlobalTriggers": []}, *({"Name": n, "Status": "RUNNING" if state["running"] else "CREATED"} for n in state["open"])]
+        place = {"Coordinates": state.get("place", {"RADegrees": M33["ra"], "Dec": M33["dec"]})}
+        return [{"GlobalTriggers": []}, *({**place, "Name": n, "Status": "RUNNING" if state["running"] else "CREATED"} for n in state["open"])]
 
     def act(what, body=None, port=0, timeout=0):
         state["asked"].append(what)

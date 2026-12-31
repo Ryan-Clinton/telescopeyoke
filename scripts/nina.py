@@ -73,12 +73,23 @@ def steps(tree, inside=()):
             yield str(one["Name"]), str(one.get("Status", "")).upper(), inside
 
 
+def running_sets(tree):
+    """The names of the sets that say they are running, outermost first."""
+    for one in tree or []:
+        if isinstance(one, dict) and "Items" in one and str(one.get("Status", "")).upper() == "RUNNING":
+            return [str(one.get("Name")).removesuffix("_Container"), *running_sets(one["Items"])]
+    return []
+
+
 def sequence(tree):
     """How far the sequence on N.I.N.A.'s screen has got."""
     if tree is None:
         return {"loaded": False}
     found = list(steps(tree))
     now = [{"step": name, "in": list(inside)} for name, status, inside in found if status == "RUNNING"]
+    if not now and (sets := running_sets(tree)):
+        # Between two steps: a dither, a refocus or a meridian flip is none of the listed steps, and only the sets round it say they run.
+        now = [{"step": "between steps (a dither, a refocus or a flip)", "in": sets}]
     return {"loaded": bool(found), "running": bool(now), "now": now, "steps": len(found),
             "finished": sum(status == "FINISHED" for _, status, _ in found),
             "failed": [name for name, status, _ in found if status == "FAILED"]}

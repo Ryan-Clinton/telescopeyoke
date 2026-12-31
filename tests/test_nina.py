@@ -64,6 +64,15 @@ def test_a_running_night_is_read(plugin):
     assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what != "settings"}
 
 
+def test_a_dither_between_two_steps_is_still_a_running_night():
+    tree = [{"GlobalTriggers": []}, {"Name": "Targets_Container", "Status": "RUNNING", "Items": [
+        {"Name": "M42_Container", "Status": "RUNNING", "Items": [{"Name": "Take Exposure", "Status": "CREATED"}]}]}]
+    said = nina.sequence(tree)
+    assert said["running"] and said["now"][0]["in"] == ["Targets", "M42"]
+    tree[1]["Status"] = tree[1]["Items"][0]["Status"] = "FINISHED"
+    assert not nina.sequence(tree)["running"]
+
+
 def test_only_phd2s_address_is_taken_from_the_settings(plugin):
     port, _, answers = plugin
     answers["/profile/show?active=true"] = {"AstrometrySettings": {"Latitude": 51.5},

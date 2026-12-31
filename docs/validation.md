@@ -226,7 +226,10 @@ instructions", which its log says it does; "skip this set" stopped them, and is 
 A whole saved sequence with guiding in it ran to its end too: N.I.N.A. had PHD2 calibrate and guide on its own simulator, the pictures carry guiding figures
 (0.5" and 0.8" RMS), and its end steps stopped the guiding and parked; those steps ran after the failed slew as well. The first try had imaged on unguided, as
 N.I.N.A. calls PHD2 connected with none of PHD2's own equipment connected: a start now asks PHD2, at the address N.I.N.A. has for it, and refuses.
-**Not shown:** real equipment, centring by plate solving, focusing, a dither or a meridian flip in it, or a whole night.
+M42 was first sent 0.8° out: N.I.N.A. adds a southern target's minutes the wrong way unless it is told "negative" before the degrees. Put right, it slewed to
+Dec -5° 23' 23"; a start now also asks N.I.N.A. where the loaded sequence points and refuses if that is not the target. Four dithers ran, each settled in 12 to 19 s.
+Its autofocus failed on the simulated camera and put the focuser back.
+**Not shown:** real equipment, centring by plate solving, focusing or a meridian flip in it, or a whole night.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows
 
