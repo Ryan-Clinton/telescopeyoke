@@ -24,10 +24,13 @@ flowchart TD
         scripts["scripts and ty"]
         console["console.py, app.py<br>(a plan, then a confirm)"]
         ro["serve.py, mcp_server.py<br>(read only)"]
+        chat["chatlink.py<br>(an ordinary chat; asks only)"]
     end
     scripts --> night["Night: schedule.py, patrol.py, shoot.py"]
     console --> scripts
     ro --> facts["agent.py: facts"]
+    browser["Claude or ChatGPT<br>in a browser"] --> relay["relay.py, on a web server"] --> chat
+    chat --> ro
     scripts --> mount
     night --> mount["mount.py: limits, lock, one owner"]
     night --> camera["camera.py: one frame"]
@@ -47,6 +50,30 @@ A picture of the main routes, not of every import: how a real night runs.
 Ekos's slewing, polar alignment, capture and Scheduler (`ekosmount.py`,
 `ekospolar.py`, `ekoscapture.py`, `ekosscheduler.py`) are left out, as a real
 night does not run on them yet.
+
+## The shape of it: an ordinary chat at work
+
+**On the pretend telescope only.** On a real one `chatlink.py` offers the reading tools and refuses the rest, before
+any of this is reached ([validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
+
+```mermaid
+flowchart TD
+    person["Person, at the telescope"] -->|"permits one chat,<br>arms the night"| gate
+    chat["Claude or ChatGPT in a browser"] -->|"signs in"| relay["relay.py on a web server"]
+    link["chatlink.py: dials out,<br>no port opened at home"] <--> relay
+    link --> gate["is this chat permitted?<br>is the night armed?"]
+    gate --> reads["mcp_server.py, agent.py:<br>readings"]
+    gate --> tools["chattools.py: one table,<br>checked values, a fixed command each"]
+    gate --> order["nightorder.py: a night by its targets,<br>start, change, pause, resume"]
+    gate -->|"no arming needed"| safe["stop, park"]
+    tools --> jobs["jobs.py: runs on when the chat closes"] --> scripts["the same scripts a person types"]
+    order --> schedule["schedule.py"] --> scripts
+    safe --> scripts
+    scripts --> mount["mount.py: limits, lock, one owner"] --> sim["simulator.py"]
+```
+
+A chat adds no second way of doing anything: each tool names a command that was there already, and the limits are
+where they always were. Who may do what: [the design](development/night-from-a-chat.md#who-may-do-what).
 
 ## The shape of it: working on simulators
 

@@ -188,7 +188,8 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 **Reason** ([for programs and AI agents](agents/README.md))
 
-- 🤖 **Built to be operated with an AI agent**: every command answers in one JSON shape, `ty` is one front door, the web API and MCP server are read-only, and skills and specialist agents hold the routines
+- 🤖 **Built to be operated with an AI agent**: every command answers in one JSON shape, `ty` is one front door, the web API and MCP server are read-only on a real telescope, and skills and specialist agents hold the routines
+- 💬 **Works from an ordinary Claude or ChatGPT chat** ([how](chat.md)): on a real telescope it answers questions; on the pretend one it runs the whole evening, from focus and polar bolts to a night's plan, faults and parking, with no coding agent
 
 **Share** ([streaming](streaming.md))
 

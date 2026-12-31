@@ -86,7 +86,7 @@ says what each script does.
 | `release.py` | Makes a release: the zip people download, its notes from `CHANGELOG.md`, and with `--publish` the tag and the release on GitHub. |
 | `build_catalogue.py` | Regenerates `data/targets.csv` from OpenNGC. |
 | `ty` | One front door for programs and AI agents: `capabilities`, `status`, `context`, `night`, `targets`, `target NAME`, `session`, `observing`, `doctor`, `rigs`, `characterise` (what this rig has had measured about itself). `--rig NAME` first runs any of them for one of several telescopes. Add `--json` for a fixed machine-readable shape. |
-| `chatlink.py` | Lets your own Claude or ChatGPT chat ask about the telescope, reading only ([Ask from a chat](chat.md)). |
+| `chatlink.py` | Lets your own Claude or ChatGPT chat ask about the telescope, and work the pretend one ([Ask from a chat](chat.md)). |
 | `livestate.py` | The sky and the guiding now, each reading with its age. |
 | `mcp_server.py` | Read-only MCP server offering the same information to MCP-aware assistants. |
 

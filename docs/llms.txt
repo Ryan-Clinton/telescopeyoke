@@ -8,7 +8,7 @@ It is not a replacement for KStars/Ekos but the layer above it: TelescopeYoke ch
 
 For someone who only wants to know why a night run by NINA and PHD2 went wrong: the companion reads their frames and logs, connects to nothing, and needs no AI agent.
 
-How an AI agent works with it: a coding agent on the computer beside the telescope runs its local commands (Claude Code and OpenAI's Codex have run real nights; Gemini and DeepSeek untried). The MCP server and web API only read. Code, not the agent, decides what may move.
+How an AI agent works with it: a coding agent on the computer beside the telescope runs its local commands (Claude Code and OpenAI's Codex have run real nights; Gemini and DeepSeek untried). An ordinary Claude or ChatGPT chat, with no coding agent, can ask a real telescope questions and can run whole nights on the pretend one (31 December 2026: https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/chat.md); on a real telescope the MCP server and web API only read. Code, not the agent, decides what may move.
 
 ## Start here
 
@@ -42,5 +42,6 @@ How an AI agent works with it: a coding agent on the computer beside the telesco
 - [Commands](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/commands.md): what each returns and whether it moves anything
 - [States and errors](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/state-model.md): the JSON envelope, states, error codes
 - [Safety](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/safety.md): the rules about moving the mount
-- [MCP and web API](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/mcp.md): read only
+- [MCP and web API](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/mcp.md): read only on a real telescope
+- [From an ordinary chat](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/chat.md): what a browser chat can do, and how it is kept safe
 - [Worked examples](https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/agents/examples.md)
