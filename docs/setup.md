@@ -380,8 +380,8 @@ Python included (its y/n question has not been seen answered). The rest of this 
      Altair's and are not part of this repository. `--check` only looks.
    - The driver: on the Windows 11 machine this was tried on, Windows gave
      the camera its own built-in driver (WinUSB) as soon as it was plugged
-     in. If the setup says there is no working driver, install AltairCapture
-     from the same site, which brings one; check the camera shows a picture
+     in. An early GPCAM gets none. Where there is no working driver, `camera_setup` puts in Altair's own from the same zip: Windows asks you
+     twice, and you say yes. AltairCapture from the same site brings the driver too; check the camera shows a picture
      in it, then close it, because only one program can hold the camera.
    - If frames are slow or cut off, open the camera and the USB hub it hangs
      from in Device Manager and, on the Power Management tab, untick "Allow
@@ -393,6 +393,12 @@ Python included (its y/n question has not been seen answered). The rest of this 
    `--port COM5` overrides the search. If nothing matches, the command
    refuses and lists the ports it saw; it never guesses one. Close EQMod,
    SharpCap, NINA or anything else holding the port.
+   Mounts, cameras, focusers and filter wheels with an ASCOM driver: install [ASCOM Remote](https://github.com/ASCOMInitiative/ASCOMRemote),
+   which answers for them on this computer, and choose alpaca with its address in Settings (tried on ASCOM's simulator only: [Mounts](mounts.md)).
+   **Guiding** is PHD2's, from <https://openphdguiding.org/downloads/>, with your own profile in it. Turn on Tools > Enable Server once.
+   TelescopeYoke starts PHD2 when a guided run needs it; with more than one profile, say in Settings which is this telescope's. Written on
+   31 December 2026 and not yet tried on Windows.
+   **Rain warnings** (UK): `.\install.ps1 -Weather`, also written that day and not yet tried ("Rain and cloud" above).
 5. **Plate solver.** Install ASTAP's command-line program, `astap_cli.exe`,
    and the D20 star database, both into `C:\Program Files\astap`. To keep
    them elsewhere, name them under `[solver]` in `config.toml`.

@@ -20,7 +20,7 @@ is the history of what has been tried.
 | Part | Hardware | Software |
 |---|---|---|
 | Mount | Sky-Watcher EQ3 Pro, on an EQDIR lead (CP2102) since 9 December; the handset's serial lead is broken, the SynScan Wi-Fi adapter is the spare | INDI's EQMod (`[mount] link = "indi"`), so that PHD2 can share it; the project's own link (`eqdir`) for maintenance |
-| Guiding | Altair GPCAM MT9M034M on an Orion 50 mm guide scope | PHD2, through EQMod. The only guider. This early camera reaches PHD2 only through INDI 1.9.9's driver: with a newer INDI, and on Windows, it cannot guide yet |
+| Guiding | Altair GPCAM MT9M034M on an Orion 50 mm guide scope | PHD2, through EQMod. The only guider. On Linux this early camera reaches PHD2 only through INDI 1.9.9's driver, not a newer INDI. On Windows it needs Altair's driver (in their SDK zip) and PHD2's "Altair Camera (2015/2016)": being tried |
 | Focus | a home-built NEMA 17 and TMC2209 on an Arduino Nano | myFocuserPro2's firmware (its DRV8825 build), INDI, and Ekos's autofocus. The project's own firmware and focusing engines are retired |
 | Camera and filters | Altair Hypercam 183M PRO TEC, cooled; Starlight Xpress 7-position wheel | the project's own camera keeper; handed to Ekos cold for each focus |
 | Optics | Explorer 150P with a 0.9x coma corrector, 675 mm f/4.5 | ASTAP for plate solving |
@@ -127,7 +127,7 @@ found. Something showing on USB is only "seen".
 | Altair Hypercam 183C (colour) | ✅ Used by the author through INDI on Ubuntu and through Altair's library on Windows |
 | Altair Hypercam 183M PRO TEC (mono, cooled) and a Starlight Xpress USB filter wheel | ✅ Used by the author from 4 November 2026; see the row above for what is still to prove |
 | Python 3.11 to 3.14 | ✅ Runs on Ubuntu |
-| Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames on Windows 11, indoors. No mount has been driven from Windows, and camera and mount have not been used together there. |
+| Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames and the filter wheel has turned on Windows 11, indoors. No mount has been driven from Windows, and camera and mount have not been used together there. |
 | SynScan Wi-Fi adapter (no handset) | ✅ on the author's EQ3 Pro, on the home router: plate-solved GoTos, home found, whole nights (19 November to early December 2026). Other mounts untried |
 | EQDIR lead (no handset) | ✅ on the author's EQ3 Pro since 9 December 2026, through the project's own link: polar alignment, home, GoTos and patrols on 14 and 16 December. ⚠️ Through INDI's EQMod: guided by PHD2 on 17-18 and 26 December. Other mounts and leads untried |
 | EQ5, HEQ5, EQ6 with a SynScan handset | ⚠️ Untested. Likely: same serial protocol. |

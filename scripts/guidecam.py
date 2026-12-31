@@ -19,7 +19,9 @@ libaltaircamlegacy 1.24.11330, kept for cameras the SDK dropped, opens it:
 1280 x 960 frames, the level rising with the exposure. It is used here for
 the guide camera only; the main camera stays on the current library
 (altair.py). Frames are kept under frames/guide/ and never shown on the
-status page; a permitted chat may ask for the newest (latest.jpg there). Linux only: the Windows library does not open it either.
+status page; a permitted chat may ask for the newest (latest.jpg there). Linux only for now. On Windows it has
+no driver until Altair's own is put in (altaircam.inf, in their SDK zip, names it), and PHD2 brings a 32-bit library of 2016 that names it too
+(31 December 2026); the two together are still to be tried.
 """
 import argparse
 import ctypes
@@ -94,8 +96,8 @@ class Driver:
 
     def __init__(self, path=LIBRARY):
         if sys.platform != "linux":
-            refuse("The guide camera's library is for Linux only: no Altair library opens this "
-                   "early GPCAM on Windows.")
+            refuse("TelescopeYoke takes no picture with this early GPCAM on Windows yet. PHD2 there may use it: Altair's driver "
+                   "from their SDK zip, then \"Altair Camera (2015/2016)\" in PHD2.")
         if not Path(path).exists():
             refuse(f"The guide camera's library is not installed: ./ty guidecam install puts it in {VENDOR}.")
         self.lib = ctypes.CDLL(str(path))          # its own copy: the main camera's library is untouched

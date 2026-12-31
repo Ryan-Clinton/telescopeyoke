@@ -24,6 +24,7 @@ Nothing here moves the mount.
 """
 import argparse
 import struct
+import subprocess
 import sys
 import time
 import zipfile
@@ -108,6 +109,35 @@ def install_sdk(sdk):
             # Written under the name wanted, never the entry's own path.
             (vendor() / name).write_bytes(z.read(entry))
     return sorted(chosen)
+
+
+DRIVER = ("altaircam.inf", "altaircam.cat", "altaircam.sys")
+
+
+def driver_files(sdk):
+    """Altair's own signed Windows driver, out of the SDK zip into vendor/altair/driver/. It names every camera of theirs, the early
+    GPCAMs too, which Windows has nothing for (31 December 2026). None when this zip has no driver in it."""
+    with zipfile.ZipFile(sdk) as z:
+        entries = {e.lower().rpartition("/")[2]: e for e in z.namelist() if e.lower().replace("\\", "/").rpartition("/")[0].endswith("drivers/usb/x64")}
+        if not all(name in entries for name in DRIVER):
+            return None
+        place = vendor() / "driver"
+        place.mkdir(parents=True, exist_ok=True)
+        for name in DRIVER:
+            (place / name).write_bytes(z.read(entries[name]))
+    return place
+
+
+def put_driver_in(sdk, run=subprocess.run):
+    """Windows' own installer for it, as administrator. Windows asks the person twice, and both answers are theirs: may it change this
+    computer, and do they trust Altair's driver. Whether it was started; the camera is looked at again after."""
+    place = driver_files(sdk)
+    if place is None:
+        return False
+    print("  Windows will ask twice: to let it make changes, then to install Altair's driver. Say yes to both.", flush=True)
+    words = f"/add-driver \"{place / DRIVER[0]}\" /install".replace("'", "''")
+    return run(["powershell", "-NoProfile", "-Command",
+                f"Start-Process pnputil -ArgumentList '{words}' -Verb RunAs -Wait"], timeout=300).returncode == 0
 
 
 class Steps:
@@ -235,8 +265,12 @@ def setup(args):
                                "camera: set [camera] usb_match in config.toml to a word of the name "
                                "./ty newhardware shows for it.")
         return finish(steps, backend)
+    sdk = find_sdk(args.sdk) if host.WINDOWS and not device["ready"] and not args.check else None
+    if sdk and "altair" in match.lower() + device["name"].lower() and put_driver_in(sdk):
+        device = host.camera_device(match) or device
     if not device["ready"]:
-        maker = ("AltairCapture from altairastro.help, which brings the driver" if "altair" in match.lower()
+        maker = ("AltairCapture from altairastro.help, which brings the driver (or leave their camera SDK's zip in Downloads: this puts the "
+                 "driver in from it)" if "altair" in match.lower()
                  else "the camera maker's own driver")
         steps.add("usb", TODO, f"{device['name']} is plugged in, but {device['detail']}. Install "
                                f"{maker}, check the camera shows a picture in the maker's own program, "
