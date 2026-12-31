@@ -89,6 +89,12 @@ def main(argv=None):
             # still count (27 December 2026: unbagging would have had them all measured again).
             rec["deployed"] = before.get("deployed") or before["since"]
         records.write(KIT, rec)
+        if not args.out and before.get("state") == "out":
+            import nightorder
+            nightorder.ARMED.unlink(missing_ok=True)      # put away or covered: a chat recording it outside again must not bring the arming back
+        if args.brought_in:
+            import nightorder
+            nightorder.let_go()         # whatever a chat last pointed is not standing there now
         print(f"kit recorded {rec['state']}")
         if not args.bagged:         # covered outside: the page stays as it is
             page(args.out)

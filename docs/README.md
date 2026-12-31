@@ -118,7 +118,8 @@ Want to read or change the code: [Architecture](architecture.md).
 | [A night started from an ordinary chat](development/night-from-a-chat.md) | specification | How a chat's requests become a schedule, who may do what, and the risk; the guide is [here](chat.md). |
 | [Being listed in Claude's and ChatGPT's directories](development/public-directories.md) | specification | The public, reading-only connector: how it is made, what both directories ask for, what is left. Built, closed, nothing submitted. |
 | [The directories' rules](development/directory-rules.md) | checklist | Every rule of Anthropic's and OpenAI's directories, what meets it and what does not yet. Holds for every change to the public connector. |
-| [Privacy](development/relay-privacy.md) and [terms](development/relay-terms.md) of that connector | draft | To be published on the owner's go. |
+| [Privacy](development/relay-privacy.md), [terms](development/relay-terms.md) and [help](development/connector-help.md) of that connector | draft | To be published on the owner's go. |
+| [The directories' forms, answered](development/submission-answers.md) | draft | What goes in each field, the note to the reviewer and the walkthrough's shots. Nothing submitted. |
 | [MCP and the web API](agents/mcp.md) | reference | The interfaces for programs and chats, and which of them only read. |
 | [Claiming a find](agents/claiming.md) | guide | The agent fills the form, the person sends it. |
 | [Hardware notes](agents/hardware.md) | reference | For an agent at the equipment. |

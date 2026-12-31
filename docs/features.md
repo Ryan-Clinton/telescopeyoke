@@ -11,7 +11,7 @@ below says, in italics, how far it has been proven; the evidence is in
 the kit, sets up the evening, runs a night of several targets to the number of good frames you asked for, waits for gaps in the
 cloud, changes the plan, finds a fault, and parks. The night is a schedule on the telescope's computer, so the chat can be
 closed ([Operate your telescope from a chat](chat.md)). *Simulated: whole nights through real browser chats, 31 December
-2026. On a real telescope a chat can only ask.*
+2026. The same is there for a real telescope, once permitted and armed at its computer; no chat has moved one yet.*
 
 `./ty characterise` lists what a rig has had measured about itself so far
 (the camera's real exposure, the pointing error on each side, the polar
@@ -196,7 +196,7 @@ SHARE     status page · public live page · YouTube and Twitch broadcast with a
 
 **Reason** ([for programs and AI agents](agents/README.md))
 
-- 🤖 **Built to be operated with an AI agent**: every command answers in one JSON shape, `ty` is one front door, the web API and MCP server are read-only on a real telescope, and skills and specialist agents hold the routines
+- 🤖 **Built to be operated with an AI agent**: every command answers in one JSON shape, `ty` is one front door, the web API and MCP server are read-only, and skills and specialist agents hold the routines
 
 **Share** ([streaming](streaming.md))
 

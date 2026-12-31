@@ -24,7 +24,7 @@ flowchart TD
         scripts["scripts and ty"]
         console["console.py, app.py<br>(a plan, then a confirm)"]
         ro["serve.py, mcp_server.py<br>(read only)"]
-        chat["chatlink.py<br>(an ordinary chat: operates the simulated<br>telescope, asks a real one)"]
+        chat["chatlink.py<br>(an ordinary chat: asks, and<br>once permitted, operates)"]
     end
     scripts --> night["Night: schedule.py, patrol.py, shoot.py"]
     console --> scripts
@@ -54,8 +54,8 @@ night does not run on them yet.
 
 ## The shape of it: an ordinary chat at work
 
-**On the pretend telescope only.** On a real one `chatlink.py` offers the reading tools and refuses the rest, before
-any of this is reached ([validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
+Shown on the pretend telescope only. On a real one it is the same code, and no chat has used it to act yet
+([validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
 ```mermaid
 flowchart TD
@@ -70,7 +70,7 @@ flowchart TD
     tools --> jobs["jobs.py: runs on when the chat closes"] --> scripts["the same scripts a person types"]
     order --> schedule["schedule.py"] --> scripts
     safe --> scripts
-    scripts --> mount["mount.py: limits, lock, one owner"] --> sim["simulator.py"]
+    scripts --> mount["mount.py: limits, lock, one owner"] --> sim["the mount, or simulator.py"]
 ```
 
 A chat adds no second way of doing anything: each tool names a command that was there already, and the limits are
@@ -305,8 +305,8 @@ JSON records are written whole or not at all by `records.py`. The shapes of
   ([camera-session.md](camera-session.md)): a job asks for a temperature and never warms the camera.
 - **`policy.py`** classes every command as `read_only`, `local_write`,
   `hardware` or `external`; an unknown one counts as `hardware`.
-- **The web server and the local MCP server are read-only.** An ordinary chat (`chatlink.py`) can act on the simulated telescope, once
-  permitted and armed at the computer; on a real one it only reads. Buttons exist only in
+- **The web server and the local MCP server are read-only.** An ordinary chat (`chatlink.py`) reads, and can act once it has been
+  permitted and the telescope armed, both at the computer. Buttons exist only in
   `console.py`, which answers this computer, needs a key, and moves the mount
   on a confirmed plan.
 - **Calibration and science fail closed**: an unconfirmed filter, a sensor
@@ -363,10 +363,10 @@ a missed one fails only when that line runs.
 | [`console.py`](../scripts/console.py) | The server behind the application |
 | [`serve.py`](../scripts/serve.py) | Status page and read-only web API |
 | [`page.py`](../scripts/page.py) | The status page's layout |
-| [`mcp_server.py`](../scripts/mcp_server.py) | The MCP server: read-only by itself; `chatlink.py` adds the tools a permitted chat acts with, on the simulated telescope |
+| [`mcp_server.py`](../scripts/mcp_server.py) | The MCP server: read-only by itself; `chatlink.py` adds the tools a permitted chat acts with |
 | [`livestate.py`](../scripts/livestate.py) | The sky and the guiding now, each reading with its age |
 | [`publicview.py`](../scripts/publicview.py) | What the public connector's chats are answered: short, and without where the telescope is |
-| [`chatlink.py`](../scripts/chatlink.py) | The telescope's end of an ordinary AI chat: dials out to the relay, decides what that chat may do; on a real telescope, only read |
+| [`chatlink.py`](../scripts/chatlink.py) | The telescope's end of an ordinary AI chat: dials out to the relay, decides what that chat may do |
 | [`relay.py`](../scripts/relay.py), `relay-server/` | The web server's end: signs a chat in and passes its questions to the right telescope |
 | [`diagnose.py`](../scripts/diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |

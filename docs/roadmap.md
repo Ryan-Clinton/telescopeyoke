@@ -369,12 +369,12 @@ Later, if people ask for them:
 - Raspberry Pi or other small computer strapped to the telescope.
 - Controls on the web page, behind a login.
 - Other people's rigs joining a relay by themselves, from the Welcome screen. A chat asking a real telescope is built and used
-  ([how](chat.md)); the public, reading-only way in is built and closed: a telescope will get its own key with
-  `./ty chatlink join`. Next: opened, then submitted to [Claude's and ChatGPT's directories](development/public-directories.md).
+  ([how](chat.md)); the public way in, to ask and to operate, is built and closed: a telescope will get its own key with
+  `./ty chatlink join`. Next: made ready in every part, then the owner decides when it is opened and submitted to [Claude's and ChatGPT's directories](development/public-directories.md).
 - A whole night on a **real** telescope begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), agreed 30
   December 2026): built, and done whole from Claude and ChatGPT in a browser on the pretend telescope
-  ([31 December](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). On a real telescope it stays switched off; what it
-  waits for there is `./ty nightsetup` and a night with no agent proven under the real sky. Still to build: arming from a button in the application.
+  ([31 December](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). On a real telescope the code allows it, permitted and armed;
+  next are [the first moves](development/night-from-a-chat.md#the-first-moves-on-a-real-telescope), then `./ty nightsetup` under the real sky. Still to build: arming from a button in the application.
 - Letting an agent request a move over MCP, carried out only after a person
   approves that exact move (designed in `docs/agents/safety.md`, not built).
 - The MCP server moved onto the official MCP Python SDK, once people beyond the author rely on it. Today's hand-written one speaks the protocol directly to avoid a dependency;

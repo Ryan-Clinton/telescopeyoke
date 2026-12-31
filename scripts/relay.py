@@ -18,10 +18,11 @@ decided again on the rig. There are two doors, and a sign-in at one is no
 good at the other:
 
     /mcp    a person's own connector: what each chat may do is the rig's to say
-    /read   the public one, for the directories: the tools in PUBLIC and no others, whatever the rig offers. The
-            relay says what they are itself, so every telescope's are the same and none is told of a tool it lacks
+    /telescope   the public one, for the directories: the tools in PUBLIC, which read, and in ACTING, which run the telescope, and no
+            others, whatever the rig offers. The relay says what they are itself, so they are the same for everybody. Which chat
+            may use ACTING's is the rig's to say, and it says none until its owner permits one
 
-    GET  /.well-known/oauth-protected-resource[/mcp]    RFC 9728
+    GET  /.well-known/oauth-protected-resource[/mcp, /telescope]    RFC 9728
     GET  /.well-known/oauth-authorization-server        RFC 8414
     POST /oauth/register     RFC 7591. Only the callbacks in CALLBACKS; the client ID is its
                              own registration, signed, so nothing is stored for a stranger
@@ -29,16 +30,17 @@ good at the other:
                              (./ty chatlink code): that is the sign-in, and says which rig
     POST /oauth/token        PKCE S256; an access token for an hour, a refresh token used once
     POST /oauth/revoke       RFC 7009
-    POST /mcp, /read         JSON-RPC over Streamable HTTP, answered as plain JSON
+    POST /mcp, /telescope    JSON-RPC over Streamable HTTP, answered as plain JSON
     POST /rig/register       a new telescope's key, while registration is open
     POST /rig/next, /rig/answer, /rig/code, /rig/links, /rig/revoke, /rig/offers, /rig/rekey, /rig/delete      a rig, with its key
 
 Codes, keys and tokens are kept only as SHA-256. Standard library only, and
-nothing of TelescopeYoke's is imported: this one file is what is deployed.
+nothing of TelescopeYoke's is imported: this file, with relay_tools.json beside it, is what is deployed.
 """
 import argparse
 import base64
 import collections
+import functools
 import hashlib
 import hmac
 import html
@@ -54,15 +56,18 @@ import threading
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 CALLBACKS = re.compile(r"https://(claude\.ai|claude\.com)/api/mcp/auth_callback"
                        r"|https://chatgpt\.com/connector_platform_oauth_redirect"
                        r"|https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,100}")
 ORIGINS = ("https://claude.ai", "https://claude.com", "https://chatgpt.com")
-SCOPE = "telescope.read"
+READ, CONTROL = "telescope.read", "telescope.control"      # CONTROL only at the public door: at /mcp what a chat may do is the rig's alone to say
+SCOPES = {"mcp": (READ,), "telescope": (READ, CONTROL)}
+ACTING = Path(__file__).with_name("relay_tools.json")       # written by ./ty chattools --public
 METHODS = ("initialize", "ping", "tools/list", "tools/call", "resources/list", "resources/read")
 KEPT = ("initialize", "tools/list", "resources/list")       # the same whoever asks: told while the rig is away
-READING = ("initialize", "ping", "tools/list", "tools/call")        # at /read
+READING = ("initialize", "ping", "tools/list", "tools/call")        # at /telescope
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 PRIVACY = "https://ryanclinton.uk/projects/telescopeyoke/privacy/"
 A_DAY, RIGS_MOST = 40, 2000             # new telescopes: in a day, and in all
@@ -89,14 +94,14 @@ CREATE TABLE IF NOT EXISTS reviewers (login TEXT PRIMARY KEY, password TEXT NOT 
 """
 # Added to records that were there before: `own`, it registered itself; `offers`, a digest of who may do what there.
 ADDED = {"rigs": ("own INTEGER NOT NULL DEFAULT 0", "pretend INTEGER NOT NULL DEFAULT 0", "offers TEXT"),
-         "links": ("door TEXT NOT NULL DEFAULT 'mcp'",)}
+         "links": ("door TEXT NOT NULL DEFAULT 'mcp'", "scope TEXT NOT NULL DEFAULT 'telescope.read'")}
 
 
 def number(what, low, high):
     return {"type": "integer", "description": what, "minimum": low, "maximum": high}
 
 
-# The public door's tools: name: (what it does, its values, those required, reaches the public internet).
+# The public door's tools that read, for every chat: name: (what it does, its values, those required, reaches the public internet).
 # chatlink.py answers them through publicview.py, which keeps the answers short and leaves out where the telescope is.
 # A description says what a tool returns, and never what the AI should do: Anthropic's policy, 2F. The directories' rules, which hold for
 # every change here: docs/development/directory-rules.md.
@@ -122,9 +127,10 @@ PUBLIC = {
                           {"night": {"type": "string", "description": "YYYY-MM-DD; last night without it", "pattern": r"^\d{4}-\d\d-\d\d$"}}, [], False),
     "get_light_collected": ("How much light a target has had over all nights: each session's frames and minutes taken and kept, its filter and gain.",
                             {"target": {"type": "string", "description": "e.g. M31", "minLength": 1, "maxLength": 60}}, ["target"], False),
-    "get_picture": ("A picture from the user's telescope: its newest frame, the stack so far, or a finished picture of a target.",
-                    {"which": {"type": "string", "enum": ["newest_frame", "stack", "finished"], "description": "which picture"},
-                     "target": {"type": "string", "description": "for finished: its target", "minLength": 1, "maxLength": 60}}, ["which"], False),
+    "get_picture": ("A picture from the user's telescope: its newest frame, the stack so far, a finished picture of a target, or the guiding graph.",
+                    {"which": {"type": "string", "enum": ["newest_frame", "stack", "finished", "combined", "guiding", "landmark", "look_around"], "description":
+                               "which picture; combined is every night of a target in one, and landmark and look_around are of what is round the telescope"},
+                     "target": {"type": "string", "description": "for finished and combined: its target", "minLength": 1, "maxLength": 60}}, ["which"], False),
     "check_equipment": ("Which parts of the telescope answer (mount, camera, plate solver, planner) and what is wrong with any that do not.", {}, [], False),
 }
 
@@ -133,9 +139,17 @@ def public_tools():
     named = {name: name.replace("_", " ").capitalize() for name in PUBLIC}
     return [{"name": name, "title": named[name], "description": what,
              "inputSchema": {"type": "object", "properties": values, "required": needed, "additionalProperties": False},
-             "securitySchemes": [{"type": "oauth2", "scopes": [SCOPE]}],
+             "securitySchemes": [{"type": "oauth2", "scopes": [READ]}],
              "annotations": {"title": named[name], "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": online}}
-            for name, (what, values, needed, online) in PUBLIC.items()]
+            for name, (what, values, needed, online) in PUBLIC.items()] + [
+        {"name": name, "title": its["annotations"]["title"], **its, "securitySchemes": [{"type": "oauth2", "scopes": [READ, CONTROL]}]}
+        for name, its in acting().items()]
+
+
+@functools.cache
+def acting():
+    """The tools for a chat its telescope's owner has permitted."""
+    return json.loads(ACTING.read_text(encoding="utf-8"))
 
 
 def public_answer(method, params):
@@ -145,8 +159,11 @@ def public_answer(method, params):
     asked = params.get("protocolVersion")
     return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},
             "serverInfo": {"name": "telescopeyoke", "title": "TelescopeYoke", "version": "1.0"},
-            "instructions": "Readings from the user's own telescope, through the TelescopeYoke software on its computer. Nothing here moves the "
-                            "telescope or changes anything. Live readings carry a state and an age. Times ending in Z are UTC."}
+            "instructions": "The user's own telescope, through the TelescopeYoke software on its computer. " + ", ".join(PUBLIC) + " read it. The other "
+                            "tools answer a chat that the telescope's owner has permitted at its computer, and those that use the camera or move the "
+                            "telescope also need it armed there for the night. A night that has been started runs on the telescope's computer: it goes on, "
+                            "and parks, with the chat closed. Something that takes minutes returns a task, which get_task follows. Live readings carry a "
+                            "state and an age. Times ending in Z are UTC."}
 
 
 def digest(text):
@@ -298,7 +315,7 @@ class OAuth:
         self.store, self.origin, self.resource = store, origin, origin + "/mcp"
 
     def resource_metadata(self, door="mcp"):
-        return {"resource": f"{self.origin}/{door}", "authorization_servers": [self.origin], "scopes_supported": [SCOPE],
+        return {"resource": f"{self.origin}/{door}", "authorization_servers": [self.origin], "scopes_supported": list(SCOPES[door]),
                 "bearer_methods_supported": ["header"], "resource_name": "TelescopeYoke"}
 
     def server_metadata(self):
@@ -307,7 +324,7 @@ class OAuth:
                 "registration_endpoint": o + "/oauth/register", "revocation_endpoint": o + "/oauth/revoke",
                 "response_types_supported": ["code"], "grant_types_supported": ["authorization_code", "refresh_token"],
                 "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"],
-                "revocation_endpoint_auth_methods_supported": ["none"], "scopes_supported": [SCOPE],
+                "revocation_endpoint_auth_methods_supported": ["none"], "scopes_supported": [READ, CONTROL],
                 "authorization_response_iss_parameter_supported": True}
 
     def sign(self, text):
@@ -322,7 +339,7 @@ class OAuth:
         claims = b64(json.dumps({"r": uris, "n": name}, separators=(",", ":")).encode())
         return 201, {"client_id": f"{claims}.{self.sign(claims)}", "client_id_issued_at": int(time.time()), "client_name": name,
                      "redirect_uris": uris, "grant_types": ["authorization_code", "refresh_token"],
-                     "response_types": ["code"], "token_endpoint_auth_method": "none", "scope": SCOPE}
+                     "response_types": ["code"], "token_endpoint_auth_method": "none", "scope": f"{READ} {CONTROL}"}
 
     def client(self, client_id):
         claims, _, signature = str(client_id).partition(".")
@@ -341,7 +358,7 @@ class OAuth:
         client = self.client(query.get("client_id", ""))
         if not client or query.get("redirect_uri") not in client["r"]:
             raise ValueError("not a chat this relay knows")
-        ask = {k: query[k] for k in ("client_id", "redirect_uri", "state", "code_challenge", "resource") if query.get(k)}
+        ask = {k: query[k] for k in ("client_id", "redirect_uri", "state", "code_challenge", "resource", "scope") if query.get(k)}
         if query.get("response_type") != "code":
             return None, self.back(ask, error="unsupported_response_type")
         if query.get("code_challenge_method") != "S256" or not CHALLENGE.fullmatch(query.get("code_challenge", "")):
@@ -349,13 +366,14 @@ class OAuth:
         door = self.door(query.get("resource"))
         if not door:
             return None, self.back(ask, error="invalid_target")
-        return dict(ask, name=client["n"], door=door), None
+        asked = ask.get("scope", "").split()        # all of the door's when it does not say; never more than it asks for
+        return dict(ask, name=client["n"], door=door, granted=" ".join(s for s in SCOPES[door] if s == READ or not asked or s in asked)), None
 
     def door(self, resource):
         """Which door a sign-in is for, or None for one that is not here."""
         if not resource or resource.rstrip("/") in (self.resource, self.origin):
             return "mcp"
-        return "read" if resource.rstrip("/") == self.origin + "/read" else None
+        return "telescope" if resource.rstrip("/") == self.origin + "/telescope" else None
 
     def allow(self, ask, typed, login="", password=""):
         """Where to send the browser once a good one-time code is typed (or, at the public door, a reviewer's login), or None."""
@@ -363,13 +381,13 @@ class OAuth:
             pair = s.one("SELECT rig FROM pairs WHERE code = ? AND expires > ?", digest(tidy(typed)), time.time())
             if pair:
                 s.do("DELETE FROM pairs WHERE rig = ?", pair["rig"])
-            elif ask["door"] == "read" and login:
+            elif ask["door"] == "telescope" and login:
                 pair = s.one("SELECT rig FROM reviewers JOIN rigs ON rigs.id = rig WHERE login = ? AND password = ? AND pretend", login, digest(password))
             if not pair:
                 return None
             link, code, now = secrets.token_hex(8), secrets.token_urlsafe(32), time.time()
-            s.do("INSERT INTO links (id, rig, client, host, made, door) VALUES (?, ?, ?, ?, ?, ?)", link, pair["rig"], ask["name"],
-                 urllib.parse.urlsplit(ask["redirect_uri"]).hostname, now, ask["door"])
+            s.do("INSERT INTO links (id, rig, client, host, made, door, scope) VALUES (?, ?, ?, ?, ?, ?, ?)", link, pair["rig"], ask["name"],
+                 urllib.parse.urlsplit(ask["redirect_uri"]).hostname, now, ask["door"], ask["granted"])
             s.do("DELETE FROM codes WHERE expires < ?", now)
             s.do("INSERT INTO codes VALUES (?, ?, ?, ?, ?, ?)", digest(code), link, ask["client_id"], ask["redirect_uri"],
                  ask["code_challenge"], now + CODE_S)
@@ -412,7 +430,8 @@ class OAuth:
         s.do("DELETE FROM tokens WHERE expires < ?", now)
         for token, kind, life in ((access, "access", ACCESS_S), (refresh, "refresh", REFRESH_S)):
             s.do("INSERT INTO tokens VALUES (?, ?, ?, ?, ?, NULL)", digest(token), kind, link, client, now + life)
-        return {"access_token": access, "token_type": "Bearer", "expires_in": ACCESS_S, "refresh_token": refresh, "scope": SCOPE}
+        return {"access_token": access, "token_type": "Bearer", "expires_in": ACCESS_S, "refresh_token": refresh,
+                "scope": s.one("SELECT scope FROM links WHERE id = ?", link)["scope"]}
 
     def revoke(self, form):
         """RFC 7009: the token's whole connection; 200 whether or not it was one."""
@@ -522,11 +541,14 @@ button[value=allow]{{background:#e6e9ef;color:#0b0f17}}code{{background:#141a26;
 
 def consent(ask, problem=""):
     e = html.escape
-    fields = {"response_type": "code", "code_challenge_method": "S256", **{k: v for k, v in ask.items() if k not in ("name", "door")}}
+    fields = {"response_type": "code", "code_challenge_method": "S256", **{k: v for k, v in ask.items() if k not in ("name", "door", "granted")}}
     hidden = "".join(f'<input type="hidden" name="{e(k)}" value="{e(v)}">' for k, v in fields.items())
     host = e(urllib.parse.urlsplit(ask["redirect_uri"]).hostname or "")
-    public = ask["door"] == "read"
-    more = ("It can only read. It cannot move the telescope, use the camera or change anything." if public else
+    public = ask["door"] == "telescope"
+    more = ("It can only read. It cannot move the telescope, use the camera or change anything." if public and CONTROL not in ask["granted"] else
+            "<b>It also asks to operate it</b>: to move it, use its camera, run a night, and change its settings and schedule. "
+            "That stays off until you permit this chat on the telescope's computer, with <code>./ty chatlink permit</code>, and moving the telescope or using "
+            "its camera also needs it armed there for the night." if public else
             "It can only read. It cannot move the telescope, use the camera or change anything, unless someone at the telescope's computer "
             "separately permits this chat to run a night.")
     also = (f"""<details><summary>Sign in with a test account</summary><p>For reviewers. It opens a pretend telescope.</p>
@@ -618,17 +640,17 @@ class Handler(BaseHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
             return self.send(200, self.oauth.resource_metadata())
-        if path == "/.well-known/oauth-protected-resource/read":
-            return self.send(200, self.oauth.resource_metadata("read"))
+        if path == "/.well-known/oauth-protected-resource/telescope":
+            return self.send(200, self.oauth.resource_metadata("telescope"))
         if path == "/.well-known/openai-apps-challenge":
             token = self.oauth.store.setting("challenge")
             return self.send(200, token, "text/plain") if token else self.send(404, {"error": "not_found"})
-        if path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/oauth-authorization-server/read"):
+        if path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/oauth-authorization-server/telescope"):
             return self.send(200, self.oauth.server_metadata())
         if path == "/oauth/authorize":
             got = urllib.parse.parse_qs(query, max_num_fields=30)
             return self.authorize({k: v[0] for k, v in got.items() if len(v) == 1})
-        if path in ("/mcp", "/read"):
+        if path in ("/mcp", "/telescope"):
             return self.send(405, {"error": "method_not_allowed"}, Allow="POST") if self.oauth.holder(
                 self.headers.get("Authorization"), path[1:]) else self.unauthorised(path[1:])
         if path == "/health":
@@ -644,7 +666,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.partition("?")[0]
-        if path in ("/mcp", "/read"):
+        if path in ("/mcp", "/telescope"):
             return self.mcp(path[1:])
         if path.startswith("/rig/"):
             return self.rig(path[5:])
@@ -688,12 +710,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(403, consent(ask, "That code is not right, or its ten minutes are over. Make a new one and try again."),
                          "text/html; charset=utf-8")
 
-    def unauthorised(self, door="mcp"):
-        had = ', error="invalid_token"' if self.headers.get("Authorization") else ""
+    def unauthorised(self, door="mcp", short=False):
+        """No good sign-in (401), or with `short` a good one that did not ask to operate the telescope (403, RFC 6750 3.1)."""
+        had = ', error="insufficient_scope"' if short else ', error="invalid_token"' if self.headers.get("Authorization") else ""
         self.close_connection = True        # a body may not have been read
-        where = self.oauth.origin + "/.well-known/oauth-protected-resource" + ("/read" if door == "read" else "")
-        self.send(401, {"error": "invalid_token" if had else "unauthorized"}, WWW_Authenticate=(
-            f'Bearer resource_metadata="{where}", scope="{SCOPE}"{had}'))
+        where = self.oauth.origin + "/.well-known/oauth-protected-resource" + ("/telescope" if door == "telescope" else "")
+        self.send(403 if short else 401, {"error": "insufficient_scope" if short else "invalid_token" if had else "unauthorized"}, WWW_Authenticate=(
+            f'Bearer resource_metadata="{where}", scope="{" ".join(SCOPES[door])}"{had}'))
 
     def mcp(self, door):
         origin = self.headers.get("Origin")
@@ -716,16 +739,18 @@ class Handler(BaseHTTPRequestHandler):
             return fail(-32600, "Invalid request")
         if ident is None or not isinstance(method, str):
             return self.send(202)                       # a notification, or an answer to nothing we asked
-        if method not in (READING if door == "read" else METHODS):
+        if method not in (READING if door == "telescope" else METHODS):
             return fail(-32601, "Method not found")
         if method == "ping":
             return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": {}})
-        if door == "read":
+        if door == "telescope":
             params = message.get("params") if isinstance(message.get("params"), dict) else {}
             if method != "tools/call":
                 return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": public_answer(method, params)})
-            if not isinstance(params.get("name"), str) or params["name"] not in PUBLIC:
+            if not isinstance(params.get("name"), str) or params["name"] not in PUBLIC and params["name"] not in acting():
                 return fail(-32602, "There is no such tool.")
+            if params["name"] in acting() and CONTROL not in link["scope"].split():
+                return self.unauthorised(door, short=True)
             # Rebuilt, so that nothing else a chat sends goes on to a telescope.
             message = {"jsonrpc": "2.0", "id": ident, "method": method, "params": {"name": params["name"], "arguments": params.get("arguments")}}
         began = time.monotonic()
@@ -744,7 +769,8 @@ class Handler(BaseHTTPRequestHandler):
         words = {"away": f"The telescope's computer is not connected (last heard from: {seen}). It may be off, asleep or without internet. "
                          "Nothing is known of the telescope or its sky now; its own night's work does not depend on this connection.",
                  "busy": "The telescope's computer has too many questions waiting. Try again in a minute.",
-                 "slow": "The telescope's computer took too long to answer. It is connected; try again, or ask for less."}[got]
+                 "slow": "The telescope's computer took too long to answer. It is connected. What was asked for may still have been done: the telescope's "
+                         "state and tasks say so."}[got]
         if method == "tools/call":
             return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": {"content": [{"type": "text", "text": words}], "isError": True}})
         return fail(-32000, words)

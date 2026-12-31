@@ -21,7 +21,7 @@ There are two ways to run it by talking to it:
 |---|---|---|
 | Where you talk | in a browser | Claude Code or Codex, on the laptop at the telescope |
 | Best for | someone who wants to observe, not to run software | the whole kit, and changing how it works |
-| How far proven | whole nights on a **simulated** telescope; on a real one it can **only ask**, for now | most of the author's **real** nights since October |
+| How far proven | whole nights on a **simulated** telescope; a real one has only been **asked**, not yet moved | most of the author's **real** nights since October |
 | Can you use it today | the demo, through a relay you run yourself | yes |
 | Start | [Operate it from a chat](docs/chat.md) | [With an AI agent](#with-an-ai-agent) |
 
@@ -199,7 +199,7 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   which bolt to turn and how far, runs the night you asked for, finds out why the
   frames stopped, changes the plan and parks. [How](docs/chat.md).
   *Simulated: whole nights by both, 31 December. On a real
-  telescope a chat can only ask, not act.*
+  telescope chats have only asked so far: none has moved one yet.*
 - **A coding agent runs the night, beyond answering questions.** You agree the objective;
   the agent writes the briefing, builds the schedule, watches the frames,
   replans when cloud comes and hands over to a fresh session.

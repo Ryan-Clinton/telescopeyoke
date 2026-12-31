@@ -4,6 +4,7 @@
     ./ty chattools            every tool, and how far it reaches
     ./ty chattools --missing  the project's commands no chat reaches, each with its reason
     ./ty chattools --try      every tool that only reads, asked for real: how long it took and what came back
+    ./ty chattools --public   write the public connector's list of tools that act, for the relay (publicview.ACTS)
     ./ty chattools --json     the lists
 
 One table. A tool has a name, values that are checked, and one of this project's own commands: nothing a chat sends is ever a
@@ -164,6 +165,12 @@ def stop_task(a):
         return begin("keeper-stop", ["keeper", "stop"])         # warmed slowly, never cut off
     if not name.startswith("chat-") and name not in {job for job, _ in SERVICES.values()}:
         refuse("Only a task a chat started, or a service, is stopped from here. A night is ended with stop_night.")
+    if name == SERVICES["mount_link"][0]:
+        import nightorder
+        kept = nightorder.left()
+        if (kept and not kept.get("closed")) or schedule_running() or nightorder.using():       # the motors go on without it, out of reach
+            refuse("The mount may be tracking, and without its link nothing here could stop it. End the night or stop_mount first, then ask again in "
+                   "ten minutes.")
     try:
         return {"said": jobs.stop(found)}
     except SystemExit as problem:
@@ -243,10 +250,24 @@ def security_picture(a):
 def settings(a):
     here = config.hardware() if config.DEMO or not config.FILE.exists() else config.load()
     return {"settings": [{"section": s, "key": k, "label": label, "value": config.section_of(here, s).get(k), "kind": kind, "help": note,
-                          "limits": limits} for s, k, label, kind, note, limits in config.SETTINGS]}
+                          "limits": limits, "from_a_chat": settable(s, k)} for s, k, label, kind, note, limits in config.SETTINGS]}
+
+
+# What a chat may set. The rest are set at the telescope's computer: the site and its clock, which the Sun and height limits are worked
+# out from; how the mount is reached and how fast it turns; how far the focuser may run; the names of programs, drivers and devices, which
+# are run; and what is filmed or shown to the public.
+SETTABLE = {"imaging": None, "plan": None, "scope": None, "horizon": None, "filterwheel": None, "cameras.183m": None,
+            "camera": {"offset", "readout_speed", "setup", "bit_depth", "pixel_size_um", "width", "height"},
+            "mount": {"feet_apart_cm", "tripod_cm_per_degree", "latitude_degrees_per_mark", "nudge_check"}}
+
+
+def settable(section, key):
+    return section in SETTABLE and (SETTABLE[section] is None or key in SETTABLE[section])
 
 
 def change_setting(a):
+    if not settable(a["section"], a["key"]):
+        refuse(f"{a['section']}.{a['key']} is not set from a chat: it is set at the telescope's computer, in Settings or config.toml.")
     value = config.checked(a["section"], a["key"], a.get("value"))
     if config.DEMO:
         return {"changed": False, "would_be": value, "note": "The pretend telescope keeps the example's settings: checked, not written."}
@@ -332,7 +353,7 @@ TOOLS = {
                  ["bearing", "height"], lambda a: ["mount", "point", f"{a['bearing']:g}", f"{a['height']:g}"], "dry task"),
     "nudge_axis": ("move", "Turn one axis a few degrees, for the person to see or hear it.",
                    {"axis": one_of("which", "ra", "dec"), "degrees": number("how far", 1, 10)}, ["axis", "degrees"],
-                   lambda a: ["mount", "jog", a["axis"], f"{a['degrees']:g}"], "task"),
+                   lambda a: ["mount", "jog", a["axis"], f"{a['degrees']:g}"], "dry task"),
     "go_home": ("move", "Send the telescope to its home position.", {}, [], ["mount", "home"], "dry task"),
     "stop_mount": ("always", "Stop the mount now, tracking included.", {}, [], ["mount", "stop"], "answer"),
     "measure_polar_alignment": ("move", "Measure the polar axis by three plate solves: which bolt the person turns, which way and how far. Run it again with what they "
@@ -509,7 +530,7 @@ WHY_NOT = {
 
 # What a chat is told of a tool beyond its level, by its worst case: that it replaces something kept, or sends or shows the public what
 # cannot be taken back (start_service can go live on YouTube); and that it goes to the public internet.
-OVERWRITES = {"record_answers", "change_setting", "record_home", "go_to_true_home", "dismiss_candidate", "message_phone", "start_service"}
+OVERWRITES = {"record_answers", "change_setting", "record_home", "go_to_true_home", "dismiss_candidate", "message_phone", "start_service", "make_reference"}
 ONLINE = {"get_outlook", "get_cloud_report", "get_cloud_history", "get_rain", "get_observing_requests", "find_transients", "find_transits",
           "measure_transit", "measure_star", "find_variables", "watch_star", "patrol_field", "report_candidate", "search_run", "search_star_archive",
           "get_new_papers", "message_phone", "start_service"}
@@ -545,10 +566,7 @@ def argv(name, given):
 
 def schedule_running():
     import schedule
-    try:
-        return schedule.alive(schedule.RUNNER.read_text(encoding="utf-8").strip())
-    except OSError:
-        return False
+    return schedule.runner() is not None
 
 
 def allowed(name, given=None):
@@ -561,9 +579,40 @@ def allowed(name, given=None):
         why = nightorder.unarmed(moving=level != "camera")
         if why:
             refuse(f"Not started: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
+    if level == "move" and not config.DEMO:
+        import moved
+        doubt = moved.doubt()       # what a person beside it may still do, somebody elsewhere may not
+        if doubt:
+            refuse(f"Not moved from a chat: where the telescope points is in doubt {doubt}. Home recorded with the tube there "
+                   "(record_home), once somebody at it says it is, settles that.", "MOUNT_NOT_MOVING")
+    if name == "record_home" and not config.DEMO:
+        at_its_home(nightorder)
     night = nightorder.state()["running"] if level in ("camera", "move") and name not in DURING else None
     if night and not night["paused"] and not night.get("stopped"):
         refuse("A night is running and has the mount and the camera: pause it, change it or stop it first.", "NIGHT_RUNNING")
+    if level in ("camera", "move") and name not in DURING and not night and schedule_running():
+        import schedule
+        if not schedule.lent():
+            refuse("A schedule made at the telescope's computer is running and has the mount and the camera: stop_night ends it.", "NIGHT_RUNNING")
+
+
+def at_its_home(nightorder):
+    """Home is what every limit is counted from. From a chat it is recorded only where the telescope may be moved, with the mount still, and not
+    where the mount itself says the tube is somewhere else. A mount whose place is in doubt cannot say: there the person's word is all there is."""
+    import moved
+    import schedule
+    why = nightorder.unarmed()
+    if why:
+        refuse(f"Not recorded: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
+    at = schedule.mount_state()
+    if not at:
+        refuse("Not recorded: the mount did not say where it is. Either it is not answering or it has no home yet, which is recorded at the telescope's "
+               "computer the first time.", "MOUNT_NOT_MOVING")
+    if at["state"] != "stopped":
+        refuse("Not recorded: the mount has to be still first. stop_mount stops it.", "MOUNT_NOT_MOVING")
+    if not at["at_home"] and not moved.doubt():
+        refuse("Not recorded: by its own count the mount is not at home. go_home sends it there. If the tube is at home and the count is wrong, it is "
+               "recorded at the telescope's computer.", "MOUNT_NOT_MOVING")
 
 
 def begin(name, command, kind="finite"):
@@ -625,7 +674,12 @@ def work(name, given):
         refuse(str(problem))
     if "dry" in how:
         answered([*its, "--dry-run"])
-    return begin(f"chat-{name.replace('_', '-')}", its) if "task" in how else answered(its, asking=TOOLS[name][0] in ("read", "look"))
+    if "task" not in how:
+        return answered(its, asking=TOOLS[name][0] in ("read", "look"))
+    if TOOLS[name][0] == "move":
+        import nightorder
+        nightorder.watched(begin)
+    return begin(f"chat-{name.replace('_', '-')}", its)
 
 
 def call(name, given, by):
@@ -646,6 +700,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--missing", action="store_true", help="the commands no chat reaches, and why")
     ap.add_argument("--try", dest="tried", action="store_true", help="ask every tool that only reads")
+    ap.add_argument("--public", action="store_true", help="write the public connector's list for the relay")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
@@ -658,6 +713,9 @@ def main():
         return {"tool": name, "ok": got["ok"], "seconds": round(time.time() - began, 1), "characters": len(said), "said": said[:110]}
 
     def table():
+        if args.public:
+            import publicview
+            return publicview.write_listing()
         if args.tried:
             from concurrent.futures import ThreadPoolExecutor
             with ThreadPoolExecutor(4) as four:

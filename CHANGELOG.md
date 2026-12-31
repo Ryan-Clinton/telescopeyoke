@@ -10,7 +10,8 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
 
 - **Operate a telescope through conversation, from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)), with no coding agent: setup, focus and
   bolts with you at the mount, a night's plan and changes to it, cloud waited out, faults, darks and results. The night goes on with the
-  chat closed. Both have run whole nights on the simulated telescope ([what has been shown](docs/chat.md#what-has-been-shown)). On a real telescope a chat still only reads.
+  chat closed. Both have run whole nights on the simulated telescope ([what has been shown](docs/chat.md#what-has-been-shown)). On a real telescope the same tools are there for a chat you permit and arm for at its
+  computer; none has moved one yet.
 - **The pretend camera sees real fields**: a target's own stars from Gaia and its galaxy from the DSS2 survey, with noise, hot pixels, dim corners
   and dust, so its darks, bias and flats have something to correct. A night on the simulator now ends in a Siril picture. With no network it shows made-up stars, as before.
 - **The pretend telescope has the rest of its kit**: a filter wheel, a motor focuser, a security camera, roofs and a lamp for landmarks and the skyline,

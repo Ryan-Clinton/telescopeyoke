@@ -431,42 +431,28 @@ def test_a_permission_taken_back_is_not_told_again_while_away(site):
     assert names(site.mcp(token, "tools/list")[1]) == ["get_status"]
 
 
-def test_the_public_door_only_reads(site):
-    with Offering(site, "one") as rig:
-        token = site.tokens(rig.key, door="read")[1]["access_token"]
-        rig.permitted = (site.store.links(rig.id)[0]["id"],)                # even one somebody permitted
-        tools = site.mcp(token, "tools/list", door="read")[1]["result"]["tools"]
-        assert {t["name"] for t in tools} == set(relay.PUBLIC) and all(t["annotations"]["readOnlyHint"] and t["title"] for t in tools)
-        for name in ("park_now", "go_to", "get_procedure", "get_agent_context", None, ["get_status"]):
-            assert "error" in site.mcp(token, params={"name": name}, door="read")[1]
-        assert "error" in site.mcp(token, "resources/read", {"uri": "telescope://status"}, door="read")[1]
-        assert not rig.got                                                  # none of that reached the telescope
-        site.mcp(token, params={"name": "get_status", "arguments": {}, "_meta": {"x": "y"}}, door="read")
-        assert rig.got[0]["door"] == "read" and rig.got[0]["message"]["params"] == {"name": "get_status", "arguments": {}}
-    away(site, rig)
-    assert len(site.mcp(token, "tools/list", door="read")[1]["result"]["tools"]) == len(relay.PUBLIC)
-
-
 def test_a_sign_in_at_one_door_is_no_good_at_the_other(site):
     key = site.store.add("one")[1]
-    client, read = site.tokens(key, door="read")
+    client, read = site.tokens(key, door="telescope")
     private = site.tokens(key)[1]
-    assert site.mcp(read["access_token"])[0] == 401 and site.mcp(private["access_token"], door="read")[0] == 401
-    status, _, headers = site.mcp("no", door="read")
-    assert status == 401 and headers["WWW-Authenticate"].count("/.well-known/oauth-protected-resource/read") == 1
-    assert site.ask("GET", "/.well-known/oauth-protected-resource/read")[1]["resource"] == site.origin + "/read"
+    assert site.mcp(read["access_token"])[0] == 401 and site.mcp(private["access_token"], door="telescope")[0] == 401
+    status, _, headers = site.mcp("no", door="telescope")
+    assert status == 401 and headers["WWW-Authenticate"].count("/.well-known/oauth-protected-resource/telescope") == 1
+    assert site.ask("GET", "/.well-known/oauth-protected-resource/telescope")[1]["resource"] == site.origin + "/telescope"
     ask = {"grant_type": "refresh_token", "refresh_token": read["refresh_token"], "client_id": client}
     assert site.ask("POST", "/oauth/token", {**ask, "resource": site.origin + "/mcp"})[0] == 400
-    assert site.ask("POST", "/oauth/token", {**ask, "resource": site.origin + "/read"})[0] == 200
+    assert site.ask("POST", "/oauth/token", {**ask, "resource": site.origin + "/telescope"})[0] == 200
 
 
 def test_the_public_descriptions_describe_and_do_not_direct():
     said = json.dumps(relay.public_tools()) + relay.public_answer("initialize", {})["instructions"]
     for word in ("first", "must", "always", "never", "you ", "before ", "./ty", "ask the person", "call "):
-        assert word not in said.replace("best first", ""), word
+        for noun in ("best first", "first setup", "first moves", "first-light"):
+            said = said.replace(noun, "")
+        assert word not in said, word
 
 
-def signs_in(site, login, password, door="read"):
+def signs_in(site, login, password, door="telescope"):
     ask = {**site.request(site.client(), resource=f"{site.origin}/{door}"), "action": "allow", "pair": "", "login": login, "password": password}
     return site.ask("POST", "/oauth/authorize", ask)[0] == 303
 
@@ -479,7 +465,8 @@ def test_the_package_keeps_to_the_directories_limits():
     said, cases = ours["interface"], ours["review"]["test_cases"]
     assert len(said["displayName"]) <= 30 and len(said["shortDescription"]) <= 30 and len(said["longDescription"]) <= 2000
     assert len(said["defaultPrompt"]) == 3 and all(len(p) <= 128 for p in said["defaultPrompt"]) and (here / said["logo"]).exists()
-    assert len(cases["positive"]) == 5 and len(cases["negative"]) == 3 and {c["tools_triggered"] for c in cases["positive"]} <= set(relay.PUBLIC)
+    assert len(cases["positive"]) == 5 and len(cases["negative"]) == 3 and {
+        n for c in cases["positive"] for n in c["tools_triggered"].split(", ")} <= {t["name"] for t in relay.public_tools()}
     words = " ".join([kept["description"], said["shortDescription"], said["longDescription"]]).lower().split()
     assert not {"free", "price", "trial", "discount", "best", "mcp"} & {w.strip(".,:;") for w in words}
     assert "password" not in json.dumps(kept).lower() and len(server) == 1
@@ -507,7 +494,7 @@ def test_a_telescope_joins_by_itself_only_while_that_is_open(site, monkeypatch):
     site.store.setting("open", "1")
     monkeypatch.setattr(relay, "A_DAY", 2)
     status, got, _ = joins()
-    assert status == 201 and site.tokens(got["key"], door="read")[1]["access_token"]
+    assert status == 201 and site.tokens(got["key"], door="telescope")[1]["access_token"]
     assert joins("x" * 500)[1]["name"] == "x" * 40 and joins()[0] == 429
     assert site.ask("POST", "/rig/register", "{")[0] == 400
     site.store.setting("open", "")
@@ -589,15 +576,7 @@ def test_every_tool_offered_says_it_only_reads():
 
 
 def at_the_public_door(tool, method="tools/call", /, **arguments):
-    return chatlink.answer({"id": 1, "method": method, "params": {"name": tool, "arguments": arguments}}, "a chat", "link", "read")
-
-
-def test_the_telescope_itself_keeps_the_public_door_to_reading(monkeypatch, log):
-    monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)            # even for a chat permitted here
-    for name in ("park_now", "start_night", "go_to", "get_procedure", "get_agent_context", "get_settings", None):
-        assert "error" in at_the_public_door(name)
-    assert "error" in at_the_public_door(None, "tools/list") and "error" in at_the_public_door(None, "resources/read")
-    assert set(relay.PUBLIC) <= set(mcp_server.TOOLS) | {n for n, t in chattools.TOOLS.items() if t[0] == "read"}
+    return chatlink.answer({"id": 1, "method": method, "params": {"name": tool, "arguments": arguments}}, "a chat", "link", "telescope")
 
 
 def test_a_public_answer_does_not_say_where_the_telescope_is(monkeypatch, log):

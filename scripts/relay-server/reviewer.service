@@ -1,6 +1,8 @@
 # The pretend telescope a directory's reviewer signs in to: /etc/systemd/system/telescopeyoke-reviewer.service on brokerblitzer.
 # TelescopeYoke's demo, joined to the relay like any other telescope. It has no hardware, and nothing of a real telescope's.
-# Its code is /opt/telescopeyoke-reviewer (git archive), its night and its key /var/lib/telescopeyoke-reviewer (sample.sh).
+# Its code is /opt/telescopeyoke-reviewer (git archive), its night and its key /var/lib/telescopeyoke-reviewer (sample.sh, as data.fresh).
+# TY_DEMO_OPEN: a reviewer has nobody at its computer to permit a chat or arm it, so both are given. The code heeds it in the demo only.
+# It starts afresh every day, so one reviewer never finds what another left.
 [Unit]
 Description=TelescopeYoke: the pretend telescope for directory reviewers
 After=network-online.target telescopeyoke-relay.service
@@ -8,10 +10,12 @@ After=network-online.target telescopeyoke-relay.service
 [Service]
 User=ty-reviewer
 WorkingDirectory=/opt/telescopeyoke-reviewer
-Environment=PATH=/opt/telescopeyoke-reviewer/venv/bin:/usr/bin:/bin TY_DEMO=1 HOME=/var/lib/telescopeyoke-reviewer TY_DATA=/var/lib/telescopeyoke-reviewer/data PYTHONDONTWRITEBYTECODE=1
+Environment=PATH=/opt/telescopeyoke-reviewer/venv/bin:/usr/bin:/bin TY_DEMO=1 TY_DEMO_OPEN=1 HOME=/var/lib/telescopeyoke-reviewer TY_DATA=/var/lib/telescopeyoke-reviewer/data PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=/bin/sh -c 'rm -rf /var/lib/telescopeyoke-reviewer/data /var/lib/telescopeyoke-reviewer/.local && cp -a /var/lib/telescopeyoke-reviewer/data.fresh /var/lib/telescopeyoke-reviewer/data'
 ExecStart=/opt/telescopeyoke-reviewer/venv/bin/python3 -u scripts/chatlink.py serve
 Restart=always
 RestartSec=10
+RuntimeMaxSec=1d
 MemoryMax=1500M
 CPUQuota=150%
 TasksMax=200

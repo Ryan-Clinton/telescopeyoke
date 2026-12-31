@@ -23,3 +23,8 @@ def test_trip_then_outcome_matched_by_words(tmp_path, monkeypatch):
     diagnose.found(n, "no dew", "LED out of frame", "no", "yes", "look at the frames")
     assert diagnose.past(["dew"])[0]["outcome"]["cause"] == "LED out of frame"
     assert diagnose.past(["focuser"]) == []
+
+
+def test_cameras_that_were_not_opened_are_not_blamed():
+    assert any("neither camera" in s for s in diagnose.leads({}, {}))
+    assert not diagnose.leads({}, {}, fresh=False)

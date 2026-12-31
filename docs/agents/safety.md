@@ -20,8 +20,9 @@ The limits, the lock file and the handset check are in `mount.py`, in
 tried in the demo against `simulator.py` and proven at the telescope
 (`docs/validation.md`). Automated tests cover pieces of this, with the motion lock and
 the night's end among them; they are no substitute for either. The web API and the MCP server offer no
-motion at all, nor does what a chat elsewhere reaches (`chatlink.py`, which refuses
-every move in its own process as well: [Operate from a chat](../chat.md)). The control console (`console.py`) offers motion to a person
+motion at all. A chat elsewhere (`chatlink.py`) may ask for a move once its owner has permitted that chat and armed the telescope, both at this
+computer; the move is then a command of its own, with every check here, and `chatlink.py` refuses any in its own process
+([what stands between a chat and the mount](../development/night-from-a-chat.md#what-stands-between-a-chat-and-the-mount)). The control console (`console.py`) offers motion to a person
 at this computer only: it listens on `127.0.0.1`, needs a key made at
 start-up, shows the dry-run plan and moves only on that plan being
 confirmed, and makes the plan again at the moment of confirming. It runs
@@ -55,8 +56,8 @@ local protection, and TelescopeYoke should obey it, never stand in for it.
 
 ## Planned: approval that an agent cannot grant itself
 
-Not built for a real telescope. On the pretend one, arming at the computer (`./ty nightorder arm`) stands before a chat's
-use of the camera and mount, and has been tried by real chats; arming there is an ordinary command, so it holds
+For a chat elsewhere it is built: a permission for that one chat and arming, both given at the computer, stand before its use of the camera and
+mount. Real chats have tried it on the pretend telescope, and none yet on a real one. Arming there is an ordinary command, so it holds
 against a chat elsewhere, not against an agent working on the same computer. The design, for when motion is ever offered to agents through
 MCP: a small daemon owns the serial port and holds `motion_armed_until`;
 arming is only possible from a local, human-facing action (a key press at the

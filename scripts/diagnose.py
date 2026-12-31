@@ -168,6 +168,8 @@ def security_camera():
     the file to look at. Its lights are read, never switched."""
     import gearcam
     import reolink
+    if config.DEMO:              # the real one is not the pretend telescope's to look through
+        return "not looked through on the pretend telescope"
     if not reolink.ENV.exists() or "REOLINK_HOST" not in reolink.ENV.read_text():
         return "none set up"
     jpg, _, lights = gearcam.reolink_still(gearcam.folder() / "stills")
@@ -231,14 +233,17 @@ def last_good():
     return None
 
 
-def leads(main, guide, good=None, sky=None):
-    """Where to look first, from the two cameras together: leads, not causes."""
+def leads(main, guide, good=None, sky=None, fresh=True):
+    """Where to look first, from the two cameras together: leads, not causes. `fresh` False: neither was opened,
+    so a missing frame says nothing."""
     said = []
-    if "median" not in main and "median" in guide:
+    if not fresh:
+        pass
+    elif "median" not in main and "median" in guide:
         said.append("the main camera gave nothing and the guide camera did: the main camera, its driver or its lead")
-    if "median" in main and "median" not in guide:
+    elif "median" in main and "median" not in guide:
         said.append("the guide camera gave nothing and the main camera did: the guide camera or its lead")
-    if "median" not in main and "median" not in guide:
+    elif "median" not in main and "median" not in guide:
         said.append("neither camera gave a frame: the shared hub or its power (the SV241) before either camera")
     if main.get("duplicate_of_previous"):
         said.append("the main camera's newest frame is the same as the one before: stale frames, a camera jam")
@@ -339,7 +344,7 @@ def diagnose(fresh=True, exposure=0.5):
     got["leads"] = leads(got["main camera"] if isinstance(got["main camera"], dict) else {},
                          got["guide camera"] if isinstance(got["guide camera"], dict) else {},
                          got["last good"] if isinstance(got["last good"], dict) else None,
-                         got["sky"] if isinstance(got["sky"], dict) else None)
+                         got["sky"] if isinstance(got["sky"], dict) else None, fresh)
     got["past trips"] = past()
     got["seconds"] = round(time.monotonic() - began, 1)
     return got

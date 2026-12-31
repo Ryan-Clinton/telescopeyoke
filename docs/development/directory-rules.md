@@ -2,8 +2,8 @@
 
 [How the connector is made, and what is left](public-directories.md) · [Offering something to another project](offering-upstream.md)
 
-**These hold for every change to the public connector, not only on the day it is submitted**: `relay.PUBLIC`, the relay's `/read`,
-`publicview.py`, the plugin package, the privacy page and the terms. Both companies look again after listing, and a listing can be removed.
+**These hold for every change to the public connector, not only on the day it is submitted**: `relay.PUBLIC`, `publicview.ACTS`, the relay's
+`/telescope`, `publicview.py`, the plugin package, the privacy page and the terms. Both companies look again after listing, and a listing can be removed.
 
 Read on 31 December 2026: Anthropic's four pages whole; OpenAI's guidelines, review and security pages whole, the first 40,000 characters of
 its submission and sign-in pages, and a summary of the rest of those two (marked *summary*). None shows a date of its own. **The rules as they are
@@ -19,25 +19,25 @@ now always win:** they are read again just before submitting, and after any noti
 
 | | Must | Met by | State |
 |---|---|---|---|
-| 1A, 4 | Within the usage policy; no money moved, no AI-made pictures or sound, no advertising, no adult content | Readings of one's own telescope. Its pictures are photographs | met |
-| 1D, 1E | Personal data handled with care; nothing taken from the conversation beyond what the tool needs | Six values in all (`relay.PUBLIC`): a target, a night, which picture, how many, what kind, more detail | met |
+| 1A, 4 | Within the usage policy; no money moved, no AI-made pictures or sound, no advertising, no adult content | One's own telescope, read and operated. Its pictures are photographs | met |
+| 1D, 1E | Personal data handled with care; nothing taken from the conversation beyond what the tool needs | Values only a telescope needs: targets, minutes, filters, a direction, a setting. The three that take free words say what they are for: what equipment the owner says they have, what somebody sees wrong, why the schedule is changed | met |
 | 1G | No reading of memory, chat history or files; no profile of the user | No tool asks for any | met |
-| 2A, 2B | Each description narrow, says what and when, and matches what the tool does | `relay.PUBLIC`; `check.py` calls each | met; `detail` promised twelve targets and gave five until 31 December |
+| 2A, 2B | Each description narrow, says what and when, and matches what the tool does | `relay.PUBLIC`, `publicview.ACTS`; `check.py` calls the thirteen and, with `--act`, an evening of the rest | met |
 | 2D, 2E, 2F, 2G | No calling, blocking or instructing; no instructions fetched from elsewhere; none hidden | `test_the_public_descriptions_describe_and_do_not_direct`; no `get_procedure` or `get_agent_context` | met |
 | 3A | A privacy policy link: what is collected, why, how long | [Draft](relay-privacy.md) | **not published** |
 | 3B, terms | A support contact, and a way to report a security problem | | **contact not settled** |
-| 3C | Public documentation: how it works, what for, troubleshooting | [chat.md](../chat.md); a page on ryanclinton.uk | **page not written** |
+| 3C | Public documentation: how it works, what for, troubleshooting | [Draft](connector-help.md) | written, **not published** |
 | 3D | A test account with sample data | The reviewer's login and the pretend telescope | met |
 | 3E | Three working example prompts | The first three in `plugin.json` | written, **not run in Claude** |
 | 3F | Own the address and what is behind it | ryanclinton.uk | met |
 | 3G, 3H | Kept up; material changes told to Anthropic | The owner, for as long as it is listed | on listing |
 | 5A | Errors that help, never a bare "error" | `publicview.call()` | met |
-| 5B | Answers in proportion; a way to leave text out | Under 3,000 characters on the sample; `detail` is off unless asked for | met |
+| 5B | Answers in proportion; a way to leave text out | The thirteen under 3,000 characters on the sample; `detail` is off unless asked for; a task's lines are as many as asked for | met |
 | 5C, 5E | Names of 64 characters or fewer; a title and hints on every tool | `test_the_package_keeps_to_the_directories_limits` | met |
 | 5D, 5F | OAuth 2.0; Streamable HTTP | `relay.py` | met |
-| checklist | Reading and writing never in one tool; every tool answers valid values | All thirteen read | met |
-| checklist | Every tool tried in the MCP Inspector **or** as a custom connector in Claude | The Inspector, all thirteen, 31 December, after that day's last change to them | met; **Claude itself not yet** |
-| submission | Name 100 characters, one line 200, description 2,000, one to five categories, documentation, privacy, support, icon, a permanent short name | `plugin.json` has the words | to be typed in |
+| checklist | Reading and writing never in one tool; every tool answers valid values | A tool either reads or acts, and its hint says which | met; **[some need what the reviewer's telescope has not got](public-directories.md#the-reviewers-telescope)** |
+| checklist | Every tool tried in the MCP Inspector **or** as a custom connector in Claude | The Inspector, the thirteen, 31 December, before the acting ones were added; `check.py --act` for those | **Claude itself not yet** |
+| submission | Name 100 characters, one line 200, description 2,000, one to five categories, documentation, privacy, support, icon, a permanent short name | [The form, answered](submission-answers.md) | to be typed in |
 | submission | A paid Claude plan; seven acknowledgements | The owner's | the owner's |
 | terms | The publisher **indemnifies** Anthropic for claims from the connector; no suggestion of endorsement | | **the owner reads and accepts** |
 
@@ -57,11 +57,11 @@ now always win:** they are read again just before submitting, and after any noti
 | 2.2 | A support contact people can reach | | **contact not settled** |
 | 3.2 | Fit for ages 13 to 17; not aimed at under 13s | | met |
 | 4.1 | A published policy: what data, why, who receives it, how long, what the user controls | [Draft](relay-privacy.md), a section for each | **not published** |
-| 4.2, 6.4 | The least data in; never precise location | No tool takes a place or coordinates | met |
-| 4.4 | The sign-in says what is being allowed | The relay's own page | met |
-| 6.1, 6.2 | Clear, distinct names; one tool, one operation; none needs another plugin | `relay.PUBLIC` | met |
+| 4.2, 6.4 | The least data in; never precise location | No tool takes a place on the Earth. `get_settings` and `change_setting` leave the site out | met |
+| 4.4 | The sign-in says what is being allowed | The relay's own page: that it asks to operate the telescope, and that this stays off until permitted there. Two scopes, `telescope.read` and `telescope.control`; a chat that asks only to read is held to it | met |
+| 6.1, 6.2 | Clear, distinct names; one tool, one operation; none needs another plugin | `relay.PUBLIC`, `publicview.ACTS`; `test_every_tool_is_there_or_has_its_reason` | met |
 | 6.3 | The three hints, each a plain true or false, and true to what the tool does | The test above; reasons in [the table below](#why-each-hint) | met |
-| review | Answers hold only what was asked: no internal numbers, logs, or times "unless strictly required" | `publicview.HOW` names every field sent. Times stay where the answer means nothing without them: a sky reading, a session, a window | met; **a reviewer may query the times** |
+| review | Answers hold only what was asked: no internal numbers, logs, or times "unless strictly required" | For the thirteen, `publicview.HOW` names every field sent. The others answer in the telescope's own words, with the place, folders and commands taken out: a task's newest lines are how somebody follows it | met for the thirteen; **a reviewer may query the times, and the lines of a task** |
 | sign-in | OAuth 2.1, PKCE S256, `resource`, `iss`, a 401 that points to the metadata | `check.py`, `tests/test_chatlink.py` | met |
 | sign-in | Each tool says it needs a sign-in (*summary*) | `securitySchemes` in `public_tools()` | met |
 | submission | The address proved by a token | `relay.py challenge TOKEN` | ready |
@@ -74,15 +74,25 @@ now always win:** they are read again just before submitting, and after any noti
 | review | After listing: old values go on working while a change is checked; a new address means everyone signs in again | A change to `PUBLIC` adds, and does not rename | on listing |
 
 ### Why each hint
-All thirteen: `readOnlyHint` true and `destructiveHint` false, as each looks something up or works it out, and nothing is changed, started or sent.
+**The thirteen that read:** `readOnlyHint` true and `destructiveHint` false, as each looks something up or works it out, and nothing is changed, started or sent.
 `openWorldHint` is true for `get_sky_now`, `get_night_plan` and `list_targets`, which ask public weather and sky services, and false for the ten that
 read only the user's own telescope.
+
+**Those for a permitted chat** take theirs from the tool itself (`chattools.listing`, `mcp_server.night_tool_list`), so they cannot differ from what it does:
+
+- `readOnlyHint` is true only for one that looks: a state, a list, a setting. Everything that starts, moves, keeps or measures is false, so that both
+  companies' apps ask the person first.
+- `destructiveHint` is true for what cannot simply be asked back: a night ended (`stop_night`, `park_now`), and something kept that is replaced (`change_setting`,
+  `record_home`, `go_to_true_home`, `record_answers`, `dismiss_candidate`, `make_reference`). A move is not: the telescope can be sent back. No tool deletes a frame.
+- `openWorldHint` is true for those that ask public catalogues and services. None posts or sends anything.
 
 ## Before every change to it, and before submitting
 
 - [ ] (must) The rows above still hold, or are changed here with the code, with what shows it.
 - [ ] (must) `tests/test_chatlink.py` passes, then `check.py` from outside once deployed.
 - [ ] (must) A field newly sent, or newly kept, is on the privacy page first.
-- [ ] (ours) A tool that could act on a telescope is never added at `/read`. It would be a new decision and a new review.
+- [ ] (ours) A new tool goes into `publicview.ACTS` with a description that only describes, or into `NOT_OFFERED` with its reason; then `./ty chattools --public`.
+- [ ] (ours) A tool that acts is for a chat its owner has permitted, and one that moves the telescope or uses its camera needs it armed as well. Neither is ever
+      given by the relay or by a chat.
 - [ ] (ours) Before submitting: the rules read again; every "not yet" above gone; and someone who did not write it holds the whole of it against
       this page and the companies' own.

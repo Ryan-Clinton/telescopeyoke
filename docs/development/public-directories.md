@@ -1,11 +1,12 @@
 # Being listed in Claude's and ChatGPT's directories
 
-[Operate from a chat: the guide](../chat.md) · [A night from a chat](night-from-a-chat.md) · [The directories' rules](directory-rules.md) · [Privacy, draft](relay-privacy.md) · [Terms, draft](relay-terms.md)
+[Operate from a chat: the guide](../chat.md) · [A night from a chat](night-from-a-chat.md) · [The directories' rules](directory-rules.md) · [Privacy, draft](relay-privacy.md) · [Terms, draft](relay-terms.md) · [Help, draft](connector-help.md) · [The forms, answered](submission-answers.md)
 
 **Status, 31 December 2026: built and running, closed to new telescopes, nothing submitted.** The owner gave the go for a public relay that day.
-Opening it to anyone, publishing the privacy and terms pages, and each submission wait for a go of their own.
+Opening it to anyone, publishing the privacy and terms pages, and each submission wait for a go of their own: **being ready is the work here, and when
+to submit is the owner's to decide.**
 
-The aim: someone finds TelescopeYoke inside the AI they already use, pairs their own telescope and asks about it, with no server of their own.
+The aim: someone finds TelescopeYoke inside the AI they already use, pairs their own telescope, asks about it and operates it, with no server of their own.
 The telescope does its whole night without the relay, and would if the relay went for good.
 
 ## How it is made
@@ -13,18 +14,32 @@ The telescope does its whole night without the relay, and would if the relay wen
 One shared relay at one address, which both directories take from an individual. (An address for each customer needs Anthropic's Verified label
 or an established relationship with OpenAI.) `relay.py` has two doors:
 
-| | `/mcp` | `/read` |
+| | `/mcp` | `/telescope` |
 |---|---|---|
 | For | a person's own connector | the directories |
-| Tools | what the telescope says that chat may have | thirteen that read (`relay.PUBLIC`), said by the relay itself, the same for everyone |
+| Tools | what the telescope says that chat may have | thirteen that read (`relay.PUBLIC`), and 89 that run a night, move the telescope and use its camera (`publicview.ACTS`), said by the relay itself, the same for everyone |
+| Who may act | a chat permitted at the telescope's computer, while it is armed there | the same. Any other is told so, and how its owner can allow it |
 | Refused by | the telescope | the relay, and the telescope again |
-| Answers | whole | short, by `publicview.py`, which names every field it sends; the sky worked out for [a coarse place](#where-the-telescope-is) |
+| Answers | whole | by `publicview.py`. The thirteen are short, every field named, the sky worked out for [a coarse place](#where-the-telescope-is). The others have the site's name, coordinates, folders and commands taken out |
 | Instructions to the AI | the project's procedures | none: no `get_procedure`, no `get_agent_context`, descriptions that only describe |
 
 A sign-in at one is no good at the other. A new telescope gets its key with `./ty chatlink join`; at most 40 a day may, one address about one a
 minute, and unused ones are swept. A reviewer signs in with a login and password to a **pretend** telescope only: the relay will not make such a
 login for a real one, so ordinary pairing is as strict as it was. That telescope runs on the relay's server under its own user, from
 `scripts/relay-server/` (`reviewer.service`, `sample.sh`).
+
+What the public one leaves out, each with its reason in `publicview.NOT_OFFERED`: the project's procedures (instructions for an AI, which Anthropic does not
+want a tool to give); the owner's lights, phone and security camera (the house, not the telescope); and four weather reports that name places nearby, for
+which `get_sky_now` and `get_night_plan` answer. The live stream cannot be started from it either.
+
+The tools that act are the private connector's own, under the same checks: [what stands between a chat and the
+mount](night-from-a-chat.md#what-stands-between-a-chat-and-the-mount). The list the relay shows is `scripts/relay_tools.json`, written from them by
+`./ty chattools --public`; a test fails when it is behind.
+
+## The reviewer's telescope
+
+A reviewer has nobody at the telescope's computer to permit the chat or arm it, so on this one both are given (`TY_DEMO_OPEN`, heeded by the
+pretend telescope only, and started afresh each day). It has a mount, camera, filter wheel and sky of the built-in demo, the code being the real one.
 
 ## Where the telescope is
 
@@ -44,8 +59,8 @@ privacy page and the pairing page say so.
 ## Against the published requirements
 
 Every rule of both, what meets it and what does not yet: [the directories' rules](directory-rules.md). Neither mentions telescopes, hardware or
-physical movement, for or against. That is not permission. On a real telescope a chat reads and cannot act, so the listing says it reads and nothing
-more. Control goes on in parallel ([the order](night-from-a-chat.md#in-order)); added to a listing, it would be reviewed again.
+physical movement, for or against. That is not permission: a reviewer may ask, and the answer is the permission and arming at the telescope, the limits in
+its own code, and that it can always be stopped.
 
 ## What has been tried
 
@@ -53,8 +68,11 @@ more. Control goes on in parallel ([the order](night-from-a-chat.md#in-order)); 
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
   as one place.
-- `scripts/relay-server/check.py`, from outside through Cloudflare, as a reviewer: 25 checks, all passed, every tool in under 4 s. The first run
-  found the pretend telescope using the wrong Python and a program's trace sent to the chat; both mended.
+- `scripts/relay-server/check.py`, from outside through Cloudflare, as a reviewer: sign-in, refusals, and every tool that reads. With `--act`, an evening on the
+  pretend telescope through the public door: setup's questions, moves, focus, a polar measurement, pictures, and a night started, paused, resumed and ended.
+  On 31 December, against a relay on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
+  home. The other 48 have been asked for through the private door, by real chats, and not yet through this one.
+- The telescope left pointing by a chat: on the pretend mount, with the two hours cut to under a minute for the trial, it was sent home by itself.
 - On the author's own records: `check_equipment` gave the site's name, a town. The name is now taken out of every answer.
 
 - A reused refresh token, or a chat signing itself out, left that chat's kept tool list on the relay. Mended on 31 December; the live records had none left
@@ -63,8 +81,8 @@ more. Control goes on in parallel ([the order](night-from-a-chat.md#in-order)); 
 ## Submitting, in order
 
 1. A telescope that is not the author's joins and asks. Not a rule of either directory; the sensible test.
-2. Publish the privacy and terms pages. Then `relay.py open`.
-3. All thirteen tools and the eight prompts through a real chat of each at `/read`, and the walkthrough recorded from one.
+2. Publish the privacy, terms and help pages. Then `relay.py open`.
+3. The tools and the eight prompts through a real chat of each at `/telescope`, and the walkthrough recorded from one.
 4. **Anthropic:** claude.ai/directory/manage, Submit new, MCP connector: the address, listing words, links, compliance questions. No test
    account in the form: a reviewer asks by email.
 5. **OpenAI:** identity check; zip the inside of `scripts/relay-server/plugin/` with the recording's address added as
@@ -76,4 +94,4 @@ After that it is looked after for as long as it is listed: faults answered, secu
 ## Running it
 
 On the server ([the relay's guide](../chat.md#running-a-relay)): `relay.py open` and `close`; `list`; `remove RIG`; `reviewer RIG LOGIN` makes a new
-password, the old one ending. After a change to `PUBLIC`, copy `relay.py` over and restart: both directories scan the tools again.
+password, the old one ending. After a change to `PUBLIC` or `ACTS`, copy `relay.py` and `relay_tools.json` over and restart: both directories scan the tools again.

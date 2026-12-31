@@ -802,6 +802,26 @@ def alive(pid):
     return host.alive(pid)
 
 
+def runner():
+    """The process running the schedule now, or None. Its number outlives it, and after a restart belongs to something else."""
+    try:
+        if RUNNER.stat().st_mtime < time.time() - float(Path("/proc/uptime").read_text().split()[0]):
+            return None
+    except (OSError, ValueError):
+        pass                    # no such file is found next; no such figure on this system says nothing
+    try:
+        pid = int(RUNNER.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return pid if alive(pid) else None
+
+
+def lent():
+    """Whether the schedule running now is paused, its mount free. A pause left by a runner that has gone is not this one's."""
+    held = load().get("paused") or {}
+    return bool(held) and held.get("runner") == runner()
+
+
 BACKSTOP_S = 240   # a step told its end time is stopped this long after it, whatever it is doing
 # A step still there this long after the backstop's Ctrl-C is killed, so one
 # stuck process cannot hold the night: long enough for a run's warm-up (at
@@ -2640,6 +2660,12 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
                                   "(it wakes you if rain is due).")
     except Exception as problem:            # noqa: BLE001 - said; the guard goes on
         say(f"the rain watch could not be started: {problem}")
+    try:                                    # a telescope a chat pointed, and what was to see it home gone
+        import nightorder
+        if nightorder.hold_again():
+            say("a telescope a chat left tracking is being watched over again")
+    except (Exception, SystemExit) as problem:      # noqa: BLE001 - a refusal is a SystemExit; the guard goes on to end the night
+        say(f"the watch over a chat's telescope could not be started: {problem}")
     now = now or time.time()
     # A night recorded as ended, by whatever ended it, at any hour: what
     # follows it is queued if it has not been, and a kit put away has nothing

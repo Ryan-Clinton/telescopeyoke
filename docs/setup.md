@@ -122,7 +122,7 @@ Tried on Ubuntu 26.04 (Python 3.14) only; on Windows neither works yet.
 ## With an ordinary Claude or ChatGPT chat
 
 No coding agent, once it is installed: [Operate your telescope from a chat](chat.md) has what to ask, connecting, permission
-and arming. It needs a relay on a web server, and today works the demo's telescope; a real one it can only ask about. On the `main` branch, not in release 0.5.0.
+and arming. It needs a relay on a web server, and has run whole nights on the demo's telescope; no chat has moved a real one yet. On the `main` branch, not in release 0.5.0.
 
 ## With Claude Code
 

@@ -10,7 +10,8 @@ to type in all night and no coding agent.
 Close the chat, or lose the internet, and it carries on and parks.
 
 > **Where it stands, 31 December 2026.** Real Claude and ChatGPT chats have run whole nights this way on a **simulated**
-> telescope. On a **real** telescope a chat can ask and cannot act: that is refused in the code, and has not been tried.
+> telescope. On a **real** one the same chat can ask, and can act once you permit it and arm the telescope at its own computer. **No chat has
+> moved a real telescope yet.**
 > [Capability by capability](#what-has-been-shown).
 
 ![Asked in a ChatGPT chat for M51 until there are 40 good frames, waiting for gaps in the cloud: it starts the night, says the chat can be closed, and later reports 42 kept, 26 lost to cloud, and the telescope parked](conversations/chat/chat-waits-for-cloud.png)
@@ -66,22 +67,21 @@ chat has moved a real telescope. The dates and figures are in
 
 Of 117 tools, all have been asked for in a real chat: 114 answered, and 3 were refused for a good reason ([which](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
-**On a real telescope today**, a chat has 36 tools and every one only reads: the sky, the guiding, tonight's plan, the
+**On a real telescope so far**, chats have only asked: the sky, the guiding, tonight's plan, the
 imaging run, the kit, calibration frames and results. A ChatGPT and a Claude chat each asked the author's telescope about
 its sky and its last guiding on 30 December, and gave the right figures with their ages
 ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
 
 ### Where it is going
 
-Not promised, and in this order: the camera's cooling simulated; a night with no agent on the real telescope, started
-at the laptop; then a chat allowed to start one ([the design](development/night-from-a-chat.md)). No night is booked for it. Apart from it,
-a public connector that [only reads](development/public-directories.md) is built and not yet open.
+Next: [a chat's first small moves of the real telescope](development/night-from-a-chat.md#the-first-moves-on-a-real-telescope), indoors, with its owner
+watching; then a real night. [A public connector](development/public-directories.md) with the same tools, for Claude's and ChatGPT's directories, is built and not yet open.
 
 ## Can I use it now?
 
 | You want to | Today |
 |---|---|
-| Ask the author's relay to carry your telescope's chat | not open yet. It is built, for asking only: `./ty chatlink join` will be all it takes |
+| Ask the author's relay to carry your telescope's chat | not open yet. It is built: `./ty chatlink join` will be all it takes |
 | Use your own relay | possible: [one file and a web server](#running-a-relay). Only the author's has been run |
 | Have an AI run a real night | yes, by a [coding agent](../README.md#with-an-ai-agent) on the laptop: most of the author's nights |
 | Try the demo with no chat at all | yes: [Quick start](../README.md#quick-start) |
@@ -106,12 +106,13 @@ tried in a browser; neither on a phone.
 
 Connecting lets a chat ask. Two more things, done at the telescope's computer and never by the chat, let it act:
 
-1. **Permit that one chat:** `./ty chatlink permit ID`. A real telescope refuses this.
+1. **Permit that one chat:** `./ty chatlink permit ID` (`./ty chatlink status` lists them; `forbid ID` takes it back).
 2. **Arm the night:** `./ty nightorder arm --until 06:00`. Without it a plan can be prepared and not started. It ends at that hour, when the
    night ends, when the telescope is brought in, or when you turn it off.
 
 Within that, a chat needs no approval for each step. It cannot pass a limit: height, the Sun, the meridian, one command
 moving the mount at a time and the camera's slow cooling are the code's, whoever asks. Stopping and parking need no arming.
+It cannot change your site, the mount's link or speed, or the programs used. Pointed somewhere and forgotten, the telescope is sent home after two hours.
 Who may do what: [the design](development/night-from-a-chat.md#who-may-do-what).
 
 **A chat answers when spoken to.** It does not wake because of cloud or watch a run. So the night waits, stops and parks by
@@ -149,15 +150,16 @@ Claude or ChatGPT ──HTTPS, OAuth──▶ relay.py ◀──HTTPS, dialled o
   ten minutes, and says which telescope. The relay is given only its digest.
 - **The relay knows many telescopes** and sends a question to the one its token
   belongs to. It keeps no answers, only each chat's list of tools.
-- **What a chat may do is decided at the telescope**, not at the relay. On a real one only the tools named in
-  `chatlink.READS` and the reading ones in `chattools.py` are let out, and in that process `Mount.may_move` refuses whatever
-  calls it.
+- **What a chat may do is decided at the telescope**, not at the relay. Until you permit a chat, only the tools named in
+  `chatlink.READS` and the reading ones in `chattools.py` are let out. In that process `Mount.may_move` refuses whatever
+  calls it: a move is a command of its own, with its own checks.
 - **No tool takes a command.** The chat gives targets and amounts; the telescope's computer makes the commands.
 - **Nothing waits for it.** It is a process of its own, last in line for the
   processor. With the internet gone, the night goes on.
 
 What is trusted: whoever runs the relay could read the questions and answers
-passing through it. They could not move a real telescope.
+passing through it. They could also ask as a chat you have permitted, while the telescope is armed: within its limits, and it can
+always be stopped at the telescope.
 
 ## Running a relay
 

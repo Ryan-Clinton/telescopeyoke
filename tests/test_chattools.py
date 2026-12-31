@@ -12,6 +12,7 @@ import config
 import mcp_server
 import nightorder
 import policy
+import schedule
 from test_nightorder import ask, chat, night  # noqa: F401  (fixtures)
 
 VALUES = {"target": "M31", "run": "M31/20261231-015238", "star": "KIC 8462852", "programme": "m31-novae", "filter": "Ha", "task": "chat-x",
@@ -35,7 +36,8 @@ def commands():
 def ran(chat, monkeypatch):  # noqa: F811
     """A permitted, armed chat, with every command caught instead of run."""
     chatlink.permit("abc", True)
-    chat["ran"] = []
+    chat["ran"], chat["found"] = [], {"state": "stopped", "at_home": True}
+    monkeypatch.setattr(schedule, "mount_state", lambda: chat["found"])
     monkeypatch.setattr(chattools, "answered", lambda its, wait=0, asking=False: chat["ran"].append(its) or {"said": "done"})
     monkeypatch.setattr(chattools, "begin", lambda name, its, kind="finite": chat["ran"].append(its) or {"task": name})
     monkeypatch.setattr(chattools, "schedule_running", lambda: False)
@@ -98,9 +100,91 @@ def test_a_chat_that_only_reads_gets_only_what_reads(ran):
     assert not ran["ran"] and names() >= set(chattools.TOOLS)
 
 
-def test_the_real_telescope_only_reads(ran, monkeypatch):
+def test_a_real_telescope_is_used_by_a_permitted_chat_once_it_is_armed(ran, monkeypatch):
+    import moved
     monkeypatch.setattr(config, "DEMO", False)
-    assert "error" in ask("go_to", target="M31") and "error" in ask("stop_mount") and not ran["ran"]
+    monkeypatch.setattr(moved, "doubt", lambda: None)
+    assert "error" in ask("go_to", "another", target="M31") and "error" in ask("stop_mount", "another") and not ran["ran"]
+    assert refusal(ask("go_to", target="M31")) is None and ran["ran"][-2:] == [["nightorder", "hold"], ["mount", "goto", "M31"]]
+    ran["ran"].clear()
+    monkeypatch.setattr(moved, "doubt", lambda: "since 01:00: it did not turn")
+    assert refusal(ask("go_to", target="M31")) == "MOUNT_NOT_MOVING" and not ran["ran"]
+    assert refusal(ask("stop_mount")) is None and refusal(ask("take_picture")) is None
+    nightorder.disarm()
+    monkeypatch.setattr(moved, "doubt", lambda: None)
+    assert refusal(ask("go_to", target="M31")) == "NOT_ARMED"
+
+
+def test_home_is_recorded_from_a_chat_only_where_it_can_be_true(ran, monkeypatch):
+    import moved
+    monkeypatch.setattr(config, "DEMO", False)
+    monkeypatch.setattr(moved, "doubt", lambda: None)
+    assert refusal(ask("record_home")) is None
+    for found in (None, {"state": "tracking", "at_home": False}, {"state": "stopped", "at_home": False}):
+        ran["found"] = found
+        assert refusal(ask("record_home")) == "MOUNT_NOT_MOVING"
+    monkeypatch.setattr(moved, "doubt", lambda: "since 01:00: it did not turn")      # its count is worth nothing: the person's word is all there is
+    assert refusal(ask("record_home")) is None
+    nightorder.disarm()
+    assert refusal(ask("record_home")) == "NOT_ARMED"
+
+
+def test_a_chat_does_not_bring_back_an_arming_that_ended_when_it_was_put_away(ran, monkeypatch, tmp_path):
+    import kitwatch
+    monkeypatch.setattr(kitwatch, "KIT", tmp_path / "kit.json")
+    nightorder.records.write(tmp_path / "kit.json", {"state": "in", "since": 1.0})
+    monkeypatch.setattr(kitwatch, "status", lambda path=None: nightorder.records.read(tmp_path / "kit.json"))
+    monkeypatch.setattr(kitwatch, "present", lambda: [])
+    monkeypatch.setattr(kitwatch, "page", lambda out: None)
+    monkeypatch.setattr(schedule, "unended", lambda: False)
+    monkeypatch.setattr(schedule, "tidy", lambda **k: None)
+    kitwatch.main(["--out"])
+    assert refusal(ask("go_to", target="M31")) is None
+    nightorder.records.write(nightorder.FOLDER / "left.json", {"at": 1.0})
+    kitwatch.main(["--in"])
+    assert nightorder.left()["closed"]
+    kitwatch.main(["--out"])
+    assert refusal(ask("go_to", target="M31")) == "NOT_ARMED"
+    nightorder.arm("23:59" if time.localtime().tm_hour > 8 else "12:00")
+    kitwatch.main(["--bagged"])
+    kitwatch.main(["--out"])
+    assert refusal(ask("go_to", target="M31")) == "NOT_ARMED"
+
+
+def test_the_mounts_link_is_not_taken_away_from_a_telescope_left_tracking(ran, monkeypatch):
+    import jobs
+    stopped = []
+    monkeypatch.setattr(chattools, "the_task", lambda a: "J1")
+    monkeypatch.setattr(jobs, "look", lambda j: {"name": "eqmod"})
+    monkeypatch.setattr(jobs, "stop", lambda j: stopped.append(j) or "stopped")
+    nightorder.records.write(nightorder.FOLDER / "left.json", {"at": 1.0})
+    assert refusal(ask("stop_task", task="eqmod")) == "INVALID_REQUEST" and not stopped
+    nightorder.records.write(nightorder.FOLDER / "left.json", {"at": 1.0, "closed": True})
+    assert refusal(ask("stop_task", task="eqmod")) is None and stopped
+
+
+def test_a_schedule_made_at_the_computer_keeps_the_mount(ran, monkeypatch):
+    monkeypatch.setattr(chattools, "schedule_running", lambda: True)
+    monkeypatch.setattr(schedule, "runner", lambda: 7)
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": [], "paused": {"runner": 6}})       # a pause left by one that has gone
+    assert refusal(ask("go_to", target="M31")) == refusal(ask("take_picture")) == "NIGHT_RUNNING" and not ran["ran"]
+    assert refusal(ask("stop_mount")) is None
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": [], "paused": {"runner": 7}})
+    assert refusal(ask("go_to", target="M31")) is None
+
+
+@pytest.mark.parametrize("section, key", [("skycam", "clearing_cool"), ("site", "latitude"), ("solver", "program"), ("camera", "driver"), ("mount", "link"), ("mount", "max_slew"),
+                                          ("focuser", "travel"), ("stream", "enabled"), ("webcam", "built_in"), ("indi", "port")])
+def test_what_protects_or_runs_something_is_not_set_from_a_chat(ran, monkeypatch, section, key):
+    monkeypatch.setattr(config, "save", lambda *_: pytest.fail("written"))
+    assert refusal(ask("change_setting", section=section, key=key, value=5)) == "INVALID_REQUEST"
+    assert (section, key) in [s[:2] for s in config.SETTINGS]
+
+
+def test_the_settings_a_chat_may_change_are_settings():
+    ours = {s[:2] for s in config.SETTINGS}
+    assert set(chattools.SETTABLE) <= {s for s, _ in ours}
+    assert all((s, k) in ours for s, keys in chattools.SETTABLE.items() for k in keys or ())
 
 
 def test_nothing_uses_the_kit_unarmed_and_stopping_always_may(ran):
@@ -144,7 +228,7 @@ def test_armed_indoors_is_for_the_camera_alone(ran):
 
 def test_a_move_is_tried_dry_first_and_a_refusal_there_ends_it(ran, monkeypatch):
     ask("go_to", target="M31", centre=True)
-    assert ran["ran"] == [["mount", "goto", "M31", "--solve", "--dry-run"], ["mount", "goto", "M31", "--solve"]]
+    assert ran["ran"] == [["mount", "goto", "M31", "--solve", "--dry-run"], ["nightorder", "hold"], ["mount", "goto", "M31", "--solve"]]
     ran["ran"].clear()
     monkeypatch.setattr(chattools, "answered", lambda its, wait=0, asking=False: chattools.refuse("locked", "MOTION_LOCKED"))
     assert refusal(ask("go_to", target="M31")) == "MOTION_LOCKED" and not ran["ran"]

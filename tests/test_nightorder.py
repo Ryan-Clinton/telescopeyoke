@@ -288,12 +288,16 @@ def test_a_chat_that_only_reads_is_neither_shown_nor_given_them(chat):
     assert "error" in ask("park_now") and not chat["launched"]
 
 
-def test_no_chat_may_on_the_real_telescope(chat, monkeypatch):
-    chatlink.permit("abc", True)
+def test_on_a_real_telescope_a_night_is_for_a_permitted_chat_and_an_armed_night(chat, monkeypatch):
     monkeypatch.setattr(chatlink.config, "DEMO", False)
-    assert "error" in ask("start_night", plan="x") and "error" in ask("park_now") and not chat["launched"]
-    with pytest.raises(interface.Refusal, match="real telescope"):
-        chatlink.permit("def", True)
+    number = plan("M33")
+    assert "error" in ask("start_night", plan=number) and "error" in ask("park_now") and not chat["launched"]
+    chatlink.permit("abc", True)
+    nightorder.disarm()
+    assert "NOT_ARMED" in str(ask("start_night", plan=number)) and not chat["launched"]
+    nightorder.arm(time.strftime("%H:%M", time.localtime(time.time() + 7200)))
+    ask("start_night", plan=number)
+    assert chat["launched"] == [("schedule", "run")]
 
 
 def test_no_tool_arms_a_night():

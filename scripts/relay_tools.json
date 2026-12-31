@@ -1,0 +1,2178 @@
+{
+ "prepare_night": {
+  "description": "Makes a plan for tonight from targets in order, and returns it with its number, what was refused and what stands in the way. The telescope adds its own setup ahead of the targets and parking after them. Nothing at the telescope changes.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "targets": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 12,
+     "items": {
+      "type": "object",
+      "properties": {
+       "target": {
+        "type": "string",
+        "description": "a catalogue name, e.g. M33"
+       },
+       "minutes": {
+        "type": "number",
+        "minimum": 5,
+        "maximum": 600
+       },
+       "filter": {
+        "type": "string",
+        "description": "only where the telescope has a filter wheel, e.g. L or Ha"
+       },
+       "gain": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "description": "only to change it from the telescope's own"
+       },
+       "exposure": {
+        "type": "number",
+        "minimum": 0.001,
+        "maximum": 600,
+        "description": "seconds a frame, only to change it"
+       },
+       "good_frames": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000,
+        "description": "go on until this many are kept; minutes is then the most"
+       },
+       "through_cloud": {
+        "type": "boolean",
+        "description": "wait for a gap when cloud comes, for as long as its minutes last; without it cloud ends this target and the night goes on to the next"
+       },
+       "kind": {
+        "type": "string",
+        "enum": [
+         "image",
+         "patrol",
+         "star_watch",
+         "darks"
+        ],
+        "description": "image (the usual); patrol: target is a discovery programme, e.g. m31-novae; star_watch: target is a star to follow; darks: the camera's, cap on"
+       }
+      },
+      "required": [
+       "target",
+       "minutes"
+      ]
+     }
+    }
+   },
+   "required": [
+    "targets"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Prepare night",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "start_night": {
+  "description": "Starts a prepared plan: the telescope sets itself up, images each target and parks. It runs on the telescope's own computer and goes on when the chat is closed. Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan": {
+     "type": "string",
+     "description": "the number prepare_night gave"
+    }
+   },
+   "required": [
+    "plan"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Start night",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "change_night": {
+  "description": "Swaps the targets still to come tonight for those of a prepared plan. The one being imaged goes on. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "plan": {
+     "type": "string",
+     "description": "the number prepare_night gave"
+    }
+   },
+   "required": [
+    "plan"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change night",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_night_state": {
+  "description": "Whether the telescope is armed and until when, why not if it is not, and the night running, step by step.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get night state",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "pause_night": {
+  "description": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed within two hours, the night is ended and the telescope parked.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Pause night",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "resume_night": {
+  "description": "Goes on with a night that is paused, or that a fault stopped, for what each target was still owed. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Resume night",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "stop_night": {
+  "description": "Ends the night: observing stops, the telescope parks and its camera warms slowly. Works whether or not the telescope is armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Stop night",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "park_now": {
+  "description": "Emergency park: everything stops, the telescope goes to its home position at once and its camera warms. Works whether or not it is armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Park now",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "go_to": {
+  "description": "Points the telescope at a target and tracks it; with centre, a plate solve puts it in the middle. Checked against the height, Sun and mount limits, and refused outside them. Left tracking with nothing more asked of it, it is sent home after two hours. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "a catalogue object, planet or bright star",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    },
+    "centre": {
+     "type": "boolean",
+     "description": "solve and centre it"
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Go to",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "point_at": {
+  "description": "Points the telescope at a compass bearing and height and holds it still there, within its limits. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "bearing": {
+     "type": "number",
+     "description": "degrees",
+     "minimum": 0,
+     "maximum": 360
+    },
+    "height": {
+     "type": "number",
+     "description": "degrees up",
+     "minimum": 20,
+     "maximum": 89
+    }
+   },
+   "required": [
+    "bearing",
+    "height"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Point at",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "nudge_axis": {
+  "description": "Turns one axis of the mount by up to ten degrees, to see or hear it turn. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "axis": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "ra",
+      "dec"
+     ]
+    },
+    "degrees": {
+     "type": "number",
+     "description": "how far",
+     "minimum": 1,
+     "maximum": 10
+    }
+   },
+   "required": [
+    "axis",
+    "degrees"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Nudge axis",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "go_home": {
+  "description": "Sends the telescope to its home position. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Go home",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "stop_mount": {
+  "description": "Stops the mount now, tracking included. Works whether or not the telescope is armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Stop mount",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_mount_position": {
+  "description": "Where the mount points, and whether it is still, slewing or tracking.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get mount position",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "set_mount_clock": {
+  "description": "Gives the mount the computer's time and the telescope's place. Nothing moves. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Set mount clock",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "record_home": {
+  "description": "Records that the tube is at its home position now: counterweight down, tube at the pole. Every later move is reckoned from it, so a wrong one sends the telescope to the wrong places. Nothing moves. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Record home",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "record_where_telescope_is": {
+  "description": "Records the telescope as outside, outside under its cover, or indoors, as its owner says. Arming it for the night needs it outside.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "where": {
+     "type": "string",
+     "description": "where",
+     "enum": [
+      "outside",
+      "bagged",
+      "indoors"
+     ]
+    }
+   },
+   "required": [
+    "where"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Record where telescope is",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "set_up_night": {
+  "description": "The evening's setup, from switched on to ready for a target: clock, cooling, focus, polar measurement and home. It does only what is missing and takes half an hour or more. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Set up night",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_readiness": {
+  "description": "Whether the telescope is ready to be left to itself, check by check: camera cold, schedule, focus, polar axis, home.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get readiness",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "measure_polar_alignment": {
+  "description": "Measures the mount's polar axis by three plate solves, and returns which bolt is to be turned, which way and how far. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "azimuth_turns": {
+     "type": "number",
+     "description": "turns of the bolts made since the last measurement, signed as it asked",
+     "minimum": -30,
+     "maximum": 30
+    },
+    "altitude_turns": {
+     "type": "number",
+     "description": "turns of the bolts made since the last measurement, signed as it asked",
+     "minimum": -30,
+     "maximum": 30
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Measure polar alignment",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "help_turn_bolts": {
+  "description": "Measures the polar axis again and again as somebody turns the bolts, and speaks the numbers at the telescope, until stopped. For a telescope with Ekos's bolt guide. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Help turn bolts",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "find_true_home": {
+  "description": "Works out where the mount's home really is, from eight plate solves. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Find true home",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "go_to_true_home": {
+  "description": "Goes to the home position last measured and records it as home. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Go to true home",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "measure_pointing": {
+  "description": "Measures how far out the telescope's aim is at eight places in the sky. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Measure pointing",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "measure_dec_slack": {
+  "description": "Measures the slack in the declination drive on a fixed light or scene in view, without stars. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "rounds": {
+     "type": "integer",
+     "description": "out and back",
+     "minimum": 1,
+     "maximum": 10
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Measure dec slack",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "start_service": {
+  "description": "Starts one of the evening's services, which then stays up: the camera's slow cooling, the focuser, the mount's link, or a watch for rain, cloud, poor frames or new transients. The watches need no arming; the others do.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "rain_watch",
+      "camera_cooling",
+      "focuser",
+      "mount_link",
+      "cloud_watch",
+      "imaging_watch",
+      "transient_watch"
+     ]
+    }
+   },
+   "required": [
+    "service"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Start service",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_skyline": {
+  "description": "The measured skyline round the telescope: how high the sky opens at each bearing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get skyline",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "survey_skyline": {
+  "description": "Measures the skyline by looking at every bearing. It takes up to an hour, moving all round. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "by_day": {
+     "type": "boolean",
+     "description": "by daylight"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Survey skyline",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "check_skyline": {
+  "description": "Whether what one night's frames showed agrees with the measured skyline.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "night": {
+     "type": "string",
+     "description": "YYYY-MM-DD",
+     "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+    }
+   },
+   "required": [
+    "night"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Check skyline",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "list_landmarks": {
+  "description": "The fixed things, such as a chimney, that the telescope has been taught to find again.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List landmarks",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "remember_landmark": {
+  "description": "Keeps what the telescope looks at now as a landmark, by a name. Nothing moves. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "a short name, e.g. chimney",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Remember landmark",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "turn_to_landmark": {
+  "description": "Turns to a landmark and takes a picture of where it sits now. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "as in list_landmarks",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Turn to landmark",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "look_around": {
+  "description": "Takes a grid of pictures round where the telescope points. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "across": {
+     "type": "integer",
+     "description": "looks",
+     "minimum": 2,
+     "maximum": 9
+    },
+    "down": {
+     "type": "integer",
+     "description": "looks",
+     "minimum": 2,
+     "maximum": 9
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Look around",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "check_focus": {
+  "description": "Measures how sharp the stars are against the telescope's usual best, from three frames. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Check focus",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "autofocus": {
+  "description": "Focuses with the motor focuser, on stars. It takes minutes. Uses the camera and focuser; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Autofocus",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "help_hand_focus": {
+  "description": "For a focuser turned by hand: measures the focus every few seconds as somebody turns the knob, and speaks it at the telescope. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "minutes": {
+     "type": "number",
+     "description": "how long",
+     "minimum": 1,
+     "maximum": 30
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Help hand focus",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "move_focuser": {
+  "description": "Turns the motor focuser by a number of half-steps, in or out. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "half_steps": {
+     "type": "integer",
+     "description": "minus for the other way",
+     "minimum": -1600,
+     "maximum": 1600
+    }
+   },
+   "required": [
+    "half_steps"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Move focuser",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "check_collimation": {
+  "description": "Measures how well the mirrors are lined up, from the ring a bright star makes out of focus. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Check collimation",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "take_picture": {
+  "description": "Takes one frame where the telescope points now; get_picture returns it. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "exposure": {
+     "type": "number",
+     "description": "seconds",
+     "minimum": 0.001,
+     "maximum": 60
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Take picture",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "watch_for_stars": {
+  "description": "Takes a frame a minute until stars show, for waiting on a gap in the cloud. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "until": {
+     "type": "string",
+     "description": "HH:MM",
+     "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Watch for stars",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "image_target": {
+  "description": "Images one target now: goes to it, centres it, and stacks the frames as they come. It parks nothing afterwards. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "a catalogue object",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    },
+    "minutes": {
+     "type": "number",
+     "description": "how long",
+     "minimum": 1,
+     "maximum": 600
+    },
+    "frames": {
+     "type": "integer",
+     "description": "in place of minutes",
+     "minimum": 1,
+     "maximum": 5000
+    },
+    "good_frames": {
+     "type": "integer",
+     "description": "go on until this many are kept; minutes is then the most",
+     "minimum": 1,
+     "maximum": 5000
+    },
+    "through_cloud": {
+     "type": "boolean",
+     "description": "with minutes: wait for a gap when cloud comes, in place of ending"
+    },
+    "filter": {
+     "type": "string",
+     "description": "only with a filter wheel, e.g. L or Ha",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    },
+    "exposure": {
+     "type": "number",
+     "description": "seconds a frame",
+     "minimum": 0.001,
+     "maximum": 600
+    },
+    "gain": {
+     "type": "integer",
+     "description": "the camera's own units",
+     "minimum": 0,
+     "maximum": 10000
+    },
+    "guide": {
+     "type": "boolean",
+     "description": "autoguide, where there is a guider"
+    },
+    "dither": {
+     "type": "integer",
+     "description": "a small shift every so many frames",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "recentre_every": {
+     "type": "integer",
+     "description": "frames",
+     "minimum": 1,
+     "maximum": 1000
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Image target",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "tell_imaging_run": {
+  "description": "Tells the imaging run going now to finish after this frame, or to centre its target again. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "order": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "stop",
+      "recentre"
+     ]
+    }
+   },
+   "required": [
+    "order"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Tell imaging run",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "image_moon_or_planet": {
+  "description": "Images the Moon or a planet: hundreds of short frames, the sharpest kept and stacked. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "Moon",
+      "Jupiter",
+      "Saturn",
+      "Mars",
+      "Venus"
+     ]
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Image moon or planet",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_camera_cooling": {
+  "description": "The camera's temperature, its target temperature, and whether it has reached it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get camera cooling",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "warm_camera": {
+  "description": "Warms the cooled camera slowly and closes it. Works whether or not the telescope is armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Warm camera",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_filter": {
+  "description": "Which filter is in front of the camera.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get filter",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "change_filter": {
+  "description": "Turns the filter wheel to a named filter. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "filter": {
+     "type": "string",
+     "description": "its name",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "filter"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change filter",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "guide_here": {
+  "description": "Autoguides where the telescope points, without imaging, and gives the error each minute. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "minutes": {
+     "type": "number",
+     "description": "how long",
+     "minimum": 1,
+     "maximum": 60
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Guide here",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "set_guiding_strength": {
+  "description": "Sets how hard the autoguider corrects one axis, while it is guiding. Needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "axis": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "ra",
+      "dec"
+     ]
+    },
+    "strength": {
+     "type": "number",
+     "description": "1 is all of the error",
+     "minimum": 0.2,
+     "maximum": 1
+    }
+   },
+   "required": [
+    "axis",
+    "strength"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Set guiding strength",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "review_guiding": {
+  "description": "How one night's autoguiding went, run by run, from the guiding program's own log.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "night": {
+     "type": "string",
+     "description": "the evening's date, YYYY-MM-DD; the newest without it",
+     "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Review guiding",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "draw_guiding": {
+  "description": "Draws the guiding graph of the latest run, or its calibration; get_picture returns it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "calibration": {
+     "type": "boolean",
+     "description": "the last calibration in place of a run"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Draw guiding",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_calibration_frames": {
+  "description": "The master darks, bias and flats the telescope has.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get calibration frames",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "take_calibration_frames": {
+  "description": "Takes calibration frames. Darks and bias need the telescope's cap on, and flats an even light. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "dark",
+      "bias",
+      "flat"
+     ]
+    },
+    "frames": {
+     "type": "integer",
+     "description": "how many",
+     "minimum": 1,
+     "maximum": 200
+    },
+    "exposure": {
+     "type": "number",
+     "description": "seconds",
+     "minimum": 0.001,
+     "maximum": 600
+    },
+    "gain": {
+     "type": "integer",
+     "description": "the camera's own units",
+     "minimum": 0,
+     "maximum": 10000
+    },
+    "filter": {
+     "type": "string",
+     "description": "for flats, with a wheel",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Take calibration frames",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "stack_run": {
+  "description": "Stacks an imaging run again from its raw frames, which are kept. The new stack takes the place of the old.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "run": {
+     "type": "string",
+     "description": "an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238",
+     "pattern": "^[A-Za-z0-9][\\w.+-]{0,80}(/[A-Za-z0-9][\\w.+-]{0,60})?$"
+    }
+   },
+   "required": [
+    "run"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Stack run",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "combine_nights": {
+  "description": "Combines every night's stacks of one target into one deep picture, by Siril; get_picture returns it. The stacks are kept.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "a target or mosaic",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Combine nights",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "finish_picture": {
+  "description": "Makes the finished picture of a target from its frames, by Siril. It takes many minutes; get_picture returns it. The frames are kept.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "a catalogue object",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    },
+    "palette": {
+     "type": "string",
+     "description": "only to choose it",
+     "enum": [
+      "SHO",
+      "HOO",
+      "SHH",
+      "LRGB",
+      "RGB",
+      "OSC",
+      "Ha",
+      "L"
+     ]
+    },
+    "gain": {
+     "type": "integer",
+     "description": "only the frames at this gain",
+     "minimum": 0,
+     "maximum": 10000
+    },
+    "background": {
+     "type": "string",
+     "description": "the sky's model: 1 to 4, a plane or curve, for a nebula that fills the frame",
+     "enum": [
+      "rbf",
+      "1",
+      "2",
+      "3",
+      "4"
+     ]
+    },
+    "restack": {
+     "type": "boolean",
+     "description": "from the raw frames though stacks exist: only for new frames or a faulty stack"
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Finish picture",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_tasks": {
+  "description": "What is running at the telescope now and what ended in the last twelve hours, each with its newest line.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get tasks",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_task": {
+  "description": "How one task is getting on, or how it ended: its state and its newest lines.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "task": {
+     "type": "string",
+     "description": "its ID or name",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    },
+    "lines": {
+     "type": "integer",
+     "description": "how many",
+     "minimum": 1,
+     "maximum": 200
+    }
+   },
+   "required": [
+    "task"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get task",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "stop_task": {
+  "description": "Stops a task a chat started, or a service. The camera's cooling is ended by a slow warm-up. Works whether or not the telescope is armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "task": {
+     "type": "string",
+     "description": "its ID or name",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    }
+   },
+   "required": [
+    "task"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Stop task",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "find_fault": {
+  "description": "Looks for what is wrong: every device, the running tasks and the measurements together. Nothing moves.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "what": {
+     "type": "string",
+     "description": "what the person sees",
+     "minLength": 1,
+     "maxLength": 200,
+     "pattern": "^[^-]"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Find fault",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "find_equipment": {
+  "description": "The mount, cameras and other devices plugged in to the telescope's computer, and what each is known to be.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Find equipment",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "check_software": {
+  "description": "The programs TelescopeYoke uses, and which are missing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Check software",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_setup_progress": {
+  "description": "How far a new telescope's first setup has got: what was detected, measured, set or said by its owner, and what is next.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get setup progress",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "record_answers": {
+  "description": "Keeps what the telescope's owner says it is for, their experience and their equipment. It takes the place of what was kept.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "goal": {
+     "type": "string",
+     "description": "what the telescope is for",
+     "enum": [
+      "pictures",
+      "planets",
+      "science",
+      "automate",
+      "learn"
+     ]
+    },
+    "experience": {
+     "type": "string",
+     "description": "theirs",
+     "enum": [
+      "new",
+      "experienced",
+      "ekos"
+     ]
+    },
+    "equipment": {
+     "type": "string",
+     "description": "what they have, as they say it",
+     "minLength": 1,
+     "maxLength": 200,
+     "pattern": "^[^-]"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Record answers",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "confirm_setup_step": {
+  "description": "Keeps the owner's word that a setup step is done, such as having watched the first moves go the right way.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "step": {
+     "type": "string",
+     "description": "which",
+     "enum": [
+      "telescope",
+      "camera",
+      "frame",
+      "moves",
+      "first-light",
+      "motor-focuser",
+      "manual-focuser"
+     ]
+    }
+   },
+   "required": [
+    "step"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Confirm setup step",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_settings": {
+  "description": "The telescope's settings that a chat may change, with their limits: optics, camera, filters, imaging and planning.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get settings",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "change_setting": {
+  "description": "Changes one of those settings, within its limits. The site, the mount's link and speed, and the programs used are set at the telescope's computer only.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "section": {
+     "type": "string",
+     "description": "as in get_settings",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    },
+    "key": {
+     "type": "string",
+     "description": "as in get_settings",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    },
+    "value": {
+     "type": [
+      "string",
+      "number",
+      "boolean",
+      "null"
+     ],
+     "description": "null leaves it to its default",
+     "maxLength": 200
+    }
+   },
+   "required": [
+    "section",
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change setting",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_disk_space": {
+  "description": "Room left for pictures on the telescope's computer.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get disk space",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "free_disk_space": {
+  "description": "Moves finished raw frames to the storage disk its owner has set. Nothing is deleted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Free disk space",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "change_schedule": {
+  "description": "Changes one thing in tonight's schedule: skips, moves or ends a step, puts it off, gives it more or fewer minutes, sets its number of good frames, or records when the telescope is to be brought in. Needs the telescope armed while the schedule is running.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "change": {
+     "type": "string",
+     "description": "what",
+     "enum": [
+      "skip",
+      "move",
+      "next",
+      "defer",
+      "extend",
+      "shorten",
+      "goal",
+      "coming_in"
+     ]
+    },
+    "step": {
+     "type": "string",
+     "description": "for skip and move",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    },
+    "value": {
+     "type": "number",
+     "description": "position, minutes or frames",
+     "minimum": 1,
+     "maximum": 5000
+    },
+    "time": {
+     "type": "string",
+     "description": "for coming_in, HH:MM; all night without it",
+     "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "why": {
+     "type": "string",
+     "description": "why",
+     "minLength": 1,
+     "maxLength": 200,
+     "pattern": "^[^-]"
+    }
+   },
+   "required": [
+    "change"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change schedule",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "get_field_goals": {
+  "description": "What each observing programme and planned target is for, how much it has so far, and how much is enough.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get field goals",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_instrument": {
+  "description": "What this telescope's measurements are good for tonight: image scale, calibration for each filter, and which science is ready.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get instrument",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_discovery_work": {
+  "description": "Tonight's discovery work: the fields being searched for new objects, and the open candidates.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get discovery work",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "get_candidates": {
+  "description": "Possible new objects found in the telescope's pictures, night by night.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "field": {
+     "type": "string",
+     "description": "one field; all without it",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get candidates",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "dismiss_candidate": {
+  "description": "Sets one possible new object aside, with the reason.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "field": {
+     "type": "string",
+     "description": "its field",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    },
+    "candidate": {
+     "type": "string",
+     "description": "its ID",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    },
+    "reason": {
+     "type": "string",
+     "description": "why",
+     "enum": [
+      "noise",
+      "hot pixel",
+      "edge",
+      "bad subtraction",
+      "satellite",
+      "cosmic ray",
+      "bright-star halo",
+      "cloud or tree",
+      "real star",
+      "asteroid",
+      "variable star"
+     ]
+    }
+   },
+   "required": [
+    "field",
+    "candidate",
+    "reason"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Dismiss candidate",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "report_candidate": {
+  "description": "Gathers what a report of a possible new object needs, and says what is missing. Nothing is sent.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "candidate": {
+     "type": "string",
+     "description": "its ID",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    }
+   },
+   "required": [
+    "candidate"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Report candidate",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "get_observing_requests": {
+  "description": "What other observers and projects have publicly asked to have observed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get observing requests",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "get_observing_record": {
+  "description": "The telescope in figures: nights, hours, and frames taken and kept.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get observing record",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "find_transients": {
+  "description": "New novae, supernovae and outbursts, from public reports, bright enough for this telescope and up tonight.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "days": {
+     "type": "integer",
+     "description": "found in the last",
+     "minimum": 1,
+     "maximum": 30
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Find transients",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "find_transits": {
+  "description": "Exoplanet transits that can be seen whole and in the dark from the telescope tonight.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Find transits",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "measure_transit": {
+  "description": "Measures an exoplanet's transit from an imaging run of its star.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "run": {
+     "type": "string",
+     "description": "an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238",
+     "pattern": "^[A-Za-z0-9][\\w.+-]{0,80}(/[A-Za-z0-9][\\w.+-]{0,60})?$"
+    },
+    "planet": {
+     "type": "string",
+     "description": "as find_transits names it, e.g. HAT-P-32 b",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "run",
+    "planet"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Measure transit",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "patrol_field": {
+  "description": "Images a programme's field and searches it for new objects against an earlier picture. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "programme": {
+     "type": "string",
+     "description": "e.g. m31-novae, or any target's name, e.g. M81",
+     "pattern": "^[A-Za-z0-9][\\w.:+-]{0,60}$"
+    },
+    "minutes": {
+     "type": "number",
+     "description": "how long",
+     "minimum": 1,
+     "maximum": 240
+    }
+   },
+   "required": [
+    "programme"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Patrol field",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "make_reference": {
+  "description": "Keeps one run's stack as the picture later searches of its field are compared with. It takes the place of the one before.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "run": {
+     "type": "string",
+     "description": "an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238",
+     "pattern": "^[A-Za-z0-9][\\w.+-]{0,80}(/[A-Za-z0-9][\\w.+-]{0,60})?$"
+    }
+   },
+   "required": [
+    "run"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Make reference",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "watch_star": {
+  "description": "Follows the brightness of one of the telescope's watched stars. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "star": {
+     "type": "string",
+     "description": "the star, as in its programme or a catalogue, e.g. KIC 8462852",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    },
+    "minutes": {
+     "type": "number",
+     "description": "how long",
+     "minimum": 1,
+     "maximum": 600
+    }
+   },
+   "required": [
+    "star"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Watch star",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "measure_star": {
+  "description": "Measures one star's brightness in every frame of a run, against comparison stars.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "run": {
+     "type": "string",
+     "description": "an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238",
+     "pattern": "^[A-Za-z0-9][\\w.+-]{0,80}(/[A-Za-z0-9][\\w.+-]{0,60})?$"
+    },
+    "star": {
+     "type": "string",
+     "description": "its name, or RA,Dec in degrees",
+     "pattern": "^[A-Za-z0-9][\\w .,+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "run"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Measure star",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "find_variables": {
+  "description": "Finds stars whose brightness changed during a target's runs.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "a target imaged here",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Find variables",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "search_run": {
+  "description": "Checks one run's possible new objects against known asteroids, variable stars and public reports.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "run": {
+     "type": "string",
+     "description": "an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238",
+     "pattern": "^[A-Za-z0-9][\\w.+-]{0,80}(/[A-Za-z0-9][\\w.+-]{0,60})?$"
+    }
+   },
+   "required": [
+    "run"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Search run",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "search_star_archive": {
+  "description": "Looks for dips in a star's brightness in the public Kepler and TESS archives.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "star": {
+     "type": "string",
+     "description": "the star, as in its programme or a catalogue, e.g. KIC 8462852",
+     "pattern": "^[A-Za-z0-9][\\w .+*'()-]{0,59}$"
+    }
+   },
+   "required": [
+    "star"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Search star archive",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ "get_new_papers": {
+  "description": "New papers bearing on the telescope's observing programmes.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "days": {
+     "type": "number",
+     "description": "of the last",
+     "minimum": 1,
+     "maximum": 60
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get new papers",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ }
+}

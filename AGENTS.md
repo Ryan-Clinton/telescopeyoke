@@ -169,8 +169,12 @@ a motor's creep rate. `mount.py stop` is always allowed.
    **"Park it" is `./ty emergency-park`, at once and alone**, before any
    reply or other command, whatever the schedule is doing (the owner, 27
    December 2026). When it says NOT parked, tell them there and then.
-2. **The web server, the MCP server and what a chat elsewhere reaches (`chatlink.py`) are read-only.** No motion, no
-   capture, no writes; do not add any without authentication designed first.
+2. **The web server and the MCP server are read-only.** No motion, no capture, no writes; do not add any without
+   authentication designed first. **A chat elsewhere (`chatlink.py`) reads until the owner permits that one chat at this
+   computer (`./ty chatlink permit ID`), and uses the camera or the mount only while the telescope is armed here
+   (`./ty nightorder arm`)**, on a real telescope as on the pretend one (the owner, 31 December 2026). Neither can be done
+   from a chat, and no tool a chat reaches may do it. It gives targets and amounts, never a command; the limits, the lock and the
+   dry runs are the commands' own. Why this is enough: `docs/development/night-from-a-chat.md` ("What stands between a chat and the mount").
    The control console (`console.py`) is the one place with buttons, and it
    keeps to its own rules: it listens on `127.0.0.1` only, needs the key made
    when it starts, runs only the fixed commands in its table, and moves the

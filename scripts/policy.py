@@ -107,7 +107,7 @@ COMMANDS = {
     "mcp_server.py": ("read_only", {}, {}),
     "livestate.py": ("read_only", {}, {}),      # the sky's and the guiding's readings, with their ages
     "chatlink.py": ("external", {"status": "read_only", "log": "read_only", "off": "local_write", "forbid": "local_write"}, {}),   # on, code, permit: let a chat read this telescope
-    "chattools.py": ("read_only", {}, {}),       # lists what a chat may ask; it is asked through chatlink.py
+    "chattools.py": ("read_only", {"--public": "local_write"}, {}),       # lists what a chat may ask; it is asked through chatlink.py
     "publicview.py": ("read_only", {}, {}),      # the public connector's answers; asked through chatlink.py
     "relay.py": ("external", {}, {}),           # runs on a web server, never beside the telescope
     "mosaic.py": ("local_write", {}, {}),

@@ -3,8 +3,8 @@
 *To go to https://ryanclinton.uk/projects/telescopeyoke/privacy/ on the owner's go. Checked against the code and the running server on 31 December
 2026, not by a lawyer. A change to `relay.py`, `publicview.py` or the server's logs that alters what is kept or sent changes this page first.*
 
-This covers the connector in Claude's and ChatGPT's directories that lets you ask about your own telescope, and the service that carries the
-questions. Ryan Clinton, who wrote TelescopeYoke, runs it from the United Kingdom and is responsible for your data in it (the "controller").
+This covers the connector in Claude's and ChatGPT's directories that lets you ask about your own telescope and operate it, and the service that
+carries the requests. Ryan Clinton, who wrote TelescopeYoke, runs it from the United Kingdom and is responsible for your data in it (the "controller").
 **Contact:** [to be settled].
 
 **In short.** Your AI's request and your telescope's answer pass through the service, which does not store them. It keeps what it needs to connect
@@ -15,10 +15,13 @@ your chat to your telescope and no one else's. You can delete that yourself at a
 Your AI sends a request, such as "get target: M31". The service passes it to your telescope's computer and passes the answer back. Both are held in
 memory for as long as that takes, 90 seconds at most, and are not written down.
 
-- **The request** is a tool's name and a few values: a target, a date, how many. The AI chooses them, and they can include words you typed. The
-  service does not receive your conversation.
+- **The request** is a tool's name and a few values: a target, a date, how many minutes, a setting. The AI chooses them, and they can include words you
+  typed, such as what equipment you say you have. The service does not receive your conversation.
 - **The answer** can hold: the state of your telescope and what is plugged in; the sky over it; whether you have recorded it as indoors or outside;
   tonight's plan; your imaging runs, guiding, schedule and results, with the names you gave them; and your telescope's pictures.
+- **For a chat you have permitted to act**, answers also hold: how a task is going, in the telescope's own words; the devices plugged in to its computer
+  and the programs on it; its settings for the optics, camera and imaging; what you said when setting it up; its measured skyline; and pictures of
+  what is round it, where you asked for them. The service adds nothing to your telescope's own record of what was done.
 
 It is encrypted on the way, but not from end to end: whoever runs the service could technically read what passes. It is not read, recorded or used for
 anything else.
@@ -29,6 +32,10 @@ Your site's name and coordinates are not sent, and nor are the names of the airp
 worked out for a point up to about 40 km from you, so they lead there and not to your telescope. **Your region can still be worked out**, and
 someone who collected the cloud and rain readings over many days and compared them with public maps could come closer. Those readings go only to
 the chats you connect.
+
+A chat you have **permitted to act** is told more: where the mount points, what is up from your telescope, and what its programs report as they run.
+Your site's name and coordinates are still taken out, but **your position could be worked out closely from those**. Permit only a chat you would trust
+with it.
 
 ## What the service keeps
 
@@ -58,13 +65,16 @@ sold or used for advertising, and the service trains no AI with it.
 
 ## On your telescope's computer
 
-It keeps its own log of what chats asked for, with the values given, up to about 2 MB. `./ty chatlink log` shows it. It is never sent to the service.
+It keeps its own log of what chats asked for, with the values given, up to about 2 MB. `./ty chatlink log` shows it. It is never sent to the service. The numbers of the last 200 requests to act are kept there too, so that
+none is done twice, and what you do with your telescope is in its own records as it always is.
 
 ## What you control
 
 On your telescope's computer:
 
 - `./ty chatlink status`: the chats connected
+- `./ty chatlink permit` and `forbid`: which of them may act. None may until you say so
+- `./ty nightorder arm` and `disarm`: when a permitted chat may move the telescope or use its camera
 - `./ty chatlink revoke`: disconnect one or all, at once
 - `./ty chatlink newkey`: a new key, if you think yours has been seen
 - `./ty chatlink off`: stop answering

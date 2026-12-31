@@ -7,7 +7,7 @@
     ./ty chatlink status       whether it is on, and which chats are connected
     ./ty chatlink log          what has been asked from outside, newest last
     ./ty chatlink revoke       end every chat's connection at once (or one: revoke ID)
-    ./ty chatlink permit ID    that chat may also run a night and use the telescope (chattools.py; the pretend telescope only, for now)
+    ./ty chatlink permit ID    that chat may also run nights and use the telescope (chattools.py), once it is armed (./ty nightorder arm)
     ./ty chatlink forbid ID    it only reads again
     ./ty chatlink off          stop, and stay off
     ./ty chatlink newkey       a new key for this telescope; the old one is no good from then on
@@ -18,7 +18,8 @@ Off until someone turns it on. This computer dials out to the relay
 opened. Each question is answered by mcp_server.handle(), the same code a
 program on this computer reaches.
 
-It only reads, but for a chat permitted here to run a night (nightorder.py), and that is decided here and not by the chat:
+A chat only reads until it is permitted here, at the telescope's own computer; then it may run a night (nightorder.py) and use the
+telescope, while that is armed. Both are decided here, never by the chat or the relay:
 READS names every tool that may be used from outside, so one added to the
 MCP server later is refused until it is named; chattools.py says of each of its own how far it reaches; and in this process
 Mount.may_move refuses, whatever calls it: a move is always a command of its own, with its own checks.
@@ -50,6 +51,7 @@ import records
 READS = {"get_agent_context", "get_capabilities", "get_status", "get_night_plan", "list_targets", "get_target",
          "get_current_session", "get_observing_state", "get_sky_now", "get_guiding", "simulate_goto"}
 PERMITTED = config.DATA / "cache" / "chatlink-permitted.json"
+DONE = config.DATA / "cache" / "chatlink-done.json"
 METHODS = {"initialize", "tools/list", "tools/call", "resources/list", "resources/read"}
 KEPT = Path.home() / ".config" / "telescopeyoke" / f"chatlink{'-' + config.RIG if config.RIG else ''}.json"
 LOG = config.DATA / "cache" / "chatlink.jsonl"
@@ -63,6 +65,8 @@ LINES = 3                           # questions answered at once: a chat asks se
 SLOW = {"get_agent_context", "get_night_plan", "list_targets", "get_target", "get_observing_state", "get_capabilities"}
 RUN = secrets.token_hex(8)          # this process, to the relay: what an earlier one was given is asked again
 _report, _log = threading.Lock(), threading.Lock()
+AGAIN = ("This was asked for once already and the telescope's computer restarted part way: it may or may not have been done. It has not been done "
+         "again. The telescope's state and tasks say which.")
 TOO_BIG = 145_000                   # characters: Claude takes about 150,000
 LONG = {"content": [{"type": "text", "text": "The answer is too long for a chat. Ask for less (a smaller limit, or no frames)."}], "isError": True}
 
@@ -133,9 +137,29 @@ def hands_off():
 
 
 def runs_a_night(link):
-    """Whether this connection may start, change, stop or park a night. None on the real telescope until a night started at its
-    own computer has run whole with no agent (docs/development/night-from-a-chat.md): one line to change then."""
-    return config.DEMO and bool(link) and link in (records.read(PERMITTED, empty=None) or [])
+    """Whether this connection has been permitted, at this computer, to do more than read."""
+    import nightorder
+    return bool(link) and (link in (records.read(PERMITTED, empty=None) or []) or nightorder.open_demo())
+
+
+def acts(tool):
+    """Whether a tool does something, so that doing it twice is not the same as once."""
+    import chattools
+    import mcp_server
+    return tool in mcp_server.NIGHT_TOOLS and tool != "get_night_state" or tool in chattools.TOOLS and chattools.TOOLS[tool][0] not in ("read", "look")
+
+
+def once(asked):
+    """False for a request that was given to this telescope before: the relay gives an unanswered one again when this process has
+    restarted, and a move or a message would then be made twice. Kept before it is done, so a fault loses a request and never repeats one."""
+    if not asked:
+        return True
+    with records.locked(DONE):
+        kept = records.read(DONE, empty=None) or []
+        if asked in kept:
+            return False
+        records.write(DONE, [*kept, asked][-200:])
+    return True
 
 
 def offers():
@@ -144,8 +168,6 @@ def offers():
 
 
 def permit(link, on):
-    if on and not config.DEMO:
-        raise interface.Refusal("INVALID_REQUEST", "Not on the real telescope yet: a night with no agent has to have run whole first.")
     with records.locked(PERMITTED):
         kept = [k for k in records.read(PERMITTED, empty=None) or [] if k != link] + ([link] if on else [])
         records.write(PERMITTED, kept)
@@ -156,18 +178,22 @@ def permit(link, on):
     return got
 
 
-def public_answer(message, tool, params):
-    """Through the relay's public door: relay.PUBLIC's tools and nothing else, whatever this chat has been permitted."""
+def public_answer(message, tool, params, client, link, permitted):
+    """Through the relay's public door: relay.PUBLIC's tools for any chat, publicview.ACTS for one permitted here, and nothing else."""
     import publicview
     import relay
     ident = message.get("id")
-    if message.get("method") != "tools/call" or not isinstance(tool, str) or tool not in relay.PUBLIC:
+    if message.get("method") != "tools/call" or not isinstance(tool, str) or tool not in relay.PUBLIC and tool not in publicview.ACTS:
         return {"jsonrpc": "2.0", "id": ident, "error": {"code": -32601, "message": "Not offered here."}}
+    if tool in publicview.ACTS:
+        got = publicview.act(tool, params.get("arguments"), client) if permitted else {
+            "content": [{"type": "text", "text": publicview.NOT_PERMITTED.format(link=link)}], "isError": True}
+        return {"jsonrpc": "2.0", "id": ident, "result": got}
     with _report if tool in SLOW else contextlib.nullcontext():
-        return {"jsonrpc": "2.0", "id": ident, "result": publicview.call(tool, params.get("arguments"))}
+        return {"jsonrpc": "2.0", "id": ident, "result": publicview.call(tool, params.get("arguments"), permitted)}
 
 
-def answer(message, client="?", link=None, door="mcp"):
+def answer(message, client="?", link=None, door="mcp", asked=None):
     """The answer to one MCP message from outside, by mcp_server.handle(); by publicview.py for the public connector."""
     import chattools
     import mcp_server
@@ -176,9 +202,11 @@ def answer(message, client="?", link=None, door="mcp"):
     method, params = message.get("method"), message.get("params")
     params = params if isinstance(params, dict) else {}
     tool = params.get("name") if method == "tools/call" else params.get("uri")
-    night = door == "mcp" and runs_a_night(link)
-    if door != "mcp":
-        got = public_answer(message, tool, params)
+    night = runs_a_night(link)
+    if method == "tools/call" and isinstance(tool, str) and night and acts(tool) and not once(asked):
+        got = {"jsonrpc": "2.0", "id": message.get("id"), "result": {"content": [{"type": "text", "text": AGAIN}], "isError": True}}
+    elif door != "mcp":
+        got = public_answer(message, tool, params, str(client)[:60], link, night)
     elif night and method == "tools/call" and isinstance(tool, str) and tool in mcp_server.NIGHT_TOOLS:
         got = {"jsonrpc": "2.0", "id": message.get("id"), "result": mcp_server.call_night_tool(tool, params.get("arguments"), str(client)[:60])}
     elif method == "tools/call" and isinstance(tool, str) and tool in chattools.TOOLS and (night or chattools.TOOLS[tool][0] == "read"):
@@ -219,7 +247,7 @@ def serve(kept, say=print, sleep=time.sleep, once=False):
                 say(f"connected to {kept['url']}", flush=True)
             failed, up = 0, True
             if work:
-                got = answer(work.get("message"), work.get("client"), work.get("link"), work.get("door") or "mcp")
+                got = answer(work.get("message"), work.get("client"), work.get("link"), work.get("door") or "mcp", work.get("id"))
                 try:
                     ask(kept, "answer", {"id": work["id"], "answer": json.loads(json.dumps(got, default=interface.jsonable))})
                 except urllib.error.HTTPError as problem:
@@ -261,7 +289,7 @@ def stay():
 def unit():
     env = "".join(f"Environment={k}={os.environ[k]}\n" for k in ("TY_DATA", "TY_RIG") if os.environ.get(k))
     src = config.SRC
-    return (f"[Unit]\nDescription=telescopeyoke: answers an AI chat's questions about the telescope, reading only\n"
+    return (f"[Unit]\nDescription=telescopeyoke: answers an AI chat about the telescope\n"
             f"After=network-online.target\n\n[Service]\nWorkingDirectory={config.ROOT}\n{env}"
             f"ExecStart={sys.executable} -u {src / 'chatlink.py'} serve\n"
             # Last in line, and capped: a question from outside never costs the night a frame.
@@ -274,7 +302,7 @@ def systemctl(*words):
 
 
 def address(url):
-    url = url.rstrip("/").removesuffix("/mcp").removesuffix("/read")
+    url = url.rstrip("/").removesuffix("/mcp").removesuffix("/telescope")
     if not url.startswith("https://"):
         raise interface.Refusal("INVALID_REQUEST", "The relay's address starts with https://: the key is sent to it.")
     return url
@@ -292,7 +320,7 @@ def join(url, name):
                                 .get(problem.code, f"The relay answered {problem.code}.")) from None
     except OSError as problem:
         raise interface.Refusal("REMOTE_FAILED", f"The relay at {url} could not be reached ({problem}).") from None
-    return dict(turn_on(url, key), url=url + "/read")
+    return dict(turn_on(url, key), url=url + "/telescope")
 
 
 def keep(kept):
@@ -314,7 +342,7 @@ def delete():
     """Off the relay for good: its records of this telescope, the key here, the permissions and the log."""
     told(joined(), "delete")
     systemctl("disable", "--now", SERVICE)
-    for path in (KEPT, LOG, PERMITTED):
+    for path in (KEPT, LOG, PERMITTED, DONE):
         path.unlink(missing_ok=True)
     return {"deleted": True}
 
@@ -384,7 +412,7 @@ def main(argv=None):
             if not args.what:
                 raise interface.Refusal("INVALID_REQUEST", "Which chat? Its ID is in ./ty chatlink status.")
             got = permit(args.what, args.do == "permit")
-            say(f"{args.what} {'may run a night, once one is armed' if args.do == 'permit' else 'only reads'}."
+            say(f"{args.what} {'may use the telescope and run nights, once armed: ./ty nightorder arm' if args.do == 'permit' else 'only reads'}."
                 + ("" if got["relay_told"] else " The relay was not reached: the chat's list of tools is put right when this telescope next connects."))
         elif args.do == "status":
             kept = settings()

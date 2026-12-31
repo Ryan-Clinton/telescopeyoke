@@ -3,7 +3,7 @@
   "mcpServers": {
     "telescopeyoke": {
       "type": "streamable-http",
-      "url": "https://relay.ryanclinton.uk/read",
+      "url": "https://relay.ryanclinton.uk/telescope",
       "extensions": {
         "com.openai": {
           "auth": {
@@ -11,9 +11,10 @@
             "authorizationUrl": "https://relay.ryanclinton.uk/oauth/authorize",
             "tokenUrl": "https://relay.ryanclinton.uk/oauth/token",
             "registrationUrl": "https://relay.ryanclinton.uk/oauth/register",
-            "resource": "https://relay.ryanclinton.uk/read",
+            "resource": "https://relay.ryanclinton.uk/telescope",
             "defaultScopes": [
-              "telescope.read"
+              "telescope.read",
+              "telescope.control"
             ],
             "client": {
               "mode": "dcr"
