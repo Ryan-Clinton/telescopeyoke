@@ -170,7 +170,7 @@ To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) 
       - On INDI's own core a ramp outlived a reconnect and would have switched the cooler on. The driver ends it itself now, so it no longer needs our two core commits.
       - A camera whose power can't be read, or never reads under 0.1 V, could never start its cooler.
       - The camera could be freed while INDI was still saving a frame; the header asked a camera that might be closed.
-      - The commit message put a plunge on our own driver 2.14 (10.3 °C) down to INDI's. INDI's own is the one of 20 December, 02:13: 23.8 to 12.5 °C.
+      - The commit message put a plunge on our own driver 2.14 (10.3 °C) down to INDI's. The one of 20 December, 02:13 (23.8 to 12.5 °C, given 22.9), was INDI's 1.9.9 driver, not the source being changed: that one has plunged only on the fake camera, and the request says so.
       - Read a second time, `c79d55d` had three more faults: one failed power reading as it was opened gave up the gentle start; asked for a warmer temperature after a cold reconnect, the cooler stayed off; a camera unplugged as a frame was saved could still be freed too soon, two at once most of all. Mended, each with a check that fails without it but for two at once, which was by reading.
       Ninety-five checks pass, on our core and on INDI's own; 20 unpluggings of 20 with a memory checker. **None of that has been on the camera: the starts, the kept power and the whole capture run are owed on `70d3cb3`.**
       Noted for INDI core, not ours and harmless here: a compressed frame's memory, taken with `malloc`, is given back with `delete []` (`CCD::uploadFile`).

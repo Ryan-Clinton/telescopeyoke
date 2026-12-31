@@ -105,7 +105,7 @@ The power is the cooler's own figure, as a share of its most. "First power" is t
 | Start | How the cooler last stopped | Power then | Between | First power | Furthest below its set point |
 |---|---|---|---|---|---|
 | 19 Nov 16:43, ours | cut off in a runaway | not read | closed 10 min | not read | about 20 °C, to -8.8 °C |
-| 20 Dec 02:13, INDI | lost at -5 °C at 01:06, never warmed slowly | not read | about an hour | not read | 7.4 °C, shut off |
+| 20 Dec 02:13, INDI 1.9.9 | lost at -5 °C at 01:06, never warmed slowly | not read | about an hour | not read | 10.4 °C (it had been given 22.9 °C), shut off |
 | 20 Dec 08:43, ours | cut off in that plunge | not read | USB power cut | not read | 8.6 °C, back in two minutes |
 | 29 Dec 03:54, ours | cut off at -4.8 °C at 03:41 | not read; 38% as it came to -5 °C | USB power cut | 33% | 7.1 °C, stopped by hand |
 | 29 Dec 03:59, ours | after that one, a warm-up cut short | 30% | USB power cut, off 2 s | 13% | 3.1 °C |

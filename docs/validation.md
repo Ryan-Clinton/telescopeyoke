@@ -779,7 +779,7 @@ Indoors, 183M, the sensor near 22 °C, 12 V left in throughout. Logs: `cache/job
 
 | Start | The camera's USB power cut just before | Target before the cooler went on | Furthest below its set point |
 |---|---|---|---|
-| INDI's driver, 02:13 | no | not read | 7.4 °C (23.8 to 12.5), shut off by the guard |
+| INDI's driver (1.9.9), 02:13 | no | not read | 10.4 °C (23.8 to 12.5; the camera had been given 22.9, not the 19.9 asked for), shut off by the guard |
 | ours, cooler on and then a target, 08:43 | yes | not read | 8.6 °C (23.9 to 13.1), back in two minutes |
 | the same, 08:49, after a warm-up | no | not read | none |
 | ours, target first, 09:31 | yes | held 10 °C, given 0 °C (a false first reading) | none |
