@@ -18,7 +18,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Category | The nearest to science or productivity on the day's list |
 | Sign-in | OAuth 2.1, clients register themselves, PKCE. Scopes `telescope.read` and `telescope.control` |
 | Transport | Streamable HTTP |
-| Reads, writes, or both | Both. 13 tools read for any connected chat; the other 89, reading and writing, need the owner's permission at the telescope |
+| Reads, writes, or both | Both. 13 tools read for any connected chat; the other 91, reading and writing, need the owner's permission at the telescope |
 | Documentation | https://ryanclinton.uk/projects/telescopeyoke/connector/ ([draft](connector-help.md)) |
 | Privacy | https://ryanclinton.uk/projects/telescopeyoke/privacy/ ([draft](relay-privacy.md)) |
 | Terms | https://ryanclinton.uk/projects/telescopeyoke/terms/ ([draft](relay-terms.md)) |
@@ -40,7 +40,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Why each hint | [Why each hint](directory-rules.md#why-each-hint) |
 | Five prompts that work, three that do not | `review.test_cases` |
 | Reviewer's login | Typed into Review details, never in the package |
-| Walkthrough film | **Not made** |
+| Walkthrough film | **Not made.** It has to show the test cases ([submission page](https://developers.openai.com/plugins/deploy/submission)). The two films on YouTube are edited demonstrations, drawn again, and show none of them |
 | Publisher | The owner's identity check, in the listing's own name |
 
 ## For the reviewer, in either form
@@ -48,7 +48,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 > This connector works the user's own telescope through free-standing software on the computer beside it. Your login opens a simulated telescope: its mount,
 > camera, filter wheel and sky are pretend, and the code that plans, moves, focuses, images and parks is the real one. It starts afresh each day.
 >
-> A real owner has to do two more things before a chat can act: permit that one chat, and arm the telescope for the night. Both are commands on the
+> A real owner has to do two more things before a chat can act: permit that connection, and arm the telescope, for a night or for every night it is outside. Both are commands on the
 > telescope's own computer and neither can be given from a chat. Your telescope has nobody at its computer, so both are already given.
 >
 > The limits are kept by the telescope's computer, not by the AI: nothing within 40° of the Sun, below 20° or beyond the mount's safe reach, and one

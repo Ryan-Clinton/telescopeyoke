@@ -95,7 +95,8 @@ def _one(a):
 
 def _plan():
     """Tonight's report for the coarse place, its weather too, kept five minutes. Times of rising and setting give a site away as heights
-    do: from the real report, a month of plans would place the telescope within about 2 km (docs/development/public-directories.md)."""
+    do: from the real report, a month of plans would place the telescope within about 2 km. A
+    week of the real place's forecasts does too, and they are seldom different (docs/development/public-directories.md)."""
     import agent
     import tonight
     if time.time() - _made.get("t", 0) > 300:

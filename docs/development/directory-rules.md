@@ -66,7 +66,7 @@ now always win:** they are read again just before submitting, and after any noti
 | sign-in | Each tool says it needs a sign-in (*summary*) | `securitySchemes` in `public_tools()` | met |
 | submission | The address proved by a token | `relay.py challenge TOKEN` | ready |
 | submission | Exactly five prompts that should work and three that should not, each run first, on every surface | `plugin.json` | written, **not run** |
-| submission | A walkthrough film at an open address | | **not made** |
+| submission | A walkthrough film at an open address, that shows "the test cases and plugin functionality" | The two public films do not: edited demonstrations, without the test cases or the sign-in. The screen can be recorded as the prompts are run | **not made** |
 | submission | Privacy, terms, support and website addresses that open | | **not published** |
 | submission | No password in the package | Checked by the test | met |
 | submission | Limits (*summary*): name 30, short description 30, long 4,000, three prompts of 128, square icon of 48 or more | The test above | met |
@@ -96,11 +96,13 @@ read only the user's own telescope.
 ## Before every change to it, and before submitting
 
 - [ ] (must) The rows above still hold, or are changed here with the code, with what shows it.
-- [ ] (must) `tests/test_chatlink.py` and `tests/test_publicdoor.py` pass, then `check.py` from outside once deployed, as it is, with `--act` and with `--rest`.
-- [ ] (must) Every tool, the new one too, tried in the MCP Inspector **and** in Claude. One is not a stand-in for the other.
+- [ ] (must) `tests/test_chatlink.py` and `tests/test_publicdoor.py` pass, then `check.py` from outside once deployed.
+- [ ] (ours) Each tool the change adds or alters, tried from outside in the MCP Inspector (`check.py --rest NAME ... --inspector`, or `--act` for those of an evening).
 - [ ] (must) A field newly sent, or newly kept, is on the privacy page first.
 - [ ] (ours) A new tool goes into `publicview.ACTS` with a description that only describes, or into `NOT_OFFERED` with its reason; then `./ty chattools --public`.
 - [ ] (ours) A tool that acts is for a chat its owner has permitted, and one that moves the telescope or uses its camera needs it armed as well. Neither is ever
       given by the relay or by a chat.
+- [ ] (must) Once, before submitting: every tool tried in the MCP Inspector (`--act` and `--rest`) **and** in Claude. One is not a stand-in for the other. Anthropic
+      asks this of a submission, not of each change.
 - [ ] (ours) Before submitting: the rules read again; every "not yet" above gone; and someone who did not write it holds the whole of it against
       this page and the companies' own.

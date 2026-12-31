@@ -63,6 +63,12 @@ plan would have been the same (30 targets, the hours each is up, to ten minutes)
 longitude (`publicview.coarse`), up to about 40 km away. Any number of plans leads there. The sky's positions differ by about a third of a degree at
 most, which matters only to a target right at a limit, and a real move is always checked at the real site.
 
+**The forecast stays coarse too**, measured on 31 December 2026 before leaving it so. A made-up site in England, every place 3 km apart in its half degree
+(228), the four centres' forecasts for 30 nights, answered as `get_night_plan` answers: verdict, clear hours, mean cloud. From the real place, one night left
+10 places, and seven nights left one: within 2 km, from one question a day and a public archive. The verdict and clear hours alone did it in a month. What it
+would buy is little: the coarse place's forecast said go where the real one did not, or the other way, on 5 nights in 100, and its mean cloud was 3 points
+out. One site only: mountains or a coast may differ more. A chat its owner has permitted has the real site's forecast.
+
 What is left: the satellite, the radar and the telescope's own frames are of the real place, since rain 30 km away is no answer. Compared with public maps for long
 enough they could narrow it. The airports are told without names, cloud heights or the minute of their report, their distance in three bands. The
 privacy page and the pairing page say so.
