@@ -1519,6 +1519,10 @@ def context(demo=False):
              "(Tabby's star, dippers), a research lead this telescope can watch tonight before a routine "
              "patrol; plan that with ./ty night and the discovery-night skill. Someone else's may be deep-sky "
              "pictures, transits, the Moon and planets. On a cloudy day, the cloudy-day skill.", ""]
+    import nina
+    theirs = [] if demo or config.DEMO else nina.doing()
+    if theirs:
+        lines += ["N.I.N.A. is running here and has the equipment (./ty nina only reads it):", *(f"  {one}" for one in theirs), ""]
     try:
         tonight = night(demo)
         window = ""

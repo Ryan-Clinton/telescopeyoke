@@ -41,6 +41,7 @@ import existing
 import filepaths
 import host
 import interface
+import nina
 import records
 import services
 import software
@@ -162,9 +163,9 @@ def seen_here():
     """What is here, looked at without asking the person or any device:
     detected, not confirmed. Nothing of the real kit in the demo."""
     if config.DEMO:
-        return {"usb": [], "running": [], **existing.NOTHING}
+        return {"usb": [], "running": [], "doing": [], **existing.NOTHING}
     import newhardware
-    return {"usb": newhardware.usb_inventory(), "running": running(), **existing.report()}
+    return {"usb": newhardware.usb_inventory(), "running": running(), "doing": nina.doing(), **existing.report()}
 
 
 def running():
@@ -431,6 +432,8 @@ def main():
     if data["found"]["running"]:
         print(f"\nRunning now: {', '.join(data['found']['running'])}. It may be observing: open no camera, mount or "
               "focuser from here, and install nothing, until the person says it is free.")
+        for one in data["found"]["doing"]:
+            print(f"  {one}")
     if data["found"]["usb"]:
         print("\nPlugged in now (seen, not tried, and not confirmed as theirs):")
     for d in data["found"]["usb"]:

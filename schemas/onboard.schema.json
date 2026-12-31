@@ -183,6 +183,13 @@
           },
           "description": "Observatory software going now, whose devices are not to be touched."
         },
+        "doing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What a running N.I.N.A. says it is doing (ty nina, which only reads). Empty with none running."
+        },
         "programs": {
           "type": "array",
           "description": "Each KStars and N.I.N.A. here, apart: never one's figures with another's. Configured, not proof that a device is here or works.",
@@ -457,6 +464,7 @@
       "required": [
         "usb",
         "running",
+        "doing",
         "programs",
         "guiding"
       ]

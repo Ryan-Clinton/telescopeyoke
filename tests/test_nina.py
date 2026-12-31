@@ -95,3 +95,23 @@ def test_something_else_on_the_port_is_not_taken_for_it(plugin):
     answers["/version"] = b"<html>hello</html>"
     with pytest.raises(Refusal, match="is not N.I.N.A."):
         nina.report(port)
+
+
+def test_windows_quotes_do_not_hide_it():
+    rows = [{"ProcessId": 5, "CommandLine": '"C:\\Program Files\\N.I.N.A. - Nighttime Imaging \'N\' Astronomy\\NINA.exe"'},
+            {"ProcessId": 6, "CommandLine": '"C:\\Python\\python.exe" "C:\\ty\\rain.py" --wake'}, {"ProcessId": 7, "CommandLine": None}]
+    assert nina.host.windows_words(rows) == [(5, ["C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe"]),
+                                             (6, ["C:\\Python\\python.exe", "C:\\ty\\rain.py", "--wake"]), (7, [])]
+
+
+def test_the_briefing_reads_it_only_while_it_runs_and_survives_a_fault(plugin, monkeypatch):
+    monkeypatch.setattr(nina, "report", lambda read=nina.report: read(plugin[0]))
+    monkeypatch.setattr(nina.host, "processes", lambda: [(1, ["/usr/bin/phd2"]), (2, [])])
+    assert nina.doing() == [] and plugin[1] == []
+    monkeypatch.setattr(nina.host, "processes", lambda: [(1, ["NINA.exe"])])
+    assert "Smart Exposure" in "\n".join(nina.doing())
+
+    def slow():
+        raise TimeoutError("timed out")
+    monkeypatch.setattr(nina, "report", slow)
+    assert nina.doing() == ["N.I.N.A. is running and could not be read (timed out)"]

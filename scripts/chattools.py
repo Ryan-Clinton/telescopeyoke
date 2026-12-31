@@ -364,6 +364,7 @@ TOOLS = {
     # Setting a telescope up
     "get_setup_progress": ("read", "How far this telescope's first setup has got: what was detected, measured, set, or said by the person, the equipment KStars already has, and what is next. "
                            "Start here with someone new.", {}, [], ["onboard", "--json"], "answer"),
+    "get_nina": ("read", "What N.I.N.A. on this computer is doing, where the person uses it: its equipment, its sequence and its last picture. It reads only.", {}, [], ["nina", "--json"], "answer"),
     "find_equipment": ("read", "The mount, camera and other devices plugged in now, and what each is known to be. The pretend telescope's own parts are not on USB: check_equipment has them.", {}, [], ["newhardware", "--json"], "answer"),
     "check_equipment": ("read", "Whether each part answers and what is wrong with it: camera, mount lead, solver, star database.", {}, [],
                         equipment, "here"),

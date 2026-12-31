@@ -15,7 +15,9 @@ import argparse
 import http.client
 import json
 import sys
+from pathlib import Path
 
+import host
 import interface
 
 PORT = 1888          # the plugin's own default
@@ -131,6 +133,17 @@ def lines(data):
     if data["last_picture"]:
         out.append("  last picture: " + ", ".join(f"{k} {v}" for k, v in data["last_picture"].items()))
     return out
+
+
+def doing():
+    """The lines above where N.I.N.A. is running on this computer, else none. For onboarding and the briefing,
+    which a slow or broken N.I.N.A. must not stop."""
+    if not any(words and Path(words[0]).name.lower() in ("nina", "nina.exe") for _, words in host.processes()):
+        return []
+    try:
+        return lines(report())
+    except (OSError, interface.Refusal) as odd:
+        return [f"N.I.N.A. is running and could not be read ({odd})"]
 
 
 def main():

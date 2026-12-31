@@ -41,7 +41,7 @@ def test_a_focuser_with_a_motor_of_their_own_is_an_answer(tmp_path, monkeypatch)
 
 def test_the_demo_says_nothing_of_the_real_kit(monkeypatch):
     monkeypatch.setattr(config, "DEMO", True)
-    assert onboard.seen_here() == {"usb": [], "running": [], "programs": [], "guiding": None}
+    assert onboard.seen_here() == {"usb": [], "running": [], "doing": [], "programs": [], "guiding": None}
 
 
 def test_the_183m_is_known_by_its_own_number():

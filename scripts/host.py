@@ -107,6 +107,20 @@ def private(path):
                            capture_output=True, timeout=30, **QUIET)
 
 
+def windows_words(rows):
+    """[(pid, [command words])] from Windows' process table. shlex leaves the quotes on a word there, and nearly every program is
+    started by its path in quotes: N.I.N.A. and PHD2 were never seen running (31 December 2026)."""
+    import shlex
+    found = []
+    for r in rows:
+        try:
+            words = shlex.split(r.get("CommandLine") or "", posix=False)
+            found.append((int(r["ProcessId"]), [w[1:-1] if len(w) > 1 and w[0] == w[-1] == '"' else w for w in words]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return found
+
+
 def processes():
     """[(pid, [command words])] of the running processes: /proc on Linux,
     the process table through PowerShell on Windows; [] if neither answers."""
@@ -120,14 +134,7 @@ def processes():
         except (OSError, subprocess.TimeoutExpired, ValueError):
             return []
         rows = [rows] if isinstance(rows, dict) else rows
-        import shlex
-        found = []
-        for r in rows:
-            try:
-                found.append((int(r["ProcessId"]), shlex.split(r.get("CommandLine") or "", posix=False)))
-            except (KeyError, TypeError, ValueError):
-                continue
-        return found
+        return windows_words(rows)
     found = []
     for proc in glob.glob("/proc/[0-9]*"):
         try:
