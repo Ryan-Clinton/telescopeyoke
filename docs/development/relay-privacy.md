@@ -3,6 +3,9 @@
 *To go to https://ryanclinton.uk/projects/telescopeyoke/privacy/ on the owner's go. Checked against the code and the running server on 31 December
 2026, not by a lawyer. A change to `relay.py`, `publicview.py` or the server's logs that alters what is kept or sent changes this page first.*
 
+> **Not open yet.** The connector is finished and being checked. No new telescope can join, and it is in neither company's directory. This page says how it
+> will be from the day it opens; [the project page](https://ryanclinton.uk/projects/telescopeyoke/) will say when that is.
+
 This covers the connector in Claude's and ChatGPT's directories that lets you ask about your own telescope and operate it, and the service that
 carries the requests. Ryan Clinton, who wrote TelescopeYoke, runs it from the United Kingdom and is responsible for your data in it (the "controller").
 **Contact:** [telescopeyoke@ryanclinton.uk](mailto:telescopeyoke@ryanclinton.uk).
@@ -19,7 +22,7 @@ memory for as long as that takes, 90 seconds at most, and are not written down.
   typed, such as what equipment you say you have. The service does not receive your conversation.
 - **The answer** can hold: the state of your telescope and what is plugged in; the sky over it; whether you have recorded it as indoors or outside;
   tonight's plan; your imaging runs, guiding, schedule and results, with the names you gave them; and your telescope's pictures.
-- **For a chat you have permitted to act**, answers also hold: how a task is going, in the telescope's own words; the devices plugged in to its computer
+- **For a connection you have permitted to act**, answers also hold: how a task is going, in the telescope's own words; the devices plugged in to its computer
   and the programs on it; its settings for the optics, camera and imaging; what you said when setting it up; the equipment profiles KStars/Ekos has on that computer, by the names
   you gave them, with where they differ from TelescopeYoke's settings; its measured skyline; and pictures of
   what is round it, where you asked for them. The service adds nothing to your telescope's own record of what was done.
@@ -34,8 +37,8 @@ worked out for a point up to about 40 km from you, so they lead there and not to
 someone who collected the cloud and rain readings over many days and compared them with public maps could come closer. Those readings go only to
 the chats you connect.
 
-A chat you have **permitted to act** is told more: where the mount points, what is up from your telescope, and what its programs report as they run.
-Your site's name and coordinates are still taken out, but **your position could be worked out closely from those**. Permit only a chat you would trust
+A connection you have **permitted to act** is told more: where the mount points, what is up from your telescope, and what its programs report as they run.
+Your site's name and coordinates are still taken out, but **your position could be worked out closely from those**. Permit only one you would trust
 with it.
 
 ## What the service keeps
@@ -47,23 +50,44 @@ with it.
 | A one-time code's fingerprint | to connect a chat | 10 minutes at most |
 | A log line for each request: your telescope's random number, the kind of request, whether it was answered and how long it took. Not which tool, what was asked, or the answer | to find faults | 30 days |
 | Your internet address and the page asked for, only when a request fails or comes too fast | to stop abuse and find faults | about two weeks |
+| What you write to the contact address: your email address, your words and anything you attach | to answer you, and put right what you report | see [If you write for help](#if-you-write-for-help) |
 
 A fingerprint is a one-way code: the key or token can't be worked out from it. No email address, account or payment details are asked for. Nothing is
 sold or used for advertising, and the service trains no AI with it.
+No decision about you is made by a program.
+
+You don't have to give any of this, but without your telescope's record and a chat's connection the service can't carry anything.
 
 **Why the law allows it.** Carrying your questions and keeping your telescope's and chats' records is needed to give you the service you ask for
-(contract). The logs are kept in the legitimate interest of keeping the service working and safe.
+(contract). The logs are kept in the legitimate interest of keeping the service working and safe, and what you write for help in the legitimate interest of
+answering you and mending what you report.
 
 ## Who else receives it
 
 - **Anthropic or OpenAI**, whichever chat you connect, receives your telescope's answers because you asked it to. Its own privacy policy covers what
   it does with them, and where.
-- **Cloudflare** carries the traffic to the service. It handles your internet address and may do so outside the UK, under
-  [its own terms and safeguards](https://www.cloudflare.com/privacypolicy/).
-- **IONOS** rents out the server, which is in the UK.
+- **Cloudflare** carries the traffic to the service, and handles your internet address and what passes.
+- **IONOS** rents out the servers, for the service and for its email. Both are in the UK.
 - **Google**, only if you write to the contact address: a copy of your email goes to a Gmail account, where it is read.
+- **GitHub**, only if you open an issue there. Issues are public, and GitHub's own policy covers them.
 - **Weather, satellite and star-catalogue services** are asked by your own computer, connector or not, and are told your location or a point near it. That does
   not go through this service. `./ty services` lists them.
+
+### Outside the UK
+
+The service and its records are kept in the UK. These may handle what they receive in the United States or elsewhere:
+
+| Who | What protects it |
+|---|---|
+| Cloudflare | It is certified under the UK Extension to the EU-US Data Privacy Framework, which UK law accepts as adequate protection. Should that lapse, the standard contract clauses with the UK's addendum. [Its policy](https://www.cloudflare.com/privacypolicy/) and [the clauses](https://www.cloudflare.com/cloudflare-customer-dpa/) |
+| Google (your email to the contact address) | The same UK Extension, and standard contract clauses where that does not apply. [Its statement](https://policies.google.com/privacy/frameworks) |
+| Anthropic or OpenAI (your telescope's answers) | They go there because you connected that chat and asked it: the service can't do what you ask without sending them. How they are protected from then on is in [Anthropic's policy](https://www.anthropic.com/legal/privacy) or [OpenAI's](https://openai.com/policies/privacy-policy/) |
+
+## If you write for help
+
+An email to the contact address is kept in the service's own mailbox, in the UK, and in the Gmail account it is copied to. It is kept for as long as it is
+needed to answer you and to deal with what you reported, and is not deleted by a timer. Ask, and it is deleted from both. The mailbox's backups, also in the
+UK, keep a copy for about six months more. It is used for nothing else and passed to nobody else. Leave out keys, passwords and where you live: they are not needed.
 
 ## On your telescope's computer
 
@@ -85,7 +109,10 @@ On your telescope's computer:
 
 You also have the right to ask for a copy of your data, to have it corrected or deleted, to have its use limited, to take it elsewhere, and to
 object to its use. Write to the contact above, with one of the random numbers `./ty chatlink status` shows if you can: without one, your telescope
-can't be told from anyone else's. If you are not satisfied you can complain to the [Information Commissioner's Office](https://ico.org.uk/make-a-complaint/), or to the data
+can't be told from anyone else's.
+
+**A complaint** about how your data is handled goes to the same address. You will have an acknowledgement within 30 days, and be told what was found and
+done. You can also complain to the [Information Commissioner's Office](https://ico.org.uk/make-a-complaint/), or to the data
 protection authority where you live.
 
 The connector is not meant for children under 13.

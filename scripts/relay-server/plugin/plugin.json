@@ -22,7 +22,7 @@
       "interface": {
         "displayName": "TelescopeYoke",
         "shortDescription": "Operate your own telescope",
-        "longDescription": "TelescopeYoke is open-source software that runs a computer-controlled telescope from a laptop beside it. With this connector, by the author of TelescopeYoke, you can work yours by conversation: ask whether tonight is worth it and what to look at, plan a night and start it, change your mind part way, point the telescope, check the focus, line up the mount, take pictures and see them, find out what is wrong, and park.\n\nA night runs on the telescope's own computer. Close the chat and it carries on, and parks at the end.\n\nYou stay in charge at the telescope. Connecting asks for a one-time code made on its computer, and lets a chat read. To let it act, you permit that chat there, and arm the telescope for the night. Height, Sun and mount limits are kept by the telescope's computer, whoever asks. Stopping and parking always work for a permitted chat.\n\nYou need TelescopeYoke installed on your telescope's computer, and a telescope mount it supports.",
+        "longDescription": "TelescopeYoke is open-source software that runs a computer-controlled telescope from a laptop beside it. With this connector, by the author of TelescopeYoke, you can work yours by conversation: ask whether tonight is worth it and what to look at, plan a night and start it, change your mind part way, point the telescope, check the focus, line up the mount, take pictures and see them, find out what is wrong, and park.\n\nA night runs on the telescope's own computer. Close the chat and it carries on, and parks at the end.\n\nYou stay in charge at the telescope. Connecting asks for a one-time code made on its computer, and lets a chat read. To let it act, you permit that connection there, once, and arm the telescope, for a night or for every night it is outside. Height, Sun and mount limits are kept by the telescope's computer, whoever asks. Stopping and parking always work for a permitted chat.\n\nYou need TelescopeYoke installed on your telescope's computer, and a telescope mount it supports.",
         "developerName": "Ryan Clinton",
         "category": "Productivity",
         "capabilities": [
@@ -33,7 +33,7 @@
           "Stop and park"
         ],
         "websiteURL": "https://ryanclinton.uk/projects/telescopeyoke/",
-        "supportURL": "https://github.com/Ryan-Clinton/telescopeyoke/issues",
+        "supportURL": "https://ryanclinton.uk/projects/telescopeyoke/connector/#support",
         "privacyPolicyURL": "https://ryanclinton.uk/projects/telescopeyoke/privacy/",
         "termsOfServiceURL": "https://ryanclinton.uk/projects/telescopeyoke/terms/",
         "defaultPrompt": [

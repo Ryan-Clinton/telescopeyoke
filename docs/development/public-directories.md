@@ -106,9 +106,12 @@ its own code, and that it can always be stopped.
 
 ## Submitting, in order
 
-1. A telescope that is not the author's joins and asks. Not a rule of either directory; the sensible test.
-2. Publish the privacy, terms and help pages. Then `relay.py open`.
-3. The tools and the eight prompts through a real chat of each at `/telescope`, and the walkthrough recorded from one.
+1. Publish the privacy, terms and help pages, each saying that nobody can join yet. They have been built and checked with the site's own code, and wait for
+   the owner's go. The help page's Support section is the support address both forms ask for: no fourth page.
+2. The tools and the eight prompts through a real chat of each at `/telescope`, and the walkthrough recorded from one. The reviewer's login does this
+   with registration closed, so it waits for neither step 1 nor step 3.
+3. On the owner's own word, apart from step 1's: `relay.py open`, and the "not open yet" box off the three pages. Then a telescope that is not the author's
+   joins and asks. Not a rule of either directory; the sensible test.
 4. **Anthropic:** claude.ai/directory/manage, Submit new, MCP connector: the address, listing words, links, compliance questions. No test
    account in the form: a reviewer asks by email.
 5. **OpenAI:** identity check; zip the inside of `scripts/relay-server/plugin/` with the recording's address added as

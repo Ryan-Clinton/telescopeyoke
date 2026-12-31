@@ -161,7 +161,7 @@ def public_answer(method, params):
             "serverInfo": {"name": "telescopeyoke", "title": "TelescopeYoke", "version": "1.0"},
             "instructions": "The user's own telescope, through the TelescopeYoke software on its computer. " + ", ".join(PUBLIC) + " read it. The other "
                             "tools answer a chat that the telescope's owner has permitted at its computer, and those that use the camera or move the "
-                            "telescope also need it armed there for the night. A night that has been started runs on the telescope's computer: it goes on, "
+                            "telescope also need it armed there. A night that has been started runs on the telescope's computer: it goes on, "
                             "and parks, with the chat closed. Something that takes minutes returns a task, which get_task follows. Live readings carry a "
                             "state and an age. Times ending in Z are UTC."}
 
@@ -548,7 +548,7 @@ def consent(ask, problem=""):
     more = ("It can only read. It cannot move the telescope, use the camera or change anything." if public and CONTROL not in ask["granted"] else
             "<b>It also asks to operate it</b>: to move it, use its camera, run a night, and change its settings and schedule. "
             "That stays off until you permit this chat on the telescope's computer, with <code>./ty chatlink permit</code>, and moving the telescope or using "
-            "its camera also needs it armed there for the night." if public else
+            "its camera also needs it armed there, for a night or for every night." if public else
             "It can only read. It cannot move the telescope, use the camera or change anything, unless someone at the telescope's computer "
             "separately permits this chat to run a night.")
     also = (f"""<details><summary>Sign in with a test account</summary><p>For reviewers. It opens a pretend telescope.</p>

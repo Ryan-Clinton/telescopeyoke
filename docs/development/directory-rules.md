@@ -25,7 +25,7 @@ now always win:** they are read again just before submitting, and after any noti
 | 2A, 2B | Each description narrow, says what and when, and matches what the tool does | `relay.PUBLIC`, `publicview.ACTS`; `check.py` calls the thirteen and, with `--act`, an evening of the rest | met |
 | 2D, 2E, 2F, 2G | No calling, blocking or instructing; no instructions fetched from elsewhere; none hidden | `test_the_public_descriptions_describe_and_do_not_direct`; no `get_procedure` or `get_agent_context` | met |
 | 3A | A privacy policy link: what is collected, why, how long | [Draft](relay-privacy.md) | **not published** |
-| 3B, terms | A support contact, and a way to report a security problem | telescopeyoke@ryanclinton.uk, in the drafts | made and tested; **the pages are not published** |
+| 3B, terms | A support contact, and a way to report a security problem | telescopeyoke@ryanclinton.uk, and the help page's Support section | made and tested; **the pages are not published** |
 | 3C | Public documentation: how it works, what for, troubleshooting | [Draft](connector-help.md) | written, **not published** |
 | 3D | A test account with sample data | The reviewer's login and the pretend telescope | met |
 | 3E | Three working example prompts | The first three in `plugin.json` | written, **not run in Claude** |
