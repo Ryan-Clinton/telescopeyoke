@@ -158,13 +158,15 @@ To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) 
 **Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
 - [ ] **The start that never cooled** (30 December, 16:48, on 2.21: 12 minutes at 24 °C, the cooler off, [readings](../nights/2026-12-30/c9-6-target-dropped.json)) is explained and covered by a check that fails without the cure ([below](#the-start-that-never-cooled)): done on the fake camera. **Owed: the same kind of start on the camera, on 2.23.** Whatever C9 shows.
 - [x] The warm start with about 30% kept passes, then C9, on the commit to be sent: both on 2.23, 30 December. If the code changes after either, what it changes is tried again.
-- [ ] **The makers' new library.** INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)), which leaves the driver's own source as it was; our runs on the camera are on 60.33015.
+- [ ] **The makers' new library**, on the camera: the build of `5e2bf3c` with it, at the same time as the start that is owed above. INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)), which leaves the driver's own source as it was; our runs on the camera are on 60.33015.
       Built with the new one that day (`05345c8`, `~/kstars-dev/toupbase-build/lib62/`): no warnings, every call it makes is there, all the checks on the fake camera pass. The library itself is not in those checks, so the plunge and its cure
       are still to be seen on the camera with it, or the request says they were not. The header's changes are names and version only; what changed inside is not known.
-- [ ] Both branches moved to INDI's newest master. On 30 December both merged with no conflict (`indi-3rdparty` `0add439` or later, `indi` `7e2806d` or later), not built there.
+- [x] Both branches moved to INDI's newest master (`0add439`; `indi` `a08ee54`), 31 December, with no conflict.
 - [ ] INDI's own driver on INDI's newest core still shows the faults.
 - [ ] Others' requests on the same files answered: [2577](https://github.com/indilib/indi/pull/2577), open, touches `indiccd.cpp`; none open touched `indi-toupbase` that day.
-- [ ] The commits put together so that each request is one change with its test, one step up in version, and no step that a later one undoes.
+- [x] The commits put together so that each request is one change with its test, one step up in version, and no step that a later one undoes: branch `toupbase-offer` (`~/kstars-dev/toupbase-newest`, and in the review repository), 31 December.
+      The cooler with the fake camera (`23a27f2`, 2.7), then a camera unplugged (`e24ed1e`, 2.8), then the header's two settings (`5e2bf3c`, 2.9); the last two use the first one's fake camera, so they go out after it. The end of it is `8179e4a`'s code but for the version and two lines shortened for INDI's style check.
+      Each built with the makers' new library on INDI's newest core with our ramp (`~/kstars-dev/toupbase-build/three.sh`): no warnings, every check on the fake camera passes, style clean.
 - [ ] What was not tested said by name: one camera (the 183M), the ten other brands only compiled, the days and places as they were.
 - [ ] A manual page for `drivers-docs` for what a user will see: a start that waits while kept power is let go, and its error after 10 minutes.
 - [ ] That error, the cooler switched off after 10 minutes, seen in a test: it is checked by reading only.
