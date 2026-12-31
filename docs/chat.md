@@ -14,10 +14,11 @@ Close the chat, or lose the internet, and it carries on and parks.
 > up indoors and turned its filter wheel. **No chat has moved a real mount yet.**
 > [Capability by capability](#what-has-been-shown).
 
-![Asked in a ChatGPT chat for M51 until there are 40 good frames, waiting for gaps in the cloud: it starts the night, says the chat can be closed, and later reports 42 kept, 26 lost to cloud, and the telescope parked](conversations/chat/chat-waits-for-cloud.png)
+| [![ChatGPT runs a full astrophotography night](films/thumbnail-chatgpt.jpg)](https://youtu.be/5XQP1QO0dFA) | [![Claude hunts a star hidden in a galaxy](films/thumbnail-claude.jpg)](https://youtu.be/ipQSZJKLrsA) |
+|---|---|
+| ▶ [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) | ▶ [Could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA) |
 
-**On film**, edited demonstrations on the telescope simulator: [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) ·
-[could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA)
+*Edited demonstrations, on the telescope simulator. The pictures below are from them.*
 
 ## What to ask
 
@@ -33,6 +34,12 @@ As you would a person. These were all typed into real chats on 31 December:
 | A fault found | "why do we not have any frames 8 mins later?" | the camera, not cloud or pointing; taken up again once the lead was back ([picture](conversations/chat/chat-finds-the-fault.png)) |
 | A pause | "pause it a sec, I want to know the focus is still good" | paused, checked, taken up for the 144 frames still owed ([picture](conversations/chat/chat-changes-its-plan.png)) |
 | To stop | "right I'm too cold, call it a night" | parked, the night closed, and what was got and not got |
+
+**What an answer looks like.** Asked how the sky was over the real telescope, which bolts to turn, and whether the night was done:
+
+| Now | At the mount | In the morning |
+|---|---|---|
+| [![Rain over the telescope: satellite, rain radar and three airports, each with its age](films/pictures/sky.jpg)](films/pictures/sky.jpg) | [![Which polar bolt to loosen and which to tighten, and by how much](films/pictures/bolts.jpg)](films/pictures/bolts.jpg) | [![Night complete: both galaxies done, the telescope parked at 23:18](films/pictures/night.jpg)](films/pictures/night.jpg) |
 
 `./ty chattools` lists every tool; `./ty chattools --missing` lists what no chat reaches, and why.
 

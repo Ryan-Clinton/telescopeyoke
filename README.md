@@ -7,27 +7,63 @@ Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
 **[Operate it from Claude or ChatGPT](docs/chat.md) · [Try the demo](#quick-start) · [First night](docs/first-night.md) · [KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
-> "I want M81 at gain 800 till you have 60 good frames, 10 mins at most, then follow the star AE UMa for 6 mins, then M51 for 6 mins, then park"
->
-> "there's cloud about so sit and wait for gaps, don't give up on it"
->
-> "change of plan, forget AE UMa. do M51 next with 5 mins on it, then M94 5 mins, then park"
-
-*Typed into real ChatGPT chats on 31 December 2026, which ran those nights on a simulated telescope.*
-
-**Watch it** (four minutes each, edited demonstrations on the telescope simulator, with the author's own galaxy pictures):
-
 | [![ChatGPT runs a full astrophotography night](docs/films/thumbnail-chatgpt.jpg)](https://youtu.be/5XQP1QO0dFA) | [![Claude hunts a star hidden in a galaxy](docs/films/thumbnail-claude.jpg)](https://youtu.be/ipQSZJKLrsA) |
 |---|---|
-| [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) | [Could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA) |
+| ▶ [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) (4 min) | ▶ [Could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA) (4 min) |
 
-There are two ways to run it by talking to it:
+## A night, from one conversation
+
+"Andromeda until you've 140 good frames, then the Pleiades until you've 60, then park. If cloud comes over, sit it out. I'm going in, it's freezing."
+
+[![An ordinary ChatGPT conversation beside the telescope's own record: tonight's plan is saved as M31 for 140 good frames, M45 for 60, then park, waiting through cloud](docs/films/pictures/chat-plan.jpg)](docs/films/pictures/chat-plan.jpg)
+
+<table>
+<tr><td width="64%"><a href="docs/films/pictures/targets.jpg"><img src="docs/films/pictures/targets.jpg" alt="Tonight&#39;s pick is M31, the Andromeda Galaxy, which climbs to 77 degrees; M33, the Triangulum Galaxy, is another good option"></a></td>
+<td width="36%"><b>It says what is worth looking at</b><br><br>From where your telescope stands, tonight: how high each target gets, when, and what an hour on it would show.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/focus.jpg"><img src="docs/films/pictures/focus.jpg" alt="A graph of star size while the focus knob is turned: it starts at 2.8, drops below the aim of 2.0 and settles at 1.8"></a></td>
+<td width="36%"><b>It talks you into focus</b><br><br>Turn the knob and it reads each number out loud. With a motor focuser, Ekos does it for you.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/bolts.jpg"><img src="docs/films/pictures/bolts.jpg" alt="Two drawings of the mount: loosen the right bolt and tighten the left by half a turn; loosen the front bolt and tighten the rear by half a turn"></a></td>
+<td width="36%"><b>It tells you which bolt to turn</b><br><br>Which one, which way and how far, worked out from three pictures of the stars.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/polar.jpg"><img src="docs/films/pictures/polar.jpg" alt="Polar alignment before and after: 0.9 degrees too far east and 0.6 too high, down to 1.9 and 2.4 arcminutes"></a></td>
+<td width="36%"><b>And measures it again</b><br><br>From most of a degree out to about two arcminutes, with half a turn on both pairs of bolts.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/cloud.jpg"><img src="docs/films/pictures/cloud.jpg" alt="A timeline: imaging, eight minutes waiting for a gap in the cloud, then on again. 146 good frames, 30 thrown away"></a></td>
+<td width="36%"><b>It sits out the cloud</b><br><br>Every frame is judged. Spoiled ones are thrown away and do not count, and it goes on when the stars come back.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/change.jpg"><img src="docs/films/pictures/change.jpg" alt="The plan changed part way: M31 complete, M33 now next with 75 good frames, park still queued"></a></td>
+<td width="36%"><b>Change your mind</b><br><br>"Change of plan: after Andromeda do Triangulum instead of the Pleiades." What is running carries on; the rest is swapped.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/night.jpg"><img src="docs/films/pictures/night.jpg" alt="Night complete, parked at 23:18: the Andromeda and Triangulum galaxies, with 146 of 140 and 80 of 75 good frames"></a></td>
+<td width="36%"><b>And come back to this</b><br><br>Both targets done and the telescope parked. The night runs on the telescope&#39;s own computer, so the chat can be closed.</td></tr>
+</table>
+
+### Then do some science
+
+A star was hidden in the galaxy M81, and Claude was asked to look for anything new.
+
+<table>
+<tr><td width="64%"><a href="docs/films/pictures/map.jpg"><img src="docs/films/pictures/map.jpg" alt="The galaxy M81 with 119 ringed spots where something changed; one, at magnitude 13.5, stands out"></a></td>
+<td width="36%"><b>It searches</b><br><br>119 places looked different. It put 106 down to leftovers of the subtraction, and found one that was too bright to be.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/pair.jpg"><img src="docs/films/pictures/pair.jpg" alt="The same patch of M81 twice: at 21:10 an empty ring, at 21:56 a star in it"></a></td>
+<td width="36%"><b>It compares</b><br><br>There in one run and missing from an earlier one, so it took that run again to check.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/light.jpg"><img src="docs/films/pictures/light.jpg" alt="Brightness of the star over 317 frames, steady near magnitude 13.6, above a steady comparison star"></a></td>
+<td width="36%"><b>It measures</b><br><br>317 good frames against 20 comparison stars, one of them plotted beside it to keep the figures honest.</td></tr>
+<tr><td width="64%"><a href="docs/films/pictures/guide.jpg"><img src="docs/films/pictures/guide.jpg" alt="Guiding in right ascension and declination over 30 minutes, with a scatter plot: 0.6 arcseconds total RMS"></a></td>
+<td width="36%"><b>It shows its working</b><br><br>Every settled reading of PHD2&#39;s guiding. And its verdict on the star: "promising, not proven".</td></tr>
+</table>
+
+*From the two films: real chats, edited, on the telescope simulator. The Andromeda and Triangulum pictures are the author's own, through the 150P:*
+
+| ![The Andromeda Galaxy, M31](docs/films/pictures/m31.jpg) | ![The Triangulum Galaxy, M33](docs/films/pictures/m33.jpg) |
+|---|---|
+| M31, 6 October 2026, 146 frames of 15 s | M33, 2 November 2026, 80 frames of 16 s |
+
+**[What to ask, and how to connect your own chat](docs/chat.md)**
+
+## Two ways to run it
 
 | | An ordinary Claude or ChatGPT chat | A coding agent |
 |---|---|---|
 | Where you talk | in a browser | Claude Code or Codex, on the laptop at the telescope |
 | Best for | someone who wants to observe, not to run software | the whole kit, and changing how it works |
-| How far proven | whole nights on a **simulated** telescope; a real one has only been **asked**, not yet moved | most of the author's **real** nights since October |
+| How far proven | whole nights on a **simulated** telescope; on **real** kit indoors, one has set up the cameras and turned the filter wheel. None has moved a real mount yet | most of the author's **real** nights since October |
 | Can you use it today | the demo, through a relay you run yourself | yes |
 | Start | [Operate it from a chat](docs/chat.md) | [With an AI agent](#with-an-ai-agent) |
 
@@ -35,9 +71,8 @@ There are two ways to run it by talking to it:
 chat and it carries on, and parks. Ordinary code, not the AI, decides what may move. No AI is needed at all: a person
 types the same commands.
 
-![Asked in a ChatGPT chat for M51 until there are 40 good frames, waiting for gaps in the cloud: it starts the night, says the chat can be closed, and later reports 42 kept, 26 lost to cloud, and the telescope parked](docs/conversations/chat/chat-waits-for-cloud.png)
-
-More of them: [a fault found and the plan changed](docs/conversations/chat/chat-finds-the-fault.png) ·
+Whole chats, word for word: [cloud waited out](docs/conversations/chat/chat-waits-for-cloud.png) ·
+[a fault found and the plan changed](docs/conversations/chat/chat-finds-the-fault.png) ·
 [the evening's setup, bolt by bolt](docs/conversations/chat/chat-turns-the-bolts.png) ·
 [a pause, then calling it a night](docs/conversations/chat/chat-changes-its-plan.png) ·
 [what has been shown, capability by capability](docs/chat.md#what-has-been-shown)
@@ -57,13 +92,6 @@ pictures; taking the frames and the night's order are still TelescopeYoke's own 
 [how far the move has got](#moving-the-night-to-ekos).*
 
 **[What exactly is built on KStars, INDI and PHD2](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/)** · [job by job](#built-on-established-software) · [run the simulator nights yourself](#ekos-on-simulators)
-
-![A minute and a half of the demo: tonight's report, a target picked, a GoTo shown as a plan and then centred by plate solving, focusing, and an imaging run with cloud coming over](docs/tour.gif)
-
-*The built-in demo, recorded by `./ty tour`. Not mocked-up screens: the real
-centring, hand-focusing and stacking code runs against a pretend mount,
-camera and sky. This recording is older than the
-[guided demo](#try-it), and is not a real night.*
 
 TelescopeYoke takes a GoTo mount many amateur astronomers already own and
 adds what much bigger systems do. A home position set by eye, a rough polar
@@ -91,7 +119,7 @@ nights from 3 October to 20 December 2026 (`./ty stats`).
 <a id="the-observatory-at-a-glance"></a>
 <a id="see-it-working"></a>
 
-## See it operating
+## On the real telescope
 
 **Found.** A real run from the first night. The mount's home position had
 been set by eye and was about ten degrees out; the telescope photographed the
@@ -357,6 +385,13 @@ the measuring of the rig, and the search for new objects.
 ## Try it
 
 ### The demo: no telescope, nothing that can move
+
+![A minute and a half of the demo: tonight's report, a target picked, a GoTo shown as a plan and then centred by plate solving, focusing, and an imaging run with cloud coming over](docs/tour.gif)
+
+*The built-in demo, recorded by `./ty tour`. Not mocked-up screens: the real
+centring, hand-focusing and stacking code runs against a pretend mount,
+camera and sky. This recording is older than the
+[guided demo](#try-it), and is not a real night.*
 
 On Ubuntu or Debian:
 
