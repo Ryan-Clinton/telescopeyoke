@@ -586,6 +586,22 @@ START_LIMIT_S = 300.0       # a start that has given no target by then has not c
 RAMP_SEEN_S = 75.0          # and watched this long after it, over one step of the ramp
 
 
+def heated(rig, minutes, clock=time.monotonic):
+    """The sensor made warmer than it settles before a start, as it was at the one that never cooled (30 December 2026, 16:48): pictures
+    one after another with the cooler off. {"from_c", "to_c", "minutes"}."""
+    client, cam, ends = rig.client, rig.cam, clock() + minutes * 60
+    client.wait(lambda: rig.sensor() is not None, 30, "the sensor's temperature")
+    first = rig.sensor()
+    while clock() < ends:
+        if (client.props.get((cam, "CCD_EXPOSURE")) or {}).get("state") != "Busy":
+            client.set(cam, "CCD_EXPOSURE", CCD_EXPOSURE_VALUE=0.1)
+        client.pump(0.5)
+        rig.guard()
+    client.set(cam, "CCD_ABORT_EXPOSURE", ABORT="On")
+    rig.say(f"pictures for {minutes:g} min with the cooler off: the sensor from {first} to {rig.sensor()} °C")
+    return {"from_c": first, "to_c": rig.sensor(), "minutes": minutes}
+
+
 def one_start(rig, exposing=0, clock=time.monotonic):
     """The camera connected and its target asked for at once, as Ekos does, then every half second kept until its ramp has been
     seen or START_LIMIT_S is up. The driver gives the target once the kept power is gone, and says so."""
@@ -637,7 +653,8 @@ def starts(args):
                 try:
                     if not indicam.watched():
                         raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
-                    got = one_start(rig, args.exposure if args.exposing else 0)
+                    before = {"heated": heated(rig, args.heat)} if args.heat else {}
+                    got = {**before, **one_start(rig, args.exposure if args.exposing else 0)}
                 finally:
                     rig.warm()
                     rig.client.close()
@@ -1112,6 +1129,8 @@ def main():
     parser.add_argument("--wheel-driver", type=Path, help="bench, wheel, hand: this program for the wheel, and not started again after a power cut")
     parser.add_argument("--times", type=int, default=3, help="starts: how many")
     parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
+    parser.add_argument("--heat", type=float, default=0, metavar="MIN", help="starts: so many minutes of pictures with the cooler off before each, "
+                        "so it begins warmer than it settles")
     parser.add_argument("folder", type=Path, nargs="?", help="look: the run's folder in cache/ekoscold")
     parser.add_argument("--kstars", choices=KINDS, action="append", help="this KStars alone (default: both, one after the other)")
     parser.add_argument("--changed", type=Path, default=Path(os.environ.get("KSTARS_APP") or kstarsdev.HOME / "app-reconnect"),

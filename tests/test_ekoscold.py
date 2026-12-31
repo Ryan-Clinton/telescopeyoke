@@ -291,3 +291,22 @@ def test_a_wheel_not_yet_on_usb_is_asked_again_and_its_answers_kept():
         return SimpleNamespace(write=lambda two: 2, read=lambda n, ms: said[clock[0] >= 2], close=lambda: None)
     got = ec.answers(open_wheel, 2.5, lambda: clock[0], lambda s: clock.__setitem__(0, clock[0] + s))
     assert got == [(0.0, None, None), (0.5, None, None), (1.0, 0, 0), (1.5, 0, 0), (2.0, 1, 7)]
+
+
+def test_a_sensor_is_heated_by_pictures_with_the_cooler_left_alone():
+    clock, sent = [0.0], []
+
+    class Client:
+        props = {("cam", "CCD_EXPOSURE"): {"state": "Ok"}}
+
+        def set(self, device, name, **values):
+            sent.append(name)
+
+        def pump(self, seconds):
+            clock[0] += seconds
+
+        def wait(self, true, *_):
+            assert true()
+    rig = SimpleNamespace(client=Client(), cam="cam", say=lambda line: None, guard=lambda: None, sensor=lambda: 24 + clock[0] / 300)
+    got = ec.heated(rig, 10, clock=lambda: clock[0])
+    assert got == {"from_c": 24.0, "to_c": 26.0, "minutes": 10} and set(sent) == {"CCD_EXPOSURE", "CCD_ABORT_EXPOSURE"}
