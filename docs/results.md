@@ -19,6 +19,16 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Can an ordinary chat work the telescope, with no coding agent? On the pretend one, 31 December 2026
+
+- **Evidence:** controlled software validation, on the simulator. No telescope and no sky; the chats and the connection were real.
+- **Question:** can someone with only a Claude or ChatGPT chat in a browser set the telescope up, run a night through faults and changes of mind, and park it?
+- **Done with:** `chatlink.py`, `chattools.py` and `nightorder.py` on `TY_DEMO=1`, with requests modelled on what was asked on three real December nights.
+- **Result:** yes, on the simulator: two whole nights and an evening's setup. An unplugged camera, cloud, a changed plan, soft focus, a polar axis over a degree
+  out and a wrong home were each met. Five faults in our own tools were found by it and mended the same night.
+- **Does not show:** the real telescope, where a chat may only read; guiding, cooling, filters or a motor focuser; a picture finished by Siril.
+- **Record:** [validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats).
+
 ## Can software recover the mount when its server dies in a slew? 31 December 2026
 
 - **Evidence:** instrument characterisation, on the real mount, camera and focuser indoors, cap on.

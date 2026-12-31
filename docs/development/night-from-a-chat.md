@@ -18,9 +18,10 @@ coding agent running at any point.
 |---|---|
 | A chat signed in, reading the telescope and the night's plan | works |
 | A plan run from step to step, with waits for cloud, and parked at the end | `schedule.py`, on real nights. Ekos's Scheduler has run on simulators only, and takes over the imaging steps in the [roadmap's order](../roadmap.md#handing-work-to-established-software) |
-| The evening's setup: mount link, clock, cooling, focus, polar measurement, home | `./ty nightsetup` does it, with the order, the checks and the second tries an agent used to make. On the pretend telescope only so far |
+| The evening's setup: mount link, clock, cooling, focus, polar measurement, home | `./ty nightsetup` does it, with the order, the checks and the second tries an agent used to make. On the pretend telescope only so far, by itself and from a chat |
 | A step that fails, put right or passed over | partly: the schedule retries and goes on, but faults have been mended by an agent. The six steps marked failed on 26-27 December are explained [below](#the-six-failed-steps); their mends have not met a real night |
 | A chat's way to give, start, pause and stop a plan | `nightorder.py`, and the tools below for a chat permitted at the laptop. On the pretend telescope only |
+| Everything else an evening asks for: a move, a focus, the bolts, darks, a fault, a picture | `chattools.py`, [below](#the-rest-of-an-evening). On the pretend telescope only |
 
 So the chat's tools are the smaller part. Without the setup as one command, a
 chat could start a plan on a telescope that is not cooled, focused or aligned.
@@ -59,6 +60,9 @@ and the demo. Step 2 is what shows whether they hold.
    the demo.** The button in the application for arming is not.
 4. **The proof:** a whole night begun from a browser chat, with no Claude Code
    or Codex running: setup, imaging, cloud, a fault recovered from, and parked.
+   **Done in the demo on 31 December**, by Claude and by ChatGPT
+   ([what was shown](../validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
+   On the real telescope it stays switched off, and no night is given up to try it.
 
 ## The tools
 
@@ -71,10 +75,35 @@ nothing to change in a chat or its connection.
 | `prepare_night` | takes targets, filters, minutes or good frames wanted, and order; answers with the plan in full and what was refused. Changes nothing. It checks as it goes, so there is no separate validate |
 | `start_night` | starts a prepared plan by its number; one that has changed or grown old is refused. Asked twice, it answers with the night already running and starts nothing |
 | `change_night` | swaps the steps still queued for a newly prepared plan |
-| `pause_night`, `resume_night` | ends the exposure cleanly, queues what the target is still owed and stops the mount's tracking, the picture being stacked apart from it, so a long hold brings it no nearer a limit. Not resumed within two hours, the night is ended and parked |
+| `pause_night`, `resume_night` | a pause ends the exposure cleanly, queues what the target is still owed and stops the mount's tracking, the picture being stacked apart from it, so a long hold brings it no nearer a limit. Not resumed within two hours, the night is ended and parked. A night that stopped for a fault is resumed the same way once it is put right, the step that failed first |
 | `get_night_state` | armed or not and why, and the night running, step by step |
 | `stop_night` | ends the night in the usual order: park, then warm the camera |
 | `park_now` | the emergency park, at once |
+
+### The rest of an evening
+
+The requests of thirteen December nights were read through, with the software work left
+out, to see what a person really asks for. `chattools.py` answers them: one table of
+tools, each naming the project's own command, the values it takes and how far it
+reaches. `./ty chattools` lists them, and `./ty chattools --missing` lists every
+command no chat reaches, with the reason; a test fails when a command is in neither.
+
+| What for | Some of the tools |
+|---|---|
+| Setting up a new telescope | `get_setup_progress`, `find_equipment`, `record_answers`, `change_setting` |
+| The evening's setup | `set_up_night`, or step by step: `check_focus`, `help_hand_focus`, `autofocus`, `measure_polar_alignment`, `find_true_home` |
+| Moving it | `go_to`, `point_at`, `nudge_axis`, `go_home`; `stop_mount` always |
+| Imaging | `image_target`, `take_picture`, `change_filter`, `guide_here`, `take_calibration_frames`, `get_camera_cooling` |
+| The sky, and faults | `get_cloud_report`, `get_rain`, `find_fault`, `get_task` |
+| Pictures and results | `finish_picture` (Siril), `get_picture`, `get_light_collected`, `get_night_results` |
+| Science | `patrol_field`, `watch_star`, `find_transits`, `find_transients`, `get_candidates` |
+
+How far each reaches is its level: *read* is open to any connected chat; the rest only
+to one permitted at the computer; what uses the camera or moves the mount needs the
+night armed as well. The watches for rain, cloud and bad frames only look and warn, so
+they need no arming. A move is tried with `--dry-run` first, and a refusal there ends it. What
+takes minutes runs as a job the chat looks in on, so nothing stops when it is closed.
+`./ty nightorder arm --indoors` arms the camera, focuser and wheel alone, for darks by day.
 
 **No tool takes a command.** A step in the schedule holds the program it runs,
 so passing a chat's steps through would let it run anything on the laptop. The

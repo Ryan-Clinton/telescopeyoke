@@ -371,8 +371,9 @@ Later, if people ask for them:
 - An ordinary chat asking about the telescope ([built, reading only](chat.md)): other people's rigs joining the
   relay by themselves, from the Welcome screen.
 - A whole night begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), agreed 30
-  December 2026): the evening's setup as one command (`./ty nightsetup`, on the pretend telescope so far), then a night with no
-  agent, then the chat's tools.
+  December 2026): built, and done whole from Claude and ChatGPT in a browser on the pretend telescope
+  ([31 December](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). On a real telescope it stays switched off; what it
+  waits for there is `./ty nightsetup` and a night with no agent proven under the real sky. Still to build: arming from a button in the application.
 - Letting an agent request a move over MCP, carried out only after a person
   approves that exact move (designed in `docs/agents/safety.md`, not built).
 - The MCP server moved onto the official MCP Python SDK, once MCP is a feature people

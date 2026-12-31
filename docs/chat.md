@@ -2,15 +2,22 @@
 
 Ask Claude or ChatGPT, in a browser or on a phone, how tonight looks, whether
 it is clouded out, how the guiding went or how many frames were kept. No
-terminal, and no coding agent running. It only reads: it cannot move the
-telescope, use the camera or change anything.
+terminal, and no coding agent running. On a real telescope it only reads: it cannot
+move the telescope, use the camera or change anything.
+
+**On the pretend telescope a chat can do the whole evening**: set it up, focus with
+you at the knob, tell you which bolts to turn, image a night's plan, find a fault, change
+its mind and park ([below](#work-the-pretend-telescope)). That is how it is being proven
+before a real one is ever offered.
 
 **How far it is proven (30 December 2026):** the way in was tried from outside
 on the owner's telescope, signing in as a chat does and asking all eleven
 tools ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
 The same evening an ordinary ChatGPT chat (a Plus account, in a browser) was
 connected and asked about the sky and the last guiding: right figures, each with
-its age. So was a Claude chat, right too. Not tried yet: a night with the telescope at work.
+its age. So was a Claude chat, right too. On 31 December both ran whole nights
+on the pretend telescope ([the record](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
+Not tried: a real night with the telescope at work.
 One relay runs, the owner's; it has no way for someone else to sign up yet.
 
 ## Connect a chat
@@ -29,6 +36,24 @@ them too (seen on 30 December 2026).
 
 `./ty chatlink status` lists the chats connected, `log` what they have asked,
 `revoke` ends them at once, `off` turns it off.
+
+## Work the pretend telescope
+
+No telescope is needed, only the relay and a chat connected as above.
+
+1. Stop the real telescope's link (`systemctl --user stop ty-chatlink`) and run `TY_DEMO=1 ./ty chatlink serve` in its place; start it again afterwards.
+2. `./ty chatlink status` gives the chat's ID; `TY_DEMO=1 ./ty chatlink permit ID` lets that one chat act. Then start a new
+   chat (Claude) or press Refresh tools on the plugin's page (ChatGPT), as a chat keeps the tools it began with.
+3. Tell it the scope is out. It will ask for the night to be armed: `TY_DEMO=1 ./ty nightorder arm --until 06:00`.
+4. Ask as you would a person: "set it up", "M81 till you have 60 good frames, then M51, then park", "why are there no
+   frames?", "forget that one, do M94", "call it a night".
+5. `TY_DEMO=1 ./ty simulator sky --cloud on`, `--unplugged on`, `--focus 3` or `--polar 1.4 0.8` make things go wrong.
+
+What it can be asked, and what no chat reaches: `./ty chattools` and `./ty chattools --missing`. Who may do what is in
+[the design](development/night-from-a-chat.md#who-may-do-what).
+
+**What a chat cannot do, by its nature:** it answers when spoken to. It will not wake because of cloud or watch a run, so the
+night runs, waits and parks by the telescope's own rules, and faults go to your phone.
 
 ## What it tells you
 

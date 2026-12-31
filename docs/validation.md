@@ -108,9 +108,10 @@ are the evidence.
 | Who has measured one already (Astro-COLIBRI) | ✅ In use | light curves for four past supernovae, 22 December, 5 to 7 minutes each. It holds only what those surveys publish |
 | New transients in our own earlier pictures | ⚠️ Partly | the automatic match runs on the kept stacks and has named none yet; measured by hand, 22 December: one not recovered, one that cannot be told from its galaxy's centre |
 | The evening's setup by itself (`./ty nightsetup`) | 🧪 Simulated | 30 December, in the demo: outside to ready in 1 min 42 s, and taken up again after cloud, the polar axis out, home out and a stop part way; it stopped with the right reason for soft focus with no motor and an unplugged camera, and an emergency park ended it. 31 December, in the demo: killed part way as by a power cut, it stopped the mount and measured what was left; a tripod knocked 1.2° was found by a plate solve and polar and home counted as unmeasured; a second start did nothing. Waiting for cloud past its end time is refused (tests). A knock under 0.5° is not caught. Not run there: Ekos's polar check, a motor focuser, a mount server, a cooled camera |
-| A night with no agent, by its targets (`./ty nightorder`) | 🧪 Simulated | 31 December, in the demo, in two runs: setup then M45 from the schedule, where the night's end as a last step stopped itself and left the mount tracking; then, mended, armed and started by its plan (asked twice, started once), paused, resumed for the minutes still owed, and parked, the arming ended with it. The two have not yet been seen in one run. A pause waited for the run's stacking, 6 minutes, before the mount stopped. |
+| A night with no agent, by its targets (`./ty nightorder`) | 🧪 Simulated | 31 December, in the demo, in two runs: setup then M45 from the schedule, where the night's end as a last step stopped itself and left the mount tracking; then, mended, armed and started by its plan (asked twice, started once), paused, resumed for the minutes still owed, and parked, the arming ended with it. Setup, three targets and the park went through in one run later that night, [asked for by browser chats](#31-december-2026-whole-pretend-nights-from-browser-chats). |
+| The telescope worked from an ordinary browser chat (`chattools.py`, `nightorder.py`) | 🧪 Simulated | 31 December, by real Claude and ChatGPT chats on the pretend telescope: [two whole nights and an evening's setup](#31-december-2026-whole-pretend-nights-from-browser-chats). **On the real telescope a chat only reads**: refused in the code, and never tried there |
 | The mount after its server dies (EQMod 1.8, `./ty indimount serve`) | ✅ Real mount, indoors | 31 December, 10° moves from home, the server killed as each began. Left alone, the motors finished the move, and the server would not start again away from home. Mended and tried again: started where it stood on its own counts, taken home to 0.00°; and `./ty mount stop`, now over the lead the server had let go, stopped it half way (4.98°), then home again. `./ty eqmodcrash` does the same on a pretend board, with the two starts that must still be refused. Not tried: a laptop that restarts, or a move under the stars |
-| The kit's servers together, each stopped part way (`indimount serve`, `myfp2 serve`, `keeper`) | ✅ Real kit, indoors, cap on | 31 December, once each, with the mount link, the focuser's server and the camera's keeper up together; the guide camera gave 6 frames of 6. A focuser move ended by a stop signal and by Ctrl-C: the motor stopped both times. Its server killed in a move: the motor went on to the count it was sent to (12494) and stopped, and the server started again read that count. The wheel went one place and back. A cooling stopped at 14.7 °C on the way to 0 °C: warmed at about 3 °C a minute to 23.3 °C, cooler off, camera closed. Not tried: the keeper killed while cooling, a USB lead pulled, or any of it outside |
+| The kit's servers together, each stopped part way (`indimount serve`, `myfp2 serve`, `keeper`) | ✅ Real kit, indoors, cap on | 31 December, once each, with the mount link, the focuser's server and the camera's keeper up together; the guide camera gave 6 frames of 6. A focuser move ended by a stop signal and by Ctrl-C: the motor stopped both times. Its server killed in a move: the motor went on to the count it was sent to (12494) and stopped, and the server started again read that count. The wheel went one place and back. A cooling stopped at 14.7 °C on the way to 0 °C: warmed at about 3 °C a minute to 23.3 °C, cooler off, camera closed. The keeper killed while cooling, and the camera's USB cut while cooling, are [below](#31-december-2026-the-cameras-keeper-killed-and-its-usb-cut-while-cooling). Not tried: any of it outside |
 | The night watch waking the agent | 🧪 Simulated | the live list, in the demo, for minutes; never a whole night |
 | Interrupting the schedule for one, and resuming | 🧪 Simulated | 22 December, in the demo: M31 deferred, a transient imaged, M31 taken up again |
 | A new transient followed and measured | 🔲 Built | never under real stars. The rehearsal kept 7 frames where 8 are needed, so it gave no brightness |
@@ -197,6 +198,37 @@ The experiments listed when most of the code had met only a simulated sky.
 | 17 | Can it predict what a turn of a bolt does? | During polar alignment: measure; turn the left azimuth bolt in exactly half a turn; measure again saying so (`--turned 0.5 0`, or the screen); then another half turn the same way and measure again. | Partly, 17 October 2026, not in exact half turns: a quarter turn moved the axis about 0.2° east (the program learnt 0.72° a turn from it), and the next adjustment, told nothing, moved it 2.9°, about 1.7° a turn if it was the advised one and three quarters. The learnt figure was too small: the advice in turns is not yet to be believed. |
 
 ## Night by night, newest first
+
+### 31 December 2026: whole pretend nights from browser chats
+
+The pretend telescope (`TY_DEMO=1`), 01:50 to about 03:00, with ordinary Claude and ChatGPT chats in a browser, each
+permitted at the computer and the night armed there. What they were asked was modelled on what was really asked on three
+nights of December: a good one, one with cloud and faults, and one of science and changed minds. Real chats and a real
+connection; the mount, camera and sky were `simulator.py`'s, and the faults were put in by hand.
+
+- **First night.** Prepared and started by Claude, paused and taken up again by each chat in turn: setup, M44, M44
+  again, M81 (130 frames of 130), parked, and the arming ended by itself.
+- **Second night, by ChatGPT.** M81 to 60 good frames, a star, M51, then park, started and the person told they could
+  close the chat. The camera's lead was pulled one frame in: the run tried three times, the night stopped for hands and
+  said so, and the chat named the cause from the logs. Told the lead was back, it resumed with M81 first and got its 60.
+  Part way it changed what was left (the star dropped, M94 added). Cloud over M51: 21 frames turned down, that target
+  ended, M94 taken, parked.
+- **An evening's setup, by ChatGPT.** Refused until armed, and it said how to arm it. Then soft focus found twice, a
+  minute apart (3.36 against 1.97 usually), brought to 1.7 by the spoken aid; the polar axis from 1.4° and 0.8° out to 3.7'
+  and 6' in two turns of the bolts; home measured 1.21° and 0.80° out, where 1.2° and 0.8° had been put in.
+- **Found and mended because of it:** a night could be started over a run still stacking, and lost its first target; a night
+  stopped by a fault could not be resumed from a chat; the rain watch could not be started until the night was armed;
+  a planned picture could not wait for a gap in the cloud; "finish the picture" ran the preview's finish, not Siril.
+- **Not shown:** any of it on the real telescope, where a chat is refused everything but reading; Siril finishing a picture
+  asked for from a chat; guiding, a cooled camera, a filter wheel or a motor focuser, which the pretend telescope has not got.
+  One Claude chat also used the person's other connections to answer, so its answer on transits and new stars is not counted.
+
+### 31 December 2026: the camera's keeper killed, and its USB cut, while cooling
+
+The 183M indoors, cap on, once each. **Keeper killed** (`kill -9`) at 18.0 °C with the cooler at 0.5 V: the camera went on
+cooling by itself; the keeper started again turned the cooler off, let its kept power go (25 s) and cooled on. **USB power
+cut** for 8 s at 18.9 °C: noticed at once, the cooler switched off and the camera closed, the fault kept and a second try
+planned for ten minutes later. That try was called off, so **the keeper's own recovery from a lost lead is not shown**.
 
 ### 30 December 2026: the cooled camera held on Ekos for 75 minutes, darks and all
 

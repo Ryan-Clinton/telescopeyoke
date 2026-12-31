@@ -55,7 +55,9 @@ local protection, and TelescopeYoke should obey it, never stand in for it.
 
 ## Planned: approval that an agent cannot grant itself
 
-Not built. The design, for when motion is ever offered to agents through
+Not built for a real telescope. On the pretend one, arming at the computer (`./ty nightorder arm`) stands before a chat's
+use of the camera and mount, and has been tried by real chats; arming there is an ordinary command, so it holds
+against a chat elsewhere, not against an agent working on the same computer. The design, for when motion is ever offered to agents through
 MCP: a small daemon owns the serial port and holds `motion_armed_until`;
 arming is only possible from a local, human-facing action (a key press at the
 laptop, or a confirmation on the handset), never through the agent interface;
