@@ -514,7 +514,7 @@ SETTINGS = (
      {"optional": True}),
     ("imaging", "gain", "Imaging gain", "whole",
      "The gain an imaging run uses unless told otherwise. 1500 is the owner's Altair 183M (Altair's percent); "
-     "another camera's gain is in its own units.", {"min": 0, "max": 10000}),
+     "another camera's gain is in its own units, and a DSLR's is its ISO.", {"min": 0, "max": 102400}),
     ("imaging", "exposure", "Imaging exposure (s)", "number",
      "The frame an imaging run takes unless told otherwise: 2 s, the owner's unguided frame, unless set; "
      "guided, the run's --exposure or the ladder decides.", {"min": 0.001, "max": 3600}),

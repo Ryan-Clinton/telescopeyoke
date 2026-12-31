@@ -40,7 +40,7 @@ MANAGE_SERVER = SETTINGS["indi"]["manage_server"]
 # most exposures over a second time out on USB 2.
 TIMEOUT_FACTOR = 10
 WHITE = 2 ** SETTINGS["camera"]["bit_depth"] - 1  # brightest raw value
-
+DEFAULT_GAIN = 300                      # for a look at the stars, where nobody asked for one
 
 BACKEND = SETTINGS["camera"]["backend"]   # "indi", "altair" for Altair's own library, "alpaca", or "ekos"
 
@@ -201,7 +201,7 @@ def lend(cam):
 
 
 class Camera:
-    def __new__(cls, port=PORT, gain=300):
+    def __new__(cls, port=PORT, gain=DEFAULT_GAIN):
         if cls is Camera and _LENT:
             return Lent(_LENT[-1], gain)
         if cls is Camera and kept():
@@ -229,7 +229,7 @@ class Camera:
             return alpaca.Camera(gain=gain)
         return super().__new__(cls)
 
-    def __init__(self, port=PORT, gain=300):
+    def __init__(self, port=PORT, gain=DEFAULT_GAIN):
         self.port, self.gain = port, gain
         self.binning = 1                 # what the frames now arriving are binned by
         self.refuses_binning = False     # asked once and it failed: not asked again
@@ -315,6 +315,8 @@ class Camera:
             c.set(self.name, "CCD_CONTROLS", Gain=self.gain)
         elif self.offered("CCD_GAIN", wait=1):
             c.set(self.name, "CCD_GAIN", GAIN=self.gain)
+        elif self.offered("CCD_ISO", wait=1):
+            self.gain = self.iso(self.gain)
         # Set every time the camera is opened, so a restart of the driver
         # cannot put them back to its own defaults (17 October 2026: after
         # one, broad stripes crossed every frame).
@@ -328,6 +330,29 @@ class Camera:
         except (KeyError, TypeError, ValueError):
             self.speed = None
         self.shutter = shutter_share(self.speed)
+
+    def iso(self, wanted):
+        """A DSLR (INDI's gphoto drivers) has no gain: it has a list of ISOs,
+        and the gain asked for is one of them. One it does not have is
+        refused, naming the nearest, since frames are filed by their gain;
+        only DEFAULT_GAIN, which nobody asked for, takes the nearest."""
+        c = self.client
+        listed = {}
+        for element, about in c.props[(self.name, "CCD_ISO")]["meta"].items():
+            if str(about.get("label", "")).strip().isdigit():       # "Auto" is never chosen
+                listed[int(about["label"])] = element
+        if not listed:
+            raise Refusal("INVALID_REQUEST", f"{self.name} lists no ISO that can be set. Is its dial on M?")
+        near = min(listed, key=lambda one: abs(one - wanted))
+        if near != wanted and wanted != DEFAULT_GAIN:
+            raise Refusal("INVALID_REQUEST", f"{self.name} has no ISO {wanted}; the nearest is {near}. For a DSLR the "
+                                             "gain is its ISO: --gain, or gain under [imaging] in config.toml.")
+        c.set(self.name, "CCD_ISO", **{listed[near]: "On"})
+        try:
+            c.wait(lambda: c.get(self.name, "CCD_ISO", listed[near]) == "On", 5, f"ISO {near}")
+        except IndiError:
+            raise Refusal("INVALID_REQUEST", f"{self.name} did not take ISO {near}. Is its dial on M?") from None
+        return near
 
     def settings(self, fan=None, offset=None, speed=None):
         """The cooling fan ("on" or "off"), the black level (offset) and the
