@@ -26,6 +26,7 @@ import config
 import interface
 import mount
 import nina
+import phd2
 import records
 
 # The plugin's calls that act, and the only ones made: at 127.0.0.1 alone, as nina.ask.
@@ -219,6 +220,30 @@ def refuse_demo():
         raise interface.Refusal("INVALID_REQUEST", "The demo has no pretend N.I.N.A.: use N.I.N.A.'s own simulators.")
 
 
+def unready_to_guide(whole, guider, port):
+    """Why a sequence that guides could not, or None. N.I.N.A. calls PHD2 connected as soon as PHD2 is open, with none of PHD2's own
+    equipment connected, and then images on unguided (seen 31 December 2026)."""
+    if not any(kind(n) == "StartGuiding" for n in inside(whole)):
+        return None
+    if not guider["connected"]:
+        return "The pattern guides, and no guider is connected in N.I.N.A.: connect it there first."
+    if not str(guider.get("Name", "")).startswith("PHD2"):
+        return None
+    try:
+        # N.I.N.A.'s own PHD2, which need not be the one in our settings: another may be open beside it.
+        where = nina.phd2_address(port)
+        if not where:
+            return None
+        link = phd2.Phd2(where)
+        try:
+            ready = link.call("get_connected")
+        finally:
+            link.close()
+    except (interface.Refusal, OSError):
+        return None         # it cannot be asked: N.I.N.A. says it is connected, and we cannot tell more
+    return None if ready else "The pattern guides, and PHD2 is open with its own camera and mount not connected: connect them in PHD2 first."
+
+
 def start(name, pattern, hours, replace=False, port=nina.PORT):
     refuse_demo()
     told, whole = plan(name, pattern, hours)
@@ -230,6 +255,8 @@ def start(name, pattern, hours, replace=False, port=nina.PORT):
     missing = [one for one in ("camera", "mount") if not now["equipment"][one]["connected"]]
     if missing:
         raise interface.Refusal("INVALID_REQUEST", f"Not connected in N.I.N.A.: {', '.join(missing)}. Connect it there first.")
+    if why := unready_to_guide(whole, now["equipment"]["guider"], port):
+        raise interface.Refusal("INVALID_REQUEST", why)
     if now["equipment"]["mount"].get("AtPark") and not any(kind(n) == "UnparkScope" for n in inside(whole)):
         raise interface.Refusal("INVALID_REQUEST", "The mount is parked and the pattern has no 'Unpark Scope' step: add one to its start in N.I.N.A.")
     # Loading takes the place of what is on its screen, and the plugin cannot put that back: ours is replaced, anyone else's only when told.

@@ -223,7 +223,10 @@ slew and image, stopped it part way, ran it again to its end and parked it, the 
 horizon, a start while one ran, and taking the place of a sequence it had not put there; the pattern's file was the same after. Allowed one minute, a sequence
 of 100 x 5 s ended by itself after 59 s. With a slew made to fail, N.I.N.A. went on to the exposures by default, and also when told "skip to the sequence's end
 instructions", which its log says it does; "skip this set" stopped them, and is what the copy now has (no picture in the 9 s after).
-**Not shown:** real equipment, centring by plate solving, focusing, guiding or a meridian flip in it, the end steps running after a failed slew, or a whole night.
+A whole saved sequence with guiding in it ran to its end too: N.I.N.A. had PHD2 calibrate and guide on its own simulator, the pictures carry guiding figures
+(0.5" and 0.8" RMS), and its end steps stopped the guiding and parked; those steps ran after the failed slew as well. The first try had imaged on unguided, as
+N.I.N.A. calls PHD2 connected with none of PHD2's own equipment connected: a start now asks PHD2, at the address N.I.N.A. has for it, and refuses.
+**Not shown:** real equipment, centring by plate solving, focusing, a dither or a meridian flip in it, or a whole night.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows
 

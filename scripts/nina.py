@@ -31,6 +31,7 @@ READS = {
     "guider": "/equipment/guider/info",
     "sequence": "/sequence/json",
     "last picture": "/image-history",
+    "settings": "/profile/show?active=true",        # the person's site is in it: only phd2_address reads it, and passes on one address
 }
 EQUIPMENT = ("camera", "mount", "focuser", "filter wheel", "guider")
 # What is passed on of each device. Never the whole answer: the mount's holds the person's site.
@@ -133,6 +134,13 @@ def lines(data):
     if data["last_picture"]:
         out.append("  last picture: " + ", ".join(f"{k} {v}" for k, v in data["last_picture"].items()))
     return out
+
+
+def phd2_address(port=PORT):
+    """Where the PHD2 that N.I.N.A. guides with answers (host:port), or None."""
+    guider = (ask("settings", port) or {}).get("GuiderSettings") or {}
+    host_name, number = guider.get("PHD2ServerUrl"), guider.get("PHD2ServerPort")
+    return f"{host_name}:{number}" if host_name and number else None
 
 
 def doing():

@@ -103,7 +103,8 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(ninanight, "checked", lambda *_: {"from": "", "to": "", "lowest_deg": 40.0})
     monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: tree() if what == "sequence" else {"AtPark": state["parked"]})
     monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {
-        "answers": True, "sequence": ninanight.nina.sequence(tree()), "equipment": {"camera": {"connected": True}, "mount": {"connected": True, "AtPark": state["parked"]}}})
+        "answers": True, "sequence": ninanight.nina.sequence(tree()), "equipment": {"camera": {"connected": True}, "mount": {"connected": True, "AtPark": state["parked"]},
+                                          "guider": state.get("guider", {"connected": False})}})
     monkeypatch.setattr(mount, "own_site_set", lambda: True)
     monkeypatch.setattr(mount, "motion_locked", lambda: state.get("lock"))
     monkeypatch.setattr(config, "load", config.example)
@@ -130,6 +131,35 @@ def test_a_parked_mount_needs_an_unpark_in_the_persons_own_sequence(rig):
     with pytest.raises(Refusal, match="Unpark"):
         ninanight.start("M33", pattern, 1)
     assert state["asked"] == []
+
+
+def test_a_sequence_that_guides_needs_phd2s_own_equipment_connected(rig, monkeypatch):
+    state, pattern = rig
+    steps = [*FIELD["Items"]["$values"], {"$type": "NINA.Sequencer.SequenceItem.Guider.StartGuiding, N"}]
+    pattern.write_text(json.dumps(field(Items={"$values": steps})), encoding="utf-8")
+    with pytest.raises(Refusal, match="no guider"):
+        ninanight.start("M33", pattern, 1)
+    state["guider"] = {"connected": True, "Name": "PHD2"}
+
+    monkeypatch.setattr(ninanight.nina, "phd2_address", lambda port: "localhost:4401")
+
+    class Link:
+        ready = False
+
+        def __init__(self, address):
+            assert address == "localhost:4401"      # N.I.N.A.'s own, not the one in our settings
+
+        def call(self, method):
+            return self.ready
+
+        def close(self):
+            pass
+    monkeypatch.setattr(ninanight.phd2, "Phd2", Link)
+    with pytest.raises(Refusal, match="its own camera and mount not connected"):
+        ninanight.start("M33", pattern, 1)
+    assert state["asked"] == []
+    monkeypatch.setattr(Link, "ready", True)
+    assert ninanight.start("M33", pattern, 1)["started"]
 
 
 def test_somebody_elses_sequence_is_not_replaced_unasked(rig):

@@ -34,7 +34,7 @@ yet found anything new.
 - **Question:** can TelescopeYoke give N.I.N.A. a target in the person's own sequence, inside its own limits, and stop and park it?
 - **Done with:** N.I.N.A. 3.2 and its Advanced API plugin on Windows 11, ASCOM's simulated camera and mount, `ninanight.py`.
 - **Result:** yes: loaded, started, stopped, run to its end and parked, and ended by its time limit. N.I.N.A.'s "skip to the end instructions" did not stop the exposures after a failed slew; "skip this set" did, and is used.
-- **Does not show:** real equipment, plate-solved centring, focusing, guiding, a meridian flip, or a whole night.
+- **Does not show:** real equipment, plate-solved centring, focusing, a dither, a meridian flip, or a whole night.
 - **Record:** [validation](validation.md#31-december-2026-a-pretend-night-through-nina).
 
 ## Do the rain watch and plate solving work on Windows? 31 December 2026

@@ -61,7 +61,14 @@ def test_a_running_night_is_read(plugin):
     assert data["equipment"]["camera"] == {"connected": True, "Name": "Simulator", "IsExposing": True}
     assert data["last_picture"] == {"TargetName": "M33", "HFR": 2.1, "Stars": 340}
     assert "Targets > M33 > Smart Exposure" in "\n".join(nina.lines(data))
-    assert set(asked) == {"/v2/api" + path for path in nina.READS.values()}
+    assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what != "settings"}
+
+
+def test_only_phd2s_address_is_taken_from_the_settings(plugin):
+    port, _, answers = plugin
+    answers["/profile/show?active=true"] = {"AstrometrySettings": {"Latitude": 51.5},
+                                            "GuiderSettings": {"PHD2ServerUrl": "localhost", "PHD2ServerPort": 4401}}
+    assert nina.phd2_address(port) == "localhost:4401"
 
 
 def test_the_site_is_not_passed_on(plugin):
@@ -70,6 +77,8 @@ def test_the_site_is_not_passed_on(plugin):
 
 def test_nothing_that_acts_can_be_asked():
     for path in nina.READS.values():
+        if path == "/profile/show?active=true":     # only returns the settings (ProfileShow in its source); /profile/change-value is what sets one
+            continue
         assert path.split("?")[0].endswith(("/info", "/json", "/version", "/nina", "/image-history")), path
 
 
