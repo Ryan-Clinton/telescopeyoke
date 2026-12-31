@@ -24,6 +24,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import shutil
 import signal
 import sqlite3
@@ -705,6 +706,41 @@ def wheel_cut(client, wheel, place, turning, cut, say, clock=time.monotonic):
             "in_place": there(), "names_kept": bool(names) and names == after, "driver_said": said, "rows": rows}
 
 
+ANSWERED = re.compile(r"-> \{ (\d+), (\d+) \} (-?\d+) after (\d+) ms")        # the mended driver's own word for each answer
+
+
+def wheel_healthy(client, wheel, say, standing=60.0, clock=time.monotonic):
+    """A wheel with nothing done to it: every place both ways, then standing still, and how long it took over each answer. The driver
+    gives it one second, and a healthy one that needs more would be taken for lost."""
+    for name, on in (("DEBUG", {"ENABLE": "On"}), ("LOGGING_LEVEL", {"LOG_DEBUG": "On"}), ("DEBUG_LEVEL", {"DBG_DEBUG": "On"})):
+        client.set(wheel, name, **on)
+    heard, turns = len(client.messages), []
+    top = client.limits(wheel, "FILTER_SLOT", "FILTER_SLOT_VALUE")
+    for way in ("UNIDIRECTIONAL", "BIDIRECTIONAL"):
+        client.set(wheel, "MOVEMENT", **{way: "On"})
+        for place in (*range(1, int(top[1]) + 1), 4, 1):
+            began, ends = clock(), clock() + 30
+            client.set(wheel, "FILTER_SLOT", FILTER_SLOT_VALUE=place)
+            while clock() < ends:
+                client.pump(0.25)
+                slot = client.props.get((wheel, "FILTER_SLOT")) or {}
+                if slot.get("state") == "Ok" and float(client.get(wheel, "FILTER_SLOT", "FILTER_SLOT_VALUE")) == place:
+                    break
+            else:
+                say(f"  filter {place} not reached in 30 s, {way.lower()}")
+                place = None
+            turns.append({"way": way.lower(), "place": place, "took_s": round(clock() - began, 1)})
+    ends = clock() + standing
+    while clock() < ends:
+        client.pump(1)
+    client.set(wheel, "DEBUG", DISABLE="On")
+    lines = client.messages[heard:]
+    took = [int(found[4]) for found in map(ANSWERED.search, lines) if found]
+    return {"turns": turns, "answers": len(took), "longest_answer_ms": max(took, default=None),
+            "said_not_to_answer": sum("does not answer" in line for line in lines),
+            "good": bool(took) and all(one["place"] for one in turns) and not any("does not answer" in line for line in lines)}
+
+
 def wheel(args):
     """The real wheel's driver through its USB power cut: standing still, turning, and away for longer. [what went wrong]."""
     import activity
@@ -719,7 +755,7 @@ def wheel(args):
     rig.names, wrong, kept = dict(REAL, program=str(args.wheel_driver or REAL["program"])), [], []
     out, mine = here() / (time.strftime("%Y%m%d-%H%M%S") + "-wheel"), ekos.only_one()
     try:
-        with activity.job("ekoscold wheel", steps=["standing", "turning", "away 30 s"]) as job:
+        with activity.job("ekoscold wheel", steps=["healthy", "standing", "turning", "away 30 s"]) as job:
             def say(line):
                 indicam.clocked(line)
                 job.reading(str(line))
@@ -732,6 +768,10 @@ def wheel(args):
             try:
                 rig.name_filters(sxwheel.names())
                 rig.client.pump(3)
+                well = wheel_healthy(rig.client, rig.names["wheel"], say)
+                say(f"{'ok  ' if well['good'] else 'FAIL'} healthy: {len(well['turns'])} turns and a minute standing; {well['answers']} answers, "
+                    f"the longest {well['longest_answer_ms']} ms; said not to answer {well['said_not_to_answer']} times")
+                wrong += [] if well["good"] else ["healthy"]
                 for name, place, turning, off in (("standing", 3, False, usbpower.OFF_S), ("turning", 6, True, usbpower.OFF_S),
                                                   ("away 30 s", 4, False, 30)):
                     def cut(off=off):
@@ -742,7 +782,7 @@ def wheel(args):
                     got = wheel_cut(rig.client, rig.names["wheel"], place, turning, cut, say)
                     kept.append({"case": name, "off_s": off, **got})
                     records.write(out / "record.json", {"driver": rig.names["program"], "version": rig.client.get(
-                        rig.names["wheel"], "DRIVER_INFO", "DRIVER_VERSION"), "cuts": kept}, stamp=True)
+                        rig.names["wheel"], "DRIVER_INFO", "DRIVER_VERSION"), "sha256": sha256(rig.names["program"]), "healthy": well, "cuts": kept}, stamp=True)
                     good = got["noticed"] and got["in_place"] and got["names_kept"]
                     say(f"{'ok  ' if good else 'FAIL'} {name}: the loss noticed: {got['noticed']}; said gone: {got['said_gone']}; back on filter "
                         f"{place}: {got['in_place']}; names kept: {got['names_kept']}")
@@ -1107,7 +1147,7 @@ def main():
         return
     if args.dry_run and args.command == "wheel":
         print("The filter wheel alone, the camera not opened: turned, and its USB power cut (the camera's and focuser's with it) standing, "
-              "turning, and for 30 s. About four minutes; no cooling.")
+              "turning, and for 30 s. Before that every place both ways and a minute standing, each answer timed. About six minutes; no cooling.")
         return
     if args.dry_run and args.command == "hand":
         print("The filter wheel alone, the camera not opened, someone beside it: it turns to every place, stays quiet as it is connected, and "
