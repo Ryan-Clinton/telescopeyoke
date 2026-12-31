@@ -794,12 +794,11 @@ function drawOnboard() {
     line("Location", step("site").done ? "your own" : "still the example's", step("site").done, change())]);
   const seenHere = [
     ...setup.found.running.map((name) => ["Running now", `${name}: leave its camera and mount alone until it has finished`]),
-    ...(setup.found.place ? [["Place in KStars", `${setup.found.place.name || "no name"}, ${setup.found.place.latitude}, ${setup.found.place.longitude}: yours, or the nearest town in its list?`]] : []),
     ...setup.found.usb.map((d) => ["USB", `${d.kind} (${d.name || "no name"}): ${d.support}`]),
-    ...setup.found.ekos.map((p) => ["Ekos profile", [p.profile, p.drivers.map((d) => `${d.role} ${d.driver}`).join(", ")].filter(Boolean).join(": ")
-      + p.trains.map((t) => t.sample ? "; its telescope is KStars's own sample, not set" : `; ${t.telescope}, reducer ${t.reducer}`).join("")])];
+    ...setup.kept_elsewhere.map((line) => ["", line]),
+    ...setup.differs.map((line) => ["Not the same", `${line}. Which is right?`])];
   fill($("welcome-found"), seenHere.length ? seenHere.map(([name, text]) => el("div", { class: "step" },
-       el("span", { class: "name", text: name }), el("span", { class: "what", text }))) : "Nothing recognised is plugged in, and no Ekos profile was found.");
+       el("span", { class: "name", text: name }), el("span", { class: "what", text }))) : "Nothing recognised is plugged in, and no other astronomy program has kept any equipment here.");
   const soft = setup.software, short = soft.software.filter((s) => s.state !== "installed");
   $("welcome-software-count").textContent = `${soft.installed} of the ${soft.of} things a night's imaging needs are installed.`;
   fill($("welcome-software"), short.map((s) => el("div", { class: "step" },

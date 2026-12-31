@@ -2,7 +2,7 @@
 name: first-night
 description: Take someone new from a fresh telescopeyoke checkout to their first picture. Use when they ask to install it, set it up, get started, get it working with their equipment, or type /first-night. Finds what is plugged in and says what is supported before anything is installed or moved.
 compatibility: a fresh telescopeyoke checkout, Python 3.11 or later, Ubuntu or Windows, the internet
-allowed-tools: Bash(./ty onboard) Bash(./ty onboard --json*) Bash(./ty onboard --no-check*) Bash(.\ty.cmd onboard*) Bash(.\ty onboard*) Bash(./ty doctor --offline*) Bash(./ty doctor --json*) Bash(./ty newhardware) Bash(./ty capabilities *) Bash(lsusb) Bash(.\ty doctor --offline*) Bash(.\ty doctor --json*) Bash(.\ty newhardware)
+allowed-tools: Bash(./ty onboard) Bash(./ty onboard --json*) Bash(./ty onboard --no-check*) Bash(./ty existing*) Bash(.\ty existing*) Bash(.\ty.cmd onboard*) Bash(.\ty onboard*) Bash(./ty doctor --offline*) Bash(./ty doctor --json*) Bash(./ty newhardware) Bash(./ty capabilities *) Bash(lsusb) Bash(.\ty doctor --offline*) Bash(.\ty doctor --json*) Bash(.\ty newhardware)
 ---
 
 # First night
@@ -61,14 +61,18 @@ filter wheel. Unsure of a model or a figure: a photo of its label helps
 (a tube's label usually reads like "D=150mm F=750mm"; a camera's model is
 on its body).
 
-**Already using KStars/Ekos.** `./ty onboard` lists their equipment profiles
-(drivers, light paths, telescope), read from KStars's own file without
-starting it, and the observing place set in it. Offer those figures for `config.toml` and have them confirmed (the
-place may be the nearest town in KStars's list, not theirs). A
-telescope marked as KStars's own sample was never set: ask. Never change their
-KStars, its profiles or their INDI; and while `./ty onboard` says one is
-running, install nothing and open no device until they say it is free. TelescopeYoke does
-not yet run a night through their profile (`docs/roadmap.md`); say so.
+**Already using KStars/Ekos, N.I.N.A. or PHD2.** Their equipment is already written down: `./ty onboard` shows
+what those programs keep (`./ty existing --json` for all of it: drivers, light paths, telescope, filters and
+their offsets, gain, offset, sensor, place, skyline, guiding), read from their files without starting them. So put
+it to them as "this is what I found, is it still so?", and ask only for what is not there. Four
+things are never the same: configured (in those files), plugged in now (USB), confirmed (they said so) and working (tried).
+- Two installations, or several profiles: ask which they use, and take everything from that one.
+- KStars's own sample telescope was never set: ask. A place may be the nearest town in a list, not theirs.
+- "Not the same as there": they changed something in Ekos since. Ask, then change `config.toml`.
+- Never change their KStars, its profiles or their INDI; and while `./ty onboard` says one is running, install
+  nothing and open no device until they say it is free.
+- TelescopeYoke keeps the same figures in its own `config.toml` for now, does not use their skyline, and does not
+  yet run a night through their profile (`docs/roadmap.md`); say so.
 
 What was found can be put in front of them on the application's Welcome screen
 (`./ty app`), to confirm or change there.

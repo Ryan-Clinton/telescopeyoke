@@ -21,8 +21,9 @@ and light path in use.
     ./ty onboard --equipment "..."   what they say they have, in their words: the whole list each time
     ./ty onboard --experience new    how much to explain (also: experienced, ekos)
 
-It also says what it found without asking: the USB devices, and the equipment
-profiles of a KStars/Ekos already set up here, read from its own file.
+It also says what it found without asking: the USB devices, and what the
+person's other software (KStars/Ekos, N.I.N.A., PHD2) keeps of their
+equipment (existing.py), with where that and the settings here differ.
 
 Only the person confirms a step: an agent records one when they say so,
 never on its own judgement. Nothing here moves anything or opens a camera.
@@ -30,14 +31,12 @@ never on its own judgement. Nothing here moves anything or opens a camera.
 import argparse
 import importlib.util
 import json
-import os
-import sqlite3
 import sys
-from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
 import config
+import existing
 import filepaths
 import host
 import interface
@@ -71,12 +70,6 @@ EXPERIENCE = {
     "ekos": "already using KStars/Ekos: start from its profile, no explanations unless asked",
 }
 OBSERVATORY = {"kstars": "KStars/Ekos", "indiserver": "an INDI server", "phd2": "PHD2", "phd2.bin": "PHD2", "nina": "N.I.N.A."}
-# KStars's own files, the equipment and the settings: as KDE's Flatpak keeps them, as the distro's build does, and on Windows.
-LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
-KSTARS = tuple(place / "kstars/userdb.sqlite" for place in
-               (Path.home() / ".var/app/org.kde.kstars/data", Path.home() / ".local/share", LOCAL))
-KSTARSRC = tuple(place / "kstarsrc" for place in
-                 (Path.home() / ".var/app/org.kde.kstars/config", Path.home() / ".config", LOCAL))
 
 
 def telescope(cfg=None):
@@ -161,87 +154,13 @@ def about():
     return {k: said.get(k) for k in ("goal", "experience", "equipment")}
 
 
-def ekos_profiles(books=None):
-    """The equipment profiles in KStars/Ekos on this computer, each with its
-    drivers and light paths. Reads KStars's own file, never KStars, and
-    changes nothing. A profile of simulators only is left out, and a
-    telescope that is KStars's own sample is said to be no one's: KStars puts
-    one in every new profile."""
-    out = []
-    for book in KSTARS if books is None else books:
-        if not book.is_file():
-            continue
-        try:
-            with closing(sqlite3.connect(f"{book.resolve().as_uri()}?mode=ro", uri=True, timeout=1)) as db:
-                db.row_factory = sqlite3.Row
-                tables = {r["name"] for r in db.execute("select name from sqlite_master where type = 'table'")}
-                # opticaltrains came with KStars 3.6.1; without it the drivers still say something.
-                rows = {t: [dict(r) for r in db.execute(f"select * from {t}")] if t in tables else []
-                        for t in ("profile", "driver", "telescope", "opticaltrains")}
-        except (sqlite3.Error, OSError):        # KStars writing it, or damaged: not the same as having none
-            out.append({"profile": f"{book}: could not be read just now", "drivers": [], "trains": []})
-            continue
-        scopes = {}
-        for s in rows["telescope"]:
-            if s.get("Aperture") and s.get("FocalLength"):
-                name = f"{s['Vendor']} {s['Model']} {s['FocalLength']:.0f}@F/{s['FocalLength'] / s['Aperture']:.1f}"
-                scopes[name] = s
-        for p in rows["profile"]:
-            drivers = [{"role": d["role"], "driver": d["label"]} for d in rows["driver"] if d["profile"] == p["id"]]
-            if not drivers or all("Simulator" in d["driver"] for d in drivers):
-                continue
-            trains = []
-            for t in rows["opticaltrains"]:
-                if t["profile"] != p["id"]:
-                    continue
-                scope = scopes.get(t.get("scope")) or {}
-                sample = str(t.get("scope") or "").startswith("Sample ")
-                trains.append({"name": t["name"], "telescope": t.get("scope"), "sample": sample,
-                               "aperture_mm": None if sample else scope.get("Aperture"),
-                               "focal_length_mm": None if sample else scope.get("FocalLength"),
-                               "reducer": t.get("reducer"),
-                               **{k: None if t.get(k) in (None, "", "--") else t[k]
-                                  for k in ("mount", "camera", "focuser", "filterwheel")}})
-            entry = {"profile": p["name"], "drivers": drivers, "trains": trains}
-            if entry not in out:        # two KStars builds can hold the same profile
-                out.append(entry)
-    return out
-
-
-def ekos_place(settings=None):
-    """The observing place set in the KStars on this computer, or None. Read
-    from its settings file, never KStars. KStars leaves out what is still its
-    own default, Greenwich, so a file with neither figure was never set."""
-    for file in KSTARSRC if settings is None else settings:
-        try:
-            lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
-        except OSError:
-            continue
-        kept, group = {}, None
-        for line in lines:
-            if line.startswith("["):
-                group = line.strip()
-            elif group == "[Location]" and "=" in line:
-                key, value = line.split("=", 1)
-                kept[key.strip()] = value.strip()
-        if not {"Latitude", "Longitude"} & set(kept):
-            continue
-        try:
-            latitude, longitude = float(kept.get("Latitude", 51.468)), float(kept.get("Longitude", 0))
-        except ValueError:
-            continue
-        if abs(latitude) <= 90 and abs(longitude) <= 180:
-            return {"name": kept.get("CityName"), "latitude": latitude, "longitude": longitude}
-    return None
-
-
 def seen_here():
     """What is here, looked at without asking the person or any device:
     detected, not confirmed. Nothing of the real kit in the demo."""
     if config.DEMO:
-        return {"usb": [], "ekos": [], "place": None, "running": []}
+        return {"usb": [], "running": [], **existing.NOTHING}
     import newhardware
-    return {"usb": newhardware.usb_inventory(), "ekos": ekos_profiles(), "place": ekos_place(), "running": running()}
+    return {"usb": newhardware.usb_inventory(), "running": running(), **existing.report()}
 
 
 def running():
@@ -451,9 +370,14 @@ def kit():
 def report(check=True):
     found = steps(check)
     waiting = next((s for s in found if not s["done"]), None)
+    here = seen_here()
+    # Compared only once the settings are the person's: the example's differ from everyone's.
+    settled = {s["step"] for s in found if s["done"]} >= {"telescope", "camera"}
     return {"steps": found, "done": sum(s["done"] for s in found), "of": len(found), "checked": check,
             "next": waiting and {"step": waiting["step"], "do": waiting["next"]}, "kit": kit(),
-            "about": about(), "found": seen_here(), "software": software.report(), "services": services.report(),
+            "about": about(), "found": here,
+            "kept_elsewhere": existing.lines(here),
+            "differs": existing.differences(here, telescope(), camera()) if settled else [], "software": software.report(), "services": services.report(),
             "equipment": {"telescope": telescope(), "camera": camera()}}
 
 
@@ -498,20 +422,15 @@ def main():
     if data["found"]["running"]:
         print(f"\nRunning now: {', '.join(data['found']['running'])}. It may be observing: open no camera, mount or "
               "focuser from here, and install nothing, until the person says it is free.")
-    place = data["found"]["place"]
-    if data["found"]["usb"] or data["found"]["ekos"] or place:
-        print("\nFound here (not confirmed as theirs):")
+    if data["found"]["usb"]:
+        print("\nPlugged in now (seen, not tried, and not confirmed as theirs):")
     for d in data["found"]["usb"]:
         print(f"  USB: {d['kind']} ({d['name'] or 'no name'})")
-    for p in data["found"]["ekos"]:
-        print(f"  Ekos profile \"{p['profile']}\": " + ", ".join(f"{d['role']} {d['driver']}" for d in p["drivers"]))
-        for t in p["trains"]:
-            print(f"    {t['name']}: " + ("telescope not set (KStars's own sample)" if t["sample"] else
-                                         f"{t['telescope']}, reducer {t['reducer']}")
-                  + "".join(f", {t[k]}" for k in ("mount", "camera", "focuser", "filterwheel") if t[k]))
-    if place:
-        print(f"  KStars's observing place: {place['name'] or 'no name'}, {place['latitude']:.4f}, {place['longitude']:.4f} "
-              "(it may be the nearest town in its list: ask)")
+    if data["kept_elsewhere"]:
+        print("\nKept by their other software (its settings: not proof that any of it is here, or works):")
+        print("\n".join(f"  {line}" for line in data["kept_elsewhere"]))
+    for line in data["differs"]:
+        print(f"\nNot the same as there: {line}. Ask which is right; TelescopeYoke's is changed in config.toml, never theirs.")
     asked = data["about"]
     print(f"\nWants: {GOALS.get(asked['goal'], 'not asked yet (--goal)')}. "
           f"Explain: {EXPERIENCE.get(asked['experience'], 'not asked yet (--experience)')}.\n"

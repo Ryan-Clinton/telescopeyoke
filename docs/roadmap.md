@@ -399,6 +399,7 @@ Given cold to a fresh Claude Code in a clean container on 30 December 2026, it r
 | The same indoors with a real telescope and a screen, on a clean computer: an Ekos owner first, whose KStars must be as it was afterwards ([the plan](development/set-up-on-real-kit.md)) | the owner's kit free; for the Ekos owner, a kept system with KStars set up; for Windows, its clean system |
 | Asking about the telescope from an ordinary AI chat ([`./ty chatlink`](chat.md)), offered in the services list and on the Welcome screen | a new person being able to get their rig's key by themselves (today it is added by hand on the relay), and a real chat having used it |
 | Someone else's telescope | someone willing; offered to the public only after the two above and the move to Ekos |
+| Ekos the one place their equipment is kept: its telescope, camera, filters and skyline used as they stand there, not copied into `config.toml` (today they are read, offered, and a difference is said) | the [move to Ekos](#handing-work-to-established-software) |
 | Ekos profiles made or chosen for them, and the checks that still ask for a SynScan handset or Altair's library asking INDI instead | the [move to Ekos](#handing-work-to-established-software): written before, it would be written twice |
 
 ## On hold: Learned bolts

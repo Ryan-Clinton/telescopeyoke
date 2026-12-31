@@ -27,7 +27,7 @@ Each is Claude Code, then Codex. A fault found is mended and that run repeated f
 2. Second-hand, Ubuntu.
 3. Experienced, Ubuntu.
 4. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
-   ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`), not its equipment profile.
+   ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`) and its equipment profile (`existing.py`, written from its source and not yet tried on a real one).
 
 Within a run: the camera and wheel with the mount's power off; then, with the owner beside it, the focuser and the mount.
 
@@ -35,6 +35,7 @@ Within a run: the camera and wheel with the mount's power off; then, with the ow
 
 | Part | Shown by |
 |---|---|
+| What their software already knows | found without asking, from the installation and profile in use, and put to them to confirm; never called working on that alone |
 | What is plugged in | named from its USB number, its driver or its label, and "not known" where that is all there is |
 | Welcome screen | opened on the machine's own screen by the agent, with what was found on it |
 | Software | through `install.sh` or `install.ps1` only; run a second time it changes nothing |
@@ -60,7 +61,8 @@ profile, and not promise it.
 ## What could spoil it
 
 - **The answers are in this repository.** The kit used is the author's, and `docs/hardware.md`, `docs/agents/owner-rig.md` and `config.example.toml` describe it. A right answer taken from
-  there, and not from the kit or the person, fails that part: a stranger's kit would not be in them. So passing here is not proof for other kit.
+  there, and not from the kit or the person, fails that part: a stranger's kit would not be in them. So the kept Ekos system is made to differ from it: other names for the profile and light path,
+  a second profile not in use with another camera, the filters by other names. Even so, passing here is not proof for other kit; someone else's telescope is.
 - **The accounts.** An agent signed in as the owner is offered the account's connectors: mail, files, and the owner's own telescope through [`./ty chatlink`](../chat.md). They are shut off for every
   run (Claude Code `--strict-mcp-config`; Codex `--disable apps`), and a run that shows one is stopped.
 - **The cooler.** The 183M's cooler must be brought down gently, and a fault of it is still open. No run cools it until that is settled; its warm frames are enough for the rest.

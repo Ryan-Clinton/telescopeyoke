@@ -197,8 +197,8 @@ def repositories(item):
 
 
 def kstars_here():
-    import onboard
-    return bool(shutil.which("kstars") or flatpak("org.kde.kstars") or onboard.ekos_profiles())
+    import existing
+    return bool(shutil.which("kstars") or flatpak("org.kde.kstars") or existing.kstars())
 
 
 def built_here():

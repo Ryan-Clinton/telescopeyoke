@@ -22,6 +22,7 @@
     ./ty rigs                every rig in one view: what each is and what it is doing
     ./ty characterise        what this rig has had measured about itself, and what it has not
     ./ty onboard             how far a new rig's setup has got, and the next step (onboard.py)
+    ./ty existing            the equipment KStars/Ekos, N.I.N.A. and PHD2 already know here (existing.py)
     ./ty discovery           tonight's discovery work: the mosaic's panels, each session's answer, Tabby
     ./ty candidates          every field's open candidates, the most nights seen first
     ./ty spot                where in the garden the telescope stands, and every spot's skyline

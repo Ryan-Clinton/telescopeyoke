@@ -368,6 +368,7 @@ a missed one fails only when that line runs.
 | [`diagnose.py`](../scripts/diagnose.py) | What is wrong, in seconds: USB, mount, focuser, jobs and both cameras at once, with leads; the trips out to the telescope and what was found |
 | [`doctor.py`](../scripts/doctor.py) | What is installed and connected |
 | [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |
+| [`existing.py`](../scripts/existing.py) | The equipment KStars/Ekos, INDI, N.I.N.A. and PHD2 already know here, from their own files |
 | [`software.py`](../scripts/software.py), `software.toml` | The one list of the programs and libraries used, what is here, and what the installer would add |
 | [`services.py`](../scripts/services.py), `services.toml` | The one list of the outside services, how each stands, trying and connecting them |
 | [`newhardware.py`](../scripts/newhardware.py) | Notices and identifies new devices |

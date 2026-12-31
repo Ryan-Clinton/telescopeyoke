@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/existing.schema.json",
+  "title": "Existing",
+  "description": "data of: existing.py --json (ty existing --json). The equipment other programs here keep, from their own files.",
+  "type": "object",
+  "required": [
+    "programs",
+    "guiding"
+  ],
+  "properties": {
+    "programs": {
+      "type": "array",
+      "description": "Each KStars and N.I.N.A. here, apart: never one's figures with another's. Configured, not proof that a device is here or works.",
+      "items": {
+        "type": "object",
+        "required": [
+          "program",
+          "which",
+          "last_used",
+          "profiles",
+          "place",
+          "sensor",
+          "skylines"
+        ],
+        "properties": {
+          "program": {
+            "type": "string"
+          },
+          "which": {
+            "type": "string",
+            "description": "Which installation."
+          },
+          "last_used": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "profile",
+                "in_use",
+                "drivers",
+                "trains"
+              ],
+              "properties": {
+                "profile": {
+                  "type": "string"
+                },
+                "in_use": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "The one the program was last left on; null when its file could not be read."
+                },
+                "drivers": {
+                  "type": "array"
+                },
+                "trains": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "sample",
+                      "camera",
+                      "filters"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "telescope": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sample": {
+                        "type": "boolean",
+                        "description": "true: the telescope is KStars's own sample, so its figures are null"
+                      },
+                      "aperture_mm": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "focal_length_mm": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "reducer": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "mount": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "camera": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "focuser": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "filterwheel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "rotator": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "guider": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "gain": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "offset": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "temperature_c": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "pixel_size_um": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "filters": {
+                        "type": "array",
+                        "description": "In slot order.",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "focus_offset": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "exposure_s": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "guiding": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "elsewhere": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The computer its devices are on, when not this one."
+                }
+              }
+            }
+          },
+          "place": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "For the person to confirm: often the nearest town in the program's list. Null where never set.",
+            "required": [
+              "name",
+              "latitude",
+              "longitude"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              }
+            }
+          },
+          "sensor": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Of the camera Ekos last worked out a field for; it does not say which."
+          },
+          "skylines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "points": {
+                  "type": "integer"
+                },
+                "in_use": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "guiding": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "What PHD2 last guided with, from its log."
+    }
+  }
+}

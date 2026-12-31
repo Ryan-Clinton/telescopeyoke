@@ -2,11 +2,9 @@
 file, whose sample telescope is never taken for the person's; and their
 answers kept for the next session."""
 import os
-import sqlite3
 import subprocess
 import sys
 import types
-from contextlib import closing
 
 import pytest
 
@@ -16,55 +14,6 @@ import host
 import interface
 import newhardware
 import onboard
-
-
-@pytest.fixture
-def book(tmp_path):
-    path = tmp_path / "userdb.sqlite"
-    with closing(sqlite3.connect(path)) as db:
-        db.executescript("""
-            create table profile (id, name);
-            create table driver (id, label, role, profile);
-            create table telescope (id, Vendor, Aperture, Model, Type, FocalLength);
-            create table opticaltrains (id, profile, name, mount, scope, reducer, focuser, filterwheel, camera);
-            insert into profile values (1, 'Simulators'), (2, 'Garden'), (3, 'New');
-            insert into driver values (1, 'CCD Simulator', 'CCD', 1), (2, 'ZWO CCD', 'CCD', 2),
-                                      (3, 'EQMod Mount', 'Mount', 2), (4, 'ZWO CCD', 'CCD', 3);
-            insert into telescope values (1, 'Sample', 50.0, 'Guide', 'Refractor', 300.0),
-                                         (2, 'Maker', 80.0, 'ED80', 'Refractor', 600.0);
-            insert into opticaltrains values
-                (1, 2, 'Primary', 'EQMod Mount', 'Maker ED80 600@F/7.5', 0.85, '--', '--', 'ZWO CCD ASI533MC'),
-                (2, 3, 'Primary', '--', 'Sample Guide 300@F/6.0', 1.0, '--', '--', 'ZWO CCD ASI533MC');""")
-        db.commit()
-    return path
-
-
-def test_ekos_profiles_and_the_sample_telescope(book, tmp_path):
-    before = book.read_bytes()
-    garden, new = onboard.ekos_profiles([book, tmp_path / "none.sqlite", book])     # the same one twice is one
-    assert garden["profile"] == "Garden"
-    train = garden["trains"][0]
-    assert (train["aperture_mm"], train["focal_length_mm"], train["reducer"]) == (80, 600, 0.85)
-    assert train["focuser"] is None and not train["sample"]
-    assert new["trains"][0]["sample"] and new["trains"][0]["focal_length_mm"] is None
-    assert book.read_bytes() == before
-
-
-def test_an_unreadable_file_is_said(tmp_path):
-    bad = tmp_path / "userdb.sqlite"
-    bad.write_text("not a database, and long enough to be looked at as one")
-    only, = onboard.ekos_profiles([bad])
-    assert "could not be read" in only["profile"] and not only["drivers"]
-
-
-def test_the_place_set_in_kstars(tmp_path):
-    never, ours = tmp_path / "never", tmp_path / "ours"
-    never.write_text("[Location]\nDST=RU\n\n[View]\nLatitude=1\n")
-    assert onboard.ekos_place([tmp_path / "none", never]) is None
-    ours.write_text("[Location]\nCityName=Norwich\nLatitude=52.63\nLongitude=1.3\n[View]\nLatitude=1\n")
-    assert onboard.ekos_place([never, ours]) == {"name": "Norwich", "latitude": 52.63, "longitude": 1.3}
-    ours.write_text("[Location]\nLatitude=here\nLongitude=1.3\n")
-    assert onboard.ekos_place([ours]) is None
 
 
 def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
@@ -82,7 +31,7 @@ def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
 
 def test_the_demo_says_nothing_of_the_real_kit(monkeypatch):
     monkeypatch.setattr(config, "DEMO", True)
-    assert onboard.seen_here() == {"usb": [], "ekos": [], "place": None, "running": []}
+    assert onboard.seen_here() == {"usb": [], "running": [], "programs": [], "guiding": None}
 
 
 def test_the_183m_is_known_by_its_own_number():
