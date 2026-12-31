@@ -2798,6 +2798,14 @@ def install_windows(say=print, run=subprocess.run):
     done = run(["schtasks", "/Create", "/F", "/TN", TASK, "/SC", "MINUTE", "/MO", "10", "/TR", words], capture_output=True, text=True)
     if done.returncode:
         raise interface.Refusal("INTERNAL_ERROR", f"Windows did not take the guard's task: {(done.stderr or done.stdout).strip()[-300:]}")
+    # Windows' own default is not to start a task on battery, and to end it when the mains goes: the moment it is there for.
+    # schtasks has no switch for it.
+    mains = run(["powershell", "-NoProfile", "-Command", f"$t = Get-ScheduledTask -TaskName '{TASK}' -ErrorAction Stop; "
+                 "$t.Settings.DisallowStartIfOnBatteries = $false; $t.Settings.StopIfGoingOnBatteries = $false; "
+                 "Set-ScheduledTask -InputObject $t -ErrorAction Stop | Out-Null"], capture_output=True, text=True)
+    if mains.returncode:
+        say("The guard will not run on battery: Windows did not take that setting. In Task Scheduler, the task's Conditions, "
+            "untick 'Start the task only if the computer is on AC power'.")
     run(["schtasks", "/Run", "/TN", TASK], capture_output=True, text=True)
     say(f'The guard runs every 10 minutes (Task Scheduler, "{TASK}"). Stop it: schtasks /Delete /TN "{TASK}"')
 
@@ -2822,8 +2830,11 @@ def guard_fault_windows(now=None, run=subprocess.run):
         return "Windows did not say whether its task is there"
     if task.returncode:
         return "Windows has no task for it"
-    if b"<enabled>false" in task.stdout.replace(b"\0", b"").lower():
+    said = task.stdout.replace(b"\0", b"").lower()
+    if b"<enabled>false" in said:
         return "its task is turned off in Task Scheduler"
+    if b"<disallowstartifonbatteries>true" in said or b"<stopifgoingonbatteries>true" in said:
+        return "its task stops when the computer is on battery: put it in again (./ty schedule guard --install)"
     try:
         last = float(GUARDED.read_text(encoding="utf-8"))
     except (OSError, ValueError):

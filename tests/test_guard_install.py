@@ -21,7 +21,14 @@ def install(monkeypatch, tmp_path, data, home):
 
 def test_a_fresh_install_with_its_data_apart_gets_its_guard(monkeypatch, tmp_path):
     apart = tmp_path / "data"
-    assert install(monkeypatch, tmp_path, apart, apart)[0][1] == "/Create"
+    asked = install(monkeypatch, tmp_path, apart, apart)
+    assert asked[0][1] == "/Create"
+    assert "DisallowStartIfOnBatteries = $false" in asked[1][-1] and "StopIfGoingOnBatteries = $false" in asked[1][-1]
+
+
+def test_a_task_that_stops_on_battery_is_a_fault():
+    told = "<Settings><DisallowStartIfOnBatteries>true</DisallowStartIfOnBatteries></Settings>".encode("utf-16")
+    assert "on battery" in schedule.guard_fault_windows(run=lambda words, **_: subprocess.CompletedProcess(words, 0, told, b""))
 
 
 def test_an_install_with_its_data_in_the_checkout_does_too(monkeypatch, tmp_path):

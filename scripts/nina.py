@@ -98,7 +98,7 @@ def report(port=PORT):
         return {"answers": False}
     last = ask("last picture", port)
     last = last[0] if isinstance(last, list) and last else None
-    return {"answers": True, "plugin": plugin, "nina": ask("nina", port),
+    return {"answers": True, "plugin": plugin, "nina": str(ask("nina", port) or "").strip() or None,
             "equipment": {name: device(name, ask(name, port)) for name in EQUIPMENT},
             "sequence": sequence(ask("sequence", port)),
             "last_picture": {k: last[k] for k in PICTURE if last.get(k) not in (None, "")} if last else None}

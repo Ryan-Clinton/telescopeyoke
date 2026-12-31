@@ -221,8 +221,9 @@ not show a real restart, or a mount that lost its power with the computer: that 
 The same clean Windows 11, no telescope. `.\ty phd2 sim` started PHD2 2.6.14 on its own simulator, calibrated and guided (57 s), gave figures for a 20 s
 frame (16 frames, RMS 0.88"), dithered and settled in 11 s, stopped for a move, guided again and ended PHD2. The first try had ended at the dither: a file lock
 that only Unix has. `.\ty schedule guard --install` had been refused on every install whose data is in a folder of its own, Ubuntu's too; mended, the task went in,
-and one never run, turned off or deleted was each said as it was. **Not shown:** the guard's own look on Windows, as its task runs only while its owner is signed
-in and nobody was; a real camera or mount guided there.
+and one never run, turned off or deleted was each said as it was. Once somebody signed in, Windows ran it and it came to its end.
+Windows' default would have kept it from running on battery and ended it when the mains went; it is now put in without that, and one that has it is called a
+fault. **Not shown:** the guard finding something to act on there, or a computer with nobody signed in, where it does not run; a real camera or mount guided.
 
 ### 31 December 2026: rain, cloud and plate solving on Windows
 
