@@ -626,8 +626,8 @@ too, at the owner's word. A yes to a later film covers what its words name.
 
 - **Once each film has 100 views** (5 and 1 on their first evening): the figures listed in `film/review/youtube.md` there, written in beside them, and YouTube's
   own title and thumbnail test set up in Studio if the views are enough for it to tell anything.
-- **Next, not started**: "Discover TelescopeYoke", 2 to 3 minutes, a chat setting up someone's kit, to be the main film on the home page. It waits for that set-up to be
-  proven from a browser chat. Installing is a separate film. The plan for both is in `MAKING-FILMS.md`.
+- **Next, not started**: "Discover TelescopeYoke", 2 to 3 minutes, a chat setting up someone's kit, to be the main film on the home page. The set-up it
+  needs was done by a ChatGPT chat with real kit on 31 December ([the record](../validation.md#31-december-2026-a-real-telescope-set-up-from-a-browser-chat)), so nothing holds it up but the owner wanting it. Installing is a separate film. The plan for both is in `MAKING-FILMS.md`.
 
 ## Deferred or legacy
 
