@@ -11,7 +11,7 @@ its mind and park ([below](#work-the-pretend-telescope)). That is how it is bein
 before a real one is ever offered.
 
 **How far it is proven (30 December 2026):** the way in was tried from outside
-on the owner's telescope, signing in as a chat does and asking all eleven
+on the owner's telescope, signing in as a chat does and asking all of the then eleven
 tools ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
 The same evening an ordinary ChatGPT chat (a Plus account, in a browser) was
 connected and asked about the sky and the last guiding: right figures, each with
@@ -62,6 +62,9 @@ Each live reading is **live**, **stale** or **unavailable**, with its age:
 satellite, airports, radar, security camera, the telescope's own camera, and
 PHD2's guiding. A forecast is called one. With the telescope's computer off or
 offline, the chat is told that and nothing more.
+
+Since 31 December 2026 there are 36 reading tools, setup progress, kit and software checks, calibration frames, light
+collected and results among them. The newer ones have been asked by chats on the pretend telescope only.
 
 ## How it works
 
