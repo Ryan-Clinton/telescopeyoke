@@ -78,7 +78,7 @@ def capabilities():
                         "move of the night's plan go after a dry run. Nothing removes the "
                         "lock but a person.",
             "limits": {"min_altitude_deg": mount.MIN_ALTITUDE,
-                       "max_hour_angle_hours": mount.MAX_HOUR_ANGLE, "sun_exclusion_deg": 40},
+                       "max_hour_angle_hours": mount.max_hour_angle(), "sun_exclusion_deg": 40},
         },
         "components": parts,
     }

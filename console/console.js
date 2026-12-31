@@ -820,9 +820,9 @@ function drawChat() {
       + (c.permitted ? "may set up and work this telescope, while it is armed" : "can only look"), c.permitted,
       press(c.permitted ? "Only let it look" : "Let it work the telescope", { do: c.permitted ? "forbid" : "permit", chat: c.id }))),
     armed || chat.chats.some((c) => c.permitted) ? line("4. Arm", armed
-      ? `Armed until ${when(new Date(arming.armed_until) / 1000)}: a chat you have permitted may use the camera${arming.armed ? " and move the mount, within the limits" : arming.armed_for_a_trial ? " and make single moves" : "; the mount stays still"}`
+      ? `Armed ${arming.armed_standing ? "whenever it is outside, until you disarm it" : `until ${when(new Date(arming.armed_until) / 1000)}`}: a chat you have permitted may use the camera${arming.armed ? " and move the mount, within the limits" : arming.armed_for_a_trial ? " and make single moves" : "; the mount stays still"}`
       : `Not armed: ${arming.why_not}`, armed,
-      armed ? press("Disarm", { do: "disarm" }) : [press("Arm for tonight", { do: "arm" }), press("Camera only, indoors", { do: "camera" }), press("Small moves indoors, I am beside it", { do: "trial" })]) : null]);
+      armed ? press("Disarm", { do: "disarm" }) : [press("Arm for tonight", { do: "arm" }), press("Every night it is outside", { do: "standing" }), press("Camera only, indoors", { do: "camera" }), press("Small moves indoors, I am beside it", { do: "trial" })]) : null]);
 }
 $("welcome-chat-relay").addEventListener("submit", async (event) => {
   event.preventDefault();

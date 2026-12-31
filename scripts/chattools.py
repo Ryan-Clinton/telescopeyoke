@@ -301,8 +301,7 @@ def start_service(a):
 
 STAR = text("the star, as in its programme or a catalogue, e.g. KIC 8462852")
 RUN = text("an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238", SESSION)
-MINUTES = number("how long", 1, 600)
-WATCHED = number("how long", 20, 600)        # shorter, there are not the five points a look has to have (starwatch.MIN_BATCHES)
+MINUTES = number("how long", 1, 1440)
 TURNS = "turns of the bolts made since the last measurement, signed as it asked"
 
 # name: (level, what it does, its values, those required, its command's words or a function here, how it is run)
@@ -375,6 +374,9 @@ TOOLS = {
                                 {"azimuth_turns": number(TURNS, -30, 30), "altitude_turns": number(TURNS, -30, 30)}, [], polar, "dry task"),
     "help_turn_bolts": ("move", "The numbers said aloud at the telescope as the person turns the polar bolts, until stop_task. Only where Ekos's bolt guide is installed.",
                         {}, [], ["ekosmount", "bolts"], "task"),
+    "confirm_pointing": ("camera", "Whether the mount's count of where it points is right, by one picture and the stars in it. Moves nothing. The first thing to "
+                         "do when a move is refused because where the telescope points is in doubt: if the stars agree, the doubt is over. It has to be pointing at open sky.",
+                         {}, [], ["mount", "confirm"], "task"),
     "find_true_home": ("move", "Work out where home really is from eight plate solves. After polar alignment.", {}, [], ["mount", "findhome"], "dry task"),
     "go_to_true_home": ("move", "Go to the home find_true_home measured and record it. When it was out by more than 0.3 degrees.", {}, [], ["mount", "truehome"], "dry task"),
     "measure_pointing": ("move", "How far out the aim is at eight places, four each side of the meridian.", {}, [], ["mount", "pointing"], "dry task"),
@@ -511,7 +513,7 @@ TOOLS = {
                      lambda a: ["patrol", a["programme"], *options(a, minutes="--minutes")], "dry task"),
     "make_reference": ("work", "Keep a run's stack as what later patrols of its field are searched against: a deep, clean night with nothing new in it.",
                        {"run": RUN}, ["run"], lambda a: ["reference", a["run"].split("/")[0], "--make", "--from", a["run"]], "task"),
-    "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": WATCHED}, ["star"],
+    "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": MINUTES}, ["star"],
                    lambda a: ["starwatch", star(a), *options(a, minutes="--minutes")], "dry task"),
     "measure_star": ("work", "One star measured in every frame of a run against comparison stars: by name, or by its RA and Dec in degrees, e.g. 149.03,+69.03. "
                      "Without a star, the one the run was pointed at.", {"run": RUN, "star": text("its name, or RA,Dec in degrees", r"^[A-Za-z0-9][\w .,+*'()-]{0,59}$")}, ["run"],
@@ -603,8 +605,9 @@ def allowed(name, given=None):
         import moved
         doubt = moved.doubt()       # what a person beside it may still do, somebody elsewhere may not
         if doubt:
-            refuse(f"Not moved from a chat: where the telescope points is in doubt {doubt}. Somebody at the telescope's "
-                   "computer settles that, by recording home with the tube there: ./ty mount sethome.", "MOUNT_NOT_MOVING")
+            refuse(f"Not moved from a chat: where the telescope points is in doubt {doubt}. confirm_pointing settles it "
+                   "by the stars, where it stands. If they say the count is wrong, or it sees no stars, somebody records home with the tube there, at the "
+                   "telescope's computer: ./ty mount sethome.", "MOUNT_NOT_MOVING")
     if name == "record_where_telescope_is" and given["where"] == "indoors" and nightorder.left() and not nightorder.left().get("closed"):
         import schedule
         if nightorder.beginning() or (schedule.mount_state() or {}).get("state") != "stopped":

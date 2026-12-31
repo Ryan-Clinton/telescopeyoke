@@ -352,7 +352,7 @@ def usable_hours(s, windows):
     import astropy.units as u
     from astropy.coordinates import AltAz, EarthLocation, SkyCoord, get_body
     from astropy.time import Time
-    from mount import MAX_HOUR_ANGLE, MIN_ALTITUDE
+    from mount import MIN_ALTITUDE, max_hour_angle
     site = config.load()["site"]
     place = EarthLocation(lat=site["latitude"] * u.deg, lon=site["longitude"] * u.deg)
     target = SkyCoord(s["ra"] * u.deg, s["dec"] * u.deg)
@@ -364,7 +364,7 @@ def usable_hours(s, windows):
         sun = get_body("sun", times, place).transform_to(frame).alt.deg
         alt = target.transform_to(frame).alt.deg
         hour = (times.sidereal_time("apparent", longitude=place.lon).hour - s["ra"] / 15 + 12) % 24 - 12
-        good = (sun < DARK_SUN) & (alt >= MIN_ALTITUDE) & (np.abs(hour) <= MAX_HOUR_ANGLE)
+        good = (sun < DARK_SUN) & (alt >= MIN_ALTITUDE) & (np.abs(hour) <= max_hour_angle())
         edges = np.flatnonzero(np.diff(np.concatenate([[0], good.astype(int), [0]])))
         stretches = []
         for i, j in zip(edges[::2], edges[1::2]):
@@ -522,12 +522,22 @@ def mark(key, session, why, say=print):
     return {"star": s["id"], "name": s["name"], "night": found[0], "kind": "measured"}
 
 
+def points_of(session, size=BIN):
+    """The frames in each point: `size`, or fewer for a look too short to give MIN_BATCHES of those, and never under two."""
+    import vet
+    frames = len(vet.restack_frames(Path(session)))
+    return size if frames >= MIN_BATCHES * size else max(2, frames // MIN_BATCHES)
+
+
 def measure(key, session, size=BIN, say=print, night=None):
-    """The star in one night's frames, added to its record."""
+    """The star in one night's frames, added to its record. A short look (points_of) is measured too, and kept out of every baseline: its points
+    are noisier than the ones it would be set beside."""
     import variables
     import vet
     s = star(key)
     session = Path(session)
+    usual, size = size, size if night else points_of(session, size)
+    short = f"a short look: {size} frames in each point, not {usual}" if size < usual else None
     n = night or variables.night(session, s["name"], size, say, brightest=BRIGHTEST,
                                  hold=(s["ra"], s["dec"], WITHIN))
     stars = np.asarray(n["stars"])
@@ -552,6 +562,7 @@ def measure(key, session, size=BIN, say=print, night=None):
               "batches": [round(float(m), 4) for m in mags], "batch_jd": batch_jd, "check_scatter": check_scatter,
               "check_level": check_level,
               "altitude": round(altitude(s, float(np.mean(jd))), 1) if jd else None,
+              **({"unvalidated": short} if short else {}),
               **({"unvalidated": "flat at another gain than the frames"} if flat_at_another_gain(session) else {}),
               **session_band(session)}
     record = history(s)

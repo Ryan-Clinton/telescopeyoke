@@ -122,11 +122,12 @@ def test_only_a_plan_it_made(night, number):
     assert not night["launched"]
 
 
-def test_a_plan_from_another_night_is_refused(night):
+def test_a_plan_from_another_day_starts_and_is_judged_by_tonights_sky(night, monkeypatch):
     number = plan("M33")
-    nightorder.records.write(nightorder.FOLDER / "plans" / f"{number}.json", {"targets": [], "made": time.time() - 13 * 3600})
-    with pytest.raises(interface.Refusal, match="another night"):
-        begin(number, night)
+    kept = nightorder.FOLDER / "plans" / f"{number}.json"
+    nightorder.records.write(kept, dict(nightorder.records.read(kept), made=time.time() - 13 * 3600))
+    monkeypatch.setattr(nightorder, "in_the_way", lambda targets, now: ["M33 is behind the roof till two"])
+    assert begin(number, night)["warnings"] == ["M33 is behind the roof till two"]
 
 
 def test_steps_made_at_the_telescope_are_left_alone(night):

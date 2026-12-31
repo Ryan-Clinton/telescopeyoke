@@ -74,6 +74,7 @@ IMAGING = ("shoot.py", "patrol.py", "starwatch.py", "focus.py", "focuser.py", "p
            "mount.py", "direct.py", "planet.py", "skywatch.py", "snap.py", "tour.py",
            "guidecam.py", "mountprobe.py", "calibrate.py", "darktest.py", "nightsetup.py")
 TY_MOVING = ("shoot", "mount", "focus", "run", "polar-align", "goto", "nightsetup")   # `ty` commands that drive the mount or camera
+GUARDED = config.DATA / "cache" / "guard.ran"           # guard: when it last ran to its end
 LOOKED = config.DATA / "cache" / "night.looked"        # guard: the mount's place at its last look
 STILL = (0.02, 0.2, 15 * 60)   # guard: hours of RA, degrees of Dec, and seconds apart for "not moved between looks"
 
@@ -1117,7 +1118,14 @@ def is_end(step):
     return [Path(w).name for w in command[:1]] == ["schedule.py"] and command[1:2] == ["end"]
 
 
-PAUSE_MAX_S = 2 * 3600     # a pause nobody ends: the night is ended then, and parked
+PAUSE_MAX_S = 2 * 3600     # a pause nobody ends is over in the morning, and after this long at the least: the night is ended then, and parked
+
+
+def pause_over(at, now=None):
+    """Whether a pause made at `at` has outlasted its night. The mount is stopped through it, so a long one harms nothing: cloud till three
+    and a clear end is a night to go on with."""
+    now = now or time.time()
+    return now - at > 16 * 3600 or (now - at > PAUSE_MAX_S and MORNING[0] <= datetime.fromtimestamp(now).hour < 12 and not in_the_dark(now))
 
 
 @transaction
@@ -1262,8 +1270,8 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
         steps = plan["steps"]
         held = plan.get("paused") or {}
         if held.get("runner") == os.getpid():
-            if time.time() - held["at"] > PAUSE_MAX_S:
-                say(f"{datetime.now():%H:%M} paused for {PAUSE_MAX_S / 3600:g} hours and not resumed: ending the night")
+            if pause_over(held["at"]):
+                say(f"{datetime.now():%H:%M} paused and not resumed by the morning: ending the night")
                 return end(say=say, asked=True)
             if not held.get("stopped"):
                 done = start([sys.executable, str(config.SRC / "mount.py"), "stop"], env=dict(os.environ))
@@ -2670,6 +2678,10 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
         import nightorder
         if nightorder.guard_again():
             say("a telescope a chat left tracking is being watched over again")
+        elif nightorder.watch_any():
+            say("a telescope left tracking is being watched over")
+        if nightorder.recover():
+            say("the night goes on: what ran it was lost")
     except (Exception, SystemExit) as problem:      # noqa: BLE001 - a refusal is a SystemExit; the guard goes on to end the night
         say(f"the watch over a chat's telescope could not be started: {problem}")
     now = now or time.time()
@@ -2742,6 +2754,8 @@ def install(say=print, run=subprocess.run, home=None):
         import interface
         raise interface.Refusal("INVALID_REQUEST", "Install the guard from the telescope's own checkout, where its "
                                 "frames and motion lock are, not from a copy, a worktree or with TY_DATA set.")
+    if sys.platform == "win32":
+        return install_windows(say, run)
     place = Path(home or Path.home()) / ".config" / "systemd" / "user"
     place.mkdir(parents=True, exist_ok=True)
     (place / "ty-night-end.service").write_text(
@@ -2777,8 +2791,43 @@ def install(say=print, run=subprocess.run, home=None):
         "Stop it: systemctl --user disable --now ty-satellite.timer")
 
 
+TASK = "TelescopeYoke guard"
+
+
+def install_windows(say=print, run=subprocess.run):
+    """The same guard, every 10 minutes, by Windows' own Task Scheduler, while its owner is signed in. Not yet beside a mount on Windows."""
+    quiet = Path(sys.executable).with_name("pythonw.exe")       # no window every ten minutes
+    words = subprocess.list2cmdline([str(quiet if quiet.exists() else sys.executable), str(config.SRC / "schedule.py"), "guard"])
+    done = run(["schtasks", "/Create", "/F", "/TN", TASK, "/SC", "MINUTE", "/MO", "10", "/TR", words], capture_output=True, text=True)
+    if done.returncode:
+        raise interface.Refusal("INTERNAL_ERROR", f"Windows did not take the guard's task: {(done.stderr or done.stdout).strip()[-300:]}")
+    run(["schtasks", "/Run", "/TN", TASK], capture_output=True, text=True)
+    say(f'The guard runs every 10 minutes (Task Scheduler, "{TASK}"). Stop it: schtasks /Delete /TN "{TASK}"')
+
+
+def guarded(work):
+    """What the timer runs: the guard, and when it last came to its end. Windows' own record of that is in the computer's language."""
+    said = work()
+    try:
+        GUARDED.parent.mkdir(parents=True, exist_ok=True)
+        GUARDED.write_text(str(time.time()), encoding="utf-8")
+    except OSError:
+        pass
+    return said
+
+
+def guard_fault_windows(now=None):
+    try:
+        last = float(GUARDED.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "it has never run"
+    return None if 0 <= (now or time.time()) - last <= 35 * 60 else "it has not run for over half an hour"
+
+
 def guard_fault(run=subprocess.run, uptime=time.monotonic):
     """Why the ten-minute guard cannot be counted on here, or None: its timer is on, and it has run lately and without a fault."""
+    if sys.platform == "win32":
+        return guard_fault_windows()
     try:
         said = run(["systemctl", "--user", "show", "ty-night-end.timer", "ty-night-end.service", "-p", "Id", "-p", "ActiveState", "-p", "Result",
                     "-p", "ExecMainExitTimestampMonotonic"], capture_output=True, text=True, timeout=10).stdout
@@ -3230,7 +3279,7 @@ def main(argv=None):
         if args.install:
             install()
         else:
-            print(guard(say=lambda *_: None))
+            print(guarded(lambda: guard(say=lambda *_: None)))
         return
     show()
 

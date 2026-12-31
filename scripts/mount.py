@@ -53,6 +53,7 @@ import argparse
 import atexit
 import contextlib
 import os
+import functools
 import json
 import math
 import signal
@@ -91,14 +92,30 @@ MIN_ALTITUDE = 20
 # (32° down to 21° up): the camera, its lead and the counterweights stayed
 # clear of the legs at every step, the counterweights 22 cm away at the
 # closest. With the 20° floor, nothing further round is any lower. It stays
-# here in the code, never a setting (AGENTS.md).
+# here in the code as the most any mount is given (AGENTS.md). It was
+# measured on one tube, mount and tripod: max_hour_angle() is what holds here.
 # Not the only place the tube can meet a leg: on 12 November 2026 the back
 # of the tube (183M, wheel) caught the north leg at Dec +40°, east of the
 # pier, between hour angles -2 and -1 h, the tube half an inch too far back
 # in its rings, and the RA clutch slipped about 50° unnoticed
 # (docs/nights/2026-11-11/mount-collision.md).
 MAX_HOUR_ANGLE = 7.5
+UNMEASURED_HOUR_ANGLE = 6.0     # where nobody has measured it: the counterweight never above the tube
+
+
+@functools.cache
+def max_hour_angle():
+    """This mount's limit: what its owner measured ([mount] hour_angle_measured), never past MAX_HOUR_ANGLE."""
+    if config.DEMO:
+        return MAX_HOUR_ANGLE       # the pretend mount is the one it was measured on
+    said = (config.hardware().get("mount") or {}).get("hour_angle_measured")
+    good = isinstance(said, (int, float)) and not isinstance(said, bool) and said > 0
+    return min(MAX_HOUR_ANGLE, float(said)) if good else UNMEASURED_HOUR_ANGLE
+
+
 SUN_DISTANCE = 40        # degrees, while the Sun is up
+SUN_PATH = 20            # degrees a slew keeps from it on its way
+COUNTS_RIGHT = 2.0       # degrees between the stars and the counts within which nothing has slipped (as JUMP)
 # The clearance test may go this far, and no further, to find where it is.
 # 9 h from 3 December 2026 (the owner watching): a light 18.6 m away low in
 # the north-east, 8.4 h out, for measuring the Dec slack under cloud. That
@@ -1832,6 +1849,42 @@ class Mount:
         ra, dec = self.radec()
         return (ra - wrap(self.handset_sidereal() - true_sidereal(site))) % 360, dec
 
+    def clear_of_sun(self, hour_angle, dec, site):
+        """Refuse an aimed move whose way there, both axes turning at once, passes within SUN_PATH of the Sun while it is up. The place aimed
+        at is held to SUN_DISTANCE before this. A move home is never refused: it is the way out."""
+        sun = sun_place(site)
+        if not sun:
+            return
+        ra_axis, dec_axis = self.axes()
+        begin = (wrap(ra_axis) - MERIDIAN_RA_AXIS, wrap(dec_axis))
+        end = (hour_angle - 180, 180 - dec) if hour_angle > 0 else (hour_angle, dec)      # the west side: over the pole
+        near = nearest_on_the_way(begin, end, sun)
+        if near < min(SUN_PATH, apart(begin, sun) - 1):
+            raise Refusal("TARGET_NEAR_SUN", f"The way there passes {near:.0f}° from the Sun; not slewing. Go home first, or wait.")
+
+    def confirm(self, site):
+        """Whether the counts say where the tube is, by the stars: a picture where it stands, plate-solved, against the axes. Moves nothing.
+        A doubt (moved.suspect) that the stars disprove ends; one they bear out stands, with by how much."""
+        import moved
+        ra_axis, dec_axis = self.axes()
+        over = 90 < dec_axis % 360 < 270
+        dec = 180 - dec_axis if over else wrap(dec_axis)
+        hour_angle = wrap(ra_axis - MERIDIAN_RA_AXIS + (180 if over else 0))
+        if dec > 75:
+            raise Refusal("INVALID_REQUEST", "Too near the pole for the stars to tell a slipped RA axis: it has to stand at a declination of 75° or less.")
+        found = self.where_really((true_sidereal(site) - hour_angle) % 360, dec, radius=40)
+        if not found:
+            raise Refusal("PLATE_SOLVE_FAILED", f"Could not plate-solve: {getattr(self, 'unsolved', None) or 'cloud, too few stars, or out of focus'}. "
+                          "Nothing is changed.")
+        actual = where(found, site, found["when"])
+        off = wrap(actual[0] - hour_angle), actual[1] - dec
+        right = max(map(abs, off)) <= COUNTS_RIGHT
+        moved.log({"by": "plate solve", "verdict": "counts right" if right else "counts wrong", "off_deg": [round(float(v), 2) for v in off]})
+        ended = right and moved.cleared("the stars")
+        self.say(f"The stars put the tube {off[0]:+.1f}° in hour angle and {off[1]:+.1f}° in Dec from the mount's own count: " + (
+            "the count is right." + (" The doubt about it is over." if ended else "") if right else
+            "THE COUNT IS WRONG. Home has to be recorded again with the tube there (./ty mount sethome)."))
+
     def save_clock(self, site):
         offset = wrap(self.handset_sidereal() - true_sidereal(site))
         CLOCK_FILE.parent.mkdir(exist_ok=True)
@@ -1847,6 +1900,7 @@ class Mount:
         hour_angle, dec = plan["hour_angle_hours"] * 15, plan["dec_deg"]
         print(f"bearing {azimuth:.0f}°, {altitude:.0f}° up: hour angle "
               f"{hour_angle / 15:+.2f} h, Dec {dec:+.1f}° ({plan['side_note']})")
+        self.clear_of_sun(hour_angle, dec, site)
         self.goto((true_sidereal(site) + offset - hour_angle) % 360, dec)
         self.tracking(False)
 
@@ -1899,6 +1953,7 @@ class Mount:
         hour_angle, altitude = plan["hour_angle_hours"] * 15, plan["altitude_deg"]
         self.say(f"{target['id']} {target['name']}: altitude {altitude:.0f}°, "
                  f"hour angle {hour_angle / 15:+.2f} h ({plan['side_note']})")
+        self.clear_of_sun(hour_angle, where(target, site)[1], site)
         # Ask for the RA that puts the tube at the true hour angle, less the
         # pointing error measured by earlier plate solves.
         west, error = None, None
@@ -2147,6 +2202,32 @@ def direction(azimuth, altitude, site):
     return hadec.ha.deg, hadec.dec.deg
 
 
+def sun_place(site):
+    """The Sun's (hour angle, Dec) in degrees while it is up, or None."""
+    from astropy.coordinates import AltAz, HADec, get_sun
+    from astropy.time import Time
+    now, here = Time.now(), location(site)
+    sun = get_sun(now)
+    if sun.transform_to(AltAz(obstime=now, location=here)).alt.deg <= -1:
+        return None
+    seen = sun.transform_to(HADec(obstime=now, location=here))
+    return seen.ha.deg, seen.dec.deg
+
+
+def apart(one, other):
+    """Degrees between two places given as (hour angle, Dec). A Dec past 90 is over the pole, as the axis counts it."""
+    (h1, d1), (h2, d2) = (tuple(map(math.radians, place)) for place in (one, other))
+    cosine = math.sin(d1) * math.sin(d2) + math.cos(d1) * math.cos(d2) * math.cos(h1 - h2)
+    return math.degrees(math.acos(max(-1.0, min(1.0, cosine))))
+
+
+def nearest_on_the_way(begin, end, sun):
+    """The least distance from the Sun, both axes turning at one speed until each has arrived."""
+    turns = [b - a for a, b in zip(begin, end)]
+    steps = int(max(map(abs, turns))) + 1
+    return min(apart([a + math.copysign(min(i, abs(t)), t) for a, t in zip(begin, turns)], sun) for i in range(steps + 1))
+
+
 def refuse_near_sun(hour_angle, dec, site):
     """A GoTo by name is held to the same 40° from the Sun as a point by
     bearing (direction()): Venus by day or a thin Moon at dusk is in the
@@ -2174,7 +2255,7 @@ def _plan(hour_angle, dec, altitude, label, limit=None):
     the hour-angle limit for this move: only the clearance test passes one."""
     if motion_locked():
         raise Refusal("MOTION_LOCKED", f"Motion is locked: {motion_locked()}")
-    limit = MAX_HOUR_ANGLE if limit is None else limit
+    limit = max_hour_angle() if limit is None else limit
     if abs(hour_angle) > limit * 15:
         raise Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT",
                       f"{label} is {abs(hour_angle) / 15:.1f} h from the meridian, beyond the "
@@ -2293,9 +2374,9 @@ def plan_point(azimuth, altitude, site, clearance_test=False, behind_ok=False):
         if not behind_ok:
             raise Refusal("TARGET_BEHIND_SKYLINE", f"That is {hidden} Not slewing (--behind to go anyway).")
         plan["warnings"] = plan.get("warnings", []) + [f"That is {hidden}"]
-    if clearance_test and abs(hour_angle) > MAX_HOUR_ANGLE * 15:
+    if clearance_test and abs(hour_angle) > max_hour_angle() * 15:
         plan["warnings"] = plan.get("warnings", []) + [
-            f"Clearance test: {abs(hour_angle) / 15:.2f} h from the meridian, past the {MAX_HOUR_ANGLE} h limit."]
+            f"Clearance test: {abs(hour_angle) / 15:.2f} h from the meridian, past the {max_hour_angle():g} h limit."]
     return dict(plan, azimuth_deg=azimuth)
 
 
@@ -2911,7 +2992,7 @@ def main():
         pass
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["status", "settime", "nudge", "zenith", "home", "stop", "goto", "point",
-                                       "sync", "drift", "compensate", "pointing",
+                                       "sync", "confirm", "drift", "compensate", "pointing",
                                        "findhome", "truehome",
                                        "sethome", "directions", "dectest", "jog", "link"])
     ap.add_argument("target", nargs="*",
@@ -2983,7 +3064,7 @@ def main():
 
     args.demo = args.demo or config.DEMO
     if args.demo and not config.DEMO:
-        if args.command in ("sync", "drift", "compensate", "pointing", "findhome", "dectest") and not args.dry_run \
+        if args.command in ("sync", "confirm", "drift", "compensate", "pointing", "findhome", "dectest") and not args.dry_run \
                 and not (args.counts or args.gears or args.film):
             ap.error(f"{args.command} needs the real camera; there is no demo of it")
         if args.command in ("sethome", "directions"):
@@ -3032,7 +3113,7 @@ def dry_run(args, site):
             return found
         if args.command == "point":
             return plan_point(float(args.target[0]), float(args.target[1]), site, args.clearance_test, args.behind)
-        if args.command in ("status", "sync", "drift", "stop"):
+        if args.command in ("status", "sync", "confirm", "drift", "stop"):
             return {"would_move": False, "safe": True, "warnings": []}
         if args.command == "settime":
             return {"would_move": False, "safe": True,
@@ -3485,6 +3566,8 @@ def act(args, site):
                 mount.point(float(args.target[0]), float(args.target[1]), site, args.clearance_test, args.behind)
             elif args.command == "home":
                 mount.home()
+            elif args.command == "confirm":
+                mount.confirm(site)
             elif args.command == "sync":
                 mount.sync(site)
             elif args.command == "drift":

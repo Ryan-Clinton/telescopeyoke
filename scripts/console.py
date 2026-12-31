@@ -1211,6 +1211,8 @@ class Handler(BaseHTTPRequestHandler):
                 chatlink.permit(link, does == "permit")
             elif does == "arm":
                 nightorder.arm()
+            elif does == "standing":
+                nightorder.arm(standing=True)
             elif does == "camera":
                 nightorder.arm(indoors=True)
             elif does == "trial":

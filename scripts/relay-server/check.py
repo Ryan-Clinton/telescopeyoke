@@ -65,7 +65,7 @@ WORK = [
     ("combine_nights", {"target": "M81"}), ("finish_picture", {"target": "M81"}), ("dismiss_candidate", {"field": "M81", "candidate": FOUND, "reason": "noise"}),
 ]
 SETUP = [
-    ("stop_task", {"task": "transients"}), ("go_home", {}), ("record_home", {}), ("find_true_home", {}), ("go_to_true_home", {}), ("measure_pointing", {}),
+    ("stop_task", {"task": "transients"}), ("go_home", {}), ("record_home", {}), ("confirm_pointing", {}), ("find_true_home", {}), ("go_to_true_home", {}), ("measure_pointing", {}),
     ("go_to", {"target": "UP", "centre": True}), ("check_collimation", {}), ("watch_for_stars", {}), ("autofocus", {}), ("move_focuser", {"half_steps": 20}),
     ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("point_at", {"bearing": 75, "height": 22}),
     ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
@@ -73,7 +73,7 @@ SETUP = [
     ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
     ("make_reference", {"run": "STAR"}),
     ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "UP"}), ("help_turn_bolts", {}),
-    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 20}),
+    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 5}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 6}]}), ("change_night", {"plan": "PLAN"}), ("park_now", {}), ("get_mount_position", {}, "at home"),
 ]

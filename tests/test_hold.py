@@ -50,7 +50,7 @@ def held(looks, home=(True, ""), stop=(True, ""), then=lambda now: None, obeys=T
 def inside(night, monkeypatch):  # noqa: F811
     """Well inside every limit, with nobody else at the mount."""
     monkeypatch.setattr(mount, "owner", lambda: None)
-    monkeypatch.setattr(nightorder, "past_a_limit", lambda now, ahead=0: None)
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda now, ahead=0, low_too=True: None)
     night["told"].clear()
     return night
 
@@ -130,9 +130,24 @@ def test_it_does_not_end_as_a_chat_moves_the_telescope(inside):
     assert held(look)[1] == ["home"]
 
 
-@pytest.mark.parametrize("looks", [[at("slewing"), at("stopped")], [at(), at(ra=6.0)], [at(), at(dec=42.0)]])
-def test_still_or_moved_by_somebody_it_is_left_alone(inside, looks):
-    assert held(looks)[1] == [] and nightorder.left()["closed"]
+def test_still_it_is_left_alone(inside):
+    assert held([at("slewing"), at("stopped")])[1] == [] and nightorder.left()["closed"]
+
+
+@pytest.mark.parametrize("moved", [at(ra=6.0), at(dec=42.0)])
+def test_pointing_somewhere_else_is_not_somebody_having_it(inside, monkeypatch, moved):
+    """It may be a person at the handset, and may be a fault. It is not sent home for want of asking, and it is watched on, to a limit."""
+    limited = {}
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda seen, ahead=0, low_too=True: limited.update(low=low_too) or limited.get("why"))
+    now = [0.0]
+
+    def then(clock):
+        now[0] = clock
+        if clock > 6 * 3600:
+            limited["why"] = "it is 7.6 hours from the meridian"
+    _, did, hours = held(lambda: at() if now[0] < 600 else moved, then=then)
+    assert did == ["stop"] and hours > 6 and limited["low"] is False
+    assert "somewhere else" in inside["told"][0] and "stopped where it is" in inside["told"][-1] and len(inside["told"]) == 2
 
 
 @pytest.mark.parametrize("going", [
@@ -162,8 +177,8 @@ def test_somebody_elses_job_keeps_it(inside):
     def then(clock):
         now[0] = clock
         inside["jobs"] = [job("test", "/x/ty mount findhome")] if 600 <= clock < 5 * 3600 else []
-    why, did, hours = held(lambda: at(ra=5.0 if now[0] < 900 else 9.0), then=then)
-    assert "somebody has moved" in why and not did
+    seen = lambda: at("stopped") if now[0] > 20 * 3600 else at(ra=5.0 if now[0] < 900 else 9.0)
+    assert held(seen, then=then)[1] == [] and nightorder.left()["closed"]
 
 
 def test_somebody_taking_darks_does_not_end_the_watch(inside):
@@ -226,7 +241,7 @@ def by_hours(monkeypatch, inside, runner=lambda h: None, mount_at=lambda h: at()
     now = [0.0]
     monkeypatch.setattr(schedule, "runner", lambda: runner(now[0]))
     monkeypatch.setattr(schedule, "load", lambda: {"steps": []})
-    monkeypatch.setattr(nightorder, "past_a_limit", lambda seen, ahead=0: limit(now[0]))
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda seen, ahead=0, low_too=True: limit(now[0]))
     monkeypatch.setattr(mount, "owner", lambda: owner(now[0]))
 
     def then(clock):
@@ -273,10 +288,10 @@ def test_a_fault_is_tried_again_while_a_chat_takes_pictures(inside, monkeypatch)
     {"runner": lambda h: 7 if h < 6 else None}, {"jobs_at": lambda h: [job("darks", "/x/ty calibrate dark")] if h < 6 else []},
     {"jobs_at": lambda h: [job("chat-take-picture", "/x/ty snap")] if h < 6 else []}, {"owner": lambda h: {"pid": 1} if h < 6 else None}])
 def test_whatever_has_it_a_limit_is_kept(inside, monkeypatch, has_it):
-    """Past one for ten minutes, it is stopped where it is and the phone told; the one that has it goes on, and so does the watch."""
+    """Past one at two looks running, it is stopped where it is and the phone told; the one that has it goes on, and so does the watch."""
     stopped = []
     _, did, hours = by_hours(monkeypatch, inside, limit=lambda h: stopped.append(h) or "it is 7.6 hours from the meridian" if h > 1 else None, **has_it)
-    assert did == ["stop"] and 1.1 <= stopped[-1] < 1.3 and "stopped where it is" in inside["told"][0]
+    assert did == ["stop"] and 1.03 <= stopped[-1] < 1.15 and "stopped where it is" in inside["told"][0]
 
 
 def test_a_fault_is_not_mended_by_a_chats_own_job(inside, monkeypatch):
@@ -402,7 +417,7 @@ def test_a_move_too_quick_to_be_seen_is_still_the_chats(inside):
 
 def test_started_again_it_knows_where_the_chat_left_the_telescope(inside):
     moved_by_a_chat(place=[75.0, 40.0])
-    assert held([at(ra=9.0)])[1] == [] and nightorder.left()["closed"]
+    assert held([at(ra=9.0)] * 900 + [at("stopped")])[1] == [] and "somewhere else" in inside["told"][0]
     moved_by_a_chat(2.0, place=[75.0, 40.0])
     assert held([at()])[1] == ["home"]
 
@@ -496,3 +511,34 @@ def test_one_kept_from_seeing_it_says_so(inside, monkeypatch):
     """Something else has the mount and its lead for hours: never silent, and nothing is stopped for it."""
     _, did, _ = by_hours(monkeypatch, inside, mount_at=lambda h: None if h < 6 else at("stopped"), owner=lambda h: {"pid": 1} if h < 6 else None)
     assert did == [] and "has not answered for an hour" in inside["told"][0] and 2 <= len(inside["told"]) <= 6
+
+
+@pytest.mark.parametrize("why, most", [("it is 7.6 hours from the meridian", 0.2), ("it is near the Sun", 0.2), ("it is only 12 degrees up", 0.5)])
+def test_what_could_harm_it_waits_for_nobody(inside, monkeypatch, why, most):
+    hours = {}
+
+    def do_at(h):
+        return None if hours.get("stopped") else why
+    clocks = []
+    monkeypatch.setattr(nightorder.Hold, "stopped_for", lambda self, w, now, who: clocks.append(now / 3600) or hours.update(stopped=True))
+    by_hours(monkeypatch, inside, limit=do_at, owner=lambda h: {"pid": 1}, mount_at=lambda h: at("stopped") if h > 2 else at())
+    assert clocks and clocks[0] <= most and (("only" in why) == (clocks[0] > 0.15))
+
+
+def test_one_that_no_chat_pointed_is_watched_too(night, monkeypatch):  # noqa: F811
+    import kitwatch
+    begun = []
+    launch = lambda *words, **more: begun.append(words)
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "out"})
+    assert not nightorder.watch_any(launch, lambda: at("stopped")) and not nightorder.watch_any(launch, lambda: None) and not begun
+    assert nightorder.watch_any(launch, at) and begun == [("hold", "nightorder", "hold")] and nightorder.left()["elsewhere"]
+    assert not nightorder.watch_any(launch, at)                 # one is enough
+    nightorder.let_go(nightorder.left()["at"])
+    monkeypatch.setattr(kitwatch, "status", lambda: {"state": "in"})
+    assert not nightorder.watch_any(launch, at)
+
+
+def test_only_what_could_harm_it_stops_one_no_chat_pointed(monkeypatch):
+    monkeypatch.setattr(mount, "where", lambda target, site: (10.0, 40.0, 12.0))
+    monkeypatch.setattr(mount, "refuse_near_sun", lambda *a: None)
+    assert "12 degrees up" in nightorder.past_a_limit(at()) and nightorder.past_a_limit(at(), 0, False) is None

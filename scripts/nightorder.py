@@ -3,12 +3,13 @@
 
     ./ty nightorder arm [--until HH:MM]    a permitted chat may start and change tonight's plan, until then (07:00)
     ./ty nightorder arm --indoors          its camera, focuser and filter wheel only: darks, a test picture. The mount stays still
+    ./ty nightorder arm --standing         whenever the telescope is recorded outside, night after night and through a restart, until disarmed
     ./ty nightorder disarm                 no longer, from now; a night already running goes on
     ./ty nightorder status                 armed or not, and the night it is running
     ./ty nightorder prepare FILE           the plan for {"targets": [{"target", "minutes", "filter", "kind"}]}, and what is refused
     ./ty nightorder start PLAN             run it: the setup, each target in turn, parked at the end
     ./ty nightorder change PLAN            swap what is still queued for that plan
-    ./ty nightorder pause                  finish the frame, stop tracking and hold, two hours at most (then it is ended)
+    ./ty nightorder pause                  finish the frame, stop tracking and hold, till morning at the latest (then it is ended)
     ./ty nightorder resume                 go on, with what was still owed
     ./ty nightorder stop                   end the night: park, then warm the camera
     ./ty nightorder park                   the emergency park, at once
@@ -19,7 +20,8 @@ for nothing the schedule's own steps would not do. How a night is run is behind 
 stop() and state(): schedule.py today, and Ekos's Scheduler for the imaging later, with nothing to change in a chat.
 
 Arming (docs/development/night-from-a-chat.md) is a record of its own, apart from where the kit is. It ends at its hour,
-when the night ends, when the kit is no longer recorded out, when this computer restarts, and when it is turned off. Only
+when the night ends, when the kit is no longer recorded out, when this computer restarts, and when it is turned off. A standing
+one is the owner's word for every night: it holds whenever the kit is recorded out, and ends only when it is turned off. Only
 this command and the application make it; no tool a chat reaches does. Stopping and parking need none.
 """
 import argparse
@@ -42,20 +44,21 @@ import records
 
 FOLDER = config.DATA / "cache" / "nightorder"
 ARMED, RUNNING = FOLDER / "armed.json", FOLDER / "running.json"
-PLAN_S = 12 * 3600      # a plan older than this was made for another sky
-ARMED_H = 16            # the longest one arming lasts
+ARMED_H = 16            # the longest one night's arming lasts; a standing one has no end
 HOLD_S, LOOK_S, JOBS_S = 2 * 3600, 120, 20      # a telescope left tracking by a chat: how long it may be, how often it is looked at, and the jobs
 AHEAD_S = 600           # it is sent home this long before a limit: four looks, any of which may fail, and the way home
 TOLD_AGAIN_S = 900      # one that cannot be stopped is told again after this, then after twice as long each time, up to four hours
 FAULTY_S = 600          # no look possible for this long, for a fault of our own: it is stopped, and somebody told
 PARKING_S = 900         # a night's end parks it within this of being recorded: until then that is its to do
-OTHERS_S = 600          # past a limit this long while a night, a job or a command has it: stopped all the same
+OTHERS_S = 600          # under the least altitude this long while a night, a job or a command has it: stopped all the same. Some look low on purpose
+PAST_S = LOOK_S         # past the hour angle's limit or near the Sun, whoever has it: stopped at the second look
+RECOVER_S, RECOVERIES = 1800, 3     # a night whose runner is gone: between tries to go on with it, and how many
 TRIAL_S = 3600          # a trial indoors, somebody beside it: the longest one arming lasts
 TRIAL = ("go_to", "point_at", "nudge_axis", "go_home")       # and all that may move it then
 SETTLE_S, LEFT_S = 120, 12 * 3600      # a move asked for is under way by then; one left longer ago than this is no longer the chat's
 UNSEEN_S = 3600         # no answer for this long while something else has it: told
 TURNING_S, UNSEEN = 900, 3      # no slew takes this long; looks in a row with no answer before it is stopped
-TARGETS, MINUTES, WATCHED_MIN = 12, (5, 600), 20
+TARGETS, MINUTES = 100, (1, 1440)      # what one message may hold, and a day: how much fits a night is the sky's and the schedule's to say
 PICTURE = {"gain": (0, 10000), "exposure": (0.001, 600), "good_frames": (1, 5000)}      # what a picture may also be given
 KINDS = ("image", "patrol", "star_watch", "darks")      # a picture; a programme's field searched; one star followed; the camera's darks
 SETUP_MIN, END_MIN = 90, 5
@@ -68,7 +71,7 @@ def refuse(words, code="INVALID_REQUEST"):
 
 # Arming
 
-def arm(until=None, now=None, indoors=False, trial=False):
+def arm(until=None, now=None, indoors=False, trial=False, standing=False):
     """By somebody at the telescope's computer. With no time given: to 07:00, or as long as one arming lasts where
     that is sooner (armed by day). `trial`: indoors, that person beside the mount, for single moves and an hour at most."""
     import jobs
@@ -76,8 +79,13 @@ def arm(until=None, now=None, indoors=False, trial=False):
     now = now or time.time()
     if trial and kitwatch.status().get("state") != "in":
         refuse("A trial is for a telescope recorded indoors, with you beside it. Outside, arm it for the night.")
+    if standing and (until or indoors or trial):
+        refuse("A standing arming has no hour, and is for the telescope outside: --standing alone.")
     if not indoors:
         need_guard()
+    if standing:
+        records.write(ARMED, {"at": now, "standing": True})
+        return state(now)
     if trial:
         records.write(ARMED, {"at": now, "until": now + TRIAL_S, "boot": jobs.boot_id(), "trial": True})
         return state(now)
@@ -130,6 +138,8 @@ def unarmed(now=None, moving=True, single=False):
         kept = records.read(ARMED, empty=None) or {}
     except ValueError:
         kept = {}
+    if kept.get("standing"):
+        return None if kitwatch.status().get("state") == "out" else "the telescope is not recorded outside"
     if not kept.get("until"):
         return "the telescope's computer has not been armed for tonight"
     if now >= kept["until"] or now < kept["at"]:
@@ -172,7 +182,7 @@ def prepare(want, now=None):
     if not isinstance(asked, list) or not asked:
         refuse('Give the targets in order: {"targets": [{"target": "M33", "minutes": 90}]}')
     if len(asked) > TARGETS:
-        refuse(f"At most {TARGETS} targets a night.")
+        refuse(f"At most {TARGETS} targets in one plan.")
     have, good, refused = filters_here(), [], []
     for one in asked:
         one = one if isinstance(one, dict) else {}
@@ -187,8 +197,6 @@ def prepare(want, now=None):
             target = mount.find_target(name)["id"] if kind == "image" else watched_star(name) if kind == "star_watch" else name
             if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or not MINUTES[0] <= minutes <= MINUTES[1]:
                 refuse(f"minutes is a number from {MINUTES[0]} to {MINUTES[1]}")
-            if kind == "star_watch" and minutes < WATCHED_MIN:
-                refuse(f"a star is followed for {WATCHED_MIN} minutes or more: fewer do not make a look")
             if filt is not None and kind != "image":
                 refuse("only a picture has a filter of its own here")
             if filt is not None and filt not in have:
@@ -275,8 +283,6 @@ def kept_plan(number, now):
     plan = records.read(FOLDER / "plans" / f"{number}.json", empty=None)
     if not plan:
         refuse("There is no such plan: prepare one first.")
-    if now - plan["made"] > PLAN_S:
-        refuse("That plan is from another night: prepare it again.")
     return plan
 
 
@@ -399,6 +405,7 @@ def start(number, by="this computer", now=None, launch=None):
         schedule.resume()               # nothing of an earlier night's pause
         schedule._replan(tonight, "")
         records.write(RUNNING, {"plan": number, "started": now, "by": by})
+        warnings = in_the_way(plan["targets"], now)     # the plan may have been made on another day, for another sky
         try:
             (launch or away)("schedule", "schedule", "run")
         except BaseException:
@@ -406,7 +413,7 @@ def start(number, by="this computer", now=None, launch=None):
             RUNNING.unlink(missing_ok=True)
             raise
     tell(f"Tonight's plan was started by {by}: {', '.join(s['label'] for s in tonight)}.")
-    return dict(state(now), already=False)
+    return dict(state(now), already=False, warnings=warnings)
 
 
 def change(number, by="this computer", now=None):
@@ -439,7 +446,7 @@ def pause(by="this computer", now=None):
     if not current(now):
         refuse("No night started this way is running.")
     said = schedule.pause(f"paused by {by}")
-    tell(f"The night was paused by {by}. It is ended and parked if nobody resumes it within {schedule.PAUSE_MAX_S / 3600:g} hours.")
+    tell(f"The night was paused by {by}. It is ended and parked in the morning if nobody resumes it.")
     return dict(state(now), said=said)
 
 
@@ -483,6 +490,36 @@ def go_on(by, now, launch=None):
     return dict(state(now), said="going on" + (f", with {again['label']} again first" if again else ""))
 
 
+def recover(now=None, launch=None):
+    """By the ten-minute guard: a night whose runner is gone with a step still under way (this computer restarted, or the runner was lost) is
+    gone on with, the setup first where the telescope is no longer ready. Only under a standing arming: that is the owner's word for it. A
+    night stopped by a step's own fault, or because somebody asked, is not: it has no step under way."""
+    import mount
+    import moved
+    import schedule
+    now = now or time.time()
+    kept = records.read(ARMED, empty=None) or {}
+    on = halted(now) if kept.get("standing") else None
+    if not on or unarmed(now) or using() or moved.doubt() or mount.motion_locked():
+        return False
+    lost = [s for s in schedule.load()["steps"] if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
+    tries = [t for t in on.get("recovered", []) if t > on["started"]]
+    if not lost or len(tries) >= RECOVERIES or tries and now - tries[-1] < RECOVER_S:
+        return False
+    with records.locked(RUNNING):
+        looked_after()
+        for step in reversed(lost):
+            schedule.mark_id(step["id"], status="failed", finished=now, exit=None, interrupted=True)
+            schedule._requeue(dict(step, status="failed"), 0, "the runner was lost under it")
+        if not ready() and not any(schedule.is_setup(s) for s in lost):
+            queued = [s["id"] for s in schedule.load()["steps"] if s["status"] == "queued"]
+            schedule._replan([{"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]}, *queued], "")
+        records.write(RUNNING, dict(on, resumed=now, recovered=[*tries, now]))
+        (launch or away)("schedule", "schedule", "run")
+    tell("The night had lost what ran it (a restart, or a fault). It goes on by itself, with " + ", ".join(s["label"] for s in lost) + " again.")
+    return True
+
+
 def stop(by="this computer", launch=None):
     """End the night. Needs no arming."""
     tell(f"The night is being ended, asked by {by}.")
@@ -497,9 +534,9 @@ def park(by="this computer", launch=None):
     return {"asked": "the emergency park", "note": "read the state again in two minutes to see it parked"}
 
 
-def past_a_limit(at, ahead_s=0):
+def past_a_limit(at, ahead_s=0, low_too=True):
     """Which limit the telescope has tracked past, or will have in `ahead_s` seconds, from its status, or None. A GoTo is checked as it is made; tracking on is not. Judged from
-    where the axes are and the true time: what a handset with a wrong clock says of itself is another place on the sky."""
+    where the axes are and the true time: what a handset with a wrong clock says of itself is another place on the sky. `low_too` False: only what could harm it, not the least altitude."""
     import mount
     if None in (at.get("ra_hours"), at.get("dec_deg")):
         return None
@@ -509,9 +546,9 @@ def past_a_limit(at, ahead_s=0):
         ra = mount.true_sidereal(site) - (at["ra_axis_deg"] - mount.MERIDIAN_RA_AXIS + (180 if 90 < at["dec_axis_deg"] < 270 else 0))
     def there(seconds):
         hour_angle, dec, altitude = mount.where({"ra": (ra - seconds / 239.345) % 360, "dec": at["dec_deg"]}, site)     # the sky turns past it
-        if altitude < mount.MIN_ALTITUDE:
-            return f"only {altitude:.0f} degrees up"
-        if abs(hour_angle) > mount.MAX_HOUR_ANGLE * 15:
+        if low_too and altitude < mount.MIN_ALTITUDE:
+            return f"{LOW} {altitude:.0f} degrees up"
+        if abs(hour_angle) > mount.max_hour_angle() * 15:
             return f"{abs(hour_angle) / 15:.1f} hours from the meridian"
         try:
             mount.refuse_near_sun(hour_angle, dec, site)
@@ -534,6 +571,7 @@ def ty(*words):
 
 # A telescope a chat has pointed. LEFT says when one last moved it, and whether that has been seen to its end.
 
+LOW = "only "           # how the least altitude is said: it keeps pictures out of the murk, and nothing is harmed below it
 FAULT_KEYS = ("problem", "problem_at", "silent")
 
 
@@ -570,6 +608,25 @@ def watched(begin, going_home=False):
             return
         time.sleep(0.5)             # the last one is just ending
     refuse("What sees the telescope home afterwards did not start, so it was not moved: ask again.", "INTERNAL_ERROR")
+
+
+def watch_any(launch=None, look=None):
+    """By the ten-minute guard: a telescope outside and tracking that nothing watches, whoever pointed it (a command here, Ekos, the
+    handset), is watched too. That watch stops it past the hour angle's limit or near the Sun, never sends it anywhere, and ends when it is still."""
+    import kitwatch
+    import schedule
+    kept = left()
+    if kept and not kept.get("closed") or kitwatch.status().get("state") != "out":
+        return False
+    at = (look or schedule.mount_state)()
+    if not at or at["state"] != "tracking":
+        return False
+    with records.locked(FOLDER / "left.json"):
+        if left() != kept:
+            return False                        # a chat has begun to move it meanwhile: that one is watched
+        records.write(FOLDER / "left.json", {"at": time.time(), "elsewhere": True})
+    (launch or away)("hold", "nightorder", "hold", kind="service")
+    return True
 
 
 def hold_again(launch=None, look=None):
@@ -662,9 +719,9 @@ def true_place(at):
 
 
 class Hold:
-    """One telescope a chat has pointed, or started a night on, looked at until it is SEEN still, or somebody at its computer has plainly
-    moved it since. A night, a job or another command having it is no end: it is looked at through them, and stopped if one leaves it
-    past a limit."""
+    """One telescope left tracking, looked at until it is SEEN still. A night, a job or another command having it is no end: it is looked at
+    through them, and stopped if one leaves it past a limit. Nor is its pointing somewhere else: that may be somebody at the handset, and may
+    be a fault. From then on it is `elsewhere`, as one no chat pointed: stopped at a limit, and not sent home for want of asking."""
 
     def __init__(self, look, do, clock, sleep):
         self.look, self.do, self.clock, self.sleep = look, do, clock, sleep
@@ -673,6 +730,7 @@ class Hold:
         self.since, self.next, self.unseen, self.busy = clock(), 0, 0, False
         self.failed, self.silent, self.tell_at, self.tell_after = bool(left().get("problem")), bool(left().get("silent")), 0, TOLD_AGAIN_S
         self.blind, self.elsewhere, self.past = 0, None, None
+        self.others_now = bool(left().get("elsewhere"))
 
     def done(self, words):
         """Ended, unless a chat has moved it again since this was looked at."""
@@ -730,7 +788,8 @@ class Hold:
                 records.write(FOLDER / "left.json", {**kept, "place": here})
 
     def stopped_for(self, why, now, who):
-        """Past a limit for ten minutes while a night, a job or a command has it: stopped where it is, and told. It is watched on."""
+        """Past a limit while a night, a job or a command has it (PAST_S, or OTHERS_S where it is only low): stopped where it is, and told. It
+        is watched on."""
         self.past = None
         done, _ = self.do("mount", "stop")
         if not (done and self.still()):
@@ -753,6 +812,7 @@ class Hold:
         elif kept.get("at") != self.mark:           # a chat is moving it (again): from the start
             self.mark, self.since, self.place, self.next = kept.get("at"), now, kept.get("place"), 0
             self.settled = now + SETTLE_S
+            self.others_now = bool(kept.get("elsewhere"))
         night = chattools.schedule_running() and not schedule.lent()    # a paused one lends it the mount, and has stopped it only once
         if not chattools.schedule_running() and current(now):
             return None                             # a night just asked for: not there yet, and it may not come
@@ -797,7 +857,8 @@ class Hold:
             else:
                 self.turning = None
                 try:
-                    why, self.blind = past_a_limit(at, 0 if has_it else AHEAD_S), 0
+                    why = past_a_limit(at, 0, False) if self.others_now else past_a_limit(at, 0 if has_it else AHEAD_S)
+                    self.blind = 0
                     limit = bool(why)
                 except (Exception, SystemExit) as problem:          # noqa: BLE001 - the settings cannot be read, say: that is no reason to let it go on
                     self.blind += 1
@@ -807,7 +868,7 @@ class Hold:
                     self.mended("answers again, inside its limits. It is still watched over")
                 if has_it and not (self.failed and camera_only(job) and not mount.owner()):     # a fault stays one until it is seen still, whatever else goes on
                     self.past = (self.past or now) if limit else None
-                    return self.stopped_for(why, now, has_it) if limit and now - self.past >= OTHERS_S else None
+                    return self.stopped_for(why, now, has_it) if limit and now - self.past >= self.grace(why) else None
                 if not why and self.failed:
                     why = "it is still tracking"
                 if not why and at.get("ra_hours") is not None:
@@ -816,20 +877,22 @@ class Hold:
                         self.keep_place(here)
                     if (abs(mount.wrap(here[0] - self.place[0])) * math.cos(math.radians(min(89, abs(here[1])))) > 1
                             or abs(here[1] - self.place[1]) > 1):
-                        if not paused:
-                            return self.done("somebody has moved the telescope since: it is theirs")
                         self.keep_place(here)
+                        self.since = now
+                        if not paused and not self.others_now:
+                            self.keep_elsewhere()
                 if not why and schedule.night_ended_since(self.mark) and not schedule.night_ended_since(time.time() - PARKING_S):
                     why = "the night has ended and it was not parked"
-        if not why and now - self.since < HOLD_S:
+        if not why and (self.others_now or now - self.since < HOLD_S):
             return None
         why = why or f"nothing has been asked of it for {HOLD_S / 3600:g} hours"
         if mount.owner():                           # a command has it: that one's to stop, unless it leaves it past a limit
             self.past = (self.past or now) if limit else None
-            return self.stopped_for(why, now, "another command") if limit and now - self.past >= OTHERS_S else None
+            return self.stopped_for(why, now, "another command") if limit and now - self.past >= self.grace(why) else None
         self.past = None
         if can_go and not config.DEMO and kitwatch.status().get("state") != "out":
             can_go = False                          # covered or indoors: hands may be on it, so it is stopped and not turned
+        can_go = can_go and not self.others_now     # nobody asked this for a move: a stop harms nothing
         went, said = self.do("mount", "home") if can_go else (False, "")
         if not went and not limit and self.others(said, now):
             return None
@@ -841,8 +904,23 @@ class Hold:
         if not (stopped and self.still()):
             return self.unsafe(why, now, silent=not at)
         self.elsewhere = None
-        tell(f"The telescope was left tracking by a chat and {why}: " + ("it has been sent home." if went else "it has been stopped where it is."))
+        tell(f"The telescope was left tracking{'' if self.others_now else ' by a chat'} and {why}: " + ("it has been sent home." if went else "it has been stopped where it is."))
         return self.done(f"{why}: {'sent home' if went else 'stopped'}")
+
+    @staticmethod
+    def grace(why):
+        """How long another may leave it past this limit: the hour angle's and the Sun's are the ones that harm it."""
+        return OTHERS_S if LOW in why else PAST_S
+
+    def keep_elsewhere(self):
+        """It points somewhere no chat sent it, and nothing says who did: watched on, and told once."""
+        self.others_now = True
+        with records.locked(FOLDER / "left.json"):
+            kept = left()
+            if kept.get("at") == self.mark:
+                records.write(FOLDER / "left.json", {**kept, "elsewhere": True})
+        tell("The telescope is pointing somewhere else than the chat left it, and is still tracking. If that was you, nothing is needed: it is left to "
+             "you, and stopped only at the hour angle's limit or near the Sun. If it was not, look at it.")
 
     def others(self, said, now):
         """Whether a command was refused because another program has the mount, and has not had it for two hours yet."""
@@ -864,7 +942,7 @@ def at_work():
 def hold(say=print, sleep=time.sleep, look=None, do=ty, clock=time.time):
     """A chat points the telescope and is closed: nothing else would stop it tracking into the tripod, the ground or the morning's Sun
     (the night-end guard ends only a night that has imaged). Two hours with nothing more asked of it, or a limit reached, and it is sent
-    home. It ends when the telescope is seen still, or somebody at the computer has moved it since."""
+    home. It ends when the telescope is seen still, and not before. One that somebody else pointed is only stopped, at a limit."""
     import schedule
     its = Hold(look or schedule.mount_state, do, clock, sleep)
     faulty = None                               # since when no look has been possible
@@ -920,7 +998,8 @@ def state(now=None):
     fault = {} if left().get("closed") else left()
     return {"armed": why is None, "why_not": why, **({"armed_for_a_trial": ", ".join(TRIAL)} if single and why else {}),
             **({"telescope_not_stopped": fault["problem"]} if fault.get("problem") else {}), "camera_armed": unarmed(now, moving=False) is None,
-            "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept else None,
+            "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept.get("until") else None,
+            **({"armed_standing": True} if kept.get("standing") else {}),
             "running": on and {"plan": on["plan"], "by": on["by"], "paused": bool(schedule.load().get("paused")),
                                **({"stopped": FAULT if failed_step(stopped, schedule.load()["steps"])[0] else ASKED} if stopped else {}),
                                "steps": [{"what": s["label"], "minutes": s["minutes"], "status": s["status"],
@@ -934,6 +1013,7 @@ def main(argv=None):
     ap.add_argument("do", choices=("arm", "disarm", "status", "prepare", "start", "change", "pause", "resume", "stop", "park", "hold"))
     ap.add_argument("what", nargs="?", help="prepare: a JSON file; start and change: a plan's number")
     ap.add_argument("--until", metavar="HH:MM", help="arm: until then (07:00, or 16 hours where that is sooner)")
+    ap.add_argument("--standing", action="store_true", help="arm: whenever the telescope is recorded outside, until disarmed")
     ap.add_argument("--indoors", action="store_true", help="arm: the camera, focuser and wheel only; the mount stays still")
     ap.add_argument("--trial", action="store_true", help="arm: indoors, you beside the mount: single moves only, for an hour")
     ap.add_argument("--json", action="store_true")
@@ -946,7 +1026,7 @@ def main(argv=None):
             with open(args.what, encoding="utf-8") as f:
                 got = prepare(json.load(f))
         else:
-            got = {"arm": lambda: arm(args.until, indoors=args.indoors, trial=args.trial), "disarm": disarm, "status": state, "start": lambda: start(args.what),
+            got = {"arm": lambda: arm(args.until, indoors=args.indoors, trial=args.trial, standing=args.standing), "disarm": disarm, "status": state, "start": lambda: start(args.what),
                    "change": lambda: change(args.what), "pause": pause, "resume": resume, "stop": stop, "park": park, "hold": hold}[args.do]()
         if not args.json:
             print(json.dumps(got, indent=1, ensure_ascii=False))

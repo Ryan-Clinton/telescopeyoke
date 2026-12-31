@@ -217,7 +217,7 @@ ACTS = {
                    "goes on when the chat is closed. Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
     "change_night": "Swaps the targets still to come tonight for those of a prepared plan. The one being imaged goes on. Needs the telescope armed.",
     "get_night_state": "Whether the telescope is armed and until when, why not if it is not, and the night running, step by step.",
-    "pause_night": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed within two hours, the "
+    "pause_night": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed by the morning, the "
                    "night is ended and the telescope parked.",
     "resume_night": "Goes on with a night that is paused, or that a fault stopped, for what each target was still owed. Moves the telescope; needs it armed.",
     "stop_night": "Ends the night: observing stops, the telescope parks and its camera warms slowly. Works whether or not the telescope is armed.",
@@ -243,6 +243,8 @@ ACTS = {
                                "telescope; needs it armed.",
     "help_turn_bolts": "Measures the polar axis again and again as somebody turns the bolts, and speaks the numbers at the telescope, until stopped. For a "
                        "telescope with Ekos's bolt guide. Moves the telescope; needs it armed.",
+    "confirm_pointing": "Checks the mount's count of where it points against the stars in one picture, and ends a doubt about it when they agree. Moves "
+                        "nothing. Uses the camera; needs the telescope armed.",
     "find_true_home": "Works out where the mount's home really is, from eight plate solves. Moves the telescope; needs it armed.",
     "go_to_true_home": "Goes to the home position last measured and records it as home. Moves the telescope; needs it armed.",
     "measure_pointing": "Measures how far out the telescope's aim is at eight places in the sky. Moves the telescope; needs it armed.",

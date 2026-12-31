@@ -705,9 +705,9 @@ def native_limits(client, hand, m, mount, site, step):
     settle()
     moved = max(abs((a - b + 180) % 360 - 180) for a, b in zip(hand.axes(), before))
     step("EQMod itself refuses a GoTo under its floor", moved < 1, f"moved {moved:.1f}°; {refused}")
-    if kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE):
+    if kept_limits(client, mount.max_hour_angle(), mount.SUN_DISTANCE):
         step("INDI keeps the hour angle and Sun limits serve gives it", True)
-        far_limits(client, hand, mount, site, step, to, settle, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
+        far_limits(client, hand, mount, site, step, to, settle, mount.max_hour_angle(), mount.SUN_DISTANCE)
         far_limits(client, hand, mount, site, step, to, settle, 2, 75)      # as `limits` does on the real mount
     else:
         step("INDI's hour angle and Sun limits", True, "this INDI has none: only mount.py holds them")
@@ -788,7 +788,7 @@ def far_limits(client, hand, mount, site, step, to, settle, hours, nearest):
         step("INDI's own limits, to the end", False, refusal.message)
     finally:
         hand._stop()
-        kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
+        kept_limits(client, mount.max_hour_angle(), mount.SUN_DISTANCE)
 
 
 INBUILT_PLACES = ((-2.0, 50), (-2.0 + 10 / 15, 60))      # hour angle, Dec: 10 degrees apart on each axis, two hours east
@@ -1230,12 +1230,12 @@ def serve(port=7624, say=print, at_home=False):
             raise
         say(f"EQMod refuses a GoTo below {mount.MIN_ALTITUDE}° itself, and stops tracking there; read back")
         try:
-            far = kept_limits(client, mount.MAX_HOUR_ANGLE, mount.SUN_DISTANCE)
+            far = kept_limits(client, mount.max_hour_angle(), mount.SUN_DISTANCE)
         except (Refusal, indi.IndiError):
             client.set(DEVICE, "CONNECTION", DISCONNECT="On")
             raise
-        say(f"INDI holds {mount.MAX_HOUR_ANGLE:g} h from the meridian and {mount.SUN_DISTANCE}° from the Sun itself; read back" if far else
-            f"INDI has no hour angle or Sun limit: {mount.MAX_HOUR_ANGLE:g} h and {mount.SUN_DISTANCE}° are held by mount.py alone, not for Ekos or PHD2")
+        say(f"INDI holds {mount.max_hour_angle():g} h from the meridian and {mount.SUN_DISTANCE}° from the Sun itself; read back" if far else
+            f"INDI has no hour angle or Sun limit: {mount.max_hour_angle():g} h and {mount.SUN_DISTANCE}° are held by mount.py alone, not for Ekos or PHD2")
         if camera.exists():
             _warm_camera(client, say)
         client.close()

@@ -7,6 +7,7 @@
     ./ty chatlink status       whether it is on, and which chats are connected
     ./ty chatlink log          what has been asked from outside, newest last
     ./ty chatlink revoke       end every chat's connection at once (or one: revoke ID)
+    ./ty chatlink permit local the MCP server on this computer (./ty mcp) may too, for an assistant here with no shell of its own
     ./ty chatlink permit ID    that chat may also run nights and use the telescope (chattools.py), once it is armed (./ty nightorder arm)
     ./ty chatlink forbid ID    it only reads again
     ./ty chatlink off          stop, and stay off

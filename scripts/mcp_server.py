@@ -111,7 +111,7 @@ NIGHT_TOOLS = {
             "through_cloud": {"type": "boolean", "description": "wait for a gap when cloud comes, for as long as its minutes last; without it "
                               "cloud ends this target and the night goes on to the next"},
             "kind": {"type": "string", "enum": ["image", "patrol", "star_watch", "darks"], "description": "image (the usual); patrol: target is a "
-                     "discovery programme, e.g. m31-novae; star_watch: target is a star to follow, 20 minutes or more; darks: the camera's, cap on"}},
+                     "discovery programme, e.g. m31-novae; star_watch: target is a star to follow, about 15 minutes for a look that counts in its record, fewer for a quick one; darks: the camera's, cap on"}},
             "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),
     "start_night": (
         "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "
@@ -126,7 +126,7 @@ NIGHT_TOOLS = {
         {}, [], lambda a, by: _order().state(), False),
     "pause_night": (
         "Hold the night: the frame going is finished, then the telescope stops and waits; the picture is stacked meanwhile. It is ended and parked if nobody resumes "
-        "it within two hours.", {}, [], lambda a, by: _order().pause(by), True),
+        "it by the morning.", {}, [], lambda a, by: _order().pause(by), True),
     "resume_night": (
         "Go on with a night that is paused, or that stopped because of a fault once the fault is put right, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), True),
     "stop_night": (
@@ -266,6 +266,9 @@ def handle(message):
 
 
 def main():
+    """Reading only, until somebody here permits it (./ty chatlink permit local): then what a permitted chat has, by the same code, the arming
+    and the limits with it. For an assistant on this computer that has no shell of its own."""
+    import chatlink
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -275,7 +278,12 @@ def main():
         except json.JSONDecodeError:
             answer = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
         else:
-            answer = handle(message)
+            told = not isinstance(message, dict) or message.get("id") is None
+            if told or not chatlink.runs_a_night("local"):
+                answer = handle(message)
+            else:
+                chatlink.hands_off()        # nothing in this process may move the mount: a tool starts a command, which asks the limits
+                answer = chatlink.answer(message, "this computer", "local")
         if answer is not None:
             sys.stdout.write(json.dumps(answer) + "\n")
             sys.stdout.flush()

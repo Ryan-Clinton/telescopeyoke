@@ -183,10 +183,10 @@ def positions(start_ha, dec, west, site, step=STEP, skyline=None):
     direction = 1 if west else -1
     spots = [(start_ha + direction * step * i, dec) for i in range(3)]
     for hour_angle, _ in spots:
-        if abs(hour_angle) > mount.MAX_HOUR_ANGLE * 15:
+        if abs(hour_angle) > mount.max_hour_angle() * 15:
             raise interface.Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT",
                                     f"Turning {2 * step:.0f}° from here would reach {abs(hour_angle) / 15:.1f} h "
-                                    f"from the meridian, beyond the {mount.MAX_HOUR_ANGLE} h limit. Start "
+                                    f"from the meridian, beyond the {mount.max_hour_angle()} h limit. Start "
                                     "from a target nearer the meridian.")
         # The same 40° from the Sun as every other aimed move: by night it
         # never applies, but nothing stops this being run by day.
@@ -237,7 +237,7 @@ def where(site, skyline=None, sidereal=None, fields=None, find=None):
         ha = mount.wrap(sidereal - t["ra"])
         # Near the meridian the handset may put the tube on either side, and
         # the check would turn the other way from the one judged here.
-        if t["dec"] > 75 or abs(ha) > mount.MAX_HOUR_ANGLE * 15 or abs(ha) < mount.NEAR_MERIDIAN * 15:
+        if t["dec"] > 75 or abs(ha) > mount.max_hour_angle() * 15 or abs(ha) < mount.NEAR_MERIDIAN * 15:
             continue
         altitude, azimuth = to_altaz(vector(ha, t["dec"]), site["latitude"])
         if altitude < FOCUS_ALTITUDE:
@@ -284,7 +284,7 @@ def clearest(site, skyline=None, sidereal=None, fields=None, find=None, toward=N
         if not t:
             continue
         ha = mount.wrap(sidereal - t["ra"])
-        if abs(ha) > mount.MAX_HOUR_ANGLE * 15 or abs(ha) < mount.NEAR_MERIDIAN * 15:
+        if abs(ha) > mount.max_hour_angle() * 15 or abs(ha) < mount.NEAR_MERIDIAN * 15:
             continue
         altitude, azimuth = to_altaz(vector(ha, t["dec"]), site["latitude"])
         if altitude < FOCUS_ALTITUDE and not (fields is None and name in STARS and altitude >= mount.MIN_ALTITUDE + 15):

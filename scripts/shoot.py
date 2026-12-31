@@ -985,7 +985,7 @@ def past_limit(name, site, when=None):
         hour_angle, _, _ = mount.where(mount.find_target(name), site, when)
     except interface.Refusal:
         return None                      # not a catalogue name: only dawn ends it
-    if hour_angle / 15 > mount.MAX_HOUR_ANGLE - LIMIT_MARGIN:
+    if hour_angle / 15 > mount.max_hour_angle() - LIMIT_MARGIN:
         return f"{name} is {hour_angle / 15:.1f} h past the meridian, near the mount's limit"
     return None
 

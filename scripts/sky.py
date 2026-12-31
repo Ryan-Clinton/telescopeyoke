@@ -287,13 +287,13 @@ class Night:
         skyline and within the mount's reach, between two times if given:
         ([(first, last sample)], altitude, azimuth). Split where something
         is in the way, which assess()'s one span is not."""
-        from mount import MAX_HOUR_ANGLE
+        from mount import max_hour_angle
         if (ra, dec) not in self._places:          # the planner asks several things of each place
             alt, az = self.altaz_fixed([ra], [dec])
             self._places[ra, dec] = alt[0], az[0]
         alt, az = self._places[ra, dec]
         good = ((self.dark if dark is None else dark) & (alt >= self.horizon(az, self.min_alt))
-                & (np.abs(self.hour_angle(ra)) <= MAX_HOUR_ANGLE))
+                & (np.abs(self.hour_angle(ra)) <= max_hour_angle()))
         if start:
             step = self.unix[1] - self.unix[0]
             good &= (self.unix > start.timestamp() - step) & (self.unix < end.timestamp() + step)

@@ -54,7 +54,7 @@
          "star_watch",
          "darks"
         ],
-        "description": "image (the usual); patrol: target is a discovery programme, e.g. m31-novae; star_watch: target is a star to follow, 20 minutes or more; darks: the camera's, cap on"
+        "description": "image (the usual); patrol: target is a discovery programme, e.g. m31-novae; star_watch: target is a star to follow, about 15 minutes for a look that counts in its record, fewer for a quick one; darks: the camera's, cap on"
        }
       },
       "required": [
@@ -140,7 +140,7 @@
   }
  },
  "pause_night": {
-  "description": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed within two hours, the night is ended and the telescope parked.",
+  "description": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed by the morning, the night is ended and the telescope parked.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -478,6 +478,22 @@
    "title": "Help turn bolts",
    "readOnlyHint": false,
    "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ "confirm_pointing": {
+  "description": "Checks the mount's count of where it points against the stars in one picture, and ends a doubt about it when they agree. Moves nothing. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Confirm pointing",
+   "readOnlyHint": false,
+   "destructiveHint": false,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -894,7 +910,7 @@
      "type": "number",
      "description": "how long",
      "minimum": 1,
-     "maximum": 600
+     "maximum": 1440
     },
     "frames": {
      "type": "integer",
@@ -2042,8 +2058,8 @@
     "minutes": {
      "type": "number",
      "description": "how long",
-     "minimum": 20,
-     "maximum": 600
+     "minimum": 1,
+     "maximum": 1440
     }
    },
    "required": [
