@@ -131,7 +131,8 @@ def sky():
     asked = [pool.submit(_safe, clouds.evidence), pool.submit(_safe, _rain_look)]
     concurrent.futures.wait(asked, timeout=ANSWER_S)
     pool.shutdown(wait=False)
-    found, look = (a.result() if a.done() else none(f"no answer within {ANSWER_S} s") for a in asked)
+    # It goes on being read, so the next question has it (a small computer's first look at the radar took longer than this).
+    found, look = (a.result() if a.done() else none(f"still being read after {ANSWER_S} s: ask again in a minute") for a in asked)
     lost = found.get("state") == "unavailable"
     near = [found] if lost else _safe(lambda: airports(found))
     return {"asked_at": iso(time.time()), "telescope_is": _safe(kit),

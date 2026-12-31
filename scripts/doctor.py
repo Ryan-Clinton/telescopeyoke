@@ -109,7 +109,7 @@ def check_weather():
         return WARN, "no weather environment: no rain warning or cloud mask until ./install.sh --weather"
     if not (Path.home() / ".eumdac" / "tokens").exists():
         return WARN, ("weather environment installed; not signed in to EUMETSAT, so no cloud mask: "
-                      "cache/weather-venv/bin/python eumetsat_login.py")
+                      "./ty services connect eumetsat, typed by the person at this computer")
     return OK, "weather environment installed, EUMETSAT sign-in kept (./ty rain shows whether data comes)"
 
 
