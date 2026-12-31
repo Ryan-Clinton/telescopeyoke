@@ -685,6 +685,12 @@ def save(changes, path=None):
     for (section, key), value in changes.items():
         if section_of(read_back, section).get(key) != value:
             raise ValueError(f"{section}.{key} could not be written safely; the file was left alone.")
+    # Settings nothing can start with (a camera that has no table of its own) stop every command, the link to a chat included
+    # (31 December 2026): they are never written.
+    try:
+        _merged(read_back)
+    except SystemExit as problem:
+        raise ValueError(f"The file was left alone: {problem}") from None
     # It can hold the Telegram bot's token: this user only, backup included.
     if path.exists():
         backup = path.with_suffix(".toml.bak")

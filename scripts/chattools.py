@@ -283,7 +283,10 @@ def change_setting(a):
                    "telescope's computer, in Settings or config.toml.")
     if config.DEMO:
         return {"changed": False, "would_be": value, "note": "The pretend telescope keeps the example's settings: checked, not written."}
-    config.save({(a["section"], a["key"]): value})
+    try:
+        config.save({(a["section"], a["key"]): value})
+    except ValueError as problem:
+        refuse(str(problem))
     return {"changed": True, "section": a["section"], "key": a["key"], "value": value, "note": "The old file is kept as config.toml.bak."}
 
 

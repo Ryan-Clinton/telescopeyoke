@@ -3,6 +3,8 @@ import contextlib
 import tomllib
 import types
 
+import pytest
+
 import config
 import console
 
@@ -20,3 +22,14 @@ def test_a_cameras_own_table_is_saved_by_its_dotted_name(tmp_path, monkeypatch):
     window = types.SimpleNamespace(jobs=console.Jobs(demo=False, mode="app"), reader=types.SimpleNamespace(lock=contextlib.nullcontext(), kept={}))
     console.Handler.save_settings(window, {"values": {"cameras.183m.tec_target": "-5"}})
     assert tomllib.loads(config.FILE.read_text())["cameras"]["183m"]["tec_target"] == -5
+
+
+def test_a_setting_nothing_could_start_with_is_never_written(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "FILE", tmp_path / "config.toml")
+    config.save({("site", "latitude"): 54.86})
+    before = config.FILE.read_text()
+    with pytest.raises(ValueError, match="left alone.*no camera profile"):
+        config.save({("imaging", "camera"): "183m"})
+    assert config.FILE.read_text() == before
+    config.save({("cameras.183m", "model"): "183M", ("imaging", "camera"): "183m"})      # with its table, it is
+    assert config._merged(config._read(config.FILE))["camera"]["name"] == "183m"
