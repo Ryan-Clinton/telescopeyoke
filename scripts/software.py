@@ -139,6 +139,8 @@ def how(item, state="missing"):
         return (r".\install.ps1" if item.get("pip") else item.get("by_hand")) if WINDOWS else "./install.sh"
     if WINDOWS or (item.get("since") and (not ubuntu() or older(ubuntu(), item["since"]))):
         return item.get("by_hand")
+    if not WINDOWS and (why := moves_indi(item)):        # never the installer's command for what it would turn down
+        return why
     return f"./install.sh --{item['group']}"
 
 
@@ -229,6 +231,14 @@ def indi_depended_on():
     return f"{Path(own[0]).name}, built on this computer, was made for" if own else None
 
 
+def moves_indi(item):
+    """Why the installer leaves this out here, or None: its repository would move an INDI that something here needs."""
+    if "ppa:mutlaqja/ppa" in repositories(item) and (needs := indi_depended_on()):
+        return (f"it needs INDI's own repository, which could move the INDI that {needs} to another version. "
+                "Get it the way that INDI was installed.")
+    return None
+
+
 def refused(group):
     """Why a group cannot be put in here, or None. Known before anything is changed, a repository included."""
     for item in missing([group]):
@@ -238,9 +248,8 @@ def refused(group):
             return "Camera driver: the camera in the settings is still the example's. Put yours in config.toml first."
         if group == "camera" and same_make():
             return f"{item['name']}: {how(item)}."
-        if "ppa:mutlaqja/ppa" in repositories(item) and (needs := indi_depended_on()):
-            return (f"{item['name']}: it needs INDI's own repository, which could move the INDI that {needs} to another version. "
-                    "Get it the way that INDI was installed.")
+        if why := moves_indi(item):
+            return f"{item['name']}: {why}"
     return None
 
 

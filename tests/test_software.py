@@ -64,12 +64,12 @@ def test_what_cannot_go_in_is_said_before_anything_changes(monkeypatch):
     monkeypatch.setattr(software, "example_camera", lambda: True)
     assert "example" in software.refused("camera")
     monkeypatch.setattr(software, "example_camera", lambda: False)
-    assert "KStars" in software.refused("camera")                       # its INDI would move
+    assert "KStars" in software.refused("camera") and "KStars" in software.how(camera)      # its INDI would move
     monkeypatch.setattr(software, "kstars_here", lambda: False)
     monkeypatch.setattr(software, "built_here", lambda: ["/usr/bin/indi_mine_ccd"])
     assert "indi_mine_ccd" in software.refused("camera")                # built for the INDI here
     monkeypatch.setattr(software, "built_here", lambda: [])
-    assert software.refused("camera") is None
+    assert software.refused("camera") is None and software.how(camera) == "./install.sh --camera"
     monkeypatch.setattr(software, "ubuntu", lambda: "24.04")
     assert "no package" in software.refused("camera")
 
