@@ -303,7 +303,7 @@ class Setup:
 
     def refocus(self):
         if not self.motor:
-            raise Stuck(f"the stars at {self.field} are out of focus and this rig has no motor to focus with: ./ty focus")
+            raise Stuck(f"the stars at {self.field} are out of focus and no motor focuser is recorded for this rig: ./ty focus")
         self.focused += 1
         if self.focused > 3:
             raise Stuck("the stars are still out of focus after three focus runs")
