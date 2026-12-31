@@ -195,6 +195,30 @@ def ekos_skylines(book):
     return out
 
 
+def skyline_points(book, name=None):
+    """(name, points) of the skyline in use in one KStars, or of the one named, as horizon.py keeps them. KStars draws a
+    line from point to point as listed and nothing outside it, so one that does not go right round is open sky past its ends."""
+    with closing(sqlite3.connect(f"{book.resolve().as_uri()}?mode=ro", uri=True, timeout=1)) as db:
+        rows = [r for r in db.execute("select name, label, enabled from horizons") if re.fullmatch(r"\w+", r[0])]
+        rows = [r for r in rows if (r[1] == name if name else r[2])]
+        if len(rows) != 1:
+            raise ValueError("no skyline of that name in KStars" if name else "no skyline is switched on in KStars" if not rows else
+                             "more than one skyline is switched on in KStars: name one of " + ", ".join(r[1] for r in rows))
+        drawn = db.execute(f'select Az, Alt from "{rows[0][0]}"').fetchall()
+    if len(drawn) < 2:
+        raise ValueError("that skyline has no line in it")
+    line = [(float(drawn[0][0]), float(drawn[0][1]))]
+    for az, alt in drawn[1:]:       # each bearing the short way from the last, so a line across north stays one line
+        line.append((line[-1][0] + (float(az) - line[-1][0] + 180) % 360 - 180, float(alt)))
+    line.sort()
+    if line[-1][0] - line[0][0] < 350:
+        line = [(line[0][0] - 0.1, 0.0), *line, (line[-1][0] + 0.1, 0.0)]
+    tops = {}
+    for az, alt in line:
+        tops[round(az % 360, 1)] = max(alt, tops.get(round(az % 360, 1), 0.0))
+    return rows[0][1], [{"az": az, "alt": alt} for az, alt in sorted(tops.items())]
+
+
 def kstars(places=None, indi=None):
     """Each KStars here with something of the person's in it, kept apart: two
     can hold profiles of one name that differ, and only one is in use."""
@@ -348,7 +372,7 @@ def lines(found):
             s = x["sensor"]
             out.append(f"  The last camera it worked out a field for: {s['width']} x {s['height']} pixels of {s['pixel_size_um']:g} µm (which camera, it does not say)")
         for k in x["skylines"]:
-            out.append(f"  Skyline: {k['name']}, {k['points']} points" + ("" if k["in_use"] else ", switched off"))
+            out.append(f"  Skyline: {k['name']}, {k['points']} points" + (" (to plan by it: ./ty horizon --from-kstars)" if k["in_use"] else ", switched off"))
         if x["place"]:
             w = x["place"]
             out.append(f"  Observing place: {w['name'] or 'no name'}, {w['latitude']:.4f}, {w['longitude']:.4f} (it may be the nearest town: ask)")

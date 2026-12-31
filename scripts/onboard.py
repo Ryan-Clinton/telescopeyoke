@@ -51,7 +51,7 @@ CONFIRMABLE = {
     "frame": "the camera in use has taken a frame they have seen",
     "moves": "they watched the mount's first moves and it turned the right ways and stopped",
     "first-light": "they have their first picture with the camera in use",
-    "motor-focuser": "this rig has the project's motor focuser (docs/focuser.md)",
+    "motor-focuser": "this rig has the motor focuser in docs/focuser.md, not some other motor",
     "manual-focuser": "this rig's focuser is turned by hand",
 }
 # Each of these pairs is one question: the newer answer replaces the other.

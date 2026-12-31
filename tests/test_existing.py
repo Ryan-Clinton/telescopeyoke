@@ -132,3 +132,36 @@ def test_set_up_passes_it_on(monkeypatch):
     monkeypatch.setattr(existing, "report", lambda: {"programs": [], "guiding": {"when": "2026-12-01", "camera": "A", "focal_length_mm": None, "pixel_size_um": None}})
     data = onboard.report(check=False)
     assert data["kept_elsewhere"] == ["PHD2 last guided on 2026-12-01: A"] and data["differs"] == []
+
+
+def drawn(tmp_path, *lines):
+    book = tmp_path / "drawn.sqlite"
+    with closing(sqlite3.connect(book)) as db:
+        db.execute("create table horizons (id, name, label, enabled)")
+        for n, (label, on, points) in enumerate(lines, 1):
+            db.execute("insert into horizons values (?, ?, ?, ?)", (n, f"horizon_{n}", label, on))
+            db.execute(f"create table horizon_{n} (Az, Alt)")
+            db.executemany(f"insert into horizon_{n} values (?, ?)", points)
+        db.commit()
+    return book
+
+
+def test_a_skyline_drawn_in_kstars_can_be_planned_by(tmp_path):
+    from tylib.skyline import limit
+    # Part of the way round, across north: open past its ends.
+    book = drawn(tmp_path, ("Old", 0, [(0, 5), (90, 5)]), ("House", 1, [(300, 10), (350, 30), (20, 30), (40, 10)]))
+    name, points = existing.skyline_points(book)
+    assert name == "House"
+    assert [round(float(v), 1) for v in limit(points, [320, 0, 30, 180, 250])] == [18.0, 30.0, 20.0, 0.0, 0.0]
+    assert existing.skyline_points(book, "Old")[0] == "Old"
+
+
+def test_a_skyline_right_round_is_kept_as_drawn(tmp_path):
+    book = drawn(tmp_path, ("Wall", 1, [(az, 12 if az < 90 or az > 200 else 25) for az in range(0, 361, 10)]))
+    points = existing.skyline_points(book)[1]
+    assert len(points) == 36 and points[0] == {"az": 0.0, "alt": 12.0} and {p["alt"] for p in points} == {12.0, 25.0}
+
+
+def test_two_skylines_switched_on_are_asked_about(tmp_path):
+    with pytest.raises(ValueError, match="House"):
+        existing.skyline_points(drawn(tmp_path, ("House", 1, [(0, 5), (90, 5)]), ("Wall", 1, [(0, 5), (90, 5)])))

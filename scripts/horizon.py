@@ -1409,6 +1409,8 @@ def main():
                          "a dark frame with no stars cannot be told and is left out")
     ap.add_argument("--fresh", action="store_true", help="with --trace: do not start from the skyline already measured")
     ap.add_argument("--show", action="store_true", help="print the skyline in use; nothing moves")
+    ap.add_argument("--from-kstars", nargs="?", const="", metavar="NAME",
+                    help="use the skyline drawn in KStars: the one switched on, or the one named; KStars is only read, nothing moves")
     ap.add_argument("--move-from", metavar="SPOT",
                     help="work this spot's skyline out from SPOT's measured one, until it is surveyed; nothing moves")
     ap.add_argument("--offset", nargs=2, type=float, metavar=("METRES", "BEARING"),
@@ -1437,11 +1439,28 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="say where it would look; no camera, no mount")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
-    name = "horizon.show" if args.show else "horizon.forget" if args.forget else \
+    name = "horizon.show" if args.show else "horizon.from_kstars" if args.from_kstars is not None else "horizon.forget" if args.forget else \
         "horizon.use_aside" if args.use_aside else \
         "horizon.move" if args.move_from else \
         "horizon.dry_run" if args.dry_run else "horizon"
     return interface.main(name, lambda: run(args), args.json)
+
+
+def from_kstars(name, low, margin):
+    """The skyline the person has drawn in KStars, kept for the planner. KStars is only read."""
+    import existing
+    if measured() and measured().get("source") != "KStars":
+        raise interface.Refusal("INVALID_REQUEST", "A skyline is measured here already, and that is better than a drawn one: "
+                                "./ty horizon --forget first if the one in KStars is to be used.")
+    books = [book for _which, book, _settings in existing.KSTARS if book.is_file()]
+    if not books:
+        raise interface.Refusal("INVALID_REQUEST", "No KStars with anything of yours in it was found here.")
+    try:
+        label, points = existing.skyline_points(max(books, key=lambda b: b.stat().st_mtime), name or None)
+    except (ValueError, existing.sqlite3.Error) as problem:
+        raise interface.Refusal("INVALID_REQUEST", f"{problem}.".capitalize().replace("kstars", "KStars"))
+    keep(points, "KStars", name=label)
+    return show(low, margin)
 
 
 def show(low, margin, in_use=True):
@@ -1451,6 +1470,7 @@ def show(low, margin, in_use=True):
               "./ty horizon --trace has the telescope measure it.")
         return {"skyline": None}
     how = {"panorama": "a phone panorama", "telescope": "the telescope's own survey",
+           "KStars": "the one drawn in KStars",
            "panorama+telescope": "a phone panorama, checked by the telescope"}.get(kept["source"], kept["source"])
     print(f"Measured {time.strftime('%d %B %Y', time.localtime(kept['saved']))} from {how}. "
           f"Margin {margin:g}°.\n\n{picture_of(kept['skyline'], low, margin)}")
@@ -1597,6 +1617,8 @@ def run(args):
     site, low, margin = cfg["site"], cfg["horizon"]["min_altitude"], cfg["horizon"]["margin"]
     if args.show:
         return show(low, margin, cfg["horizon"]["use_survey"])
+    if args.from_kstars is not None:
+        return from_kstars(args.from_kstars, low, margin)
     if args.move_from:
         return move_from(args.move_from, args.offset, args.distances, low, margin)
     if args.use_aside:

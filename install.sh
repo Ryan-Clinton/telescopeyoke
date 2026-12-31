@@ -172,6 +172,12 @@ else
         mkdir -p "$data/cache"
         mv cache/onboard.json "$data/cache/onboard.json"
     fi
+    # So do the jobs already started, this installer among them, with a link where they were for those still running
+    # (31 December 2026: an agent's install vanished from ./ty jobs half way through). A move within one disk only.
+    if [ -d cache/jobs ] && [ ! -L cache/jobs ] && [ ! -e "$data/cache/jobs" ] && [ "$(stat -c %d cache/jobs)" = "$(stat -c %d "$data")" ]; then
+        mkdir -p "$data/cache"
+        mv cache/jobs "$data/cache/jobs" && ln -s "$data/cache/jobs" cache/jobs
+    fi
     echo "Created $data/config.toml from the example. Edit it and put in your own location."
     echo "Your frames, pictures and records will be kept beside it, apart from the program."
 fi

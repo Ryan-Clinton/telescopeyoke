@@ -104,11 +104,12 @@
 | `ty mount status` | `slewing` / `tracking` / `stopped`, position, pier side |
 | `doctor.py --report --probe PORT` | the hardware report, plus what answers on that one port: a handset, a motor board, or nothing. Questions that only read; no `--json`. Only for a port a person has named |
 
-## The skyline (nothing moves, except `horizon.py` without `--show`, `--forget` or `--dry-run`)
+## The skyline (nothing moves, except `horizon.py` without `--show`, `--forget`, `--from-kstars` or `--dry-run`)
 
 | Command | Returns |
 |---|---|
 | `horizon.py --show` | the measured skyline as points (`az`, `alt`), the same with the margin on (`usable`), where it came from and when |
+| `horizon.py --from-kstars [NAME]` | keeps the skyline the person drew in KStars (the one switched on, or the one named) for the planner, as `--show` gives it. KStars is only read; refused where one has been measured here |
 | `horizon.py --forget` | throws the measured skyline away |
 | `horizon.py --use-aside FILE --checked "WHAT"` | keeps a survey that was set aside (`cache/horizon-SPOT.not-used-TIME.json`) once a person has checked by eye what it doubted; their words are kept with it (`checked_by_eye`); refused without `--checked` |
 | `horizon.py --trace --dry-run` | how many bearings, how many are within the limits now, minutes, and whether it would start from a known skyline |

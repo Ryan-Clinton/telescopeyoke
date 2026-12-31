@@ -45,7 +45,8 @@ the mount connected, imaging ready) is checked each time; what was done
 once (a frame, a picture) counts only for the camera and light path in
 use. When the person says something no command can see, keep their word:
 `./ty onboard --confirm telescope` or `camera` (those settings are theirs),
-`frame`, `moves`, `first-light`, or `motor-focuser` / `manual-focuser`.
+`frame`, `moves`, `first-light`, or `motor-focuser` / `manual-focuser`
+(the first is only the one in `docs/focuser.md`: any other motor, home-made too, is neither until it is known).
 Only on their word, never on your own judgement.
 
 ## 1. What is here (reads only, nothing moves)
@@ -69,12 +70,13 @@ what those programs keep (`./ty existing --json` for all of it: drivers, light p
 their offsets, gain, offset, sensor, place, skyline, guiding), read from their files without starting them. So put
 it to them as "this is what I found, is it still so?", and ask only for what is not there. Four
 things are never the same: configured (in those files), plugged in now (USB), confirmed (they said so) and working (tried).
+- A skyline drawn in KStars: `./ty horizon --from-kstars` uses it for the planning, once they say it is still right.
 - Two installations, or several profiles: ask which they use, and take everything from that one.
 - KStars's own sample telescope was never set: ask. A place may be the nearest town in a list, not theirs.
 - "Not the same as there": they changed something in Ekos since. Ask, then change `config.toml`.
 - Never change their KStars, its profiles or their INDI; and while `./ty onboard` says one is running, install
   nothing and open no device until they say it is free.
-- TelescopeYoke keeps the same figures in its own `config.toml` for now, does not use their skyline, and does not
+- TelescopeYoke keeps the same figures in its own `config.toml` for now, and does not
   yet run a night through their profile (`docs/roadmap.md`); say so.
 
 What was found can be put in front of them on the application's Welcome screen

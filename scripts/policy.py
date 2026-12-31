@@ -92,7 +92,7 @@ COMMANDS = {
     "nightafter.py": ("read_only", {"stack": "local_write"}, {}),   # what follows a night, queued by its end; moves nothing
     "nightreplay.py": ("read_only", {}, {}),      # a kept night replayed under a policy; moves nothing
     "outcome.py": ("read_only", {}, {}),          # what each session got, from its records
-    "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--use-aside": "local_write"}, DRY),
+    "horizon.py": ("hardware", {"--show": "read_only", "--forget": "local_write", "--from-kstars": "local_write", "--use-aside": "local_write"}, DRY),
     "landmark.py": ("hardware", {"list": "read_only", "map": "local_write"}, DRY),
     "voice.py": ("external", {}, {}),            # speaks through the laptop
     "hometest.py": ("hardware", {}, {"--check": "read_only"}),   # a few degrees from home and back; --sim: the pretend one
