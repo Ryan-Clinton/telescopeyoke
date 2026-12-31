@@ -30,7 +30,12 @@ ln -sf "$legacy" "$b/lib/libaltaircam.so.1"
 # the copy kept from it, with its library.
 kept="$HOME/kstars-dev/indi-1.9.9"
 if [ -x "$kept/bin/indi_altair_ccd" ]; then drv="$kept/bin/indi_altair_ccd"; libs="$b/lib:$kept/lib"
-else drv=$(command -v indi_altair_ccd); libs="$b/lib"; fi
+elif drv=$(command -v indi_altair_ccd); then libs="$b/lib"
+else
+    echo "INDI 1.9.9's Altair driver (indi_altair_ccd) is not here. Newer INDI calls its own indi_altaircam_ccd, and this has not been made to" >&2
+    echo "work with that one: the guide camera takes frames (./ty guidecam snap), but PHD2 cannot use it on this computer yet." >&2
+    exit 1
+fi
 need=$(nm -D --undefined-only "$drv" | awk '/Altaircam_/{print $2}' | sort -u)
 have=$( (nm -D --defined-only "$legacy"; nm -D --defined-only "$b/lib/libaltairshim.so") | awk '/Altaircam_/{print $3}' | sort -u)
 printf '%s\n' "$have" > "$b/have.txt"

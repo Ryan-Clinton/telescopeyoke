@@ -105,6 +105,24 @@ A clean Ubuntu, 08:46 to 09:31. They know their kit, use N.I.N.A. elsewhere and 
 
 **Not shown:** a frame from the main camera, guiding on the sky, the mount, the focuser.
 
+### 6. The same experienced person, with Codex
+
+A clean Ubuntu, 13:12 to 13:38, then a restart and Claude Code taking over.
+
+| Part | Result |
+|---|---|
+| First answer | What is plugged in, the main camera left shut, the questions in two lots, and a yes asked for before installing |
+| Software | All 22 items on that yes, about 24 minutes. It started the installer a second time for KStars while the first was still going: both fetched it, and both ended well |
+| Settings | Their site, 675 mm with the corrector, the mono camera, their filter order, the guide scope; the elevation left out as nobody had said it |
+| Filter wheel | Each of 7 places, left on L. The rule that opens it to the person was in before the device had taken it up: Codex asked the system to look again |
+| Guide camera | One frame, 1280 x 960, nearly black |
+| Plate solver | Our kept frame in 0.9 s, its scale agreeing with 675 mm |
+| Weather | All five that need no account |
+| Kept | The same before and after a restart |
+| To another agent | Claude, told wrongly that it was Claude who had been setting it up, said it was Codex, and read that session's own record. It kept what Codex reported apart from what it saw, found the frame black, saw that the restart had given the serial access, and found that PHD2 cannot use this guide camera on a new Ubuntu though the software list was complete |
+
+**Not shown:** the pretend telescope (Codex did not offer a rehearsal after its first answer), a frame from the main camera, guiding, the mount, the focuser.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -123,5 +141,7 @@ A clean Ubuntu, 08:46 to 09:31. They know their kit, use N.I.N.A. elsewhere and 
 | The set-up page said the rain radar did not answer, from a try made before its tools were in. A failure from before then no longer counts, and what is only untried is said to be (tested here, not yet seen there) | `services.py`, `onboard.py` |
 | The guide camera belonged to root on a new Ubuntu, and `./ty guidecam` said only `E_FAIL`; the agent wrote the rule itself. The installer adds it, and a camera shut to the person is said to be | `f264bb06` |
 | An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. The words `ty onboard` and `ty jobs` keep are no longer read as commands; real ones beside them still are (set beside the old rule on 34,892 past commands: 82 differ, each by such words alone) | `.claude/hooks/guard.py` |
+| "Home-made, my own protocol, ignore it" could not be kept as an answer about the focuser, so the next agent was told to ask again (tested here, not yet seen there) | `44c1c0ca`, `--confirm other-focuser` |
+| This early guide camera reaches PHD2 only through INDI 1.9.9's driver, which a new Ubuntu does not have; the build stopped with no word of why. It says so now, and the hardware page does. **Not mended:** guiding with it there | `indi/altair-legacy/build.sh` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
