@@ -654,7 +654,12 @@ def run(args, say=print):
         return follow(args.follow, args.minutes, args.plan, args.dry_run, say)
     cfg = config.example() if args.demo else config.load()
     days = args.days if args.days is not None else (MONTH if args.unreported else 5.0)
-    answer = search(cfg, days, args.brighter, say, unreported=args.unreported)
+    try:
+        answer = search(cfg, days, args.brighter, say, unreported=args.unreported)
+    except requests.RequestException as problem:
+        code = getattr(problem.response, "status_code", None)
+        raise interface.Refusal("REMOTE_FAILED", f"ALeRCE, which lists the new objects, did not answer ({code or problem.__class__.__name__}). "
+                                                 "Nothing here is wrong: ask again later.") from None
     if not args.demo and tns_settings():
         import feeds
         answer["in_our_pictures"] = in_our_pictures(feeds._tns_rows(datetime.datetime.now(datetime.timezone.utc)))

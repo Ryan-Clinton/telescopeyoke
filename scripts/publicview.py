@@ -414,6 +414,9 @@ def _tasks(a):
     return {"tasks": [t for t in chattools.tasks(a)["tasks"] if t["task"] in going and ours(going[t["task"]], going)]}
 
 
+TRACE = 200          # lines: longer than any fault's own account of where it was
+
+
 def _task(a):
     import chattools
     import jobs
@@ -421,8 +424,9 @@ def _task(a):
     found = going.get(jobs.find(a["task"]))
     if not found or not ours(found, going):
         raise interface.Refusal("INVALID_REQUEST", "There is no such task of a chat's or the night's: get_tasks lists them.")
-    got = chattools.task(a)
-    return {**got, "lines": without_trace(got["lines"])}
+    asked = int(a.get("lines") or 40)
+    got = chattools.task({**a, "lines": asked + TRACE})        # from far enough back that a trace is seen from its beginning
+    return {**got, "lines": without_trace(got["lines"])[-asked:]}
 
 
 def without_trace(lines):

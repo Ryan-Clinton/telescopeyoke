@@ -168,6 +168,18 @@ def test_what_no_answer_should_ever_hold(said, sent):
     assert publicview.clean(said) == sent
 
 
+def test_a_trace_cut_short_by_the_lines_asked_for_is_still_left_out(monkeypatch):
+    import chattools
+    import jobs
+    lines = ["began", "Traceback (most recent call last):", '  File "/x/a.py", line 9, in b', "    get()", "    ^^^^^", "HTTPError: 500"]
+    monkeypatch.setattr(jobs, "look_all", lambda: [{"id": "t"}])
+    monkeypatch.setattr(jobs, "find", lambda task: "t")
+    monkeypatch.setattr(publicview, "ours", lambda *a: True)
+    monkeypatch.setattr(chattools, "task", lambda a: {"lines": lines[-a["lines"]:]})
+    assert publicview._task({"task": "t", "lines": 3})["lines"] == ["began", "HTTPError: 500"]
+    assert publicview._task({"task": "t", "lines": 1})["lines"] == ["HTTPError: 500"]
+
+
 def test_a_task_that_failed_says_what_and_not_where_in_the_program():
     trace = ["Traceback (most recent call last):", '  File "/x/phd2.py", line 9, in start', "    run()", "    ~~~^^", "FileNotFoundError: no phd2", "ended"]
     assert publicview.without_trace(["began", *trace]) == ["began", "FileNotFoundError: no phd2", "ended"]

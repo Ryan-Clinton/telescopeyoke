@@ -169,3 +169,16 @@ def test_a_figure_carries_its_own_time_and_band(monkeypatch, tmp_path):
     assert (measured["mag"], measured["band"]) == (15.1, "V")
     assert measured["taken"]["middle"] == datetime.fromtimestamp(1797969608, timezone.utc).isoformat(timespec="seconds")
     assert "(V)" in said[-1]
+
+
+def test_a_catalogue_that_is_down_is_said_in_words(monkeypatch):
+    import types
+
+    import requests
+
+    def down(*a, **k):
+        raise requests.HTTPError("500 for url", response=types.SimpleNamespace(status_code=500))
+    monkeypatch.setattr(brokers, "search", down)
+    args = types.SimpleNamespace(coverage=None, watch=False, follow=None, demo=True, days=None, unreported=False, brighter=17.5)
+    with pytest.raises(interface.Refusal, match=r"did not answer \(500\)"):
+        brokers.run(args)

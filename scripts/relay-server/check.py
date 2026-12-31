@@ -72,7 +72,7 @@ SETUP = [
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("go_to", {"target": "UP"}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
     ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
     ("make_reference", {"run": "STAR"}),
-    ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "UP"}), ("help_turn_bolts", {}),
+    ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "HIGH"}), ("help_turn_bolts", {}),
     ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 5}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 6}]}), ("change_night", {"plan": "PLAN"}), ("park_now", {}), ("get_mount_position", {}, "at home"),
@@ -112,15 +112,22 @@ def evening(mcp, check):
         said = got.get("content", [{"text": "nothing"}])[0]["text"]
         return not got.get("isError", True), said
     up = next(name for name in ("M81", "M31", "M51", "M52", "M13", "M45") if json.loads(call("simulate_goto", {"target": name})[1]).get("allowed"))
-    plan, star = [None], [up, ""]         # star: one with a transit tonight, once find_transits has named it, and its planet
+    def height(name):
+        said = json.loads(call("simulate_goto", {"target": name})[1])
+        return said.get("altitude_deg", 0) if said.get("allowed") else 0
+    high = max(("M45", "M31", "M52", "M81", "M51", "M13", "M27"), key=height)       # room to turn 40 degrees either way
+    plan, star = [None], [up, ""]         # star: one with a transit tonight that is up now, of those find_transits names, and its planet
+    others = []
+
+    later = []
 
     def one(row):
         name, given, wanted, during = (*row, "", None)[:4] if len(row) > 2 else (*row, "", None)
-        given = json.loads(json.dumps(given).replace('"UP"', json.dumps(up)).replace('"PLAN"', json.dumps(plan[0]))
+        given = json.loads(json.dumps(given).replace('"UP"', json.dumps(up)).replace('"HIGH"', json.dumps(high)).replace('"PLAN"', json.dumps(plan[0]))
                            .replace("STAR", star[0]).replace("PLANET", star[1]))
         began = time.time()
         fine, said = call(name, given)
-        while (fine and wanted not in said and time.time() - began < 180) or ("TASK_RUNNING" in said and time.time() - began < 900):
+        while (fine and wanted not in said and time.time() - began < 180) or (("TASK_RUNNING" in said or "ask again when that has ended" in said) and time.time() - began < 900):
             time.sleep(3)
             fine, said = call(name, given)
         fine = fine and wanted in said
@@ -140,9 +147,15 @@ def evening(mcp, check):
             time.sleep(2)
         if during:
             check(during[0], False, f"never taken during {name}: {call(*during)[1][:200]}")
-        found = re.search(r"^\s+(\S+(?: \S+)?) ([b-h])\s+[\d.]+% deep", "\n".join(its["lines"]), re.M) if name == "find_transits" and fine else None
-        if found:
-            star[:] = found[1].replace(" ", ""), f"{found[1]} {found[2]}"
+        if name == "find_transits" and fine:
+            others[:] = [(s.replace(" ", ""), f"{s} {p}") for s, p in re.findall(r"^\s+(\S+(?: \S+)?) ([b-h])\s+[\d.]+% deep", "\n".join(its["lines"]), re.M)]
+            star[:] = others.pop(0) if others else star
+        if name == "image_target" and not fine and "limit" in said and others:       # that one is not up at this hour: the next
+            star[:] = others.pop(0)
+            return one(row)
+        if name == "watch_star" and not fine and "limit" in said:       # the one star it knows is past the mount's reach for some hours of the day
+            later.append(name)
+            return name, True, f"rightly stopped at the limit; to be asked at another hour: {said[:200]}"
         return name, fine, f"{time.time() - began:.0f} s: {said[:260]}"
     if ACT == "--rest":
         def working():
@@ -155,6 +168,8 @@ def evening(mcp, check):
             for row in SETUP:
                 check(*one(row))
             work.result()
+        if later:
+            print("STILL TO BE ASKED at another hour:", ", ".join(later), flush=True)
         return
     with concurrent.futures.ThreadPoolExecutor(3) as three:
         for got in three.map(one, TOGETHER):
