@@ -77,7 +77,7 @@ def without_stars(picture, xy, g):
     return np.array(out)
 
 
-def fetch(name, ra, dec, say=print, get=None, gaia=None):
+def fetch(name, ra, dec, say=print, get=None, gaia=None, kind="galaxy"):
     """Fetch and keep a target's field, once. True when it is there; without the network it says so and is False."""
     if kept(name).exists():
         return True
@@ -103,8 +103,8 @@ def fetch(name, ra, dec, say=print, get=None, gaia=None):
         say(f"  the pretend sky keeps its made-up stars: this field could not be fetched ({type(problem).__name__})")
         return False
     stars = placed(found, ra, dec, height, width)
-    # a galaxy's own middle is in Gaia as a star: left in its light
-    drop = (np.hypot(stars[:, 0] - width / 2, stars[:, 1] - height / 2) * SCALE < 12) & (found[:, 2] > 11)
+    # a galaxy's own middle is in Gaia as a star: left in its light. Where the target is a star, that is the target
+    drop = ("galaxy" in str(kind).lower()) & (np.hypot(stars[:, 0] - width / 2, stars[:, 1] - height / 2) * SCALE < 12) & (found[:, 2] > 11)
     stars, g = stars[~drop], found[~drop, 2]
     order = np.argsort(g)[:MOST]
     glow = without_stars(np.moveaxis(raw, 2, 0) / 255, stars[:, :2], g)

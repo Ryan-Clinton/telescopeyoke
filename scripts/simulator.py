@@ -805,7 +805,7 @@ def keep_fields(names):
     from planning import pretendsky
     names = names or [*polaralign.RICH_FIELDS, *focus.FIELDS, "M13", "M27", "M31", "M33", "M42", "M45", "M51", "M57", "M81"]
     places = [mount.find_target(name) for name in dict.fromkeys(names)]
-    missing = [it["id"] for it in places if not pretendsky.fetch(it["id"], it["ra"], it["dec"])]
+    missing = [it["id"] for it in places if not pretendsky.fetch(it["id"], it["ra"], it["dec"], kind=it.get("kind") or "")]
     print(f"{len(places) - len(missing)} of {len(places)} fields kept" + (f"; not {', '.join(missing)}" if missing else ""))
     return 1 if missing else 0
 

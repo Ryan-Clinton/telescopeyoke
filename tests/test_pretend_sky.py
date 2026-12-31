@@ -34,6 +34,8 @@ def test_a_field_is_kept_with_its_credit():
     stars = np.array([[10.1, 20.1, 9.0, 0.5], [10.0, 20.0, 14.0, 0.9]])     # the second is the galaxy's own middle
     assert pretendsky.fetch("M98", 10.0, 20.0, say=lambda s: None, get=lambda *a, **k: reply, gaia=lambda *a: stars)
     assert len(pretendsky.load("M98")["stars"]) == 1
+    assert pretendsky.fetch("TOI-1", 10.0, 20.0, say=lambda s: None, get=lambda *a, **k: reply, gaia=lambda *a: stars, kind="transient")
+    assert len(pretendsky.load("TOI-1")["stars"]) == 2         # a star pointed at is there to be measured
     assert "DSS2" in json.loads(pretendsky.kept("M98").with_suffix(".json").read_text())["from"]
 
 

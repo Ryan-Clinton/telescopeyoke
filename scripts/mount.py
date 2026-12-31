@@ -1950,7 +1950,7 @@ class Mount:
             if target["id"] in pretendmoon.MAPS:
                 pretendmoon.fetch(target["id"], say=self.say)
             else:
-                pretendsky.fetch(target["id"], target["ra"], target["dec"], say=self.say)
+                pretendsky.fetch(target["id"], target["ra"], target["dec"], say=self.say, kind=target.get("kind") or "")
             simulator.set_sky(target=target["id"], aim=list(aim_off), aimed_at=time.time())     # the pretend sky shows this target
         hour_angle, altitude = plan["hour_angle_hours"] * 15, plan["altitude_deg"]
         self.say(f"{target['id']} {target['name']}: altitude {altitude:.0f}°, "

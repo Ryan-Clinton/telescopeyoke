@@ -71,7 +71,7 @@ SETUP = [
     ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("go_to", {"target": "UP"}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
     ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
-    ("make_reference", {"run": "STAR"}),
+    ("make_reference", {"run": RUN}),
     ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "HIGH"}), ("help_turn_bolts", {}),
     ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 5}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
