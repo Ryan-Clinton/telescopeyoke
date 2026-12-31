@@ -107,7 +107,10 @@ def look(site=None):
             raise FileNotFoundError(WEATHER_PY)
         run = subprocess.run([str(WEATHER_PY), str(Path(__file__).with_name("metoffice.py")), "--look"],
                              capture_output=True, text=True, timeout=240)
-        answer = json.loads(run.stdout.strip().splitlines()[-1])
+        if not run.stdout.strip() and "ModuleNotFoundError" in run.stderr:      # made, and its packages not all there
+            answer = {"error": "the weather environment is not complete: still installing, or ./install.sh --weather again"}
+        else:
+            answer = json.loads(run.stdout.strip().splitlines()[-1])
     except FileNotFoundError:
         answer = {"error": "the weather environment is not installed: ./install.sh --weather"}
     except (OSError, subprocess.SubprocessError, ValueError, IndexError) as e:
