@@ -1267,10 +1267,11 @@ def main():
         import re
 
         import simulator
-        done = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--sim"], stdout=subprocess.PIPE, text=True,
+        done = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--sim"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 env={key: value for key, value in os.environ.items() if key != "TY_DEMO"})
         for line in done.stdout:
-            say(line.rstrip())
+            if not ekospolar.desktop_noise(line):
+                say(line.rstrip())
             if turned := re.search(r"bolts turned to ([-+][\d.]+)', ([-+][\d.]+)'", line):
                 simulator.set_sky(polar=[round(float(n) / 60, 3) for n in turned.groups()])     # its axis is there from now on
         sys.exit(done.wait())

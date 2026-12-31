@@ -259,3 +259,16 @@ def test_a_picture_that_waits_for_a_gap_in_the_cloud(night):  # noqa: F811
     assert len(plan["refused"]) == 2
     words = [s["command"] for s in nightorder.steps(plan)]
     assert "--through-cloud" in words[0] and "--through-cloud" not in words[1]
+
+
+def test_a_second_request_for_something_else_is_not_given_the_first_ones_task(monkeypatch, tmp_path):
+    import jobs
+    folder = tmp_path / "20261231-055800-chat-report-candidate-0d5c0a"
+    folder.mkdir()
+    (folder / "argv.json").write_text(json.dumps({"argv": ["/x/ty", "report", "A-001"], "action": None}))
+    monkeypatch.setattr(jobs, "find", lambda name: folder.name)
+    monkeypatch.setattr(jobs, "folder", lambda job: tmp_path / job)
+    monkeypatch.setattr(jobs, "look", lambda job: {"phase": "running"})
+    assert chattools.begin("chat-report-candidate", ["report", "A-001"])["already"]
+    with pytest.raises(interface.Refusal, match="A-001"):
+        chattools.begin("chat-report-candidate", ["report", "A-002"])

@@ -1072,18 +1072,19 @@ def sweep_step(args):
 def pretend_ekos(args):
     """--auto in the demo: Ekos itself focuses INDI's pretend camera and focuser, in a network of its own (ekospolar.sealed), and
     the pretend telescope's focuser is then put at best focus. Ekos's figures are of INDI's simulated stars, not the demo's."""
+    import ekospolar
     import simulator
     if args.dry_run:
         return {"would": "have Ekos focus on INDI's own simulators, then put the pretend focuser at best focus"}
     progress("Ekos focuses on its own simulated camera and focuser: about 2 minutes")
     # Its KStars is the simulators' own, kept with the others under cache/: the demo's folder has none.
-    ekos_run = subprocess.Popen([sys.executable, str(config.SRC / "ekossim.py"), "autofocus"], stdout=subprocess.PIPE, text=True,
+    ekos_run = subprocess.Popen([sys.executable, str(config.SRC / "ekossim.py"), "autofocus"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 env={key: value for key, value in os.environ.items() if key != "TY_DEMO"})
     result = {}
     for line in ekos_run.stdout:
         if line.startswith("RESULT "):
             result = json.loads(line[7:])
-        else:
+        elif not ekospolar.desktop_noise(line):
             progress(line.rstrip())
     if ekos_run.wait() == 97:           # ekospolar.UNSEALED
         raise interface.Refusal("DEMO_UNSUPPORTED", "This computer does not let Ekos's simulators have a sandbox of their own, so the pretend "

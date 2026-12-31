@@ -363,7 +363,7 @@ def kit():
             # keeper.py holds only a cooled camera on Altair's own library with a target set.
             "keeper": cooled and cfg["camera"].get("backend") == "altair" and cfg["camera"].get("tec_target") is not None,
             "mono": bool(profile.get("mono")),
-            "filter_wheel": bool((cfg.get("train") or {}).get("filterwheel")),
+            "filter_wheel": config.DEMO or bool((cfg.get("train") or {}).get("filterwheel")),      # the pretend one: pretendkit.py
             "motor_focuser": True if "motor-focuser" in said else False if "manual-focuser" in said else None}
 
 

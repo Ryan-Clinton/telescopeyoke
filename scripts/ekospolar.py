@@ -262,6 +262,11 @@ exec dbus-run-session --dbus-daemon="$bus" -- "$@"
 """
 
 
+def desktop_noise(line):
+    """A line of the sealed run's own D-Bus and desktop portals, which find no desktop there: nothing about the telescope."""
+    return not line.strip() or line.startswith(("dbus-", "(/usr/libexec/", "(xdg-", "Authorization required"))
+
+
 def spaces():
     return " ".join(os.readlink(f"/proc/self/ns/{space}") for space in SPACES)
 

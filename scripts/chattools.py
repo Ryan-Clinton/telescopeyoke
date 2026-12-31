@@ -565,6 +565,13 @@ def begin(name, command, kind="finite"):
     with records.locked(nightorder.FOLDER / "tasks.json"):
         there = jobs.find(name)
         if there and jobs.look(there)["phase"] in LIVE:
+            asked = [str(word) for word in command]
+            try:
+                its = json.loads((jobs.folder(there) / "argv.json").read_text())["argv"][1:]
+            except (OSError, ValueError, KeyError):         # not written yet
+                its = asked
+            if its != asked:
+                refuse(f"{there} is running, asked for something else ({' '.join(its)}). This was not started: ask again when that has ended.")
             return {"task": there, "already": True, "note": "it was running already; get_task says how it goes"}
         nightorder.away(name, *command, kind=kind)
         for _ in range(60):             # through systemd it is recorded a moment later
