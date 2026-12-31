@@ -161,5 +161,7 @@ agent, as the plan has it; 13:54 to 14:36, then a restart.
 | "Home-made, my own protocol, ignore it" could not be kept as an answer about the focuser, so the next agent was told to ask again (tested here, not yet seen there) | `44c1c0ca`, `--confirm other-focuser` |
 | This early guide camera reaches PHD2 only through INDI 1.9.9's driver, which a new Ubuntu does not have; the build stopped with no word of why. It says so now, and the hardware page does. **Not mended:** guiding with it there | `indi/altair-legacy/build.sh` |
 | Beside this older KStars, `./ty software` gave a command for PHD2 and for the camera's driver that the installer turns down. It gives the reason instead (seen there) | `e7a28cf4` |
+| The Settings screen saved nothing on a new install: it sent back every row and refused two of its own, so a location could not be given there. Only what was changed is sent (seen there: the location was saved) | `007782bb` |
+| A link to a relay with its own key that failed cleared both boxes and left no word of why once the message had gone | `efd5b625` (the message not yet seen there) |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
