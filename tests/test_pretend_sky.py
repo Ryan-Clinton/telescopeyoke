@@ -83,3 +83,25 @@ def test_a_real_night_is_played_back_in_order_and_cloud_uses_no_frame(tmp_path):
     assert np.median(look.frame(16)[0]) == 248
     assert look.frame(2)[0].shape == (2 * simulator.SHAPE[0], 2 * simulator.SHAPE[1])        # a short one is the pretend sky's
     simulator.set_sky(replay={}, replayed={}, target="demo")
+
+
+def test_a_stack_with_its_edges_cut_is_placed_by_the_stars_it_was_drawn_from(tmp_path, monkeypatch):
+    """With no plate solver: it was taken to be centred where it was aimed, 17 pixels out, and nothing in it matched the catalogue."""
+    import config
+    import records
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    rng = np.random.default_rng(3)
+    catalogue = np.column_stack([10 + rng.uniform(-0.2, 0.2, 90), 20 + rng.uniform(-0.18, 0.18, 90), rng.uniform(9, 12, 90), np.full(90, 0.8)])
+    stars = pretendsky.placed(catalogue, 10.0, 20.0, 1300, 1500)
+    path = pretendsky.kept("M97")
+    path.parent.mkdir(parents=True)
+    np.savez_compressed(path, stars=stars[np.argsort(catalogue[:, 2])].astype(np.float32), glow=np.zeros((3, 1300, 1500), np.float32))
+    records.write(path.with_suffix(".json"), {"name": "M97", "ra": 10.0, "dec": 20.0, "stars": 90, "from": "test"})
+    m = pretendsky.MARGIN
+    frame = simulator.spots(stars[:, :2] - m, stars[:, 2:], 2.0).mean(axis=0) + rng.normal(100, 1, simulator.SHAPE).astype(np.float32)
+    ra, dec = pretendsky.where(frame, 10.0, 20.0)
+    assert abs(ra - 10) * 3600 < 1 and abs(dec - 20) * 3600 < 1
+    ra, dec = pretendsky.where(frame[17:, 29:], 10.0, 20.0)         # its middle is half that further along: north, and west
+    assert abs((dec - 20) * 3600 / pretendsky.SCALE - 8.5) < 0.6
+    assert abs((ra - 10) * 3600 * np.cos(np.radians(20)) / pretendsky.SCALE + 14.5) < 0.6
+    assert pretendsky.where(frame, 50.0, 20.0) is None

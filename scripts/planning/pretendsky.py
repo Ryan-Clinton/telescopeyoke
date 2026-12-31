@@ -36,6 +36,40 @@ def load(name):
         return {"stars": held["stars"], "glow": held["glow"]}
 
 
+def where(image, ra, dec, scale=SCALE):
+    """The middle of a kept frame or stack, (ra, dec), by the real stars it was drawn from, or None: a stack's edges are cut, so its middle is
+    not where it was aimed. For a computer with no plate solver."""
+    import json
+
+    from scipy.spatial import cKDTree
+
+    import config
+    from stacking import find_stars
+    near = None
+    for path in (config.DATA / "cache" / "pretend-sky").glob("*.json"):
+        of = json.loads(path.read_text(encoding="utf-8"))
+        away = math.hypot((of["ra"] - ra + 180) % 360 - 180, 0) * math.cos(math.radians(dec)), of["dec"] - dec
+        if math.hypot(*away) < 0.2 and (near is None or math.hypot(*away) < near[0]):
+            near = math.hypot(*away), of
+    field = load(near[1]["name"]) if near else None
+    if field is None:
+        return None
+    seen = find_stars(image, limit=80)
+    drawn = field["stars"][:150, :2] * SCALE / scale
+    if len(seen) < 5:
+        return None
+    # The move that brings the most stars onto the ones drawn, then the middle of those that fit it.
+    moves = (seen[:, None, :2] - drawn[None]).reshape(-1, 2)
+    fits = cKDTree(moves).query_ball_point(moves, 2, return_length=True)
+    best = moves[np.hypot(*(moves - moves[fits.argmax()]).T) < 2]
+    if len(best) < max(5, 0.3 * len(seen)):
+        return None
+    x, y = np.array([image.shape[1], image.shape[0]]) / 2 - np.median(best, axis=0)
+    height, width = field["glow"].shape[1:]
+    east, north = (width / 2 * SCALE - x * scale) / 3600, (y * scale - height / 2 * SCALE) / 3600
+    return (near[1]["ra"] + east / math.cos(math.radians(near[1]["dec"]))) % 360, near[1]["dec"] + north
+
+
 def colours(bp_rp):
     """A star's light in R, G and B, green 1, from its Gaia colour: white at the Sun's 0.82."""
     redder = np.clip(np.nan_to_num(bp_rp, nan=0.82) - 0.82, -1.2, 2.0)

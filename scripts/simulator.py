@@ -639,13 +639,17 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
         if ra_hint is None:
             return None
         # A kept frame or stack, with no pretend mount to ask: its stars are the real ones (planning/pretendsky.py), so the
-        # real solver finds where it is; made-up stars, or no solver here, are taken to be where they were aimed.
+        # real solver finds where it is, or, with none here, the stars it was drawn from do; made-up stars are taken to be where they were aimed.
         from solve import astap
         try:
             found = astap(image, ra_hint, dec_hint, min(radius, 1), round(image.shape[0] * scale / 3600, 3), 45)
         except Exception:       # noqa: BLE001 - not installed, or its star database is not
             found = None
-        return found or dict(answer, ra=ra_hint % 360, dec=dec_hint)
+        if not found:
+            from planning import pretendsky
+            ra, dec = pretendsky.where(image, ra_hint % 360, dec_hint, scale) or (ra_hint % 360, dec_hint)
+            found = dict(answer, ra=ra, dec=dec)
+        return found
     import json
 
     from astropy import units as u

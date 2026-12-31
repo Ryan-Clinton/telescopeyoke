@@ -70,8 +70,8 @@ SETUP = [
     ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("point_at", {"bearing": 75, "height": 22}),
     ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("go_to", {"target": "UP"}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
-    ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
-    ("make_reference", {"run": RUN}),
+    ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4, "gain": 400}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
+    ("image_target", {"target": "SPARSE", "minutes": 2, "exposure": 4}), ("stack_run", {"run": "SPARSE"}), ("make_reference", {"run": "SPARSE"}),
     ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "HIGH"}), ("help_turn_bolts", {}),
     ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 5}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
@@ -116,6 +116,7 @@ def evening(mcp, check):
         said = json.loads(call("simulate_goto", {"target": name})[1])
         return said.get("altitude_deg", 0) if said.get("allowed") else 0
     high = max(("M45", "M31", "M52", "M81", "M51", "M13", "M27"), key=height)       # room to turn 40 degrees either way
+    sparse = max(("M74", "M77", "M51", "M101", "M106", "M94"), key=height)       # few stars, and nothing found in it still to be judged
     plan, star = [None], [up, ""]         # star: one with a transit tonight that is up now, of those find_transits names, and its planet
     others = []
 
@@ -124,7 +125,7 @@ def evening(mcp, check):
     def one(row):
         name, given, wanted, during = (*row, "", None)[:4] if len(row) > 2 else (*row, "", None)
         given = json.loads(json.dumps(given).replace('"UP"', json.dumps(up)).replace('"HIGH"', json.dumps(high)).replace('"PLAN"', json.dumps(plan[0]))
-                           .replace("STAR", star[0]).replace("PLANET", star[1]))
+                           .replace("SPARSE", sparse).replace("STAR", star[0]).replace("PLANET", star[1]))
         began = time.time()
         fine, said = call(name, given)
         while (fine and wanted not in said and time.time() - began < 180) or (("TASK_RUNNING" in said or "ask again when that has ended" in said) and time.time() - began < 900):
@@ -150,7 +151,7 @@ def evening(mcp, check):
         if name == "find_transits" and fine:
             others[:] = [(s.replace(" ", ""), f"{s} {p}") for s, p in re.findall(r"^\s+(\S+(?: \S+)?) ([b-h])\s+[\d.]+% deep", "\n".join(its["lines"]), re.M)]
             star[:] = others.pop(0) if others else star
-        if name == "image_target" and not fine and "limit" in said and others:       # that one is not up at this hour: the next
+        if name == "image_target" and "STAR" in str(row[1]) and not fine and "limit" in said and others:       # that one is not up at this hour: the next
             star[:] = others.pop(0)
             return one(row)
         if name == "watch_star" and not fine and "limit" in said:       # the one star it knows is past the mount's reach for some hours of the day
