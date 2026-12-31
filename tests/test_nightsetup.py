@@ -323,7 +323,7 @@ def test_the_servers_home_is_only_taken_on_trust_before_anything_moved(monkeypat
 
 def test_a_child_that_will_not_stop_is_gone_before_the_emergency_park_forces_this(monkeypatch):
     """STOP_S, then two seconds, then this program is killed: the child has to be gone first, or it would move on alone."""
-    night = nightsetup.Setup()
+    night = nightsetup.Setup(time.strftime("%H:%M", time.localtime(time.time() + 3600)))
     night.child = subprocess.Popen([sys.executable, "-c", "import signal,time\nfor s in (2,15): signal.signal(s, signal.SIG_IGN)\n"
                                     "print('up', flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
     night.child.stdout.readline()

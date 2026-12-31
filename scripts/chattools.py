@@ -237,7 +237,7 @@ def security_picture(a):
     found = next((p for p in (Path(w.strip(".,()")) for w in said.split()) if p.suffix == ".jpg"), None)
     if not found:
         refuse(said[-500:] or "The security camera gave no picture.")
-    return dict(shown(found if found.is_absolute() else config.ROOT / found), said=said[:500])
+    return dict(shown(config.ROOT / found), said=said[:500])
 
 
 def settings(a):

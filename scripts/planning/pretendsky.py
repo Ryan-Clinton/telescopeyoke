@@ -6,6 +6,7 @@ The pictures it leads to are simulated: the survey's galaxy seen through a prete
 the Digitized Sky Survey (STScI), coloured by CDS, through CDS's hips2fits. The stars: ESA's Gaia DR3."""
 import io
 import math
+import os
 
 import numpy as np
 
@@ -80,12 +81,15 @@ def fetch(name, ra, dec, say=print, get=None, gaia=None):
     """Fetch and keep a target's field, once. True when it is there; without the network it says so and is False."""
     if kept(name).exists():
         return True
+    if get is None and gaia is None and os.environ.get("TY_DEMO_SKY") == "made-up":      # the tests: no network
+        return False
     import requests
     from PIL import Image
 
     import records
     get = get or requests.get
     height, width = ROWS + 2 * MARGIN, COLUMNS + 2 * MARGIN
+    say("  fetching this field's real stars and picture for the pretend sky, once: up to a minute")
     try:
         if gaia is None:
             from depth import gaia

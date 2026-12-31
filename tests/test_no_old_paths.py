@@ -22,6 +22,8 @@ ROOT_JOINS_ALLOWED = {
     ("realsnapshot.py", "name"),     # the install's own data folders
     ("backup.py", "library"),        # a folder of the backup's
     ("jobs.py", "row"),              # a file git names
+    ("chattools.py", "found"),       # a picture the security camera made
+    ("bughunt.py", "run"),           # the folder that shows what our own kit did
     ("serve.py", "config"), ("stream.py", "config"),   # root / config.SRC...: the scripts' folder itself
 }
 # The one place that names the old form on purpose: recognising a command

@@ -22,6 +22,7 @@ _os.environ["TY_DATA"] = str(_HOME / "data")
 (_HOME / "config.toml").write_text((_Path(__file__).resolve().parents[1] / "config.example.toml")
                                    .read_text(encoding="utf-8"), encoding="utf-8")
 _os.environ["JOBS_MACHINE"] = str(_HOME / "machine")     # not the machine's own job reservations
+_os.environ["TY_DEMO_SKY"] = "made-up"      # no field fetched from the internet
 _os.environ.pop("TY_RIG", None)
 _os.environ.pop("TY_CAMERA", None)
 

@@ -109,7 +109,7 @@ def test_the_seal_has_its_own_processes(monkeypatch, tmp_path):
     """Ekos ends every indiserver it can see: on 29 December 2026, the real camera's, as it cooled."""
     import types
     asked = []
-    monkeypatch.setattr(ekospolar.subprocess, "run", lambda command, **k: asked.append(command) or types.SimpleNamespace(returncode=0))
+    monkeypatch.setattr(ekospolar.subprocess, "run", lambda command, **k: "--pid" in command and asked.append(command) or types.SimpleNamespace(returncode=0))
     ekospolar.sealed([], home=tmp_path)
     before_the_shell = asked[0][:asked[0].index("sh")]
     assert {"-rn", "--pid", "--fork", "--mount-proc", "--kill-child"} <= set(before_the_shell)
@@ -120,7 +120,7 @@ def test_only_a_run_shown_on_the_desktop_has_the_key_to_its_screen(monkeypatch, 
     """The key is in the desktop's runtime folder, which the seal hides."""
     import types
     env = {}
-    monkeypatch.setattr(ekospolar.subprocess, "run", lambda command, **k: env.update(k["env"]) or types.SimpleNamespace(returncode=0))
+    monkeypatch.setattr(ekospolar.subprocess, "run", lambda command, **k: env.update(k.get("env", {})) or types.SimpleNamespace(returncode=0))
     monkeypatch.delenv("TY_SIM_WINDOW", raising=False)
     (tmp_path / "key").write_text("k")
     monkeypatch.setenv("XAUTHORITY", str(tmp_path / "key"))

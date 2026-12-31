@@ -24,7 +24,7 @@ def test_with_no_network_the_stars_are_made_up():
     def broken(*a, **k):
         raise OSError("no network")
     assert pretendsky.fetch("M99", 1.0, 2.0, say=said.append, gaia=broken) is False
-    assert pretendsky.load("M99") is None and "made-up stars" in said[0]
+    assert pretendsky.load("M99") is None and "made-up stars" in said[-1]
 
 
 def test_a_field_is_kept_with_its_credit():

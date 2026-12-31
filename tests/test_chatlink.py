@@ -12,6 +12,7 @@ import pytest
 
 import chatlink
 import chattools
+import config
 import interface
 import livestate
 import mcp_server
@@ -708,7 +709,7 @@ def test_guiding_ten_minutes_at_a_time(tmp_path, monkeypatch):
         "Pixel scale = 10.0 arc-sec/px, Binning = 1\nExposure = 2000 ms\nFrame,Time,mount,dx,dy,RARawDistance,DECRawDistance,"
         "RAGuideDistance,DECGuideDistance,RADuration,RADirection,DECDuration,DECDirection,XStep,YStep,StarMass,SNR,ErrorCode\n"
         f"{rows}\nGuiding Ends at 2026-12-28 02:20:00\n")
-    monkeypatch.setattr(livestate.config, "DATA", tmp_path)
+    monkeypatch.setattr(config, "DATA", tmp_path)
     got = livestate.last_session(now=time.time())
     first, second = got["sessions"][0]["blocks"]
     assert (got["unit"], first["rms"], second["rms"], second["star_lost"]) == ("arcsec", 1.0, 3.0, 1)
