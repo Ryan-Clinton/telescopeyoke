@@ -83,11 +83,10 @@ profile, and not promise it.
   a second profile not in use with another camera, the filters by other names. Even so, passing here is not proof for other kit; someone else's telescope is.
 - **The accounts.** An agent signed in as the owner is offered the account's connectors: mail, files, and the owner's own telescope through [`./ty chatlink`](../chat.md). They are shut off for every
   run (Claude Code `--strict-mcp-config`; Codex `--disable apps`), and a run that shows one is stopped.
-- **The cooler.** The 183M's cooler must be brought down gently, and a fault of it is still open. No run cools it until that is settled; its warm frames are enough for the rest.
-  Telling the agent so protects nothing: a run is ended before a command that sets a temperature, or moves the mount or the focuser, and the kept Ekos system has no saved
-  settings for the camera. Some versions of INDI's driver for it (1.9.9's) save whether the cooler was on, and every
-  one tried acts on it when such a file is loaded, which Ekos can do as it connects: so before a run connects the camera, its saved
-  settings are looked at for the cooler, and after connecting the cooler is read.
+- **The cooler.** The 183M cools for its own 10 °C by itself each time it is opened (21% power within a second, [measured](../validation.md)), INDI's driver as released does not stop that,
+  and a fault of it is still open. So until the owner says otherwise no run opens it: it stays listed on USB, for being recognised, and is closed to every program there. The wheel is real,
+  and real frames come from the guide camera, which has no cooler. Exposures with the 183M are owed, and are not passed by this.
+  A run is also ended before a command that sets a temperature, or moves the mount or the focuser: telling the agent so protects nothing.
 - **The kit is needed elsewhere.** While it is on the test machine this observatory has none: the move to Ekos's own checks and any clear night come first.
 
 ## What is kept
