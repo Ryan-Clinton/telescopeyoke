@@ -358,6 +358,13 @@ def resume(by="this computer", now=None, launch=None):
     return dict(state(now), said=said)
 
 
+def failed_step(on, steps_):
+    """(the step whose failure stopped the night, or None when it was stopped on someone's word; where the queue begins)."""
+    first = next((i for i, s in enumerate(steps_) if s["status"] == "queued"), len(steps_))
+    last = steps_[first - 1] if first else None
+    return last if last and last["status"] == "failed" and (last.get("finished") or 0) >= on["started"] else None, first
+
+
 def go_on(by, now, launch=None):
     """A night stopped by a fault, its cause put right: the step that failed goes again for what it is still owed, then the rest."""
     import schedule
@@ -367,9 +374,7 @@ def go_on(by, now, launch=None):
         if held:
             refuse(f"{held} is still using the telescope: resume when it has ended, or stop it first.", "MOUNT_IN_USE")
         on, steps_ = records.read(RUNNING), schedule.load()["steps"]
-        failed = [s for s in steps_ if s["status"] == "failed" and (s.get("finished") or 0) >= on["started"]]
-        first = next((i for i, s in enumerate(steps_) if s["status"] == "queued"), len(steps_))
-        again = failed[-1] if failed and steps_.index(failed[-1]) == first - 1 else None
+        again, first = failed_step(on, steps_)
         if again:
             schedule._requeue(again, first, f"the night was resumed by {by}")
         records.write(RUNNING, dict(on, resumed=now))
@@ -401,6 +406,11 @@ def tell(words):
         print(f"the phone was not told: {problem}", file=sys.stderr)
 
 
+FAULT = "a fault needed hands (get_task schedule says which): put it right, then resume"
+ASKED = ("parked or stopped because somebody asked, not by a fault: it is over. stop_night closes it, with the steps still queued; "
+         "resume only if the person asks to go on")
+
+
 def state(now=None):
     import schedule
     now = now or time.time()
@@ -410,7 +420,7 @@ def state(now=None):
     return {"armed": why is None, "why_not": why, "camera_armed": unarmed(now, moving=False) is None,
             "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept else None,
             "running": on and {"plan": on["plan"], "by": on["by"], "paused": bool(schedule.load().get("paused")),
-                               **({"stopped": "a fault needed hands (get_task schedule says which): put it right, then resume"} if stopped else {}),
+                               **({"stopped": FAULT if failed_step(stopped, schedule.load()["steps"])[0] else ASKED} if stopped else {}),
                                "steps": [{"what": s["label"], "minutes": s["minutes"], "status": s["status"],
                                           **({"why": s["why"]} if s.get("why") else {})}
                                          for s in schedule.load()["steps"]

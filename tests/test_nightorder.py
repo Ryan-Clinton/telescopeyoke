@@ -236,11 +236,19 @@ def test_a_night_stopped_by_a_fault_goes_on_with_what_failed(night):
     schedule.mark_id(steps[0]["id"], status="done", finished=time.time())
     schedule.mark_id(steps[1]["id"], status="failed", started=time.time(), finished=time.time())
     later = time.time() + 120               # the runner long gone
-    assert nightorder.state(later)["running"]["stopped"] and nightorder.current(later) is None
+    assert nightorder.state(later)["running"]["stopped"] == nightorder.FAULT and nightorder.current(later) is None
     night["launched"].clear()
     nightorder.resume("a chat", now=later, launch=night["launch"])
     assert night["launched"] == [("schedule", "run")] and nightorder.current(later)
     assert [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"] == ["M81 (again)", "M51", "Night's end"]
+
+
+def test_a_night_parked_on_someones_word_is_not_called_a_fault(night):
+    """31 December 2026: "park it" left the chat told a fault needed hands, and to resume."""
+    begin(plan("M81", "M51"), night)
+    for step in schedule.load()["steps"][:2]:
+        schedule.mark_id(step["id"], status="done", finished=time.time(), why="stopped with the schedule")
+    assert nightorder.state(time.time() + 120)["running"]["stopped"] == nightorder.ASKED
 
 
 def test_a_fresh_plan_takes_the_place_of_a_night_stopped_by_a_fault(night):
