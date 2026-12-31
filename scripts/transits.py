@@ -568,8 +568,9 @@ def measure(session, planet, size=BIN, say=print, rows=None, night=None):
     j = int(np.argmin(near))
     if near[j] > 5:
         raise interface.Refusal("NO_SESSION", f"{p['star']} is not among the stars measured in {session.name} "
-                                              f"(the nearest is {near[j]:.0f}\" away): outside the picture, or too "
-                                              f"bright or too crowded to measure.")
+                                              + (f"(its place is {near[j] / 3600:.0f}° from them): this run is of another field."
+                                                 if near[j] > 7200 else f"(the nearest is {near[j]:.0f}\" away): outside the "
+                                                 "picture, or too bright or too crowded to measure."))
     jd = np.array(n["jd"], float)
     mag = np.asarray(n["mags"])[:, j]
     group = ensemble(stars, np.asarray(n["mags"]), j)

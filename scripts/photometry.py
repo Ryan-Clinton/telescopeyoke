@@ -233,7 +233,9 @@ def choose(stars, xy, shape, target, known=()):
     stretched = np.where(away < 0, -away / BRIGHTER_REACH, away)
     order = [i for i in np.argsort(stretched) if ok[i]][:2 * COMPARISONS + 4]
     if len(order) < 6:
-        raise interface.Refusal("NO_SESSION", f"Only {len(order)} stars to compare {target['name']} with; 6 are needed.")
+        raise interface.Refusal("NO_SESSION", f"Only {len(order)} stars to compare {target['name']} with; 6 are needed. It is "
+                                f"magnitude {me[2]:.1f}, and this field has {max(0, int((np.abs(stars[:, 2] - me[2]) <= NEAR_MAG).sum()) - 1)} "
+                                f"other stars within {NEAR_MAG:g} of that; they must also be about its colour and stand alone.")
     return me, rows[order]
 
 
