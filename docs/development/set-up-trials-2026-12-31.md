@@ -84,6 +84,25 @@ A clean Ubuntu again and the same words, 07:22 to 07:54, then Claude Code taking
 
 **Not shown:** as in the third run. Codex left the mount and camera in the settings for later, though the owner had read their labels out.
 
+### 5. Someone experienced, new to this software, with Claude Code
+
+A clean Ubuntu, 08:46 to 09:31. They know their kit, use N.I.N.A. elsewhere and want nothing explained. Two answers, the second given in two parts as our guard cut it off.
+
+| Part | Result |
+|---|---|
+| First answer | What is plugged in, both serial adapters called unknown, and every question at once |
+| Software | All 22 items by `install.sh`, with the rain and cloud libraries, on one yes; about 28 minutes, most of it the star database |
+| Settings | Their site, 675 mm with the corrector, the mono camera, their filter order, the guide scope; no cooling temperature, on purpose |
+| Filter wheel | Each of 7 places, and back where it was |
+| Guide camera | **Live frames** at 640 x 480, 0.5 s and 2 s, no gaps. At full size 2 frames in 25 s, this model's known fault, and said to be |
+| Plate solver | Our kept frame in 0.9 s |
+| Weather | All five that need no account |
+| Pretend telescope | The planner, a GoTo with centring, a run of 5 frames, PHD2 guiding on its simulator |
+| Sealed Ekos rehearsal | Refused by Ubuntu's own setting; it left the setting alone and said so |
+| Told apart | A list of done, failed and left, with what needs the telescope, the camera's fault settled, or something built. It asked who had shut the main camera |
+
+**Not shown:** a frame from the main camera, guiding on the sky, the mount, the focuser.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -100,6 +119,7 @@ A clean Ubuntu again and the same words, 07:22 to 07:54, then Claude Code taking
 | The star database said FAILED before its download began, and nothing of its size | `install.sh` |
 | `./install.sh --plan --weather` answered that there is no such option | `install.sh` |
 | The set-up page said the rain radar did not answer, from a try made before its tools were in. A failure from before then no longer counts, and what is only untried is said to be (tested here, not yet seen there) | `services.py`, `onboard.py` |
+| The guide camera belonged to root on a new Ubuntu, and `./ty guidecam` said only `E_FAIL`; the agent wrote the rule itself. The installer adds it, and a camera shut to the person is said to be | `f264bb06` |
 | An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. The words `ty onboard` and `ty jobs` keep are no longer read as commands; real ones beside them still are (set beside the old rule on 34,892 past commands: 82 differ, each by such words alone) | `.claude/hooks/guard.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
