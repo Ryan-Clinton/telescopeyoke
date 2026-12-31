@@ -618,14 +618,14 @@ and `./ty focus --auto` run in it (job 33).
 ### Two films of nights run from ordinary chats, ChatGPT's and Claude's (from 31 December 2026)
 
 Made, and **waiting for the owner to watch and approve them**: `~/telescopeyoke-logs/film/telescopeyoke-chatgpt.mp4` and `telescopeyoke-claude.mp4`, each looking as
-that chat's own page does (their sources beside them; `./draw.sh chatgpt` or `./draw.sh claude` draws one again). On their yes: YouTube, then the pages named below. Until then no page says it is out.
+that chat's own page does (their sources beside them, and `MAKING-FILMS.md`, the guide to changing one or making another, with `./film.py` for each step). On their yes: YouTube, then the pages named below. Until then no page says it is out.
 
 - **Source**: the simulated nights those tests ran, built on what was asked for on real nights: a good one, one of cloud and faults, one of science
   with changing priorities and processing. Keep each chat's words, the tool calls and answers, the simulator's events and the pictures as they happen.
 - **Shows**: connecting, preparing, choosing targets, starting, watching guiding, focus and pictures, changing the plan, cloud and recovery, parking and
   warming, the results and finished picture. Claude and ChatGPT both.
 - **Honest**: the chats redrawn from the real words and labelled as reconstructions, waiting compressed, nothing made up to look like a success, and
-  "Simulated telescope · Genuine AI conversation" on screen throughout. No credentials or private details.
+  "Simulated telescope · real chat, redrawn" in the corner throughout. No credentials or private details.
 - **Where**: YouTube, then prominent on the TelescopeYoke home page, linked from the README and the page on using a chat. The owner approves the film before it goes up.
 
 ## Deferred or legacy
