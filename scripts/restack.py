@@ -295,7 +295,18 @@ def calibration_of(chosen, calibrations, say):
 
 @activity.during("Quality pass", lambda a: f"{_field(a['session'])}: restacking every frame, keeping the best")
 def run(session, keep=0.85, say=print, workers=None, profile=False):
-    """Stack one session, or a list of sessions into one picture."""
+    """Stack one session, or a list of sessions into one picture. One at a time for a folder: a run is stacked by itself as it ends, and two at once
+    share registered.dat, so that one stopped and the other kept a black picture as its stack (31 December 2026, asked for from a chat)."""
+    first = Path(session[0] if isinstance(session, (list, tuple)) else session)
+    several = isinstance(session, (list, tuple)) and len(session) > 1
+    if not several and (first / "registered.dat").exists():
+        say("Another stack of this run is going: this one waits for it.")
+    with records.locked(first.parent / COMBINED if several else first / "restack"):
+        return stack(session, keep, say, workers, profile)
+
+
+def stack(session, keep, say, workers, profile):
+    """run()'s work, with the folder to itself."""
     sessions = [Path(s) for s in session] if isinstance(session, (list, tuple)) else [Path(session)]
     several = len(sessions) > 1
     began = time.perf_counter()
@@ -347,6 +358,8 @@ def run(session, keep=0.85, say=print, workers=None, profile=False):
             if defects:
                 Path(defects).unlink(missing_ok=True)   # 15 MB a session; its count is in the log
 
+    if not np.any(final):
+        raise interface.Refusal("INTERNAL_ERROR", "The stack came out empty, so it was not kept. The frames are as they were: stack them again.")
     job.step(4, "saving the stack and its picture")
     job.expect(600, "saving the stack and its picture")
     chosen = [f for f, w in zip(chosen, weights) if w]
