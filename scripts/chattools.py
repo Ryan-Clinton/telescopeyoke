@@ -383,7 +383,7 @@ TOOLS = {
                    lambda a: ["phd2", "guide", "--minutes", f"{a.get('minutes', 5):g}"], "task"),
     "set_guiding_strength": ("camera", "How hard the guider corrects one axis.", {"axis": one_of("which", "ra", "dec"), "strength": number("1 is all of the error", 0.2, 1)},
                              ["axis", "strength"], lambda a: ["phd2", "strength", a["axis"], f"{a['strength']:g}"], "answer"),
-    "image_moon_or_planet": ("move", "Short video of the Moon or a planet, the sharpest frames kept and stacked.",
+    "image_moon_or_planet": ("move", "The Moon or a planet: hundreds of short frames, the sharpest kept and stacked. It goes to the Moon itself; go_to a planet first.",
                              {"target": one_of("which", "Moon", "Jupiter", "Saturn", "Mars", "Venus")}, ["target"],
                              lambda a: ["moon"] if a["target"] == "Moon" else ["planet", a["target"]], "dry task"),
     # The person, the house and the security camera

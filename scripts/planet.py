@@ -200,6 +200,8 @@ def main():
             return process(Path(args.restack), args.keep)
         if not args.name:
             raise interface.Refusal("INVALID_REQUEST", "Name the planet, or give --restack FOLDER.")
+        if config.DEMO and args.name.lower() != "jupiter":
+            raise interface.Refusal("DEMO_UNSUPPORTED", f"The pretend sky has the Moon and Jupiter, and no {args.name}.")
         folder = config.DATA / "frames" / args.name / f"planet-{datetime.now():%Y%m%d-%H%M%S}"
         if args.dry_run:
             how = f"{args.exposure:g} ms" if args.exposure else "an exposure found from the planet's brightness"
