@@ -20,6 +20,7 @@ import sys
 
 import agent
 import interface
+import nightorder
 
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 DEMO = {"demo": {"type": "boolean", "description": "Use made-up weather at the example site."}}
@@ -93,6 +94,12 @@ RESOURCES = {
 }
 
 
+def _range(key, words=None, whole=True, of=nightorder.PICTURE):
+    """The night controller's own limits: a chat may ask for what the telescope's computer may."""
+    low, high = of[key]
+    return {"type": "integer" if whole else "number", "minimum": low, "maximum": high, **({"description": words} if words else {})}
+
+
 _PLAN = {"plan": {"type": "string", "description": "the number prepare_night gave"}}
 
 # What runs a night (nightorder.py). Apart from TOOLS, which only read: chatlink.py offers these, and only to a chat permitted
@@ -101,20 +108,22 @@ NIGHT_TOOLS = {
     "prepare_night": (
         "Make a plan for tonight from targets in order; changes nothing at the telescope. Answers with the plan, its number, what was "
         "refused and what stands in the way. The setup before it and parking after it are added by the telescope. Show it to the person.",
-        {"targets": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "object", "properties": {
+        {"targets": {"type": "array", "minItems": 1, "maxItems": nightorder.TARGETS, "items": {"type": "object", "properties": {
             "target": {"type": "string", "description": "a catalogue name, e.g. M33"},
-            "minutes": {"type": "number", "minimum": 5, "maximum": 600},
+            "minutes": _range("minutes", whole=False, of={"minutes": nightorder.MINUTES}),
             "filter": {"type": "string", "description": "only where the telescope has a filter wheel, e.g. L or Ha"},
-            "gain": {"type": "integer", "minimum": 0, "maximum": 10000, "description": "only to change it from the telescope's own"},
-            "exposure": {"type": "number", "minimum": 0.001, "maximum": 600, "description": "seconds a frame, only to change it"},
-            "good_frames": {"type": "integer", "minimum": 1, "maximum": 5000, "description": "go on until this many are kept; minutes is then the most"},
+            "gain": _range("gain", "only to change it from the telescope's own"),
+            "exposure": _range("exposure", "seconds a frame, only to change it; for darks, that of the pictures they are for", whole=False),
+            "good_frames": _range("good_frames", "for a picture: go on until this many are kept; minutes is then the most"),
+            "frames": _range("frames", "for darks: how many (20 without it)", of=nightorder.DARKS),
             "through_cloud": {"type": "boolean", "description": "wait for a gap when cloud comes, for as long as its minutes last; without it "
                               "cloud ends this target and the night goes on to the next"},
             "kind": {"type": "string", "enum": ["image", "patrol", "star_watch", "darks"], "description": "image (the usual); patrol: target is a "
                      "discovery programme, e.g. m31-novae; star_watch: target is a star to follow, about 15 minutes for a look that counts in its record, fewer for a quick one; darks: the camera's, cap on"}},
             "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),
     "start_night": (
-        "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "
+        "Start a prepared plan: the telescope sets itself up, images each target and parks. running.state in the answer says starting, running or "
+        "failed: a night is under way only once it says running, so while it says starting look again with get_night_state. Only on a night armed at the telescope's "
         "computer. Asked again for the same plan it starts nothing more. It goes on by itself when this chat is closed. If the person has "
         "said when they will bring the telescope in, record it then with change_schedule, coming_in.",
         _PLAN, ["plan"], lambda a, by: _order().start(a["plan"], by), True),
@@ -122,7 +131,9 @@ NIGHT_TOOLS = {
         "Swap the targets still to come tonight for a prepared plan's. What is being imaged now goes on.",
         _PLAN, ["plan"], lambda a, by: _order().change(a["plan"], by), True),
     "get_night_state": (
-        "Whether a night may be started from a chat now, and why not; and the night running, step by step.",
+        "Whether a night may be started from a chat now, and why not; the night step by step, its state (starting, running, waiting, paused, failed, "
+        "stopped) and why it is not going on; the last night, completed or ended; and a park or night's end asked for: requested, in progress, "
+        "parked, or not parked and why.",
         {}, [], lambda a, by: _order().state(), False),
     "pause_night": (
         "Hold the night: the frame going is finished, then the telescope stops and waits; the picture is stacked meanwhile. It is ended and parked if nobody resumes "
@@ -130,16 +141,17 @@ NIGHT_TOOLS = {
     "resume_night": (
         "Go on with a night that is paused, or that stopped because of a fault once the fault is put right, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), True),
     "stop_night": (
-        "End the night now: observing stops, the telescope parks and its camera warms. Always allowed.",
+        "End the night now: observing stops, the telescope parks and its camera warms. Always allowed. It answers before the "
+        "telescope is parked: say so, and look with get_night_state until parking says parked or not parked.",
         {}, [], lambda a, by: _order().stop(by), True),
     "park_now": (
-        "Emergency park: everything stops and the telescope goes home at once. Always allowed; use it the moment the person asks.",
+        "Emergency park: everything stops and the telescope goes home at once. Always allowed; use it the moment the person asks. It "
+        "answers before the telescope is parked: say so, and look with get_night_state until parking says parked or not parked.",
         {}, [], lambda a, by: _order().park(by), True),
 }
 
 
 def _order():
-    import nightorder
     return nightorder
 
 

@@ -63,6 +63,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `NO_USABLE_FRAMES` | yes | Every frame was rejected, too few stars to stack in any, or no flat was kept. |
 | `NO_SESSION` | no | No imaging run recorded yet. |
 | `NO_SKY` | yes | The horizon survey saw no open sky high up, or too little light reached the camera for flats: cap, cloud or exposure; or the evening's setup had no stars by its time. |
+| `NIGHT_NOT_STARTED` | yes | the night's schedule ended before its first step (no rain watch, say); the message has its reason. Nothing is being observed |
 | `SETUP_STOPPED` | no | `./ty nightsetup` needs a person (the bolts, a lead, a fault twice over); the message says for what. The schedule does not try it again, tells the person and stops. |
 | `NOT_ARMED` | no | A night may not be started or changed by `nightorder.py`: not armed at the telescope's computer, or that has ended (one night's: its hour, the night's end, the kit in, a restart; a standing one: only while the kit is not recorded out). |
 | `NIGHT_RUNNING` | no | A night, or steps made at the telescope's computer, are already there: nothing was started. |

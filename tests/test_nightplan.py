@@ -312,6 +312,16 @@ def test_the_kit_outside_and_set_up_is_ready_to_begin(monkeypatch):
     assert readiness.stage(cooled=True)["stage"] == "indoors"
 
 
+@pytest.mark.parametrize("camera, waits", [({"cooled": True}, False), ({"cooled": True, "tec_target": -5}, True), ({"cooled": False, "tec_target": -5}, False)])
+def test_a_cooled_camera_nothing_here_cools_does_not_hold_the_night(monkeypatch, camera, waits):
+    import readiness
+    for k in ("outside", "clock", "camera", "focus", "polar", "home", "imaging"):
+        monkeypatch.setattr(readiness, f"check_{k}", lambda *a, k=k, **kw: {"check": k, "state": "NOT" if k == "camera" else "ok", "detail": k})
+    monkeypatch.setattr(readiness, "waivers", lambda *a, **k: {})
+    monkeypatch.setattr(readiness.config, "hardware", lambda: {"camera": camera})
+    assert readiness.stage()["ready"] is not waits
+
+
 def test_a_picture_in_progress_left_out_is_refused(ctx):
     """Every picture in progress that can be seen is a target or under also
     (21 December 2026)."""

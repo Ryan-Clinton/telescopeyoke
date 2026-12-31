@@ -38,6 +38,7 @@
         "NO_CONFIG",
         "NO_SESSION",
         "NO_SKY",
+        "NIGHT_NOT_STARTED",
         "SETUP_STOPPED",
         "NOT_ARMED",
         "NIGHT_RUNNING",

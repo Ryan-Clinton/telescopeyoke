@@ -32,8 +32,10 @@ Resources: `telescope://status`, `telescope://capabilities`,
 `telescope://night`, `telescope://session/current`, `telescope://observing`.
 
 Every result is the standard envelope, as text and as structured content.
-The annotations are hints to the host; the real safety is that no motion
-tool exists in this server.
+The annotations are hints to the host. These tools only read. Permitted at this
+computer (`./ty chatlink permit local`), the same server also has the tools that
+run a night and move the telescope, once it is armed: what keeps those safe is
+the arming and the limits in the commands themselves ([safety](safety.md)).
 
 ## From an ordinary Claude or ChatGPT chat
 

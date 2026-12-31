@@ -71,7 +71,7 @@ that makes the telescope wait for a person ([AGENTS.md](../../AGENTS.md), "Auton
 | One command moves it; stop always works and is read back; a dry run first | demonstrated faults | kept: none waits for a person |
 | A connection is permitted here | secure sign-in, which both directories ask for | once a connection, not once a conversation; kept till taken back |
 | Arming | the agents' design | a night's, or a standing one given once. Never from a chat; but with a standing one, a permitted chat's record that the kit is outside is what brings it into force, and the phone is told |
-| A chat's telescope is sent home after two hours unasked | the agents' choice, against one forgotten in the cold | kept for what a chat pointed by itself; no night, plan or other command is ended by it |
+| A chat's telescope is sent home after two hours unasked | the agents' choice, against one forgotten in the cold | two hours where nobody says; `track_hours` with the GoTo asks for up to 12, and a limit still ends it sooner. Only for what a chat pointed by itself; no night, plan or other command is ended by it |
 | The watch | the owner's mount tracks until told to stop | whoever pointed it; ends only when it is seen still |
 | No move while the count is in doubt | a clutch that slipped 50° unnoticed | the stars can end it: `./ty mount confirm`, nothing moved. A count they show to be wrong still needs home recorded with the tube there; so does a small move that did not turn the tube, which the stars cannot tell from one that did |
 | Rain warns, never parks | the owner, 26 December 2026 | kept |

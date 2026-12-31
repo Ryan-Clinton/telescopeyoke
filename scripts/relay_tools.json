@@ -7,7 +7,7 @@
     "targets": {
      "type": "array",
      "minItems": 1,
-     "maxItems": 12,
+     "maxItems": 100,
      "items": {
       "type": "object",
       "properties": {
@@ -17,8 +17,8 @@
        },
        "minutes": {
         "type": "number",
-        "minimum": 5,
-        "maximum": 600
+        "minimum": 1,
+        "maximum": 1440
        },
        "filter": {
         "type": "string",
@@ -34,13 +34,19 @@
         "type": "number",
         "minimum": 0.001,
         "maximum": 600,
-        "description": "seconds a frame, only to change it"
+        "description": "seconds a frame, only to change it; for darks, that of the pictures they are for"
        },
        "good_frames": {
         "type": "integer",
         "minimum": 1,
         "maximum": 5000,
-        "description": "go on until this many are kept; minutes is then the most"
+        "description": "for a picture: go on until this many are kept; minutes is then the most"
+       },
+       "frames": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 200,
+        "description": "for darks: how many (20 without it)"
        },
        "through_cloud": {
         "type": "boolean",
@@ -78,7 +84,7 @@
   }
  },
  "start_night": {
-  "description": "Starts a prepared plan: the telescope sets itself up, images each target and parks. It runs on the telescope's own computer and goes on when the chat is closed. Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
+  "description": "Starts a prepared plan: the telescope sets itself up, images each target and parks. It runs on the telescope's own computer and goes on when the chat is closed. The answer's state is starting, running or failed; get_night_state says when a starting one is running. Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -124,7 +130,7 @@
   }
  },
  "get_night_state": {
-  "description": "Whether the telescope is armed and until when, why not if it is not, and the night running, step by step.",
+  "description": "Whether the telescope is armed and until when, why not if it is not; the night step by step, and whether it is starting, running, waiting, paused, failed or stopped, and why; and whether a park asked for is requested, in progress, done, or failed and why.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -172,7 +178,7 @@
   }
  },
  "stop_night": {
-  "description": "Ends the night: observing stops, the telescope parks and its camera warms slowly. Works whether or not the telescope is armed.",
+  "description": "Ends the night: observing stops, the telescope parks and its camera warms slowly. Returns at once, not yet parked; get_night_state says when it is. Works whether or not the telescope is armed.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -188,7 +194,7 @@
   }
  },
  "park_now": {
-  "description": "Emergency park: everything stops, the telescope goes to its home position at once and its camera warms. Works whether or not it is armed.",
+  "description": "Emergency park: everything stops, the telescope goes to its home position at once and its camera warms. Returns at once, not yet parked; get_night_state says when it is. Works whether or not it is armed.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -204,7 +210,7 @@
   }
  },
  "go_to": {
-  "description": "Points the telescope at a target and tracks it; with centre, a plate solve puts it in the middle. Checked against the height, Sun and mount limits, and refused outside them. Left tracking with nothing more asked of it, it is sent home after two hours. Moves the telescope; needs it armed.",
+  "description": "Points the telescope at a target and tracks it; with centre, a plate solve puts it in the middle. Checked against the height, Sun and mount limits, and refused outside them. Left tracking with nothing more asked of it, it is sent home after two hours, or after track_hours. Moves the telescope; needs it armed.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -216,6 +222,12 @@
     "centre": {
      "type": "boolean",
      "description": "solve and centre it"
+    },
+    "track_hours": {
+     "type": "number",
+     "description": "how long to stay on it with nothing more asked, where the person wants longer or less than two",
+     "minimum": 0.25,
+     "maximum": 12
     }
    },
    "required": [

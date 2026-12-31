@@ -58,7 +58,7 @@ and the demo. Step 2 is what shows whether they hold.
    `arm` and `start`, or the schedule with `./ty nightsetup` first and
    `./ty schedule end` last. Not yet on the real telescope.
 3. **The chat's tools**, in the demo and then on the telescope indoors. **Built;
-   tried in the demo only.** The button in the application for arming is not built.
+   tried in the demo only.** The application's Welcome screen has the buttons for linking, permitting and arming.
 4. **The proof:** a whole night begun from a browser chat, with no Claude Code
    or Codex running: setup, imaging, cloud, a fault recovered from, and parked.
    **Done in the demo on 31 December**, by Claude and by ChatGPT
@@ -74,12 +74,12 @@ nothing to change in a chat or its connection.
 | Tool | What it does |
 |---|---|
 | `prepare_night` | takes targets, filters, minutes or good frames wanted, and order; answers with the plan in full and what was refused. Changes nothing. It checks as it goes, so there is no separate validate |
-| `start_night` | starts a prepared plan by its number; one that has changed or grown old is refused. Asked twice, it answers with the night already running and starts nothing |
+| `start_night` | starts a prepared plan by its number, one made another day too: what stands in the way is worked out again for tonight's sky. It waits a few seconds to see the schedule come up, and is an error with the reason (`NIGHT_NOT_STARTED`) where it does not. Asked twice, it answers with the night already running and starts nothing |
 | `change_night` | swaps the steps still queued for a newly prepared plan |
 | `pause_night`, `resume_night` | a pause ends the exposure cleanly, queues what the target is still owed and stops the mount's tracking, the picture being stacked apart from it, so a long hold brings it no nearer a limit. Not resumed by the morning, the night is ended and parked. A night that stopped for a fault is resumed the same way once it is put right, the step that failed first |
-| `get_night_state` | armed or not and why, and the night running, step by step |
-| `stop_night` | ends the night in the usual order: park, then warm the camera |
-| `park_now` | the emergency park, at once |
+| `get_night_state` | armed or not and why; the night step by step, and its state: starting, running, waiting, paused, failed or stopped, with the reason; the last night, completed or ended; and a park asked for: requested, in progress, parked, or not parked and why |
+| `stop_night` | ends the night in the usual order: park, then warm the camera. Answers at once with its task's number |
+| `park_now` | the emergency park, at once. The same |
 
 ### The rest of an evening
 

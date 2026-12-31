@@ -325,7 +325,10 @@ def stage(now=None, cooled=None):
     if outside["state"] != "ok":
         return {"stage": "indoors", "ready": False, "left": [outside]}
     checks = [check_clock(now), check_focus(now), check_polar(now), check_home(now)]
-    if config.hardware()["camera"].get("cooled") if cooled is None else cooled:
+    camera = config.hardware()["camera"]
+    # One with no temperature set here is not cooled by anything here (another make's, through INDI): its cold is its own program's, and
+    # waiting for it held every night for ever.
+    if camera.get("cooled") and camera.get("tec_target") is not None if cooled is None else cooled:
         checks.insert(1, check_camera())
     waived = waivers(now)
     left = [c for c in checks if c["state"] != "ok" and c["check"] not in waived]

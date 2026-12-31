@@ -60,6 +60,9 @@ UNSEEN_S = 3600         # no answer for this long while something else has it: t
 TURNING_S, UNSEEN = 900, 3      # no slew takes this long; looks in a row with no answer before it is stopped
 TARGETS, MINUTES = 100, (1, 1440)      # what one message may hold, and a day: how much fits a night is the sky's and the schedule's to say
 PICTURE = {"gain": (0, 10000), "exposure": (0.001, 600), "good_frames": (1, 5000)}      # what a picture may also be given
+DARKS = {"gain": PICTURE["gain"], "exposure": PICTURE["exposure"], "frames": (1, 200)}      # and the camera's darks
+TRACK_H = 12            # the longest a chat may ask for with a GoTo, in place of HOLD_S. The limits send it home sooner whatever is asked
+UP_S, APPEAR_S = 15, 4  # how long a start waits to see the schedule running, and a park or an end to have its task's number
 KINDS = ("image", "patrol", "star_watch", "darks")      # a picture; a programme's field searched; one star followed; the camera's darks
 SETUP_MIN, END_MIN = 90, 5
 OPEN = ("queued", "running")
@@ -215,11 +218,12 @@ def prepare(want, now=None):
                 refuse("only a picture has a filter of its own here")
             if filt is not None and filt not in have:
                 refuse(f"the filters here are {', '.join(have)}" if have else "this telescope has no filter wheel")
-            more = {k: one[k] for k in PICTURE if one.get(k) is not None}
-            if more and kind != "image":
-                refuse(f"only a picture is given its {' or '.join(more)}")
+            takes = {"image": PICTURE, "darks": DARKS}.get(kind, {})
+            more = {k: one[k] for k in {**PICTURE, **DARKS} if one.get(k) is not None}
+            if set(more) - set(takes):
+                refuse(f"{' and '.join(k for k in more if k not in takes)}: not for {kind}" + (f", which takes {', '.join(takes)}" if takes else ""))
             for key, value in more.items():
-                low, high = PICTURE[key]
+                low, high = takes[key]
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high or (
                         key != "exposure" and value != int(value)):
                     refuse(f"{key} is a {'number' if key == 'exposure' else 'whole number'} from {low:g} to {high:g}")
@@ -230,6 +234,8 @@ def prepare(want, now=None):
         except interface.Refusal as why:
             refused.append({"target": str(name)[:40], "why": why.message})
             continue
+        if kind == "darks" and more:            # the plan's times hold only if they fit
+            minutes = max(minutes, math.ceil(more.get("frames", 20) * (more.get("exposure", 2) + 1) / 60))
         good.append({"target": target, "minutes": round(float(minutes), 1), **({"filter": filt} if filt else {}), **more,
                      **({"kind": kind} if kind != "image" else {})})
     if not good:
@@ -268,7 +274,7 @@ def command(one):
     """The run for one step of a plan."""
     import readiness
     if one.get("kind") == "darks":
-        return ["./ty", "calibrate", "dark"]
+        return ["./ty", "calibrate", "dark", *(w for k in DARKS if one.get(k) is not None for w in (f"--{k}", f"{one[k]:g}"))]
     if one.get("kind"):
         return ["./ty", {"patrol": "patrol", "star_watch": "starwatch"}[one["kind"]], one["target"], "--minutes", f"{one['minutes']:g}"]
     words = ["./ty", "shoot", one["target"], "--minutes", f"{one['minutes']:g}"]
@@ -312,8 +318,60 @@ def current(now=None):
         going = bool(schedule.runner())
     except OSError:
         going = False
-    # The runner takes a moment to come up; one long gone (stopped for hands, a restart) is no night running.
-    return kept if going or (now or time.time()) - (kept.get("resumed") or kept["started"]) < 60 else None
+    # The runner takes a moment to come up; one that has ended, or is long gone (stopped for hands, a restart), is no night running.
+    return kept if going or (now or time.time()) - began(kept) < 60 and not over(newest_job("schedule", since=began(kept))) else None
+
+
+def began(kept):
+    """When the night was last set going: started, or resumed."""
+    return kept.get("resumed") or kept["started"]
+
+
+def newest_job(*names, since=0):
+    import jobs
+    found = [j for j in jobs.look_all() if j["name"] in names and (j.get("started") or j.get("queued") or 0) >= since]
+    return max(found, key=lambda j: j.get("started") or j.get("queued") or 0, default=None)
+
+
+def over(job):
+    return bool(job) and job["phase"] in ("done", "failed", "vanished", "cancelled", "blocked")
+
+
+def never_began(kept, steps_):
+    """Why a night that is not running never got as far as a step, in its runner's own words, or None: it did."""
+    if not never_ran(kept, steps_):
+        return None
+    said = [line for line in lines_of(newest_job("schedule", since=began(kept))) if line.strip()]
+    return next((line.partition("Not starting:")[2].strip() for line in reversed(said) if "Not starting:" in line),
+                said[-1].strip()[-300:] if said else "the schedule did not come up, and left no words of why")
+
+
+def lines_of(job):
+    try:
+        return Path(job["log"]).read_text(encoding="utf-8", errors="replace").splitlines()[-200:]
+    except (OSError, KeyError, TypeError):
+        return []
+
+
+def seen_running(since):
+    """Waits a little for the schedule just launched: why it did not start, or None (it runs, or is still coming up: state() says which)."""
+    import schedule
+    end = time.time() + UP_S
+    while time.time() < end:
+        job = newest_job("schedule", since=since)
+        if over(job):
+            return never_began(records.read(RUNNING), schedule.load()["steps"])
+        if schedule.runner():
+            return None
+        time.sleep(0.5)
+    return None
+
+
+def need_running(since):
+    why = seen_running(since)
+    if why:
+        tell(f"The night did not start: {why}.")
+        refuse(f"The night did not start: {why}. Nothing is being observed. Put that right, then start or resume it again.", "NIGHT_NOT_STARTED")
 
 
 def halted(now=None):
@@ -426,6 +484,8 @@ def start(number, by="this computer", now=None, launch=None):
             schedule._replan([], "it could not be started")
             RUNNING.unlink(missing_ok=True)
             raise
+    if not launch:
+        need_running(now)
     tell(f"Tonight's plan was started by {by}: {', '.join(s['label'] for s in tonight)}.")
     return dict(state(now), already=False, warnings=warnings)
 
@@ -500,6 +560,8 @@ def go_on(by, now, launch=None):
             schedule._requeue(again, first, f"the night was resumed by {by}")
         records.write(RUNNING, dict(whole(on), resumed=now))
         (launch or away)("schedule", "schedule", "run")
+    if not launch:
+        need_running(now)
     tell(f"The night was resumed by {by}" + (f", {again['label']} first." if again else "."))
     return dict(state(now), said="going on" + (f", with {again['label']} again first" if again else ""))
 
@@ -576,15 +638,55 @@ def recover(now=None, launch=None, look=None):
 def stop(by="this computer", launch=None):
     """End the night. Needs no arming."""
     tell(f"The night is being ended, asked by {by}.")
-    (launch or away)("night-stop", "schedule", "end")
-    return {"asked": "the night's end: park, then warm the camera", "note": "read the state again in two minutes to see it parked"}
+    return {"asked": "the night's end: park, then warm the camera", **sent("night-stop", launch, "schedule", "end")}
 
 
 def park(by="this computer", launch=None):
     """The emergency park. Needs no arming."""
-    (launch or away)("park", "emergency-park")
+    got = sent("park", launch, "emergency-park")
     tell(f"An emergency park was asked by {by}.")
-    return {"asked": "the emergency park", "note": "read the state again in two minutes to see it parked"}
+    return {"asked": "the emergency park", **got}
+
+
+def sent(name, launch, *words):
+    """A park or a night's end set going, with its task's number: under way, and not yet parked."""
+    since = time.time()
+    (launch or away)(name, *words)
+    job = newest_job(name, since=since)
+    while not job and not launch and time.time() - since < APPEAR_S:        # through systemd it is recorded a moment later
+        time.sleep(0.25)
+        job = newest_job(name, since=since)
+    return {**({"task": job["id"]} if job else {}), "parking": "requested",
+            "note": "not parked yet: get_night_state's `parking` says when it is, or that it is not and why"}
+
+
+PARKED = ("emergency park: parked at home", "night end: parked (")
+NOT_PARKED = ("NOT parked", "park FAILED", "not parked", "park NOT asked")
+
+
+def parking():
+    """How the last park or night's end asked for by itself stands, by its own words: requested, in progress, parked (the mount said so), not
+    parked and why, or nothing to park. None when a chat has moved the telescope, or a night was started, since."""
+    job = newest_job("park", "night-stop", since=time.time() - ARMED_H * 3600)
+    if not job:
+        return None
+    at = job.get("started") or job.get("queued") or 0
+    if max(left().get("at") or 0, began(records.read(RUNNING, empty=None) or {"started": 0})) > at:
+        return None
+    said, how, why = lines_of(job), "in progress", None
+    bad = next((line for line in reversed(said) if any(w in line for w in NOT_PARKED)), None)
+    if any(w in line for line in said for w in PARKED):
+        how = "parked"
+    elif bad:
+        how, why = "not parked", bad
+    elif any("nothing to park" in line for line in said):
+        how, why = "nothing to park", next(line for line in reversed(said) if "nothing to park" in line)
+    elif job["phase"] == "queued":
+        how = "requested"
+    elif over(job):
+        how, why = "not parked", said[-1] if said else "it ended without a word"
+    return {"state": how, "task": job["id"], **({"why": why.strip()[-300:]} if why else {}),
+            "asked_at": datetime.fromtimestamp(at).astimezone().isoformat(timespec="minutes")}
 
 
 def past_a_limit(at, ahead_s=0, low_too=True):
@@ -646,8 +748,8 @@ def no_fault():
                "MOUNT_NOT_MOVING")
 
 
-def watched(begin, going_home=False):
-    """Before a chat moves it: kept, and hold() running. Refused if that will not start, or would not be started again if it were lost, as
+def watched(begin, going_home=False, hours=None):
+    """Before a chat moves it: kept, and hold() running, `hours` being how long it was asked to be left tracking (HOLD_S without). Refused if that will not start, or would not be started again if it were lost, as
     then nothing would stop the telescope."""
     need_guard()
     with records.locked(FOLDER / "left.json"):
@@ -655,7 +757,7 @@ def watched(begin, going_home=False):
             no_fault()
         before = left()
         fault = {} if before.get("closed") else {k: before[k] for k in FAULT_KEYS if before.get(k)}
-        records.write(FOLDER / "left.json", {"at": time.time(), **fault})
+        records.write(FOLDER / "left.json", {"at": time.time(), **({"hours": min(hours, TRACK_H)} if hours else {}), **fault})
     for _ in range(20):
         got = begin("hold", ["nightorder", "hold"], kind="service")
         if not (got.get("already") and before.get("closed")):
@@ -951,9 +1053,10 @@ class Hold:
                             self.keep_elsewhere()
                 if not why and schedule.night_ended_since(self.mark) and not schedule.night_ended_since(time.time() - PARKING_S):
                     why = "the night has ended and it was not parked"
-        if not why and (self.others_now or now - self.since < HOLD_S):
+        unasked = (kept.get("hours") or HOLD_S / 3600) * 3600
+        if not why and (self.others_now or now - self.since < unasked):
             return None
-        why = why or f"nothing has been asked of it for {HOLD_S / 3600:g} hours"
+        why = why or f"nothing has been asked of it for {unasked / 3600:g} hours"
         if mount.owner():                           # a command has it: that one's to stop, unless it leaves it past a limit
             self.past = (self.past or now) if limit else None
             return self.stopped_for(why, now, "another command") if limit and now - self.past >= self.grace(why) else None
@@ -1013,7 +1116,7 @@ def at_work():
 
 def hold(say=print, sleep=time.sleep, look=None, do=ty, clock=time.time):
     """A chat points the telescope and is closed: nothing else would stop it tracking into the tripod, the ground or the morning's Sun
-    (the night-end guard ends only a night that has imaged). Two hours with nothing more asked of it, or a limit reached, and it is sent
+    (the night-end guard ends only a night that has imaged). Two hours, or those asked for, with nothing more asked of it, or a limit reached, and it is sent
     home. It ends when the telescope is seen still, and not before. One that somebody else pointed is only stopped, at a limit."""
     import schedule
     its = Hold(look or schedule.mount_state, do, clock, sleep)
@@ -1060,6 +1163,38 @@ ASKED = ("parked or stopped because somebody asked, not by a fault: it is over. 
          "resume only if the person asks to go on")
 
 
+def phase_of(on, stopped, steps_):
+    """(the night's state in one word, and why where it is not going on)."""
+    import schedule
+    if stopped:
+        if (step := failed_step(on, steps_)[0]):
+            return "failed", f"{step['label']} failed. {FAULT}"
+        why = never_began(on, steps_)
+        return ("failed", f"it did not start: {why}. Put that right, then resume or start it again") if why else ("stopped", ASKED)
+    if schedule.load().get("paused"):
+        return "paused", None
+    if any(s["status"] == "running" for s in steps_):
+        return "running", None
+    if never_ran(on, steps_):
+        return "starting", None
+    return "waiting", None
+
+
+def never_ran(on, steps_):
+    """Whether no step has begun since the night was set going. An earlier plan's, left out as this one took its place, is not one."""
+    return not any((s.get("started") or 0) >= began(on) or s["status"] in ("done", "failed") and (s.get("finished") or 0) >= began(on) for s in steps_)
+
+
+def last_night():
+    """The night this started that has ended since: completed (its own end reached, and parked), or ended. None while one is going."""
+    import schedule
+    kept = records.read(RUNNING, empty=None) or {}
+    if not kept or not schedule.night_ended_since(kept["started"]):
+        return None
+    end = next((s for s in reversed(schedule.load()["steps"]) if s["label"] == "Night's end"), {})
+    return {"plan": kept["plan"], "state": "completed" if end.get("status") == "done" else "ended"}
+
+
 def state(now=None):
     import schedule
     now = now or time.time()
@@ -1068,15 +1203,19 @@ def state(now=None):
     kept = {} if unarmed(now, moving=False) else records.read(ARMED, {})
     single = unarmed(now, single=True) is None
     fault = {} if left().get("closed") else left()
+    steps_ = schedule.load()["steps"]
+    phase, because = phase_of(on, stopped, steps_) if on else (None, None)
+    parks, last = parking(), last_night()
     return {"armed": why is None, "why_not": why, **({"armed_for_a_trial": ", ".join(TRIAL)} if single and why else {}),
             **({"telescope_not_stopped": fault["problem"]} if fault.get("problem") else {}), "camera_armed": unarmed(now, moving=False) is None,
             "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept.get("until") else None,
             **({"armed_standing": True} if kept.get("standing") else {}),
-            "running": on and {"plan": on["plan"], "by": on["by"], "paused": bool(schedule.load().get("paused")),
-                               **({"stopped": FAULT if failed_step(stopped, schedule.load()["steps"])[0] else ASKED} if stopped else {}),
+            **({"parking": parks} if parks else {}), **({"last_night": last} if last else {}),
+            "running": on and {"plan": on["plan"], "by": on["by"], "state": phase, "paused": bool(schedule.load().get("paused")),
+                               **({"stopped": because} if because else {}),
                                "steps": [{"what": s["label"], "minutes": s["minutes"], "status": s["status"],
                                           **({"why": s["why"]} if s.get("why") else {})}
-                                         for s in schedule.load()["steps"]
+                                         for s in steps_
                                          if s["status"] in OPEN or (s.get("finished") or 0) >= on["started"]]}}
 
 

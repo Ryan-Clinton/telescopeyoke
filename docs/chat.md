@@ -68,7 +68,7 @@ chat has moved a real telescope. The dates and figures are in
 | A nova patrol; following a star; measuring one | ✅ ChatGPT | ✅ partly |
 | The Moon; the skyline; mirrors; slack in Dec; pointing | ✅ one chat each | varies |
 
-Of 117 tools, all have been asked for in a real chat: 114 answered, and 3 were refused for a good reason ([which](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
+There are 119 tools. Of the 117 there were on 31 December, all were asked for in a real chat: 114 answered, and 3 were refused for a good reason ([which](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
 **On a real telescope so far**, chats have only asked: the sky, the guiding, tonight's plan, the
 imaging run, the kit, calibration frames and results. A ChatGPT and a Claude chat each asked the author's telescope about
@@ -93,16 +93,20 @@ It is on the `main` branch, not in release 0.5.0.
 
 ## Connect a chat
 
-On Ubuntu, the application's Welcome screen (`./ty app`, "Work it from Claude or ChatGPT") does this page's link, code, permission and arming with
-buttons. On Windows the same link starts, stops and is kept going, and has not yet carried a chat there; the guard that sees a telescope home
-is there too (`.\ty schedule guard --install`), not yet run on Windows. The same by command:
+On the telescope's computer, open the application and go to the Welcome screen, "Work it from Claude or ChatGPT". It has a button for each step:
 
-1. On the telescope's computer: `./ty chatlink on https://YOUR-RELAY`. It asks for this rig's key, which whoever runs
-   the relay gives you.
-2. In the chat, add a custom connector (Claude: Settings, Connectors, Add custom connector; ChatGPT: Plugins, Add, Add custom MCP
-   server) with the address `https://YOUR-RELAY/mcp` and sign-in by OAuth.
-3. A page asks for a one-time code. On the telescope's computer run `./ty chatlink code`, type the code there and choose
-   Allow. Only do that on a page your own chat has just opened.
+1. **Link** this telescope to the relay. It asks for the key that whoever runs the relay gives you.
+2. **In the chat,** add a custom connector (Claude: Settings, Connectors, Add custom connector; ChatGPT: Plugins, Add, Add custom MCP
+   server) with the address `https://YOUR-RELAY/mcp` and sign-in by OAuth. A page asks for a one-time code: the Welcome screen
+   gives it. Type it there and choose Allow, only on a page your own chat has just opened.
+3. **Let that chat act,** once ([what that means](#permission-and-arming)).
+4. **Arm the telescope:** for one night, or once for every night it is outside. After that you need not come back to this computer for it.
+
+The buttons are tried on Ubuntu. On Windows the same link starts, stops and is kept going, and has not yet carried a chat there; the guard that sees a
+telescope home is there too (`.\ty schedule guard --install`), not yet run on Windows.
+
+By command, for a computer with no screen: `./ty chatlink on https://YOUR-RELAY`, `./ty chatlink code`, then the two under
+[Permission and arming](#permission-and-arming).
 
 Claude allows custom connectors on every plan, one on Free. ChatGPT Plus has them too (seen on 30 December 2026). Both were
 tried in a browser; neither on a phone.
@@ -123,7 +127,7 @@ Connecting lets a chat ask. Two more things, done at the telescope's computer an
 
 Within that, a chat needs no approval for each step. It cannot pass a limit: height, the Sun, the meridian, one command
 moving the mount at a time and the camera's slow cooling are the code's, whoever asks. Stopping and parking need no arming.
-It cannot change your site, the mount's link or speed, or the programs used. Pointed somewhere and forgotten, the telescope is sent home after two hours,
+It cannot change your site, the mount's link or speed, or the programs used. Pointed somewhere and forgotten, the telescope is sent home after two hours (or as long as you ask for, up to 12),
 and stopped at its limits whoever pointed it, by its own computer: [if that computer dies](development/night-from-a-chat.md#if-the-telescopes-own-computer-dies), nothing on it can.
 Who may do what: [the design](development/night-from-a-chat.md#who-may-do-what).
 

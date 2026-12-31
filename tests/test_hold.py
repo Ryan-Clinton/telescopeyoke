@@ -64,6 +64,13 @@ def test_left_tracking_it_is_sent_home(inside, monkeypatch):
     assert did == ["home", "stop"] and hours < 0.1 and "stopped where it is" in inside["told"][1]
 
 
+@pytest.mark.parametrize("asked, least", [(6, 6), (0.5, 0.5), (None, 2)])
+def test_it_stays_as_long_as_was_asked(inside, asked, least):
+    nightorder.watched(lambda *a, **k: {}, hours=asked)
+    _, did, hours = held([at()])
+    assert did == ["home"] and least <= hours < least + 0.2 and f"for {least:g} hours" in inside["told"][0]
+
+
 def test_one_that_cannot_be_stopped_is_never_called_safe(inside):
     """Tried at every look for as long as it takes, told again as time passes, kept as an open fault; and over only when it is seen still."""
     now, seen = [0.0], []

@@ -33,6 +33,8 @@ def night(tmp_path, monkeypatch):
     monkeypatch.setattr(nightorder, "in_the_way", lambda targets, now: [])
     monkeypatch.setattr(jobs, "look_all", lambda now=None: kit.get("jobs", []))
     kit["told"], kit["launched"] = [], []
+    monkeypatch.setattr(nightorder, "UP_S", 0)          # nothing really comes up here to be waited for
+    monkeypatch.setattr(nightorder, "APPEAR_S", 0)
     monkeypatch.setattr(nightorder, "tell", kit["told"].append)
     kit["launch"] = lambda name, *words: kit["launched"].append(words)
     monkeypatch.setattr(nightorder, "away", kit["launch"])
@@ -240,7 +242,7 @@ def test_a_night_stopped_by_a_fault_goes_on_with_what_failed(night):
     schedule.mark_id(steps[0]["id"], status="done", finished=time.time())
     schedule.mark_id(steps[1]["id"], status="failed", started=time.time(), finished=time.time())
     later = time.time() + 120               # the runner long gone
-    assert nightorder.state(later)["running"]["stopped"] == nightorder.FAULT and nightorder.current(later) is None
+    assert nightorder.state(later)["running"]["stopped"].endswith(nightorder.FAULT) and nightorder.state(later)["running"]["state"] == "failed" and nightorder.current(later) is None
     night["launched"].clear()
     nightorder.resume("a chat", now=later, launch=night["launch"])
     assert night["launched"] == [("schedule", "run")] and nightorder.current(later)
@@ -262,6 +264,61 @@ def test_a_fresh_plan_takes_the_place_of_a_night_stopped_by_a_fault(night):
     assert [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"] == ["Setup", "M51", "Night's end"]
 
 
+def job(tmp_path, name, phase, *said):
+    log = tmp_path / f"{name}.txt"
+    log.write_text("\n".join(said))
+    return {"id": f"J-{name}", "name": name, "phase": phase, "started": time.time(), "log": str(log), "command": ""}
+
+
+def test_a_night_whose_schedule_refuses_is_not_called_running(night, tmp_path, monkeypatch):
+    """31 December 2026: for its first minute it read as running, and after that as stopped because somebody asked."""
+    def refuses(*_):
+        night["jobs"] = [job(tmp_path, "schedule", "failed", "looking", "Not starting: the rain watch has made no look yet")]
+    monkeypatch.setattr(nightorder, "away", refuses)
+    monkeypatch.setattr(nightorder, "UP_S", 5)
+    number = plan("M33")
+    with pytest.raises(interface.Refusal, match="no look yet") as refused:
+        nightorder.start(number, "a chat")
+    assert refused.value.code_name == "NIGHT_NOT_STARTED" and not any("was started" in t for t in night["told"])
+    said = nightorder.state()["running"]
+    assert said["state"] == "failed" and "no look yet" in said["stopped"] and nightorder.current() is None
+    # put right: the same plan starts, the failed try still on record
+    assert not begin(number, night)["already"] and nightorder.state()["running"]["state"] == "starting"
+    schedule.mark_id(schedule.load()["steps"][0]["id"], status="running", started=time.time() + 1)
+    assert nightorder.state()["running"]["state"] == "running"
+
+
+@pytest.mark.parametrize("name, phase, said, state", [
+    ("park", "queued", [], "requested"),
+    ("park", "running", ["emergency park: going home now"], "in progress"),
+    ("park", "running", ["emergency park: going home now", "emergency park: parked at home"], "parked"),
+    ("park", "failed", ["emergency park: The scope is NOT parked: the mount would not go home."], "not parked"),
+    ("park", "failed", ["Traceback", "OSError: gone"], "not parked"),
+    ("night-stop", "running", ["night end: park asked"], "in progress"),
+    ("night-stop", "done", ["night end: parked (by the axis readouts)", "The telescope is parked"], "parked"),
+    ("night-stop", "failed", ["night end: park FAILED: no answer", "night end: NOT parked: tracking"], "not parked"),
+    ("night-stop", "done", ["night end: the kit is in: nothing to park"], "nothing to park")])
+def test_a_park_says_how_it_stands(night, tmp_path, name, phase, said, state):
+    night["jobs"] = [job(tmp_path, name, phase, *said)]
+    got = nightorder.state()["parking"]
+    assert got["state"] == state and got["task"] == f"J-{name}" and (state in ("not parked", "nothing to park")) == ("why" in got)
+    nightorder.records.write(nightorder.FOLDER / "left.json", {"at": time.time() + 2})
+    assert "parking" not in nightorder.state()              # a chat has moved it since
+
+
+def test_a_park_asked_for_gives_its_task(night, tmp_path, monkeypatch):
+    monkeypatch.setattr(nightorder, "away", lambda *_: night.update(jobs=[job(tmp_path, "park", "running")]))
+    got = nightorder.park("a chat")
+    assert got["task"] == "J-park" and got["parking"] == "requested"
+
+
+def test_darks_in_a_night_are_taken_as_asked(night):
+    got = nightorder.prepare({"targets": [{"target": "darks", "kind": "darks", "minutes": 1, "frames": 30, "exposure": 16, "gain": 800},
+                                          {"target": "M31", "minutes": 1}, {"target": "M33", "minutes": 1200, "frames": 5}]})
+    assert nightorder.command(got["targets"][0]) == ["./ty", "calibrate", "dark", "--gain", "800", "--exposure", "16", "--frames", "30"]
+    assert got["targets"][0]["minutes"] == 9 and len(got["targets"]) == 2 and "frames: not for image" in got["refused"][0]["why"]
+
+
 # From a chat
 
 def ask(name, link="abc", /, **arguments):
@@ -280,6 +337,17 @@ def test_a_permitted_chat_runs_a_night(chat):
     chatlink.permit("abc", True)
     number = json.loads(ask("prepare_night", targets=[{"target": "M33", "minutes": 60}])["result"]["content"][0]["text"])["data"]["plan"]
     assert not ask("start_night", plan=number)["result"]["isError"] and chat["launched"] == [("schedule", "run")]
+
+
+def test_a_chat_may_ask_for_what_the_night_controller_takes(chat):
+    chatlink.permit("abc", True)
+    one = mcp_server.NIGHT_TOOLS["prepare_night"][1]["targets"]
+    values = one["items"]["properties"]
+    assert one["maxItems"] == nightorder.TARGETS and set(values) == {"target", "minutes", "filter", "through_cloud", "kind", *nightorder.PICTURE, *nightorder.DARKS}
+    for key, limits in {"minutes": nightorder.MINUTES, **nightorder.PICTURE, **nightorder.DARKS}.items():
+        assert (values[key]["minimum"], values[key]["maximum"]) == limits
+    assert values["kind"]["enum"] == list(nightorder.KINDS)
+    assert not ask("prepare_night", targets=[{"target": "M33", "minutes": 1}] * 13)["result"]["isError"]
 
 
 def test_a_chat_that_only_reads_is_neither_shown_nor_given_them(chat):

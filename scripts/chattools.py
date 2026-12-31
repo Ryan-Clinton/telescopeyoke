@@ -397,8 +397,10 @@ TOOLS = {
     "set_mount_clock": ("camera", "Give the mount the time and place: first of all each evening. Moves nothing.", {}, [], ["mount", "settime"], "answer"),
     "record_home": ("camera", "Record that the tube is at its home position now (counterweight down, tube at the pole). Only on the person's word. Moves nothing.",
                     {}, [], ["mount", "sethome"], "answer"),
-    "go_to": ("move", "Point the telescope at a target and track it. centre plate-solves and puts it in the middle.",
-              {"target": text("a catalogue object, planet or bright star"), "centre": yes("solve and centre it")}, ["target"],
+    "go_to": ("move", "Point the telescope at a target and track it. centre plate-solves and puts it in the middle. With nothing more asked of it, it is sent "
+              "home after two hours, or after track_hours, and sooner at a limit.",
+              {"target": text("a catalogue object, planet or bright star"), "centre": yes("solve and centre it"),
+               "track_hours": number("how long to stay on it with nothing more asked, where the person wants longer or less than two", 0.25, 12)}, ["target"],
               lambda a: ["mount", "goto", target(a), *options(a, centre="--solve")], "dry task"),
     "point_at": ("move", "Point at a compass bearing and height, and hold there.", {"bearing": number("degrees", 0, 360), "height": number("degrees up", 20, 89)},
                  ["bearing", "height"], lambda a: ["mount", "point", f"{a['bearing']:g}", f"{a['height']:g}"], "dry task"),
@@ -771,7 +773,7 @@ def work(name, given):
         return answered(its, asking=TOOLS[name][0] in ("read", "look"))
     if TOOLS[name][0] == "move":
         import nightorder
-        nightorder.watched(begin, going_home=name == "go_home")
+        nightorder.watched(begin, going_home=name == "go_home", hours=given.get("track_hours"))
     return begin(f"chat-{name.replace('_', '-')}", its)
 
 
