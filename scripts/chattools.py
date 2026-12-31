@@ -474,7 +474,7 @@ WHY_NOT = {
     "Offered by mcp_server.py, as reading and as running a night": "agent tonight nightplan nightorder emergencypark livestate situation mcp_server chattools",
     "Another way to see or press the same things: a window, a page or a server": "app console serve liveview steer live alpaca watch focusdial tour tabbypage companion bigwindows",
     "Run by the commands and services that are offered, never asked for alone": (
-        "activity records runwatch nightafter ekos difference depth reference realbogus forced compare solve refocus guidecam usbpower stitch cameras "
+        "activity records existing runwatch nightafter ekos difference depth reference realbogus forced compare solve refocus guidecam usbpower stitch cameras "
         "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners "
         "process ladder dispatch objective obligations usbguard rain"),
     "Software development and its tests, which the owner left out": (
