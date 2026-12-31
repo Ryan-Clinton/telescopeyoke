@@ -1254,6 +1254,8 @@ const SECTIONS = { skycam: "Security camera", site: "Where the telescope is", ho
                    solver: "Plate solver", webcam: "Webcam", indi: "INDI", filterwheel: "Filter wheel",
                    imaging: "Camera in use", "cameras.183m": "Camera: the 183M" };
 
+const settingIn = (input) => input.dataset.kind === "yesno" ? input.checked : input.value;
+
 async function loadSettings() {
   const reply = await ask("/api/settings");
   if (!reply.ok) return;
@@ -1274,6 +1276,7 @@ async function loadSettings() {
                             min: f.min, max: f.max, placeholder: f.optional ? "blank: the usual" : "" });
     }
     input.dataset.kind = f.kind;
+    input.dataset.was = settingIn(input);
     parts.push(el("label", { for: id, text: f.label }), input, el("span", { class: "help", text: f.help }));
   }
   fill(form, parts);
@@ -1295,8 +1298,9 @@ function drawSettings() {
 async function saveSettings() {
   const values = {};
   for (const input of $("settings-form").querySelectorAll("[name]")) {
-    values[input.name] = input.dataset.kind === "yesno" ? input.checked : input.value;
+    if (String(settingIn(input)) !== input.dataset.was) values[input.name] = settingIn(input);      // only what was changed: a row left alone is not theirs to be told off about
   }
+  if (!Object.keys(values).length) { $("settings-wrong").hidden = true; return notice("Nothing had changed."); }
   const reply = await ask("/api/settings", { values });
   $("settings-wrong").hidden = reply.ok;
   if (!reply.ok) { $("settings-wrong").textContent = reply.errors[0].message; return notice("The settings were not saved.", "failed"); }

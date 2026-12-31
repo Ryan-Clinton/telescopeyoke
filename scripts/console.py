@@ -1112,7 +1112,7 @@ class Handler(BaseHTTPRequestHandler):
         in_use = config._merged(written)
         changes, wrong = {}, []
         for name, value in given.items():
-            section, _, key = str(name).partition(".")
+            section, _, key = str(name).rpartition(".")      # a camera's own table has a dot in its name: cameras.183m
             try:
                 value = config.checked(section, key, value)
             except ValueError as problem:
@@ -1120,7 +1120,7 @@ class Handler(BaseHTTPRequestHandler):
                 continue
             # Only what differs from the value in use is written, so saving
             # does not fill the file with defaults.
-            before = (written if value is None else in_use).get(section, {}).get(key)
+            before = config.section_of(written if value is None else in_use, section).get(key)
             if before != value:
                 changes[(section, key)] = value
         if wrong:

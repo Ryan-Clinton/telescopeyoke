@@ -536,7 +536,7 @@ SETTINGS = (
      {"choices": ["youtube", "twitch", "youtube+twitch", "custom"]}),
     ("stream", "owner", "Your name on the stream", "text",
      "Shown beside what you type when your conversation with Claude is on the stream "
-     "(./ty stream conversation this).", {}),
+     "(./ty stream conversation this).", {"optional": True}),
     ("stream", "conversation", "Show the conversation", "yesno",
      "Puts what you type to Claude and what it answers on the stream, from the observing session only.", {}),
     ("stream", "focus_tones", "Focus tones on the stream", "yesno",
