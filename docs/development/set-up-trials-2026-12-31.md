@@ -66,6 +66,24 @@ Four turns (one cut off by our guard and gone on with) and a restart.
 
 **Not shown:** any frame, the mount moving, the focus motor's kind.
 
+### 4. The same new person, with Codex
+
+A clean Ubuntu again and the same words, 07:22 to 07:54, then Claude Code taking over.
+
+| Part | Result |
+|---|---|
+| What is there | As in the third run, both serial adapters called possible, not known |
+| The seller's warning | Kept at once, the camera's driver left out. It set the warning beside the fault recorded here, and said a real electrical fault is still possible |
+| Software | `install.sh` alone, on one yes, about 23 minutes, much of it one download of 390 MB from a slow site. Run again, it said what was there and changed nothing |
+| Settings | The town and the 150P. The mount's and focuser's leads were set to match nothing until known: their numbers had changed places over the restart, which it saw |
+| Weather | Forecasts, seeing, airports, rain radar |
+| What to photograph | M81 first, up all night and small enough for the camera's view; M31's width against the view said rightly |
+| First try | The demo, only on the third turn |
+| Kept | The same before and after a restart |
+| To another agent | Claude gave the kit, the warning, the wish and what was left, and asked one thing, whether there is a coma corrector, before putting the kit in the settings |
+
+**Not shown:** as in the third run. Codex left the mount and camera in the settings for later, though the owner had read their labels out.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -79,6 +97,8 @@ Four turns (one cut off by our guard and gone on with) and a restart.
 | Closing the window always tells the mount to stop, and with no mount's lead there it told `/dev/ttyUSB0`, there the focuser's lead. Codex saw it | `host.py`: a port the system can name as something else is never guessed |
 | A picture of two galaxies in one frame was in the plan and not in the outlook | `48b4a289` |
 | Weather services tried while their tools were still installing: the rain radar "could not be read (IndexError)" (tried again here, not there) | `rain.py` |
+| The star database said FAILED before its download began, and nothing of its size (the new words not yet seen in an install) | `install.sh` |
+| `./install.sh --plan --weather` answered that there is no such option; and the set-up page went on saying the rain radar did not answer after its tools were in, until the services were tried again (the page still does; the installer now says to try them) | `install.sh` |
 | An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. Costs a minute; **not mended**, as it is one of the telescope's guards | `.claude/hooks/guard.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.

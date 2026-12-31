@@ -60,6 +60,7 @@ if [ "${1:-}" = "--weather" ]; then
     echo "Done. Rain (UK, no account):  ./ty rain"
     echo "Cloud mask, once, with a free EUMETSAT account:  ./ty services connect eumetsat"
     echo "then:  ./ty clouds --approach"
+    echo "What answers now, and what is kept as answering:  ./ty services test"
     exit 0
 fi
 
@@ -75,6 +76,7 @@ for option in "$@"; do
         --plan) plan=true ;;
         --no-window) window=() ;;
         --stars|--camera|--guiding|--pictures|--ekos) extras+=("${option#--}") ;;
+        --weather) echo "Ask for --weather by itself. It adds Python libraries (requirements-weather.txt) in a folder of their own, cache/weather-venv, and nothing to the system." >&2; exit 2 ;;
         --all) extras=(stars camera guiding pictures ekos) ;;
         *) echo "Not an option of this installer: $option (they are at the top of install.sh)" >&2; exit 2 ;;
     esac
