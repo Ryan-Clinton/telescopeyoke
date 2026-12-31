@@ -52,17 +52,17 @@ In Ekos the weather is then a warning: a job that is due waits, one that runs go
 
 | What | On the laptop | In the private repository `Ryan-Clinton/kstars-bolt-guide` |
 |---|---|---|
-| Piece 1, six commits on KStars `34915ba` | `~/kstars-dev/sky/kstars`, `refocus-wait-for-stars` (`3f4b194e5`) | the same name |
+| Piece 1, six commits on KStars `34915ba` | `/mnt/storage/kstars-dev/sky/kstars`, `refocus-wait-for-stars` (`3f4b194e5`) | the same name |
 | Piece 2, on top of it | `capture-needs-stars` (`0923b6adc`) | the same name |
 | A test of KStars's own: a job waits out a weather warning | `weather-warning-test` (`69631171a`) | the same name |
 | The joint test: camera's file, Weather Watcher, Ekos. Ours only, not to be sent: it needs our driver | `weather-watcher-try` (`718f327fc`) | the same name |
-| Piece 4 | `~/kstars-dev/sky/indi`, `weather-watcher-max-age` (`a7c7295`) | the same name, as patches and whole files |
-| Manual pages, KStars's and INDI's | `~/kstars-dev/sky/docs` (`ekos-refocus-wait-for-stars`, `ekos-capture-needs-stars`), `~/kstars-dev/sky/drivers-docs` | `skycam-papers`, `*.bundle` (`git fetch FILE.bundle BRANCH`, in a clone of theirs) |
+| Piece 4 | `/mnt/storage/kstars-dev/sky/indi`, `weather-watcher-max-age` (`a7c7295`) | the same name, as patches and whole files |
+| Manual pages, KStars's and INDI's | `/mnt/storage/kstars-dev/sky/docs` (`ekos-refocus-wait-for-stars`, `ekos-capture-needs-stars`), `/mnt/storage/kstars-dev/sky/drivers-docs` | `skycam-papers`, `*.bundle` (`git fetch FILE.bundle BRANCH`, in a clone of theirs) |
 | The programs that ran the trials, the settings' picture, every look kept | `cache/skycam-compare/`, `cache/skycam*.jsonl` | `skycam-papers`, `trial/` and `records/` |
 
-To build: KStars's tests, `KSTARS_DEV=~/kstars-dev/sky KSTARS_APP=~/kstars-dev/app ./ty kstarsdev build TEST` (about seven minutes from nothing); run one with
+To build: KStars's tests, `KSTARS_DEV=/mnt/storage/kstars-dev/sky KSTARS_APP=~/kstars-dev/app ./ty kstarsdev build TEST` (about seven minutes on the SSD, 35 from nothing on the spinning drive with the laptop busy); run one with
 `python3 cache/skycam-compare/uitest.py PROGRAM FUNCTION`, never two at once. INDI's: `bash cache/skycam-compare/indibuild.sh`.
-The build folders are not kept: they are large and quick to make again.
+All of it is on the spinning drive since 31 December 2026, to leave the SSD room; `test_starcountmonitor` was built and passed there. That KStars build is kept (`kstars/build-testing`), INDI's is not.
 
 ## Before anything is offered
 

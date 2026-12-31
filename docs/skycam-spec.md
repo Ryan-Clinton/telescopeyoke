@@ -142,7 +142,7 @@ Each phase is used only once it is proven. The cracked lens and the short record
 ## The pieces for Ekos
 
 Each is a change of its own that is useful alone, off by default, and written to KStars's rules from its first line ([the list](development/offering-to-kstars.md)). They are made in a copy apart from the live
-KStars and from the other pieces (`~/kstars-dev/sky`).
+KStars and from the other pieces (`/mnt/storage/kstars-dev/sky`).
 
 1. **A refocus waits while the stars are gone** (branch `refocus-wait-for-stars`; written 28 December 2026, its tests and what is owed: [ekos-sky-test.md](development/ekos-sky-test.md), A4 to A6 and S9). Ekos starts an autofocus that is due whatever the sky does, and one that fails aborts the capture. It
    counts the stars in each picture already and uses them for nothing. With this, a refocus waits while a light frame has fewer than half the stars usual for the same target, filter and exposure, and goes with
