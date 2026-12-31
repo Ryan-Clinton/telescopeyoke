@@ -65,16 +65,18 @@ def folder_name(name):
 
 def cores():
     """Physical processor cores. Image work gains little from the extra
-    logical threads, so the worker count follows the real cores."""
+    logical threads, so the worker count follows the real cores: those this
+    program is allowed, where it was given some of them only."""
+    allowed = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 2
     try:
         text = Path("/proc/cpuinfo").read_text(encoding="utf-8")
         found = {(block.split("physical id")[1].split("\n")[0], block.split("core id")[1].split("\n")[0])
                  for block in text.split("\n\n") if "core id" in block}
         if found:
-            return len(found)
+            return min(len(found), allowed)
     except (OSError, IndexError):
         pass
-    return max(1, (os.cpu_count() or 2) // 2)
+    return max(1, min((os.cpu_count() or 2) // 2, allowed))
 
 
 def end_with_parent():
