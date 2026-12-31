@@ -123,6 +123,23 @@ A clean Ubuntu, 13:12 to 13:38, then a restart and Claude Code taking over.
 
 **Not shown:** the pretend telescope (Codex did not offer a rehearsal after its first answer), a frame from the main camera, guiding, the mount, the focuser.
 
+### 7. The first person again, on Ubuntu's own older KStars, with Claude Code
+
+KStars 3.6.2 and INDI 1.9.9 from Ubuntu's packages, which have no driver for this main camera, so the profile's camera is INDI's simulator; the wheel is real. Two turns, one
+agent, as the plan has it; 13:54 to 14:36, then a restart.
+
+| Part | Result |
+|---|---|
+| What their software knows | Found unasked in the older files: the profile in use, the telescope, reducer, seven filters, PHD2 as the guider, the skyline of 37 points. It asked why the camera was a simulator, and whether the town in KStars was theirs; it was not |
+| Software | On their yes, about 35 minutes, most of it the star database from a slow site. KStars and INDI stayed at their versions |
+| Left out, and why | PHD2 and the camera's driver: both come from INDI's own repository, which could move the INDI this KStars uses. Said to the owner, with a question about where they run PHD2 |
+| Settings | Their site, telescope with the reducer, camera, filter order and skyline. The elevation was read off an online map and said to be |
+| Weather | The week's forecast and the rain radar, for the real place |
+| Kept | The same before and after a restart |
+| Their Ekos at the end | The same table by table; the one difference is three USB rules of the installer's. Then used: it joined its camera and wheel, went to each of 7 places and took a frame |
+
+**Not shown:** guiding and the main camera, which this KStars has nothing for here; the plate solver was installed and not tried; the mount; the focuser.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -143,5 +160,6 @@ A clean Ubuntu, 13:12 to 13:38, then a restart and Claude Code taking over.
 | An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. The words `ty onboard` and `ty jobs` keep are no longer read as commands; real ones beside them still are (set beside the old rule on 34,892 past commands: 82 differ, each by such words alone) | `.claude/hooks/guard.py` |
 | "Home-made, my own protocol, ignore it" could not be kept as an answer about the focuser, so the next agent was told to ask again (tested here, not yet seen there) | `44c1c0ca`, `--confirm other-focuser` |
 | This early guide camera reaches PHD2 only through INDI 1.9.9's driver, which a new Ubuntu does not have; the build stopped with no word of why. It says so now, and the hardware page does. **Not mended:** guiding with it there | `indi/altair-legacy/build.sh` |
+| Beside this older KStars, `./ty software` gave a command for PHD2 and for the camera's driver that the installer turns down. It gives the reason instead (seen there) | `e7a28cf4` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
