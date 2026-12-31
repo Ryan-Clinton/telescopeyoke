@@ -14,9 +14,9 @@ Close the chat, or lose the internet, and it carries on and parks.
 > up indoors and turned its filter wheel. **No chat has moved a real mount yet.**
 > [Capability by capability](#what-has-been-shown).
 
-| [![ChatGPT runs a full astrophotography night](films/thumbnail-chatgpt.jpg)](https://youtu.be/5XQP1QO0dFA) | [![Claude hunts a star hidden in a galaxy](films/thumbnail-claude.jpg)](https://youtu.be/ipQSZJKLrsA) |
+| [![ChatGPT runs a full astrophotography night](films/thumbnail-chatgpt.jpg)](https://youtu.be/MKL0fb5AXSA) | [![Claude hunts a star hidden in a galaxy](films/thumbnail-claude.jpg)](https://youtu.be/dzYduzrytjI) |
 |---|---|
-| ▶ [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) | ▶ [Could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA) |
+| ▶ [ChatGPT runs a full astrophotography night](https://youtu.be/MKL0fb5AXSA) | ▶ [Could Claude find a star hidden in a galaxy?](https://youtu.be/dzYduzrytjI) |
 
 *Edited demonstrations, on the telescope simulator. The pictures below are from them.*
 

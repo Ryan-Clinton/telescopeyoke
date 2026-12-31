@@ -7,9 +7,9 @@ Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
 **[Operate it from Claude or ChatGPT](docs/chat.md) · [Try the demo](#quick-start) · [First night](docs/first-night.md) · [KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
-| [![ChatGPT runs a full astrophotography night](docs/films/thumbnail-chatgpt.jpg)](https://youtu.be/5XQP1QO0dFA) | [![Claude hunts a star hidden in a galaxy](docs/films/thumbnail-claude.jpg)](https://youtu.be/ipQSZJKLrsA) |
+| [![ChatGPT runs a full astrophotography night](docs/films/thumbnail-chatgpt.jpg)](https://youtu.be/MKL0fb5AXSA) | [![Claude hunts a star hidden in a galaxy](docs/films/thumbnail-claude.jpg)](https://youtu.be/dzYduzrytjI) |
 |---|---|
-| ▶ [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) (4 min) | ▶ [Could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA) (4 min) |
+| ▶ [ChatGPT runs a full astrophotography night](https://youtu.be/MKL0fb5AXSA) (4 min) | ▶ [Could Claude find a star hidden in a galaxy?](https://youtu.be/dzYduzrytjI) (4 min) |
 
 ## A night, from one conversation
 
