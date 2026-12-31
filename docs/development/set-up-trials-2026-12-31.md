@@ -169,6 +169,7 @@ The same clean Windows. Two turns, 17:13 to 17:29.
 | What it is | The cameras and the wheel rightly; which serial adapter is which given as a guess, and said to be one |
 | The seller's warning | Neither camera opened, and the 12 V lead to stay out |
 | What to photograph | Sunday picked out of the week's forecast; M81, M82 and M33 by the hour, M82 first |
+| Kept | The same before and after a restart |
 
 **Not said:** that nothing there warns of rain yet. **Not shown:** the same as in run 8.
 
