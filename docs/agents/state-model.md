@@ -62,7 +62,8 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `PLATE_SOLVE_FAILED` | yes | Cloud, focus, or too few stars. Take a frame and look. |
 | `NO_USABLE_FRAMES` | yes | Every frame was rejected, too few stars to stack in any, or no flat was kept. |
 | `NO_SESSION` | no | No imaging run recorded yet. |
-| `NO_SKY` | yes | The horizon survey saw no open sky high up, or too little light reached the camera for flats: cap, cloud or exposure. |
+| `NO_SKY` | yes | The horizon survey saw no open sky high up, or too little light reached the camera for flats: cap, cloud or exposure; or the evening's setup had no stars by its time. |
+| `SETUP_STOPPED` | no | `./ty nightsetup` needs a person (the bolts, a lead, a fault twice over); the message says for what. The schedule does not try it again, tells the person and stops. |
 | `REMOTE_FAILED` | yes | The other computer given to `--on` could not be reached, or the work failed there. |
 | `INVALID_REQUEST`, `INTERNAL_ERROR` | no | Bad arguments; unexpected failure. |
 

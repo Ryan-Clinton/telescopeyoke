@@ -550,6 +550,13 @@ def adjustable(command, step_id):
     return [sys.executable, str(SOURCE), "backstop", "--kill-after", kill, step_id, seconds, "--", *command[4:]]
 
 
+def by_python(command):
+    """Its script started by this Python and not by the file's own mode: one committed without it failed every pretend
+    night at its first step (31 December 2026)."""
+    at = 4 if command[:1] == ["timeout"] else 0
+    return [*command[:at], sys.executable, *command[at:]] if command[at:] and command[at].endswith(".py") else command
+
+
 def backstop(step_id, seconds, command, sleep=time.sleep, kill_after=None):
     """Run `command`, and stop it as `timeout --signal=INT` would (exit 124)
     once `seconds`, plus whatever the step has been extended by since (its
@@ -1068,14 +1075,26 @@ def with_retry_first(steps):
 SCIENCE = ("shoot.py", "patrol.py", "starwatch.py", "lucky.py", "mosaic.py")
 
 
+def _runs(step, scripts):
+    import policy
+    command = policy.canonical(step.get("command") or [])
+    return any(Path(w).name in scripts for w in command[:2]) or policy.script_run(command) in scripts
+
+
+def is_science(step):
+    return _runs(step, SCIENCE)
+
+
+def is_setup(step):
+    return _runs(step, ("nightsetup.py",))
+
+
 def setup_hold(step, stage=None):
     """Why this step may not start yet, or None: a science step (an imaging
     run, a patrol, a star watch) waits until readiness.stage says the setup is
     done since the kit went out, or the owner waived what is missing. Setup
     and other steps (a sky watch, focus, polar, findhome) are never held."""
-    import policy
-    command = policy.canonical(step.get("command") or [])
-    if not any(Path(w).name in SCIENCE for w in command[:2]) and policy.script_run(command) not in SCIENCE:
+    if not is_science(step):
         return None
     if config.DEMO:
         return None
@@ -1310,7 +1329,7 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
                 # ./ty jobs can report on while it runs.
                 tracked = [sys.executable, str(config.SRC / "jobs.py"), "bg", f"step-{step['id']}", "--wait",
                            "--new", "the schedule's own start: it counts its tries itself",
-                           "--why", step["label"], "--", *adjustable(command, step["id"])]
+                           "--why", step["label"], "--", *adjustable(by_python(command), step["id"])]
                 done = start(tracked, env={**os.environ, "TY_SCHEDULED": "1", "TY_STEP_ID": step["id"],
                                            interface.REFUSAL_FILE: str(refused)})
             except Exception as error:
@@ -1370,6 +1389,19 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
             say(f"{datetime.now():%H:%M} {step['label']}: cloud ({cloud}); it goes again when stars show, until "
                 f"{step['until']}")
             continue
+        ended = step_refusal(step.get("started")) if not ok and is_setup(step) else None
+        if ended and ended["code"] == "NO_SKY":
+            # Cloud until its time: what waits on the setup can never start, and held it would keep this runner, and so the
+            # morning's guard, from ending the night.
+            gone = [s for s in load()["steps"] if s.get("status") == "queued" and is_science(s)]
+            for s in gone:
+                mark_id(s["id"], status="skipped", finished=time.time(), why="the setup had no clear sky")
+            say(f"{datetime.now():%H:%M} {step['label']}: {ended['message']}; left out: "
+                f"{', '.join(s['label'] for s in gone) or 'nothing'}. Nobody called")
+            continue
+        if ended and ended["code"] == "SETUP_STOPPED":      # it has made its own second tries
+            (call or fetch)(f"The telescope needs you: setup stopped, {ended['message']}")
+            return False
         if not ok and step.get("tries", 0) < RETRIES:
             # Tried again by itself before anyone is fetched: on 1 November 2026
             # the camera jammed on a transit, the person was called, and the

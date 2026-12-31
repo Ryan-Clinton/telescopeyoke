@@ -24,6 +24,7 @@ ERRORS = {
     "MOTION_LOCKED": (False, "A MOTION_LOCKED file blocks all movement; a person must remove it."),
     "HANDSET_NOT_ANSWERING": (True, "Check the handset is on, past its start-up screens, and the lead is in."),
     "HANDSET_NOT_SET_UP": (False, "Press ENTER through the handset's start-up screens, entering today's date."),
+    "SETUP_STOPPED": (False, "Do what the message says by hand, then ./ty nightsetup again: it goes on from there."),
     "HANDSET_NOT_SUPPORTED": (False, "This handset's firmware is not yet supported: see docs/mounts.md and report it."),
     "MOUNT_NOT_CONNECTED": (False, "Plug in the handset's serial lead."),
     "TARGET_UNKNOWN": (False, "Use a catalogue name such as M27, NGC 7000 or Vega."),
@@ -86,7 +87,7 @@ ERRORS = {
 
 # Refusals that cloud cannot cause: a step that ends on one of these is a
 # fault to be told, whatever the satellite shows (schedule.py's runner).
-NOT_CLOUD = {"MOTION_LOCKED", "HANDSET_NOT_ANSWERING", "HANDSET_NOT_SET_UP", "HANDSET_NOT_SUPPORTED",
+NOT_CLOUD = {"SETUP_STOPPED", "MOTION_LOCKED", "HANDSET_NOT_ANSWERING", "HANDSET_NOT_SET_UP", "HANDSET_NOT_SUPPORTED",
              "MOUNT_NOT_CONNECTED", "SLEW_TIMED_OUT", "GOTO_REFUSED", "MOUNT_NOT_MOVING", "MOUNT_IN_USE", "MOUNT_UNREACHABLE", "FOCUSER_NOT_MOVING",
              "FILTER_NOT_CONFIRMED", "CALIBRATION_MISSING", "CAMERA_BUSY", "CAMERA_NOT_CONNECTED", "SITE_NOT_SET",
              "NO_CONFIG"}

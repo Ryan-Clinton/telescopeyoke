@@ -56,6 +56,10 @@ class Stuck(Exception):
     """What this cannot put right itself, in words for the phone."""
 
 
+class Clouded(Stuck):
+    """No stars by the time it was given: nothing is wrong, and nobody is fetched."""
+
+
 def stage():
     import readiness
     return readiness.stage(cooled=False)        # the cooling goes on beside the rest: waited for last
@@ -213,7 +217,7 @@ class Setup:
             if "No clear sky before" not in said:
                 self.failed("the watch for stars", said)
             first = False
-        raise Stuck("no stars before the time it was given: the setup is not finished")
+        raise Clouded("no stars before the time it was given: the setup is not finished")
 
     def rest(self, seconds):
         self.sleep(max(1, min(seconds, self.end - self.clock())))
@@ -487,7 +491,12 @@ def main(argv=None):
         setup.run()
     except (Stuck, SystemExit) as why:          # SystemExit: a Refusal from what it calls itself
         setup.keep("stopped", str(why))
-        setup.phone(f"Setup stopped: {why}.")
+        if isinstance(why, Stuck):          # for the schedule's runner, which then knows not to try again
+            interface.note_refusal(interface.Refusal("NO_SKY" if isinstance(why, Clouded) else "SETUP_STOPPED", str(why)))
+        if os.environ.get("TY_SCHEDULED") and not isinstance(why, Clouded):
+            print(f"Setup stopped: {why}.")         # the runner tells the person, once
+        else:
+            setup.phone(f"Setup stopped: {why}.")
         return 1
     except KeyboardInterrupt:
         setup.keep("stopped", "stopped from outside")

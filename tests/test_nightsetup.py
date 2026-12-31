@@ -393,3 +393,47 @@ def test_after_a_power_cut_the_mount_is_stopped_before_anything_else():
     with pytest.raises(nightsetup.Stuck, match="could not be told to stop"):
         night.run()
     assert night.ran == ["mount stop"]
+
+
+def night_of(monkeypatch, tmp_path, code):
+    """The runner given a setup, a picture and the night's end, the setup ending on `code`: (steps run, said, called)."""
+    monkeypatch.setattr(schedule, "ENDED", tmp_path / "night.ended")
+    monkeypatch.setattr(schedule, "RUNNER", tmp_path / "runner.pid")
+    monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
+    monkeypatch.setattr(schedule.filepaths, "STEP_REFUSAL", tmp_path / "refusal.json")
+    monkeypatch.setattr(schedule, "rain_guard", lambda say=None: None)
+    monkeypatch.setattr(schedule, "keep_rain_watch", lambda say=None: None)
+    monkeypatch.setattr(schedule, "outdoor_unready", lambda plan=None: None)
+    monkeypatch.setattr(schedule, "wait_for_cooler", lambda *a: False)
+    monkeypatch.setattr(schedule, "lost_to_cloud", lambda since=None: None)
+    monkeypatch.setattr(schedule, "choosing", lambda cfg=None: False)
+    monkeypatch.setattr(schedule, "setup_hold", lambda step: "polar: not measured" if schedule.is_science(step) else None)
+    monkeypatch.setattr(schedule.disk, "words", lambda: None)
+    schedule.save({"steps": [{"id": n, "label": n, "minutes": 5, "status": "queued", "command": c, "not_before": None, "until": None}
+                             for n, c in (("Setup", ["./ty", "nightsetup"]), ("M45", ["./ty", "shoot", "M45"]),
+                                          ("End", ["./ty", "schedule", "end"]))]})
+    ran, said, called = [], [], []
+
+    def start(command, env):
+        if env["TY_STEP_ID"] == "Setup":
+            assert command[command.index("--why") + 3] == sys.executable        # never by the file's own mode
+        ran.append(env["TY_STEP_ID"])
+        if ran[-1] == "End":
+            (tmp_path / "night.ended").write_text(str(time.time() + 60))
+            return subprocess.CompletedProcess(command, 0)
+        monkeypatch.setenv(nightsetup.interface.REFUSAL_FILE, env[nightsetup.interface.REFUSAL_FILE])
+        nightsetup.interface.note_refusal(nightsetup.interface.Refusal(code, "the bolts need turning"))
+        return subprocess.CompletedProcess(command, 1)
+    schedule.run(say=said.append, sleep=lambda s: None, call=called.append, start=start)
+    return ran, said, called
+
+
+def test_a_setup_that_needs_hands_is_not_tried_again_and_the_person_is_told_why(monkeypatch, tmp_path):
+    ran, _, called = night_of(monkeypatch, tmp_path, "SETUP_STOPPED")
+    assert ran == ["Setup"] and len(called) == 1 and "bolts need turning" in called[0]
+
+
+def test_a_setup_clouded_out_leaves_out_the_pictures_and_still_ends_the_night(monkeypatch, tmp_path):
+    ran, _, called = night_of(monkeypatch, tmp_path, "NO_SKY")
+    assert ran == ["Setup", "End"] and not called
+    assert next(s for s in schedule.load()["steps"] if s["id"] == "M45")["status"] == "skipped"
