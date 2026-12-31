@@ -29,6 +29,7 @@ Both are done at the telescope's computer. A chat cannot do either.
 1. **Permit that chat, once:** `./ty chatlink status` shows its ID, then `./ty chatlink permit ID`.
 2. **Arm the telescope, each night:** `./ty nightorder arm`, with the tube at its home position and the telescope recorded as outside.
 
+For a first trial indoors, `./ty nightorder arm --trial` instead: one hour, single moves only, and the telescope stays recorded as indoors.
 Watch the first few moves of a new set-up from beside the mount, and know where its power switch is. To take it back: `./ty nightorder disarm`, or
 `./ty chatlink forbid ID`.
 
@@ -42,10 +43,13 @@ Watch the first few moves of a new set-up from beside the mount, and know where 
 
 - Point within 40° of the Sun, below 20°, or beyond the mount's safe reach, whoever asks.
 - Change your site, the mount's connection or speed, or which programs are used. Those are set at the telescope's computer.
-- Leave a telescope pointed and forgotten: with nothing asked for two hours, it goes home.
+- Leave a telescope pointed and forgotten: with nothing asked for two hours, it goes home. That is done by the telescope's computer.
 - See your conversation. It gets a tool's name and a few values.
 
 It does not watch the weather for you in the chat: a chat only answers when you speak to it. Rain is told to your phone, if you set that up.
+
+**If that computer itself crashes or loses power while the mount is tracking, the mount goes on turning** (15° an hour) until its own power goes: no
+program on a dead computer can stop it. Do not leave a tracking telescope for hours where you could not get to its power switch.
 
 ## When something is wrong
 

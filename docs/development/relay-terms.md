@@ -11,7 +11,7 @@ The connector lets you ask Claude or ChatGPT about your own telescope and, if yo
   camera only while you have armed it there. Take either back at any time: `./ty chatlink forbid`, `./ty nightorder disarm`.
 - **You are responsible for the telescope while it is armed.** Keep people, pets, leads and covers clear of it, watch the first moves of a new set-up, and
   know how to stop it by hand: the mount's own power switch. The software has limits for height, the Sun and the mount, but they rest on your site, clock
-  and home position being right.
+  and home position being right, and they stop with the telescope's computer: if that dies while the mount is tracking, only the mount's own power stops it.
 - **Do not rely on it for safety.** An AI can misread an answer, and a reading can be old. Look for yourself before leaving equipment out,
   and never point a telescope near the Sun, or look through one, on the word of a chat. A telescope left outside needs its own shelter from rain.
 - **Connect only a telescope that is yours**, or whose owner has agreed, and permit only a chat that is yours. Type a one-time code only on a page your own chat has just opened.

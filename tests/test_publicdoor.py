@@ -111,7 +111,7 @@ def test_what_a_permitted_chat_is_told_leaves_out_the_place(monkeypatch, log):  
     monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)
     said = {"ok": True, "data": {"lines": ["Nowhere Town at 54.95, -6.6043; focus 6.61, seen 54.9"], "at": 54.951, "fwhm": 2.45}}
     monkeypatch.setattr(chattools, "call", lambda *_: {"content": [{"text": json.dumps(said)}]})
-    got = json.loads(text(at_the_door("get_task", task="J1")))
+    got = json.loads(text(at_the_door("get_readiness")))
     assert "Nowhere" not in str(got) and "6.6043" not in str(got) and "54.95" not in str(got)
     assert "focus 6.61, seen" in got["lines"][0] and got["fwhm"] == 2.45
     said.update(ok=False, errors=[{"message": "Not started: x. Someone arms it: ./ty nightorder arm.", "advice": "Arm it: ./ty nightorder arm."}])
@@ -121,6 +121,35 @@ def test_what_a_permitted_chat_is_told_leaves_out_the_place(monkeypatch, log):  
 def test_an_error_of_nothing_is_not_taken_for_a_place_near_greenwich():
     said = ["(Each line is printed as it happens: read this command's output whole.)", "off by +0.0', 0.00", "at -0.0021"]
     assert publicview.unplaced(said, [51.4779, -0.0021]) == ["off by +0.0', 0.00", "at (place)"]
+
+
+def test_a_chat_reads_the_telescopes_work_and_not_the_rest_of_the_computers(monkeypatch, log):  # noqa: F811
+    import jobs
+    monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)
+    rows = [{"id": i, "name": n, "parent": p, "phase": "running", "log": "/none"} for i, n, p in (
+        ("1", "chat-go-to", None), ("2", "schedule", None), ("3", "shoot-M31", "2"), ("4", "focus", "3"), ("5", "backup-daily", None), ("6", "tax-return", "5"), ("7", "rainwatch", None))]
+    monkeypatch.setattr(jobs, "look_all", lambda now=None: rows)
+    monkeypatch.setattr(jobs, "look", lambda i, now=None: next(r for r in rows if r["id"] == i))
+    monkeypatch.setattr(jobs, "find", lambda name: next((r["id"] for r in rows if name in (r["id"], r["name"])), None))
+    assert [t["task"] for t in json.loads(text(at_the_door("get_tasks")))["tasks"]] == ["1", "2", "3", "4", "7"]
+    assert not refused(at_the_door("get_task", task="shoot-M31"))
+    for other in ("backup-daily", "6", "nothing"):
+        assert refused(at_the_door("get_task", task=other)) and "get_tasks lists them" in text(at_the_door("get_task", task=other))
+
+
+def test_how_the_setup_goes_is_told_without_what_is_near_the_telescope(monkeypatch, log):  # noqa: F811
+    monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)
+    monkeypatch.setattr(chattools, "answered", lambda *_, **__: {"done": 1, "of": 2, "steps": [{"step": "site", "done": True, "detail": "set", "now": True}],
+                                                                "services": [{"detail": "Some City Airport 42 km W"}], "found": {"usb": ["x"]}})
+    assert json.loads(text(at_the_door("get_setup_progress"))) == {"done": 1, "of": 2, "steps": [{"step": "site", "done": True, "detail": "set"}]}
+
+
+@pytest.mark.parametrize("said, sent", [
+    ("free on /mnt/storage/x: 338 GB", "free on (folder): 338 GB"), ("opened /dev/serial/by-id/usb-FTDI_AB12-if00-port0", "opened (folder)"),
+    ("mail a.person@example.org now", "mail (address) now"), ("api_key=abcd1234efgh", "api_key (hidden)"), ("Authorization: Bearer abc123def456", "Authorization: Bearer (hidden)"),
+    ("the key to a good focus is patience", "the key to a good focus is patience"), ("M31/20261231-015238, 12/14 kept", "M31/20261231-015238, 12/14 kept")])
+def test_what_no_answer_should_ever_hold(said, sent):
+    assert publicview.clean(said) == sent
 
 
 def test_an_answer_has_no_network_address():
@@ -153,9 +182,9 @@ def test_a_request_given_again_after_a_restart_is_not_done_twice(monkeypatch, lo
     again = ask("nudge_axis", "q1")
     assert ran == ["nudge_axis"] and refused(again) and "may or may not" in text(again)
     ask("nudge_axis", "q2")
-    ask("get_tasks", "q3")
-    ask("get_tasks", "q3")
-    assert ran == ["nudge_axis"] * 2 + ["get_tasks"] * 2
+    ask("get_readiness", "q3")
+    ask("get_readiness", "q3")
+    assert ran == ["nudge_axis"] * 2 + ["get_readiness"] * 2
 
 
 def test_the_reviewers_telescope_is_open_and_only_ever_a_pretend_one(monkeypatch):

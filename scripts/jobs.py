@@ -1670,7 +1670,7 @@ def prune(now=None):
 
 # ---------------------------------------------------------------- reading
 
-def look(job_id, now=None):
+def look(job_id, now=None, _again=True):
     """One job as it stands: its records, its phase, and why."""
     now = now or time.time()
     d = folder(job_id)
@@ -1700,8 +1700,10 @@ def look(job_id, now=None):
         phase = "waiting" if g.get("waiting") else "running"
     elif phase == "running" and p.get("own") and g.get("result") and not alive:
         phase = "failed" if str(g["result"]).startswith("failed") else "done"
-    elif phase == "running" and not p.get("pid") and supervised:
-        phase = "running"     # the launcher is starting it this moment
+    elif phase == "running" and supervised:
+        phase = "running"     # the launcher is starting it this moment, or is about to write down how it ended
+    elif phase == "running" and _again and (_read(d / "process.json", {}) or {}) != p:
+        return look(job_id, now, _again=False)      # it ended, and was written down, between the record being read and its process looked for
     else:
         phase = "vanished" if p or g else "unknown"
     j["phase"] = phase

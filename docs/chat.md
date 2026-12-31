@@ -108,11 +108,13 @@ Connecting lets a chat ask. Two more things, done at the telescope's computer an
 
 1. **Permit that one chat:** `./ty chatlink permit ID` (`./ty chatlink status` lists them; `forbid ID` takes it back).
 2. **Arm the night:** `./ty nightorder arm --until 06:00`. Without it a plan can be prepared and not started. It ends at that hour, when the
-   night ends, when the telescope is brought in, or when you turn it off.
+   night ends, when the telescope is brought in, or when you turn it off. For a first trial indoors, `./ty nightorder arm --trial`: one hour,
+   single moves only, no night.
 
 Within that, a chat needs no approval for each step. It cannot pass a limit: height, the Sun, the meridian, one command
 moving the mount at a time and the camera's slow cooling are the code's, whoever asks. Stopping and parking need no arming.
-It cannot change your site, the mount's link or speed, or the programs used. Pointed somewhere and forgotten, the telescope is sent home after two hours.
+It cannot change your site, the mount's link or speed, or the programs used. Pointed somewhere and forgotten, the telescope is sent home after two hours,
+by its own computer: [if that computer dies](development/night-from-a-chat.md#if-the-telescopes-own-computer-dies), nothing on it can.
 Who may do what: [the design](development/night-from-a-chat.md#who-may-do-what).
 
 **A chat answers when spoken to.** It does not wake because of cloud or watch a run. So the night waits, stops and parks by

@@ -95,9 +95,9 @@
   "annotations": {
    "title": "Start night",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
-   "openWorldHint": false
+   "openWorldHint": true
   }
  },
  "change_night": {
@@ -118,7 +118,7 @@
   "annotations": {
    "title": "Change night",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
    "openWorldHint": false
   }
@@ -150,7 +150,7 @@
   "annotations": {
    "title": "Pause night",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
    "openWorldHint": false
   }
@@ -166,9 +166,9 @@
   "annotations": {
    "title": "Resume night",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
-   "openWorldHint": false
+   "openWorldHint": true
   }
  },
  "stop_night": {
@@ -226,7 +226,7 @@
   "annotations": {
    "title": "Go to",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -258,7 +258,7 @@
   "annotations": {
    "title": "Point at",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -292,7 +292,7 @@
   "annotations": {
    "title": "Nudge axis",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -308,7 +308,7 @@
   "annotations": {
    "title": "Go home",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -324,7 +324,7 @@
   "annotations": {
    "title": "Stop mount",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
    "openWorldHint": false
   }
@@ -356,7 +356,7 @@
   "annotations": {
    "title": "Set mount clock",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -400,7 +400,7 @@
   "annotations": {
    "title": "Record where telescope is",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -416,9 +416,9 @@
   "annotations": {
    "title": "Set up night",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
-   "openWorldHint": false
+   "openWorldHint": true
   }
  },
  "get_readiness": {
@@ -461,7 +461,7 @@
   "annotations": {
    "title": "Measure polar alignment",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -477,7 +477,7 @@
   "annotations": {
    "title": "Help turn bolts",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -493,7 +493,7 @@
   "annotations": {
    "title": "Find true home",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -525,7 +525,7 @@
   "annotations": {
    "title": "Measure pointing",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -548,7 +548,7 @@
   "annotations": {
    "title": "Measure dec slack",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -617,7 +617,7 @@
   "annotations": {
    "title": "Survey skyline",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -681,7 +681,7 @@
   "annotations": {
    "title": "Remember landmark",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -705,7 +705,7 @@
   "annotations": {
    "title": "Turn to landmark",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -734,7 +734,7 @@
   "annotations": {
    "title": "Look around",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -766,7 +766,7 @@
   "annotations": {
    "title": "Autofocus",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -814,7 +814,7 @@
   "annotations": {
    "title": "Move focuser",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -954,7 +954,7 @@
   "annotations": {
    "title": "Image target",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -981,7 +981,7 @@
   "annotations": {
    "title": "Tell imaging run",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1011,7 +1011,7 @@
   "annotations": {
    "title": "Image moon or planet",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1043,7 +1043,7 @@
   "annotations": {
    "title": "Warm camera",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
    "openWorldHint": false
   }
@@ -1106,7 +1106,7 @@
   "annotations": {
    "title": "Guide here",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1140,7 +1140,7 @@
   "annotations": {
    "title": "Set guiding strength",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1183,7 +1183,7 @@
   "annotations": {
    "title": "Draw guiding",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1250,7 +1250,7 @@
   "annotations": {
    "title": "Take calibration frames",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1274,7 +1274,7 @@
   "annotations": {
    "title": "Stack run",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1298,7 +1298,7 @@
   "annotations": {
    "title": "Combine nights",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1357,7 +1357,7 @@
   "annotations": {
    "title": "Finish picture",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1427,7 +1427,7 @@
   "annotations": {
    "title": "Stop task",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": true,
    "openWorldHint": false
   }
@@ -1663,7 +1663,7 @@
   "annotations": {
    "title": "Free disk space",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1719,7 +1719,7 @@
   "annotations": {
    "title": "Change schedule",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -1861,7 +1861,7 @@
   "annotations": {
    "title": "Report candidate",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }
@@ -1962,7 +1962,7 @@
   "annotations": {
    "title": "Measure transit",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }
@@ -1992,7 +1992,7 @@
   "annotations": {
    "title": "Patrol field",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }
@@ -2046,7 +2046,7 @@
   "annotations": {
    "title": "Watch star",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }
@@ -2075,7 +2075,7 @@
   "annotations": {
    "title": "Measure star",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }
@@ -2099,7 +2099,7 @@
   "annotations": {
    "title": "Find variables",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }
@@ -2123,7 +2123,7 @@
   "annotations": {
    "title": "Search run",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }

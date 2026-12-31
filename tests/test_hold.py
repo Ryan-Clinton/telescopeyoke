@@ -21,23 +21,28 @@ def at(state="tracking", ra=5.0, dec=40.0):
     return {"state": state, "at_home": False, "ra_hours": ra, "dec_deg": dec}
 
 
-def held(looks, home=(True, ""), stop=(True, ""), then=lambda now: None):
+def held(looks, home=(True, ""), stop=(True, ""), then=lambda now: None, obeys=True):
     """hold() on a pretend clock: why it ended, what it did, and after how many hours. `looks`: the mount at each look, the last for ever,
-    or what to ask for it. `then`: called as time passes."""
-    clock, did = [0.0], []
-    looks = looks if callable(looks) else (lambda rest: lambda: rest.pop(0) if len(rest) > 1 else rest[0])(list(looks))
+    or what to ask for it, until a command that says it worked has it still. `then`: called as time passes."""
+    clock, did, stopped = [0.0], [], [False]
+    given = looks if callable(looks) else (lambda rest: lambda: rest.pop(0) if len(rest) > 1 else rest[0])(list(looks))
+
+    def look():
+        return at("stopped") if stopped[0] else given()
     if not nightorder.left():
         moved_by_a_chat()
 
     def do(*words):
         did.append(words[1])
-        return home if words[1] == "home" else stop
+        got = home if words[1] == "home" else stop
+        stopped[0] = got[0] and obeys
+        return got
 
     def sleep(seconds):
         clock[0] += seconds
         then(clock[0])
         assert clock[0] < 1e6, "it never ended"
-    why = nightorder.hold(say=lambda *_: None, sleep=sleep, clock=lambda: clock[0], do=do, look=looks)
+    why = nightorder.hold(say=lambda *_: None, sleep=sleep, clock=lambda: clock[0], do=do, look=look)
     return why, did, clock[0] / 3600
 
 
@@ -45,7 +50,7 @@ def held(looks, home=(True, ""), stop=(True, ""), then=lambda now: None):
 def inside(night, monkeypatch):  # noqa: F811
     """Well inside every limit, with nobody else at the mount."""
     monkeypatch.setattr(mount, "owner", lambda: None)
-    monkeypatch.setattr(nightorder, "past_a_limit", lambda now: None)
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda now, ahead=0: None)
     night["told"].clear()
     return night
 
@@ -53,18 +58,38 @@ def inside(night, monkeypatch):  # noqa: F811
 def test_left_tracking_it_is_sent_home(inside, monkeypatch):
     _, did, hours = held([at()])
     assert did == ["home"] and 2 <= hours < 2.2 and "sent home" in inside["told"][0] and nightorder.left()["closed"]
-    monkeypatch.setattr(nightorder, "past_a_limit", lambda now: "it is only 19 degrees up")
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda now, ahead=0: "it is only 19 degrees up")
     moved_by_a_chat(2.0)
     _, did, hours = held([at()], home=(False, "locked"))
     assert did == ["home", "stop"] and hours < 0.1 and "stopped where it is" in inside["told"][1]
 
 
-def test_one_that_does_not_answer_is_stopped_or_said_to_the_phone_once(inside):
-    _, did, hours = held([None])
-    assert did == ["stop"] and hours < 0.3
-    moved_by_a_chat(2.0)
-    _, did, hours = held([None], stop=(False, ""))
-    assert set(did) == {"stop"} and len(did) > 20 and hours < 2.5 and len(inside["told"]) == 2 and "Look at it" in inside["told"][1]
+def test_one_that_cannot_be_stopped_is_never_called_safe(inside):
+    """Tried at every look for as long as it takes, told again as time passes, kept as an open fault; and over only when it is seen still."""
+    now, seen = [0.0], []
+
+    def then(clock):
+        now[0] = clock
+        if clock == 10 * 3600:
+            seen.append((dict(nightorder.left()), nightorder.state()["telescope_not_stopped"], len(inside["told"])))
+    _, did, hours = held(lambda: None if now[0] < 20 * 3600 else at("stopped"), stop=(False, ""), then=then)
+    kept, said, told = seen[0]
+    assert not kept.get("closed") and "could not be stopped" in said and 4 <= told <= 7
+    assert set(did) == {"stop"} and len(did) > 400 and 20 <= hours < 20.1
+    assert "COULD NOT BE STOPPED" in inside["told"][0] and "is still now" in inside["told"][-1]
+    assert nightorder.left()["closed"] and "telescope_not_stopped" not in nightorder.state()
+
+
+def test_a_command_that_says_it_worked_is_not_believed_until_the_telescope_is_still(inside):
+    now = [0.0]
+    _, did, hours = held(lambda: at() if now[0] < 4 * 3600 else at("stopped"), obeys=False, then=lambda clock: now.__setitem__(0, clock))
+    assert set(did) == {"home"} and len(did) > 20 and hours >= 4 and "COULD NOT BE STOPPED" in inside["told"][0]
+
+
+def test_one_that_answers_again_is_watched_on(inside):
+    now = [0.0]
+    _, did, hours = held(lambda: None if now[0] < 1800 and now[0] > 300 else at(), stop=(False, ""), then=lambda clock: now.__setitem__(0, clock))
+    assert did[-1] == "home" and 2 <= hours < 2.2 and any("answers again" in t for t in inside["told"])
 
 
 def test_one_that_never_stops_turning_is_seen_to(inside):
@@ -132,9 +157,13 @@ def test_a_chats_work_that_moves_nothing_does_not_have_it(night):  # noqa: F811
 
 
 def test_somebody_elses_job_or_a_night_keeps_it(inside, monkeypatch):
-    inside["jobs"] = [job("test", "/x/ty mount findhome")]
-    why, did, _ = held([at()])
-    assert "test" in why and not did
+    now = [0.0]
+
+    def then(clock):
+        now[0] = clock
+        inside["jobs"] = [job("test", "/x/ty mount findhome")] if 600 <= clock < 5 * 3600 else []
+    why, did, hours = held(lambda: at(ra=5.0 if now[0] < 900 else 9.0), then=then)
+    assert "somebody has moved" in why and not did
     inside["jobs"] = []
     monkeypatch.setattr(schedule, "runner", lambda: 7)
     moved_by_a_chat(2.0)
@@ -142,10 +171,73 @@ def test_somebody_elses_job_or_a_night_keeps_it(inside, monkeypatch):
     assert "a night is running" in why and not did
 
 
+def test_somebody_taking_darks_does_not_end_the_watch(inside):
+    """The camera is theirs for an hour. The telescope a chat left tracking is still tracking."""
+    def then(clock):
+        inside["jobs"] = [job("darks", "/x/ty calibrate dark")] if 1000 <= clock < 4600 else []
+    _, did, hours = held([at()], then=then)
+    assert did == ["home"] and 3.2 <= hours < 3.4
+
+
+def test_a_kept_fault_is_not_mended_by_starting_again(inside):
+    moved_by_a_chat(problem="nothing has been asked of it, and it could not be stopped", silent=False)
+    _, did, hours = held([at()])
+    assert did == ["home"] and hours < 0.1 and not any("answers again" in t for t in inside["told"])
+
+
+def test_another_program_with_the_lead_is_not_an_alarm_at_once(inside):
+    now = [0.0]
+    _, did, _ = held(lambda: None if now[0] < 3600 else at("stopped"), stop=(False, "The EQDIR lead is open in another command"),
+                     then=lambda clock: now.__setitem__(0, clock))
+    assert set(did) == {"stop"} and not inside["told"]
+
+
+def test_limits_that_cannot_be_worked_out_do_not_leave_it_tracking(inside, monkeypatch):
+    def broken(*_):
+        raise interface.Refusal("CONFIG_INVALID", "config.toml")
+    monkeypatch.setattr(nightorder, "past_a_limit", broken)
+    _, did, hours = held([at()])
+    assert did == ["home"] and hours < 0.3
+
+
+def test_a_watch_that_only_ever_fails_is_told(inside):
+    now = [0.0]
+
+    def look():
+        if now[0] < 3600:
+            raise OSError("x")
+        return at("stopped")
+    held(look, then=lambda clock: now.__setitem__(0, clock))
+    assert "COULD NOT BE STOPPED" in inside["told"][0] and "still now" in inside["told"][-1]
+
+
+def test_a_chat_cannot_end_its_own_watch_by_saying_it_is_indoors(inside, monkeypatch):
+    import chattools
+    moved_by_a_chat()
+    for seen in (at(), None):
+        monkeypatch.setattr(schedule, "mount_state", lambda: seen)
+        with pytest.raises(interface.Refusal, match="stop_mount"):
+            chattools.allowed("record_where_telescope_is", {"where": "indoors"})
+    nightorder.brought_in(at)               # and at the computer, not while the mount says it is turning
+    assert not nightorder.left().get("closed")
+    monkeypatch.setattr(schedule, "mount_state", lambda: at("stopped"))
+    chattools.allowed("record_where_telescope_is", {"where": "indoors"})
+    nightorder.brought_in()
+    assert nightorder.left()["closed"]
+
+
+def test_nothing_but_home_is_asked_of_one_that_could_not_be_stopped(night):  # noqa: F811
+    moved_by_a_chat(problem="it could not be stopped")
+    with pytest.raises(interface.Refusal, match="go_home"):
+        nightorder.watched(lambda *a, **k: {"already": False})
+    nightorder.watched(lambda *a, **k: {"already": False}, going_home=True)
+    assert nightorder.left()["problem"]
+
+
 def test_a_paused_night_does_not_have_it(inside, monkeypatch):
     monkeypatch.setattr(schedule, "runner", lambda: 7)
     monkeypatch.setattr(schedule, "load", lambda: {"steps": [], "paused": {"runner": 7}})
-    monkeypatch.setattr(nightorder, "past_a_limit", lambda now: "it is 7.6 hours from the meridian")
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda now, ahead=0: "it is 7.6 hours from the meridian")
     assert held([at()])[1] == ["home"]
 
 
@@ -209,8 +301,13 @@ def test_the_guard_starts_it_again(night, monkeypatch):  # noqa: F811
     assert nightorder.hold_again(launch) and launched == [("hold", "nightorder", "hold", "service")]
     moved_by_a_chat(closed=True)
     assert not nightorder.hold_again(launch)
-    moved_by_a_chat(nightorder.time.time() - 13 * 3600)         # another evening's telescope is whoever's points it then
-    assert not nightorder.hold_again(launch) and nightorder.left()["closed"] and len(launched) == 1
+    moved_by_a_chat(nightorder.time.time() - 13 * 3600)         # switched off since, it does not answer: not watched, and not called safe either
+    assert not nightorder.hold_again(launch, lambda: None) and not nightorder.left().get("closed") and len(launched) == 1
+    assert nightorder.hold_again(launch, at) and len(launched) == 2
+    schedule.ENDED.write_text(str(nightorder.time.time()))          # written before the park, which may have failed: the mount is asked
+    moved_by_a_chat(nightorder.time.time() - 60)
+    assert nightorder.hold_again(launch, at)
+    assert not nightorder.hold_again(launch, lambda: at("stopped")) and nightorder.left()["closed"]
 
 
 def test_nothing_is_moved_without_what_sees_it_home(night):  # noqa: F811
@@ -231,6 +328,17 @@ def test_the_limits_are_the_mounts_own(monkeypatch, where, said):
     monkeypatch.setattr(mount, "where", lambda *_: where)
     got = nightorder.past_a_limit(at())
     assert got is None if said is None else said in got
+
+
+def test_it_is_brought_home_before_a_limit_and_not_at_it(monkeypatch):
+    """The sky turns 2.5 degrees in ten minutes: well inside at the moment, past it by then."""
+    monkeypatch.setattr(nightorder.config, "DEMO", True)
+    monkeypatch.setattr(mount, "refuse_near_sun", lambda *_: None)
+    lst = mount.true_sidereal(nightorder.config.example()["site"])
+    for hours, soon in ((7.4, True), (7.2, False)):
+        now = at(ra=((lst / 15 - hours) % 24), dec=80.0)
+        assert nightorder.past_a_limit(now) is None
+        assert ("about to be 7.6 hours" in (nightorder.past_a_limit(now, nightorder.AHEAD_S) or "")) is soon
 
 
 def test_nor_is_it_left_near_the_sun(monkeypatch):

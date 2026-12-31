@@ -2771,6 +2771,28 @@ def install(say=print, run=subprocess.run, home=None):
         "Stop it: systemctl --user disable --now ty-satellite.timer")
 
 
+def guard_fault(run=subprocess.run, uptime=time.monotonic):
+    """Why the ten-minute guard cannot be counted on here, or None: its timer is on, and it has run lately and without a fault."""
+    try:
+        said = run(["systemctl", "--user", "show", "ty-night-end.timer", "ty-night-end.service", "-p", "Id", "-p", "ActiveState", "-p", "Result",
+                    "-p", "ExecMainExitTimestampMonotonic"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "this computer has no systemd to run it"
+    found = {}
+    for block in said.split("\n\n"):
+        its = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
+        found[its.get("Id")] = its
+    timer, ran = found.get("ty-night-end.timer", {}), found.get("ty-night-end.service", {})
+    if timer.get("ActiveState") != "active":
+        return "its timer is not running"
+    if ran.get("Result", "success") != "success":
+        return f"it failed the last time it ran: {ran['Result']}"
+    last = int(ran.get("ExecMainExitTimestampMonotonic") or 0) / 1e6      # 0 until its first run after a start
+    if uptime() - last > 35 * 60 and ran.get("ActiveState") != "activating":
+        return "it has not run for over half an hour"
+    return None
+
+
 @transaction
 def mark_id(step_id, **fields):
     plan = load()

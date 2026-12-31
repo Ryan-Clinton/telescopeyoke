@@ -151,25 +151,43 @@ Each way a chat could do harm on a real telescope, what stops it, and what shows
 | It points at the Sun, the ground or the tripod | The same limits as for anyone: every aimed move is planned against them, dry-run first, and planned again as it is made |
 | It passes something that is run as a program | It gives names and numbers, checked against a pattern. **Found on 31 December:** two settings are the names of programs (`solver.program`, `camera.driver`), so a chat could have named another. A chat may now change only the settings in `chattools.SETTABLE` |
 | It moves the site, so that the Sun limit is worked out for somewhere else | The same: the site, the mount's link and speed, and the focuser's travel are set at the computer only |
-| It is closed after a GoTo, and the mount tracks on into the tripod or the morning Sun | **Found on 31 December:** nothing did; the night-end guard ends only a night that has imaged. Before every move a chat asks for, `./ty nightorder hold` is running, or the move is refused. It sends the telescope home after two hours with nothing asked, or at a limit; it stops it where it is if the kit has been covered, or the mount has stopped answering, and tells the phone. The ten-minute guard starts it again if it is lost |
+| It is closed after a GoTo, and the mount tracks on into the tripod or the morning Sun | **Found on 31 December:** nothing did; the night-end guard ends only a night that has imaged. Before every move a chat asks for, `./ty nightorder hold` is running, or the move is refused. It looks every two minutes. It sends the telescope home after two hours with nothing asked, or ten minutes before a limit; it stops it where it is if the kit has been covered. A stop or a homing that cannot be seen to have worked is a fault: it stays open, is tried again, is told to the phone again (after 15 minutes, then less and less often) and refuses a chat every move but home, until the mount is seen still. The ten-minute guard starts the watch again if it is lost, for as long as the telescope is not seen home. **Found on 31 December, in the first version:** the watch gave up on a telescope that would not go home. Arming, and each move, is refused where that guard is not working |
 | The computer restarts as a request is being done, and the relay gives it again | **Found on 31 December:** it would have been done twice. A request that acts is written down before it is done and never done again |
-| The mount's counts are wrong (a slipped clutch, a stall) | Once that is suspected no chat may move it until home is recorded. A person at the computer still may. From a chat, home is recorded only while armed, with the mount still, and not where the mount's own count says the tube is elsewhere |
+| The mount's counts are wrong (a slipped clutch, a stall) | Once that is suspected no chat may move it until home is recorded. A person at the computer still may. From a chat, home is recorded only while armed, with the mount still, and not where the mount's own count says the tube is elsewhere. While the mount is in doubt it is not recorded from a chat at all: that is done at the telescope's computer, by somebody who can see the tube |
+| It loosens a protection | The least altitude, the skyline's margin, the use of the skyline and the check of small moves can be made stricter from a chat and never looser |
+| It says the kit is indoors, so that the watch ends | Refused while a telescope a chat pointed has not been seen still |
 | Two things move it at once | One command holds the mount; a running night, or a schedule made at the computer, has it, and a chat is told so |
 | Arming left over from earlier in the evening | It ends at its hour, with the night, when this computer restarts, and when the kit is covered or put away. Recording it outside again does not bring it back |
 | The chat, the internet or the relay goes in the middle | Nothing waits for them. A night parks at its end; a single move is held as above |
 | It is asked to stop | `stop_mount`, `stop_night` and `park_now` need no arming |
 
-**What is left.** The guard is a timer of the owner's Ubuntu (`./ty schedule install`); without it a watch that is lost stays lost. If the telescope's own computer dies while the mount tracks, nothing stops the mount, whoever moved it
-([the roadmap](../roadmap.md#handing-work-to-established-software) has INDI's watchdog for it). Where the count is in doubt, a chat can record home on somebody's word, and a wrong word
-sends the next move wrong: the same as for an agent at the computer. And a chat can be nudged by text it has read into asking for a move: within the
+**What is left.** The guard is a timer of the owner's Ubuntu (`./ty schedule install`), and starts when its owner signs in: after a restart with nobody signed in, it waits. If the telescope's own computer dies while the mount tracks, no
+program on it can stop the mount, whoever moved it ([below](#if-the-telescopes-own-computer-dies)). And a chat can be nudged by text it has read into asking for a move: within the
 limits, on a telescope its owner has armed.
+
+### If the telescope's own computer dies
+
+A mount told to track goes on, 15 degrees an hour, until it is told to stop or loses power. What can stop it then depends on what is there, from
+the makers' and projects' own documents (31 December 2026; none of it has been tried on a real mount here):
+
+| The setup | The computer dies while tracking |
+|---|---|
+| TelescopeYoke on the mount's motor board (Wi-Fi or an EQDirect lead) | **Nothing stops it.** Sky-Watcher's motor command set has no time limit and no watchdog: tracking lasts until a stop |
+| Through the SynScan handset | **Nothing stops it.** The handset's height limits are for its slews and GoTos, and it has no timed stop |
+| EQMod or another INDI driver on the same computer | **Nothing stops it.** EQMod's limits and INDI's Watchdog die with the computer |
+| The INDI server on a second, small computer at the mount, its Watchdog on | The Watchdog can park the mount when the first computer falls silent. If the second one dies, nothing does |
+| Power to the mount through a switch that opens by itself unless it is kept being told not to | The mount stops where it is, whatever died. The only one that rests on no computer, and it loses where it was pointing |
+
+What TelescopeYoke can promise by itself, then, is narrower: while its computer runs, the mount is watched and sent home, and after a restart the guard
+finds it again. How long there is before the tube meets something
+depends on where it was pointing: hours from the meridian, minutes near a limit. The help page says so to anyone who permits a chat.
 
 ### The first moves on a real telescope
 
-About ten minutes, indoors, the owner beside it. `./ty nightorder arm` wants the telescope recorded outside, so they say so for the trial and say it is
-in again afterwards.
+About ten minutes, indoors, the owner beside it. `./ty nightorder arm --trial` is for this: the telescope stays recorded as indoors, it is armed for one
+hour and for single moves only, and a night cannot be started.
 
-1. Permit one chat, arm for an hour.
+1. Permit one chat, then `./ty nightorder arm --trial`.
 2. In the chat: "where is the telescope pointing?", "nudge Dec by 3 degrees", "go home". The owner says which way it turned.
 3. "Point north-east, 50 degrees up", then "nudge RA by 3 degrees". Then point somewhere else, and "stop" while it is moving: it stops, and says so.
 4. Ask for something below 20 degrees and, by day, something near the Sun. Both are refused and nothing turns.

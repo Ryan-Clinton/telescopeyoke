@@ -27,6 +27,7 @@ def night(tmp_path, monkeypatch):
     monkeypatch.setattr(schedule, "NIGHTS", tmp_path / "nights")
     monkeypatch.setattr(schedule, "ENDED", tmp_path / "night.ended")
     monkeypatch.setattr(schedule, "RUNNER", tmp_path / "runner.pid")
+    monkeypatch.setattr(schedule, "guard_fault", lambda: kit.get("guard"))
     monkeypatch.setattr(nightorder, "ready", lambda: False)
     monkeypatch.setattr(nightorder, "filters_here", lambda: ["L", "Ha"])
     monkeypatch.setattr(nightorder, "in_the_way", lambda targets, now: [])
@@ -316,3 +317,42 @@ def test_a_scheduled_run_never_stacks_before_it_ends(monkeypatch):
     monkeypatch.delenv("TY_SCHEDULED")
     monkeypatch.setenv("TY_JOB", "a job")
     assert not shoot.stacks_here()
+
+
+def test_it_is_not_armed_to_move_without_the_guard_that_sees_it_home(night, monkeypatch):
+    monkeypatch.setattr(nightorder.config, "DEMO", False)
+    nightorder.disarm()
+    night["guard"] = "its timer is not running"
+    with pytest.raises(interface.Refusal, match="schedule install"):
+        nightorder.arm("23:59")
+    with pytest.raises(interface.Refusal, match="timer is not running"):
+        nightorder.watched(lambda *a, **k: pytest.fail("moved"))
+    assert nightorder.arm("23:59" if time.localtime().tm_hour > 8 else "12:00", indoors=True)["camera_armed"]       # its camera needs no guard
+
+
+def test_a_trial_indoors_is_an_hour_of_single_moves(night):
+    with pytest.raises(interface.Refusal, match="recorded indoors"):
+        nightorder.arm(trial=True)
+    night["state"] = "in"
+    got = nightorder.arm(trial=True)
+    assert not got["armed"] and "go_to" in got["armed_for_a_trial"] and got["armed_until"]
+    assert nightorder.unarmed(single=True) is None and "single moves only" in nightorder.unarmed()
+    assert "run out" in nightorder.unarmed(time.time() + 3601, single=True)
+    with pytest.raises(interface.Refusal, match="trial"):
+        begin(plan("M33"), night)
+    night["state"] = "out"
+    assert "not recorded indoors" in nightorder.unarmed(single=True)
+
+
+@pytest.mark.parametrize("timer, service, why", [
+    ("active", "Result=success\nExecMainExitTimestampMonotonic=9000000000", None), ("inactive", "Result=success", "not running"),
+    ("active", "Result=exit-code\nExecMainExitTimestampMonotonic=9000000000", "failed"),
+    ("active", "Result=success\nExecMainExitTimestampMonotonic=5000000000", "half an hour")])
+def test_the_guard_is_counted_on_only_when_it_runs(timer, service, why):
+    said = f"Id=ty-night-end.timer\nActiveState={timer}\n\nId=ty-night-end.service\nActiveState=inactive\n{service}\n"
+    got = schedule.guard_fault(lambda *a, **k: subprocess.CompletedProcess(a, 0, said), lambda: 9600.0)
+    assert got is None if why is None else why in got
+
+    def none(*a, **k):
+        raise FileNotFoundError
+    assert "systemd" in schedule.guard_fault(none)

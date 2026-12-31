@@ -47,10 +47,17 @@ def clean(value, names=()):
             value = re.sub(re.escape(name), "the site", value, flags=re.I)
         value = value.replace(str(config.ROOT) + "/", "").replace(str(config.DATA) + "/", "")
         value = re.sub(r"\b(?:\d{1,3}\.){3}\d{1,3}\b|\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", "(address)", value, flags=re.I)
+        for pattern, instead in HIDDEN:
+            value = re.sub(pattern, instead, value)
         # What the owner has to type to let a chat act stays in; no other command does.
         return re.sub(r"/(?:home|Users)/[^\s/\"']+", "~", re.sub(
-            r"\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit)[^`.;:)\n]*`?\)?", "", value))
+            r"\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule install)[^`.;:)\n]*`?\)?", "", value))
     return value
+
+
+# In words a program wrote, whatever wrote them: folders, devices, addresses of people, and anything that is given as a key or a password.
+HIDDEN = ((r"/(?:mnt|media|run|var|tmp|opt|srv|etc|usr|dev)/[^\s\"',;:)]+", "(folder)"), (r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b", "(address)"),
+          (r"(?i)\b((?:api[ _-]?)?key|token|password|passwd|secret|bearer)\b(\s*[=:]\s*|\s+(?=[\w-]*\d))[\w./+=-]{8,}", r"\1 (hidden)"))
 
 
 def some(row, *keys):
@@ -373,6 +380,52 @@ def unplaced(value, site):
         return re.sub(r"[-+]?\d{1,3}\.\d+", lambda m: "(place)" if its(float(m[0]), len(m[0].partition(".")[2])) else m[0], FOR_AGENTS.sub("", value))
     return value
 
+
+def ours(j, going):
+    """Whether a job is the telescope's work for a chat: one a chat started, the night, a service, or one that such a job started. The rest of what
+    runs on somebody's computer is not a chat's to read."""
+    import chattools
+    seen = set()
+    while j and j["id"] not in seen:
+        if j["name"].startswith("chat-") or j["name"] in NIGHTS | {job for job, _ in chattools.SERVICES.values()}:
+            return True
+        seen.add(j["id"])
+        j = going.get(j.get("parent"))
+    return False
+
+
+NIGHTS = {"schedule", "hold", "night-stop", "park", "keeper-stop"}          # nightorder.away's
+
+
+def _tasks(a):
+    import chattools
+    import jobs
+    going = {j["id"]: j for j in jobs.look_all()}
+    return {"tasks": [t for t in chattools.tasks(a)["tasks"] if t["task"] in going and ours(going[t["task"]], going)]}
+
+
+def _task(a):
+    import chattools
+    import jobs
+    going = {j["id"]: j for j in jobs.look_all()}
+    found = going.get(jobs.find(a["task"]))
+    if not found or not ours(found, going):
+        raise interface.Refusal("INVALID_REQUEST", "There is no such task of a chat's or the night's: get_tasks lists them.")
+    return chattools.task(a)
+
+
+def _setup(a):
+    """How far the setup is. The programs, devices and outside services it lists beside that are more than was asked, and a service's own words
+    name the nearest airport."""
+    import chattools
+    got = chattools.answered(chattools.argv("get_setup_progress", a), asking=True)
+    return {**some(got, "done", "of", "next", "kit", "about", "equipment"), "steps": [some(s, "step", "done", "how_known", "detail", "next") for s in got["steps"]]}
+
+
+# Those of ACTS that answer with less here than at the owner's own door.
+LESS = {"get_tasks": _tasks, "get_task": _task, "get_setup_progress": _setup}
+
+
 def act(name, given, by):
     """One of ACTS for a permitted chat, by the code every other way in runs, answered as call() answers."""
     import chattools
@@ -382,7 +435,11 @@ def act(name, given, by):
         if isinstance(given, dict) and value in given and given[value] not in its["enum"]:
             return {"content": [{"type": "text", "text": f"{value}: one of {', '.join(its['enum'])}"}], "isError": True}
     run = mcp_server.call_night_tool if name in mcp_server.NIGHT_TOOLS else chattools.call
-    got = json.loads(run(name, given, by)["content"][0]["text"])
+    if name in LESS:
+        got = interface.run(name, lambda: LESS[name](chattools.checked(name, given)))
+        got = json.loads(json.dumps(got, default=interface.jsonable))
+    else:
+        got = json.loads(run(name, given, by)["content"][0]["text"])
     if name == "get_settings" and got["ok"]:
         got["data"] = {"settings": [{k: v for k, v in row.items() if k != "from_a_chat"} for row in got["data"]["settings"] if row["from_a_chat"]]}
     try:

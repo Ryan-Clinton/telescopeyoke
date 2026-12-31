@@ -656,7 +656,7 @@ def run(args, say=print):
         return invalidate(args.session, args.why, say)
     cfg = config.example() if args.demo else config.load()
     answer = tonight(cfg, planets(), args.deeper, listed={} if args.demo else exoclock())
-    if not args.demo:
+    if not args.demo or config.DEMO:        # the pretend telescope has a list of its own to keep
         keep(answer["transits"])
     say(f"{answer['bright_and_deep']} of {answer['planets']} transiting planets round stars of V {BRIGHTEST:g} to "
         f"{FAINTEST:g} are {args.deeper:g}% deep or more; {len(answer['transits'])} transit whole in the dark here tonight")

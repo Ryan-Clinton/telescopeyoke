@@ -36,7 +36,7 @@ now always win:** they are read again just before submitting, and after any noti
 | 5C, 5E | Names of 64 characters or fewer; a title and hints on every tool | `test_the_package_keeps_to_the_directories_limits` | met |
 | 5D, 5F | OAuth 2.0; Streamable HTTP | `relay.py` | met |
 | checklist | Reading and writing never in one tool; every tool answers valid values | A tool either reads or acts, and its hint says which | met; **[some need what the reviewer's telescope has not got](public-directories.md#the-reviewers-telescope)** |
-| checklist | Every tool tried in the MCP Inspector **or** as a custom connector in Claude | The Inspector, the thirteen, 31 December, before the acting ones were added; 41 of the 89 by `check.py --act` on the live server, which is not the Inspector | **the other 48 at this door, and Claude itself, not yet** |
+| checklist | Every tool tried in the MCP Inspector **and** as a custom connector in Claude (both; read again on 31 December, after this said "or"). The form asks for it to be confirmed | The Inspector, the thirteen, 31 December, before the acting ones were added; 41 of the 89 by `check.py --act` on the live server, which is not the Inspector | **the other 48 at this door, and Claude itself, not yet** |
 | submission | Name 100 characters, one line 200, description 2,000, one to five categories, documentation, privacy, support, icon, a permanent short name | [The form, answered](submission-answers.md) | to be typed in |
 | submission | A paid Claude plan; seven acknowledgements | The owner's | the owner's |
 | terms | The publisher **indemnifies** Anthropic for claims from the connector; no suggestion of endorsement | | **the owner reads and accepts** |
@@ -82,14 +82,22 @@ read only the user's own telescope.
 
 - `readOnlyHint` is true only for one that looks: a state, a list, a setting. Everything that starts, moves, keeps or measures is false, so that both
   companies' apps ask the person first.
-- `destructiveHint` is true for what cannot simply be asked back: a night ended (`stop_night`, `park_now`), and something kept that is replaced (`change_setting`,
-  `record_home`, `go_to_true_home`, `record_answers`, `dismiss_candidate`, `make_reference`). A move is not: the telescope can be sent back. No tool deletes a frame.
-- `openWorldHint` is true for those that ask public catalogues and services. None posts or sends anything.
+- `destructiveHint` is false only for one that adds something and takes nothing away: a plan made, a frame taken, a fault looked for, a public catalogue asked.
+  It is true for the rest, by what each may do at its worst. OpenAI's page says outright that being able to undo a thing is no reason to say false:
+  - **every tool that moves the telescope** (`chattools` level `move`, `start_night`, `resume_night`). It keeps to its limits, but what turns is a
+    real thing with people and a tripod near it, and where it was pointing, and whatever was being done there, is ended;
+  - **what stops or cancels work**: `stop_task`, `stop_mount`, `stop_night`, `park_now`, `pause_night` (ended if nobody resumes it), `change_night`, `change_schedule`,
+    `tell_imaging_run`, `warm_camera`;
+  - **what replaces something kept**: a setting, home, the clock, a landmark of the same name, the focus, a stack, a finished picture, a measurement, a master frame, an answer; and
+    `free_disk_space`, which moves frames to another disk. No tool deletes a raw frame.
+- `openWorldHint` is true for those that ask public catalogues and services, and for the evening's setup and the nights that begin with it, which start the rain watch. None posts or
+  sends anything. `test_what_ends_moves_or_replaces_something_says_so` holds the first two to this.
 
 ## Before every change to it, and before submitting
 
 - [ ] (must) The rows above still hold, or are changed here with the code, with what shows it.
-- [ ] (must) `tests/test_chatlink.py` passes, then `check.py` from outside once deployed.
+- [ ] (must) `tests/test_chatlink.py` and `tests/test_publicdoor.py` pass, then `check.py` from outside once deployed, as it is, with `--act` and with `--rest`.
+- [ ] (must) Every tool, the new one too, tried in the MCP Inspector **and** in Claude. One is not a stand-in for the other.
 - [ ] (must) A field newly sent, or newly kept, is on the privacy page first.
 - [ ] (ours) A new tool goes into `publicview.ACTS` with a description that only describes, or into `NOT_OFFERED` with its reason; then `./ty chattools --public`.
 - [ ] (ours) A tool that acts is for a chat its owner has permitted, and one that moves the telescope or uses its camera needs it armed as well. Neither is ever

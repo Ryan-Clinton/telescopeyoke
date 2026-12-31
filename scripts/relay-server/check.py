@@ -3,6 +3,7 @@
 
     python3 check.py ORIGIN LOGIN-FILE          the file: {"login": ..., "password": ...}
     python3 check.py ORIGIN LOGIN-FILE --act    in place of the thirteen that read, those for a permitted chat: a whole evening on the pretend telescope
+    python3 check.py ORIGIN LOGIN-FILE --rest   and those an evening does not need: the setup's longer measurements, the science, the finished pictures
 
 A login opens a pretend telescope only, so nothing here can reach a real one. Nothing secret is printed. Its connection is ended afterwards.
 """
@@ -11,12 +12,14 @@ import concurrent.futures
 import hashlib
 import http.client
 import json
+import re
 import secrets
 import sys
 import time
 import urllib.parse
 
-ORIGIN, LOGIN, ACT = sys.argv[1].rstrip("/"), json.load(open(sys.argv[2])), "--act" in sys.argv
+ORIGIN, LOGIN = sys.argv[1].rstrip("/"), json.load(open(sys.argv[2]))
+ACT = next((word for word in ("--act", "--rest") if word in sys.argv), None)
 BACK = "https://claude.ai/api/mcp/auth_callback"
 GIVEN = {"get_target": {"name": "M81"}, "simulate_goto": {"target": "M81"}, "get_light_collected": {"target": "M81"}, "get_picture": {"which": "stack"}}
 # The tools for a permitted chat, with their values: each has to work, its task to the end. Those that do not share the mount or the camera are
@@ -37,6 +40,28 @@ EVENING = [
     ("get_night_state", {}, '"status": "running"'), ("pause_night", {}), ("resume_night", {}),
     ("change_schedule", {"change": "coming_in", "time": "06:00"}), ("stop_mount", {}), ("stop_night", {}),
     ("get_mount_position", {}, "at home"), ("park_now", {}), ("get_mount_position", {}, "at home"),
+]
+# The rest, the sample night being the reviewer's (sample.sh). WORK is one at a time, as each keeps the processor busy.
+RUN, FOUND = "M81/20261231-094448", "M81-20261231-053325-001"
+REST = [
+    ("check_skyline", {"night": "2026-12-31"}), ("get_camera_cooling", {}), ("review_guiding", {}), ("draw_guiding", {}), ("free_disk_space", {}),
+    ("get_observing_requests", {}), ("find_transients", {}), ("find_transits", {}), ("search_star_archive", {"star": "KIC 8462852"}), ("get_new_papers", {}),
+    ("start_service", {"service": "transient_watch"}), ("warm_camera", {}),
+]
+WORK = [
+    ("report_candidate", {"candidate": FOUND}), ("search_run", {"run": RUN}), ("measure_star", {"run": RUN}), ("find_variables", {"target": "M81"}), ("stack_run", {"run": RUN}),
+    ("combine_nights", {"target": "M81"}), ("finish_picture", {"target": "M81"}), ("dismiss_candidate", {"field": "M81", "candidate": FOUND, "reason": "noise"}),
+]
+SETUP = [
+    ("stop_task", {"task": "transients"}), ("go_home", {}), ("record_home", {}), ("find_true_home", {}), ("go_to_true_home", {}), ("measure_pointing", {}),
+    ("go_to", {"target": "UP", "centre": True}), ("check_collimation", {}), ("watch_for_stars", {}), ("autofocus", {}), ("move_focuser", {"half_steps": 20}),
+    ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
+    ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
+    ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("make_reference", {"run": "STAR"}),
+    ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("help_turn_bolts", {}),
+    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "M81", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 1}),
+    ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
+    ("prepare_night", {"targets": [{"target": "UP", "minutes": 6}]}), ("change_night", {"plan": "PLAN"}), ("park_now", {}), ("get_mount_position", {}, "at home"),
 ]
 
 
@@ -62,11 +87,12 @@ def evening(mcp, check):
         said = got.get("content", [{"text": "nothing"}])[0]["text"]
         return not got.get("isError", True), said
     up = next(name for name in ("M81", "M31", "M51", "M52", "M13", "M45") if json.loads(call("simulate_goto", {"target": name})[1]).get("allowed"))
-    plan = [None]
+    plan, star = [None], [up, ""]         # star: one with a transit tonight, once find_transits has named it, and its planet
 
     def one(row):
-        name, given, wanted = (*row, "")[:3]
-        given = json.loads(json.dumps(given).replace('"UP"', json.dumps(up)).replace('"PLAN"', json.dumps(plan[0])))
+        name, given, wanted, during = (*row, "", None)[:4] if len(row) > 2 else (*row, "", None)
+        given = json.loads(json.dumps(given).replace('"UP"', json.dumps(up)).replace('"PLAN"', json.dumps(plan[0]))
+                           .replace("STAR", star[0]).replace("PLANET", star[1]))
         began = time.time()
         fine, said = call(name, given)
         while fine and wanted not in said and time.time() - began < 180:
@@ -76,12 +102,32 @@ def evening(mcp, check):
         got = json.loads(said) if fine and said.startswith("{") else {}
         plan[0] = got.get("plan") or plan[0]
         while got.get("task") and time.time() - began < 900:
-            its = json.loads(call("get_task", {"task": got["task"], "lines": 6})[1])
+            its = json.loads(call("get_task", {"task": got["task"], "lines": 60 if name == "find_transits" else 6})[1])
+            if during and its["state"] == "running" and call(*during)[0]:       # something that is asked for only while this goes on
+                check(during[0], True, f"during {name}")
+                during = None
             if its["state"] not in ("queued", "running", "waiting", "stalled"):
                 fine, said = its["state"] == "done" and not its["exit_code"], " / ".join(its["lines"][-3:])
                 break
             time.sleep(2)
+        if during:
+            check(during[0], False, f"never taken during {name}: {call(*during)[1][:200]}")
+        found = re.search(r"^\s+(\S+(?: \S+)?) ([b-h])\s+[\d.]+% deep", "\n".join(its["lines"]), re.M) if name == "find_transits" and fine else None
+        if found:
+            star[:] = found[1].replace(" ", ""), f"{found[1]} {found[2]}"
         return name, fine, f"{time.time() - began:.0f} s: {said[:260]}"
+    if ACT == "--rest":
+        def working():
+            return [one(row) for row in WORK]
+        with concurrent.futures.ThreadPoolExecutor(4) as four:
+            work = four.submit(working)
+            for got in four.map(one, REST):
+                check(*got)
+            for row in SETUP:
+                check(*one(row))
+            for got in work.result():
+                check(*got)
+        return
     with concurrent.futures.ThreadPoolExecutor(3) as three:
         for got in three.map(one, TOGETHER):
             check(*got)

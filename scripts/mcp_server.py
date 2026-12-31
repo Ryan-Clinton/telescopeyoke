@@ -117,18 +117,18 @@ NIGHT_TOOLS = {
         "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "
         "computer. Asked again for the same plan it starts nothing more. It goes on by itself when this chat is closed. If the person has "
         "said when they will bring the telescope in, record it then with change_schedule, coming_in.",
-        _PLAN, ["plan"], lambda a, by: _order().start(a["plan"], by), False),
+        _PLAN, ["plan"], lambda a, by: _order().start(a["plan"], by), True),
     "change_night": (
         "Swap the targets still to come tonight for a prepared plan's. What is being imaged now goes on.",
-        _PLAN, ["plan"], lambda a, by: _order().change(a["plan"], by), False),
+        _PLAN, ["plan"], lambda a, by: _order().change(a["plan"], by), True),
     "get_night_state": (
         "Whether a night may be started from a chat now, and why not; and the night running, step by step.",
         {}, [], lambda a, by: _order().state(), False),
     "pause_night": (
         "Hold the night: the frame going is finished, then the telescope stops and waits; the picture is stacked meanwhile. It is ended and parked if nobody resumes "
-        "it within two hours.", {}, [], lambda a, by: _order().pause(by), False),
+        "it within two hours.", {}, [], lambda a, by: _order().pause(by), True),
     "resume_night": (
-        "Go on with a night that is paused, or that stopped because of a fault once the fault is put right, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), False),
+        "Go on with a night that is paused, or that stopped because of a fault once the fault is put right, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), True),
     "stop_night": (
         "End the night now: observing stops, the telescope parks and its camera warms. Always allowed.",
         {}, [], lambda a, by: _order().stop(by), True),
@@ -146,7 +146,9 @@ def _order():
 def night_tool_list():
     return [{"name": name, "description": description,
              "inputSchema": {"type": "object", "properties": properties, "required": required, "additionalProperties": False},
-             **interface.hints(name, name == "get_night_state", ends, again=True)}
+             **interface.hints(name, name == "get_night_state", ends, again=True,
+                               online=name in ("start_night", "resume_night"))      # their setup starts the rain watch, which asks a public radar
+             }
             for name, (description, properties, required, _, ends) in NIGHT_TOOLS.items()]
 
 

@@ -94,7 +94,7 @@ def main(argv=None):
             nightorder.ARMED.unlink(missing_ok=True)      # put away or covered: a chat recording it outside again must not bring the arming back
         if args.brought_in:
             import nightorder
-            nightorder.let_go()         # whatever a chat last pointed is not standing there now
+            nightorder.brought_in()     # whatever a chat last pointed is not standing there now, unless it is still turning
         print(f"kit recorded {rec['state']}")
         if not args.bagged:         # covered outside: the page stays as it is
             page(args.out)

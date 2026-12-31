@@ -251,7 +251,7 @@ polar error at 20° steps, so guiding and Dec creep are off while it measures.
 | 7.5 h from the meridian, either side | not held. Ekos's hour-angle limit, set to 2 h, let a GoTo to 4 h west go and tracked on there, and one to 5 h east (simulator, 29 December 2026): it is about a tube that should have flipped, and has no east side. EQMod has none. **Ours, in INDI's own telescope class (`TELESCOPE_LIMITS`): held for every program, on the simulator** (below) |
 | 40° from the Sun | none, by INDI's and KStars's source (29 December 2026). KStars warns in a window, only when the Sun itself is picked on its map. **The same change of ours holds it, on the simulator** |
 | The lock file; one command at a time; home recorded; pointing in doubt | none, by the same source |
-| Tracking on after the program that asked for it has died | INDI's Watchdog driver parks the mount when its client falls silent, and KStars already sends it the heartbeat. To be tried on simulators: it parks past `mount.py`, and must be off before KStars is closed on purpose |
+| Tracking on after the program that asked for it has died | INDI's Watchdog driver parks the mount when its client falls silent, and KStars already sends it the heartbeat. To be tried on simulators: it parks past `mount.py`, and must be off before KStars is closed on purpose. It runs beside the INDI server, so it covers a dead laptop only where that server is on another computer ([each setup](development/night-from-a-chat.md#if-the-telescopes-own-computer-dies)) |
 
 Ekos's altitude limit does refuse a GoTo below it (20° asked for, a place 13° up refused, the same simulator run).
 

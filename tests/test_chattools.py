@@ -123,8 +123,10 @@ def test_home_is_recorded_from_a_chat_only_where_it_can_be_true(ran, monkeypatch
     for found in (None, {"state": "tracking", "at_home": False}, {"state": "stopped", "at_home": False}):
         ran["found"] = found
         assert refusal(ask("record_home")) == "MOUNT_NOT_MOVING"
-    monkeypatch.setattr(moved, "doubt", lambda: "since 01:00: it did not turn")      # its count is worth nothing: the person's word is all there is
+    ran["found"] = {"state": "stopped", "at_home": True}
     assert refusal(ask("record_home")) is None
+    monkeypatch.setattr(moved, "doubt", lambda: "since 01:00: it did not turn")      # every limit is counted from it: somebody who can see the tube
+    assert refusal(ask("record_home")) == "MOUNT_NOT_MOVING"
     nightorder.disarm()
     assert refusal(ask("record_home")) == "NOT_ARMED"
 
@@ -179,6 +181,38 @@ def test_what_protects_or_runs_something_is_not_set_from_a_chat(ran, monkeypatch
     monkeypatch.setattr(config, "save", lambda *_: pytest.fail("written"))
     assert refusal(ask("change_setting", section=section, key=key, value=5)) == "INVALID_REQUEST"
     assert (section, key) in [s[:2] for s in config.SETTINGS]
+
+
+@pytest.mark.parametrize("section, key, now, loose, strict", [
+    ("horizon", "min_altitude", 25, 20, 30), ("horizon", "margin", 3, None, 3), ("horizon", "use_survey", True, False, True), ("mount", "nudge_check", False, None, True)])
+def test_a_protection_is_only_made_stricter_from_a_chat(ran, monkeypatch, section, key, now, loose, strict):
+    wrote = []
+    monkeypatch.setattr(config, "save", wrote.append)
+    monkeypatch.setattr(config, "DEMO", False)
+    monkeypatch.setattr(config, "section_of", lambda here, s: {key: now})
+    assert refusal(ask("change_setting", section=section, key=key, value=loose)) == "INVALID_REQUEST" and not wrote
+    assert refusal(ask("change_setting", section=section, key=key, value=strict)) is None and wrote
+
+
+def test_a_trial_indoors_allows_single_moves_and_no_more(ran, monkeypatch, tmp_path):
+    import kitwatch
+    monkeypatch.setattr(kitwatch, "status", lambda path=None: {"state": "in"})
+    nightorder.arm(trial=True)
+    for name in nightorder.TRIAL:
+        assert refusal(ask(name, **values(name)[0])) is None, name
+    for name in ("image_target", "set_up_night", "survey_skyline"):
+        assert refusal(ask(name, **values(name)[0])) == "NOT_ARMED", name
+
+
+def test_what_ends_moves_or_replaces_something_says_so():
+    """Both directories read destructiveHint; OpenAI: that it can be undone is no reason to leave it out."""
+    hints = {t["name"]: t["annotations"] for t in chattools.listing(True) + mcp_server.night_tool_list()}
+    assert all(hints[n]["destructiveHint"] for n, t in chattools.TOOLS.items() if t[0] == "move")
+    assert chattools.OVERWRITES <= set(chattools.TOOLS)
+    for name in ("stop_task", "change_schedule", "stack_run", "finish_picture", "stop_mount", "change_night", "start_night", "pause_night", "stop_night", "park_now"):
+        assert hints[name]["destructiveHint"] and not hints[name]["readOnlyHint"], name
+    adds = {n for n, h in hints.items() if not h["readOnlyHint"] and not h["destructiveHint"]}
+    assert adds >= {"prepare_night", "take_picture", "check_focus", "find_fault"}
 
 
 def test_the_settings_a_chat_may_change_are_settings():

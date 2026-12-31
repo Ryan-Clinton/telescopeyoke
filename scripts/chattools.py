@@ -250,7 +250,8 @@ def security_picture(a):
 def settings(a):
     here = config.hardware() if config.DEMO or not config.FILE.exists() else config.load()
     return {"settings": [{"section": s, "key": k, "label": label, "value": config.section_of(here, s).get(k), "kind": kind, "help": note,
-                          "limits": limits, "from_a_chat": settable(s, k)} for s, k, label, kind, note, limits in config.SETTINGS]}
+                          "limits": limits, "from_a_chat": settable(s, k),
+                          **({"from_a_chat_only": STRICTER[s, k]} if (s, k) in STRICTER else {})} for s, k, label, kind, note, limits in config.SETTINGS]}
 
 
 # What a chat may set. The rest are set at the telescope's computer: the site and its clock, which the Sun and height limits are worked
@@ -261,6 +262,11 @@ SETTABLE = {"imaging": None, "plan": None, "scope": None, "horizon": None, "filt
             "mount": {"feet_apart_cm", "tripod_cm_per_degree", "latitude_degrees_per_mark", "nudge_check"}}
 
 
+# Those among them that are a protection: from a chat only ever made stricter. The other way is at the telescope's computer.
+STRICTER = {("horizon", "min_altitude"): "raised", ("horizon", "margin"): "raised", ("horizon", "use_survey"): "turned on",
+            ("mount", "nudge_check"): "turned on"}
+
+
 def settable(section, key):
     return section in SETTABLE and (SETTABLE[section] is None or key in SETTABLE[section])
 
@@ -269,6 +275,12 @@ def change_setting(a):
     if not settable(a["section"], a["key"]):
         refuse(f"{a['section']}.{a['key']} is not set from a chat: it is set at the telescope's computer, in Settings or config.toml.")
     value = config.checked(a["section"], a["key"], a.get("value"))
+    only = STRICTER.get((a["section"], a["key"]))
+    if only:
+        now = config.section_of(config.hardware() if config.DEMO or not config.FILE.exists() else config.load(), a["section"]).get(a["key"])
+        if value is None or (value is not True if only == "turned on" else value < (now or 0)):
+            refuse(f"{a['section']}.{a['key']} protects the telescope: from a chat it is only {only}. It is {now} now. The other way is at the "
+                   "telescope's computer, in Settings or config.toml.")
     if config.DEMO:
         return {"changed": False, "would_be": value, "note": "The pretend telescope keeps the example's settings: checked, not written."}
     config.save({(a["section"], a["key"]): value})
@@ -528,19 +540,25 @@ WHY_NOT = {
 }
 
 
-# What a chat is told of a tool beyond its level, by its worst case: that it replaces something kept, or sends or shows the public what
-# cannot be taken back (start_service can go live on YouTube); and that it goes to the public internet.
-OVERWRITES = {"record_answers", "change_setting", "record_home", "go_to_true_home", "dismiss_candidate", "message_phone", "start_service", "make_reference"}
+# What a chat's app is told of a tool beyond its level, by its worst case (destructiveHint; docs/development/directory-rules.md, "Why each
+# hint"). Every tool that moves the telescope is, and these: they end or cancel work, or replace something kept, or send or show what cannot be
+# taken back (start_service can go live on YouTube). That it could be done again or put back is no reason to leave one out.
+OVERWRITES = {
+    "stop_mount", "warm_camera", "tell_imaging_run", "stop_task", "change_schedule",
+    "record_home", "set_mount_clock", "record_where_telescope_is", "record_answers", "change_setting", "set_guiding_strength", "remember_landmark",
+    "autofocus", "move_focuser", "dismiss_candidate", "make_reference", "take_calibration_frames", "stack_run", "combine_nights", "finish_picture",
+    "draw_guiding", "measure_transit", "measure_star", "find_variables", "search_run", "report_candidate", "free_disk_space",
+    "message_phone", "start_service"}
 ONLINE = {"get_outlook", "get_cloud_report", "get_cloud_history", "get_rain", "get_observing_requests", "find_transients", "find_transits",
           "measure_transit", "measure_star", "find_variables", "watch_star", "patrol_field", "report_candidate", "search_run", "search_star_archive",
-          "get_new_papers", "message_phone", "start_service"}
+          "get_new_papers", "message_phone", "start_service", "set_up_night"}
 
 
 def listing(permitted):
     """The tools for one connection, as MCP lists them."""
     return [{"name": name, "description": what,
              "inputSchema": {"type": "object", "properties": values, "required": needed, "additionalProperties": False},
-             **interface.hints(name, level in ("read", "look"), name in OVERWRITES, level in ("read", "look", "always"), name in ONLINE)}
+             **interface.hints(name, level in ("read", "look"), level == "move" or name in OVERWRITES, level in ("read", "look", "always"), name in ONLINE)}
             for name, (level, what, values, needed, _, _) in TOOLS.items() if permitted or level == "read"]
 
 
@@ -576,16 +594,21 @@ def allowed(name, given=None):
     if config.DEMO and name in NOT_PRETEND:
         refuse("There is no pretend one of those: it is only on a real telescope.", "DEMO_UNSUPPORTED")
     if level in ("camera", "move") or (level == "plan" and schedule_running()):
-        why = nightorder.unarmed(moving=level != "camera")
+        why = nightorder.unarmed(moving=level != "camera", single=name in nightorder.TRIAL)
         if why:
             refuse(f"Not started: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
     if level == "move" and not config.DEMO:
         import moved
         doubt = moved.doubt()       # what a person beside it may still do, somebody elsewhere may not
         if doubt:
-            refuse(f"Not moved from a chat: where the telescope points is in doubt {doubt}. Home recorded with the tube there "
-                   "(record_home), once somebody at it says it is, settles that.", "MOUNT_NOT_MOVING")
-    if name == "record_home" and not config.DEMO:
+            refuse(f"Not moved from a chat: where the telescope points is in doubt {doubt}. Somebody at the telescope's "
+                   "computer settles that, by recording home with the tube there: ./ty mount sethome.", "MOUNT_NOT_MOVING")
+    if name == "record_where_telescope_is" and given["where"] == "indoors" and nightorder.left() and not nightorder.left().get("closed"):
+        import schedule
+        if (schedule.mount_state() or {}).get("state") != "stopped":
+            refuse("Not recorded: the telescope was last pointed by a chat and the mount does not say it is still, so it is being watched over. "
+                   "stop_mount or go_home first; or somebody records it indoors at the telescope's computer.", "MOUNT_NOT_MOVING")
+    if name == "record_home":
         at_its_home(nightorder)
     night = nightorder.state()["running"] if level in ("camera", "move") and name not in DURING else None
     if night and not night["paused"] and not night.get("stopped"):
@@ -598,19 +621,24 @@ def allowed(name, given=None):
 
 def at_its_home(nightorder):
     """Home is what every limit is counted from. From a chat it is recorded only where the telescope may be moved, with the mount still, and not
-    where the mount itself says the tube is somewhere else. A mount whose place is in doubt cannot say: there the person's word is all there is."""
+    where the mount itself says the tube is somewhere else. A mount whose place is in doubt cannot say, and a wrong home moves every limit at
+    once: there it is recorded at the telescope's own computer, by somebody who can see the tube."""
     import moved
     import schedule
     why = nightorder.unarmed()
     if why:
         refuse(f"Not recorded: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
+    doubt = moved.doubt()
+    if doubt:
+        refuse(f"Not recorded from a chat: where the telescope points is in doubt {doubt}. Somebody who can see the tube at home records it at "
+               "the telescope's computer: ./ty mount sethome.", "MOUNT_NOT_MOVING")
     at = schedule.mount_state()
     if not at:
         refuse("Not recorded: the mount did not say where it is. Either it is not answering or it has no home yet, which is recorded at the telescope's "
                "computer the first time.", "MOUNT_NOT_MOVING")
     if at["state"] != "stopped":
         refuse("Not recorded: the mount has to be still first. stop_mount stops it.", "MOUNT_NOT_MOVING")
-    if not at["at_home"] and not moved.doubt():
+    if not at["at_home"]:
         refuse("Not recorded: by its own count the mount is not at home. go_home sends it there. If the tube is at home and the count is wrong, it is "
                "recorded at the telescope's computer.", "MOUNT_NOT_MOVING")
 
@@ -665,6 +693,8 @@ def answered(command, wait=ANSWER_S, asking=False):
 def work(name, given):
     given = checked(name, given)
     allowed(name, given)
+    if name == "record_home" and config.DEMO:
+        return {"recorded": False, "note": "The pretend mount keeps its own home, as one with a handset does: checked that it is still and at home, not written."}
     command, how = TOOLS[name][4], TOOLS[name][5]
     try:
         if how == "here":
@@ -678,7 +708,7 @@ def work(name, given):
         return answered(its, asking=TOOLS[name][0] in ("read", "look"))
     if TOOLS[name][0] == "move":
         import nightorder
-        nightorder.watched(begin)
+        nightorder.watched(begin, going_home=name == "go_home")
     return begin(f"chat-{name.replace('_', '-')}", its)
 
 
