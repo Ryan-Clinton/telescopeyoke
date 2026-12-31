@@ -178,11 +178,26 @@ def picture(a):
     if a["which"] == "finished":
         if not a.get("target"):
             refuse("finished needs target.")
-        name = target(a).replace(" ", "")
+        import records
+        import stacking
+        name = stacking.folder_name(target(a))
+        made = [p.with_suffix(".jpg") for p in web.glob(f"{name}-*.json") if (records.read(p, empty=None) or {}).get("made_by") == "picture.py"]
+        made = [p for p in made if p.exists()]
+        if made:
+            return dict(shown(max(made, key=lambda p: p.stat().st_mtime)), what="the finished picture, by Siril")
         path = next((p for p in (web / f"{name}-final.jpg", web / f"{name}.jpg") if p.exists()), web / f"{name}.jpg")
-    else:
-        path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg"}[a["which"]]
+        return dict(shown(path), what="only the run's own preview: no finished picture has been made (finish_picture)")
+    path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg",
+                  "guiding": "guide-graph.png"}[a["which"]]
     return shown(path)
+
+
+def finish(a):
+    """picture.py: on the computer that has Siril, where the settings name one. Never from the demo, whose frames would be
+    put among the real ones there."""
+    host = None if config.DEMO else config.hardware().get("pictures", {}).get("host")
+    return ["picture", target(a), *options(a, palette="--palette", gain="--gain", background="--sky", restack="--restack"),
+            *(["--on", host] if host else [])]
 
 
 def shown(path):
@@ -252,8 +267,8 @@ TOOLS = {
                  {"task": text("its ID or name", ID), "lines": number("how many", 1, 200, True)}, ["task"], task, "here"),
     "stop_task": ("always", "Stop a task a chat started, or a service. The camera's cooling is ended by a slow warm-up. Never a focus run part way.",
                   {"task": text("its ID or name", ID)}, ["task"], stop_task, "here"),
-    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, the cloud map or a landmark.",
-                    {"which": one_of("which", "newest_frame", "stack", "finished", "cloud_map", "landmark"), "target": text("for finished")},
+    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, the cloud map, a landmark or the guiding graph.",
+                    {"which": one_of("which", "newest_frame", "stack", "finished", "cloud_map", "landmark", "guiding"), "target": text("for finished")},
                     ["which"], picture, "here"),
     "get_readiness": ("read", "Whether the telescope can be left to itself, check by check: kit out, rain watch, camera cold, schedule, focus, polar axis, home.",
                       {}, [], ["readiness"], "answer"),
@@ -403,8 +418,23 @@ TOOLS = {
                   lambda a: ["restack", a["run"]], "task"),
     "combine_nights": ("work", "Every night's stacks of one target or mosaic made into one deep picture, by Siril.", {"target": text("a target or mosaic")}, ["target"],
                        lambda a: ["stitch", a["target"]], "task"),
-    "finish_picture": ("work", "The finished picture from a target's stack, by Siril's own workflow. Then get_picture finished.", {"target": text("a catalogue object")},
-                       ["target"], lambda a: ["process", target(a)], "task"),
+    "finish_picture": ("work", "The finished picture of a target, by Siril's own workflow, from its stacks or, where it has none, its frames with matching "
+                       "darks and flats. It says what is missing. Many minutes; then get_picture finished.",
+                       {"target": text("a catalogue object"), "palette": one_of("only to choose it", "SHO", "HOO", "SHH", "LRGB", "RGB", "OSC", "Ha", "L"),
+                        "gain": number("only the frames at this gain", 0, 10000, True),
+                        "background": one_of("the sky's model: 1 to 4, a plane or curve, for a nebula that fills the frame", "rbf", "1", "2", "3", "4"),
+                        "restack": yes("from the raw frames though stacks exist: only for new frames or a faulty stack")}, ["target"], finish, "task"),
+    "get_light_collected": ("read", "How much light a target has, session by session: frames taken, kept and stacked, their minutes, filter, gain and why any "
+                            "was left out.", {"target": text("a target imaged here")}, ["target"], lambda a: ["inventory", target(a).replace(" ", "")], "answer"),
+    "get_instrument": ("read", "What this equipment's measurements are good for tonight: scale, each filter's darks, flats and focus, and which science is ready.",
+                       {}, [], ["instrument", "--json"], "answer"),
+    "review_guiding": ("read", "How well a night's guiding went, run by run, for nights guided by TelescopeYoke's own guider. PHD2's is get_guiding, as it runs.", {"night": text("YYYY-MM-DD; today without it", r"^\d{4}-\d\d-\d\d$")}, [],
+                       lambda a: ["guidelog", "--json", *(["--date", a["night"].replace("-", "")] if a.get("night") else [])], "answer"),
+    "draw_guiding": ("work", "The guiding graph of the latest run, or its calibration, to look at with get_picture guiding.",
+                     {"calibration": yes("the last calibration in place of a run")}, [], lambda a: ["guidegraph", "--no-send", *options(a, calibration="--calibration")],
+                     "answer"),
+    "check_skyline": ("read", "Whether what a night's frames showed agrees with the measured skyline.", {"night": text("YYYY-MM-DD", r"^\d{4}-\d\d-\d\d$")}, ["night"],
+                      lambda a: ["skylinecheck", a["night"], "--json"], "answer"),
     # Results and science
     "get_night_results": ("read", "What a night's observing got, run by run.", {"night": text("YYYY-MM-DD; the last without it", r"^\d{4}-\d\d-\d\d$")}, [],
                           lambda a: ["outcome", "--night", *([a["night"]] if a.get("night") else [])], "answer"),
@@ -440,18 +470,20 @@ TOOLS = {
 
 # The commands no chat reaches, each with its reason. A new command is in a tool, or here: tests/test_chattools.py.
 WHY_NOT = {
-    "At the computer by design: who may ask, keys, installing and publishing are the person's own": "chatlink relay release offer youtube notify",
+    "At the computer by design: who may ask, keys, installing and publishing are the person's own": "chatlink relay release offer youtube notify eumetsat_login",
     "Offered by mcp_server.py, as reading and as running a night": "agent tonight nightplan nightorder emergencypark livestate situation mcp_server chattools",
     "Another way to see or press the same things: a window, a page or a server": "app console serve liveview steer live alpaca watch focusdial tour tabbypage companion bigwindows",
     "Run by the commands and services that are offered, never asked for alone": (
         "activity records runwatch nightafter ekos difference depth reference realbogus forced compare solve refocus guidecam usbpower stitch cameras "
-        "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners"),
+        "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners "
+        "process ladder dispatch objective obligations usbguard rain"),
     "Software development and its tests, which the owner left out": (
         "agentlog bench boltsim bughunt build_catalogue darktest ekoscapture ekoscold ekoshome ekospolar ekosscheduler ekosshoot ekossim eqmodcrash "
         "hometest indicam kstarsdev kstarswindow leadtest lighttest movesound nightreplay plant policy pulsetest replay sessiontest simulator testmode "
+        "fadestudy mountprobe products metoffice "
         "camera_probe camera_test history skylineexport"),
     "Needs the person at the screen: a picture to mark, or a camera's first settings": "panorama skysweep camera_setup",
-    "Long research that writes the project's own reports": "investigate streak",
+    "Long research that writes the project's own reports": "investigate streak keplerwindows",
 }
 
 
@@ -584,7 +616,9 @@ def main():
     args = ap.parse_args()
 
     def one(name):
-        began, given = time.time(), {"get_procedure": {"name": "focus"}, "get_task": {"task": "schedule"}, "get_picture": {"which": "stack"}}.get(name, {})
+        began, given = time.time(), {"get_procedure": {"name": "focus"}, "get_task": {"task": "schedule"}, "get_picture": {"which": "stack"},
+                                     "get_light_collected": {"target": "M31"}, "check_skyline": {"night": "2026-12-26"},
+                                     "review_guiding": {"night": "2026-12-26"}}.get(name, {})
         got = interface.run(name, lambda: work(name, given))
         said = got["errors"][0]["message"] if got["errors"] else json.dumps(got["data"], default=interface.jsonable)
         return {"tool": name, "ok": got["ok"], "seconds": round(time.time() - began, 1), "characters": len(said), "said": said[:110]}

@@ -38,7 +38,7 @@ def runs(date):
     """{run: [frames]} for the guide log of `date` (YYYYMMDD), in order."""
     path = LOG_FOLDER / f"guide-{date}.jsonl"
     if not path.exists():
-        raise interface.Refusal("NOT_FOUND", f"No guide log for {date} ({path}).")
+        raise interface.Refusal("NO_SESSION", f"No guide log for {date} ({path}).")
     found = {}
     for frame in records.lines(path):
         found.setdefault(frame.get("run") or "?", []).append(frame)

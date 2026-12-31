@@ -66,7 +66,9 @@ def test_every_command_of_the_project_is_reached_or_has_its_reason():
     reached = {(policy.ty_script(its) or "agent.py") for _, its in commands()} | {
         policy.ty_script(c) for _, c in chattools.SERVICES.values()} | {"seccam.py", "config.py", "jobs.py", "keeper.py"}
     excused = {f"{n}.py" for which in chattools.WHY_NOT.values() for n in which.split()}
-    assert not sorted(set(policy.COMMANDS) - reached - excused)
+    # Every script that can be run, not only those policy.py lists: picture.py, which makes the finished pictures, was in neither.
+    runnable = {p.name for p in config.SRC.glob("*.py") if "__main__" in p.read_text(encoding="utf-8")}
+    assert not sorted((set(policy.COMMANDS) | runnable) - reached - excused)
     assert not sorted(excused - {p.name for p in config.SRC.glob("*.py")})
 
 
@@ -186,6 +188,26 @@ def test_a_picture_goes_as_one_a_chat_can_take(ran, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA", tmp_path)
     got = ask("get_picture", which="newest_frame")["result"]["content"]
     assert got[1]["mimeType"] == "image/jpeg" and "_image" not in got[0]["text"]
+
+
+def test_the_finished_picture_is_sirils_and_a_preview_is_called_one(ran, tmp_path, monkeypatch):
+    from PIL import Image
+    web = tmp_path / "web"
+    web.mkdir()
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    assert chattools.argv("finish_picture", {"target": "M81", "background": "1"})[:4] == ["picture", "M81", "--sky", "1"]
+    Image.new("RGB", (40, 30)).save(web / "M81-final.jpg")
+    assert "preview" in chattools.picture({"which": "finished", "target": "M81"})["what"]
+    Image.new("RGB", (40, 30)).save(web / "M81-OSC.jpg")
+    (web / "M81-OSC.json").write_text(json.dumps({"made_by": "picture.py"}))
+    assert chattools.picture({"which": "finished", "target": "M81"})["file"] == "M81-OSC.jpg"
+
+
+def test_the_demos_frames_never_go_to_the_desktop(monkeypatch):
+    monkeypatch.setattr(config, "hardware", lambda: {"pictures": {"host": "desktop"}})
+    for demo in (True, False):
+        monkeypatch.setattr(config, "DEMO", demo)
+        assert ("--on" in chattools.argv("finish_picture", {"target": "M81"})) is not demo
 
 
 def test_settings_are_checked_and_the_demos_are_not_written(ran, monkeypatch):

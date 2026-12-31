@@ -161,6 +161,12 @@ COMMANDS = {
     "polaris.py": ("hardware", {}, DRY),
     "policy.py": ("read_only", {}, {}),
     "process.py": ("local_write", {}, {}),
+    "picture.py": ("local_write", {}, {"--plan": "read_only"}),     # Siril on kept stacks and frames; --on, on the person's own desktop
+    "guidelog.py": ("read_only", {}, {}),
+    "guidegraph.py": ("external", {}, {"--no-send": "local_write"}),        # sent to the phone unless told not to be
+    "instrument.py": ("read_only", {}, {}),
+    "inventory.py": ("read_only", {"--out": "local_write"}, {}),
+    "skylinecheck.py": ("read_only", {}, {}),
     "realbogus.py": ("local_write", {"show": "read_only", "score": "read_only"}, {}),
     "reference.py": ("read_only", {"--make": "local_write"}, {}),
     "release.py": ("local_write", {"--publish": "external"}, {}),

@@ -307,7 +307,7 @@ def run(args):
 def hugin(*cmd, cwd):
     done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
     if done.returncode:
-        raise interface.Refusal("INTERNAL", f"{cmd[0]} failed: {(done.stderr or done.stdout).strip()[-600:]}")
+        raise interface.Refusal("TOOL_FAILED", f"{cmd[0]} failed: {(done.stderr or done.stdout).strip()[-600:]}")
     return done.stdout
 
 
@@ -437,7 +437,7 @@ def stitch(folder, hfov=HFOV, top=TOP_TILT):
     sweep holds the level and the bearings."""
     for tool in ("pto_gen", "cpfind", "cpclean", "autooptimiser", "pano_modify", "nona", "enblend", "pto_merge"):
         if not shutil.which(tool):
-            raise interface.Refusal("NOT_INSTALLED", f"Hugin's {tool} is not installed: sudo apt install hugin-tools enblend")
+            raise interface.Refusal("TOOL_MISSING", f"Hugin's {tool} is not installed: sudo apt install hugin-tools enblend")
     names = [p.name for p in sorted(folder.glob("*r*c*.jpg")) if not p.name.startswith("check")]
     if len(names) < 2:
         raise interface.Refusal("INVALID_REQUEST", f"{folder} has {len(names)} picture(s): nothing to stitch.")
