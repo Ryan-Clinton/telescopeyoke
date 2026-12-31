@@ -615,19 +615,12 @@ and `./ty focus --auto` run in it (job 33).
 - **On the real telescope**: a chat's first small moves, indoors, about ten minutes, the owner beside it
   ([the steps and what passes](../development/night-from-a-chat.md#the-first-moves-on-a-real-telescope)). Needs the owner there and the mount free. No observing night is given up for it.
 
-### Two films of nights run from ordinary chats, ChatGPT's and Claude's (from 31 December 2026)
+### The next film: "Discover TelescopeYoke" (from 31 December 2026)
 
-Made, and **waiting for the owner to watch and approve them**: on their desktop in `D:\TelescopeYoke videos`, small copies in
-`~/telescopeyoke-logs/film/review/`, each looking as
-that chat's own page does (their sources in `~/telescopeyoke-logs/film/`, and `MAKING-FILMS.md` there, the guide to changing one or making another, with `./film.py` for each step). On their yes: YouTube, then the pages named below. Until then no page says it is out.
+The two films of nights run from chats are public ([`docs/youtube-videos.md`](../youtube-videos.md)); how they were made is `MAKING-FILMS.md` in
+`~/telescopeyoke-logs/film/`. The owner's yes to a film covers what their words name: "approved for upload" is YouTube. The home page, the README and
+other pages are a separate yes.
 
-- **Source**: the simulated nights those tests ran, built on what was asked for on real nights: a good one, one of cloud and faults, one of science
-  with changing priorities and processing. Keep each chat's words, the tool calls and answers, the simulator's events and the pictures as they happen.
-- **Shows**: connecting, preparing, choosing targets, starting, watching guiding, focus and pictures, changing the plan, cloud and recovery, parking and
-  warming, the results and finished picture. Claude and ChatGPT both.
-- **Honest**: the chats redrawn from the real words and labelled as reconstructions, waiting compressed, nothing made up to look like a success, and
-  "Simulated telescope · real chat, redrawn" in the corner throughout. No credentials or private details.
-- **Where**: YouTube, then prominent on the TelescopeYoke home page, linked from the README and the page on using a chat. The owner approves the film before it goes up.
 - **Next, not started**: "Discover TelescopeYoke", 2 to 3 minutes, a chat setting up someone's kit, to be the main film on the home page. It waits for that set-up to be
   proven from a browser chat. Installing is a separate film. The plan for both is in `MAKING-FILMS.md`.
 
