@@ -229,7 +229,8 @@ class Supervisor:
         # Any other is refused: a PHD2 guiding another telescope would give
         # this rig's frames its guiding.
         profile = (self._quiet_call("get_profile") or {}).get("name")
-        wanted = self.profile or config.hardware().get("guider", {}).get("phd2_profile") or RIG_PROFILE
+        wanted = self.profile or config.hardware().get("guider", {}).get("phd2_profile") or (
+            RIG_PROFILE if sys.platform != "win32" else self._only_profile())
         if profile != wanted:
             raise Fault(f"PHD2's equipment profile is {profile!r}, not {wanted!r} (phd2_profile under [guider]): "
                         "not this rig's guiding.")
@@ -266,6 +267,15 @@ class Supervisor:
         exposure = self._quiet_call("get_exposure")
         self.cycle = (float(exposure) / 1000 if exposure else 2.0) + READOUT_S
 
+    def _only_profile(self):
+        """On Windows PHD2 is the person's own, its camera and mount chosen in it by them (this rig's own profile reaches them by INDI,
+        which is not on Windows). With one profile there is nothing to mix up; with more they say which is this telescope's."""
+        names = [p.get("name") for p in self._quiet_call("get_profiles") or []]
+        if len(names) == 1:
+            return names[0]
+        raise Fault(f"PHD2 has {len(names)} equipment profiles ({', '.join(map(str, names))}): say in Settings which one is this telescope's "
+                    "(PHD2's equipment profile).")
+
     def _launch(self):
         """No PHD2 answering at a local address: this run starts one itself
         (hidden, its own folder cache/phd2-home), with this rig's equipment
@@ -279,10 +289,12 @@ class Supervisor:
         if config.DEMO:     # the simulator's camera and mount, never the rig's
             self.app, port = _hidden_phd2(SIM_INSTANCE, SIM_PROFILE, "phd2-sim-home")
         else:
-            self.app, port = _hidden_phd2(instance, rig_profile(), "phd2-home")
+            self.app, port = _hidden_phd2(instance, rig_profile() if sys.platform != "win32" else {}, "phd2-home")
         for _ in range(120):
             try:
                 self.link = Phd2(f"127.0.0.1:{port}")
+                if sys.platform == "win32" and not config.DEMO:
+                    return True     # the person's own PHD2, at their own exposure
                 if config.DEMO:     # as sim() sets it: the simulator's star is lost at its default
                     self.link.call("set_exposure", [1000])
                 else:
@@ -292,6 +304,8 @@ class Supervisor:
                 time.sleep(0.5)
         _end(self.app)
         self.app = None
+        if sys.platform == "win32" and not config.DEMO:
+            raise Fault("PHD2 was started but its server did not answer: turn on Tools > Enable Server in PHD2, once.")
         raise Fault("PHD2 was started but its server did not answer "
                     f"(cache/{'phd2-sim-home' if config.DEMO else 'phd2-home'}/phd2.log).")
 
@@ -896,10 +910,68 @@ def true_dec_rate(text, say=print):
     return "\n".join(lines) + "\n"
 
 
+def windows_program():
+    """phd2.exe: on PATH, or where its installer puts it (it is a 32-bit program)."""
+    import os
+    import shutil
+    from pathlib import Path
+    places = [Path(os.environ[v]) / "PHDGuiding2" / "phd2.exe" for v in ("ProgramFiles(x86)", "ProgramFiles") if os.environ.get(v)]
+    return shutil.which("phd2") or next((str(p) for p in places if p.exists()), None)
+
+
+def _windows_phd2(instance, settings, home_name):
+    """PHD2 on Windows, minimised. Instance 1 is the person's own, with the settings they gave it: nothing is loaded into it. Any other
+    (the demo's and the tests') keeps settings of its own under its number, and `settings` are loaded into those."""
+    import subprocess
+    program = windows_program()
+    if not program:
+        raise Fault("Guiding needs PHD2, which this computer does not have: https://openphdguiding.org/downloads/")
+    port = PORT + instance - 1
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=1).close()
+    except OSError:
+        pass
+    else:
+        raise Fault(f"Something already answers on port {port}: not using it.")
+    if instance > 1:
+        home = config.DATA / "cache" / home_name
+        home.mkdir(parents=True, exist_ok=True)
+        profile = home / "profile.txt"
+        profile.write_text("PHD Config 1\n" + "".join(f"{k}\t{t}\t{v}\n" for k, (t, v) in settings.items()))
+        done = subprocess.run([program, "-i", str(instance), "-l", str(profile)], timeout=60, capture_output=True)
+        if done.returncode:
+            raise Fault(f"PHD2 would not load its equipment profile: {done.stderr.decode(errors='replace').strip()[-200:]}")
+    small = subprocess.STARTUPINFO()
+    small.dwFlags, small.wShowWindow = subprocess.STARTF_USESHOWWINDOW, 7      # minimised, and the person's window stays in front
+    app = subprocess.Popen([program, "-i", str(instance)], startupinfo=small)
+    app.port = port
+    return app, port
+
+
+def _windows_end(app):
+    """PHD2's own way out, which saves its settings; ended outright only if it does not go."""
+    import subprocess
+    try:
+        link = Phd2(f"127.0.0.1:{app.port}")
+        try:
+            link.call("shutdown")
+        finally:
+            link.close()
+    except (Refusal, OSError):
+        pass
+    try:
+        app.wait(15)
+    except subprocess.TimeoutExpired:
+        app.terminate()
+        app.wait(5)
+
+
 def _hidden_phd2(instance, settings, home_name):
     """A PHD2 of our own in a hidden display: instance N (port 4400+N-1, never
     the person's 4400), its own home folder under cache/ with its profile
     loaded from `settings`. Returns the process and its port."""
+    if sys.platform == "win32":
+        return _windows_phd2(instance, settings, home_name)
     import os
     import shutil
     import subprocess
@@ -960,6 +1032,8 @@ def _hidden_phd2(instance, settings, home_name):
 def _end(app):
     import os
     import signal
+    if sys.platform == "win32":
+        return _windows_end(app)
     try:
         os.killpg(app.pid, signal.SIGTERM)
     except ProcessLookupError:

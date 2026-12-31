@@ -112,6 +112,9 @@ def here(item):
     if item.get("flatpak") and flatpak(item["flatpak"]):
         return True, None
     program = shutil.which(fill(item["program"]))
+    if WINDOWS and item["name"] == "PHD2" and not program:
+        import phd2
+        program = phd2.windows_program()
     if item["group"] == "camera" and not program and in_kstars(fill(item["program"])):
         return True, None
     if item["name"] == "Siril" and not program:

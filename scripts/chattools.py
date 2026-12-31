@@ -300,6 +300,8 @@ def settable(section, key):
         return bool(same_make())
     if section.partition(".")[0] in config.PROFILE_SETTINGS and config.setting(section, key):
         return True
+    if key in ("backend", "address", "device"):      # where the kit is reached: at the telescope's computer
+        return False
     return section in SETTABLE and (SETTABLE[section] is None or key in SETTABLE[section])
 
 

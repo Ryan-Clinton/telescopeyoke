@@ -57,6 +57,7 @@ from pathlib import Path
 import activity
 import config
 import filepaths
+import host
 import interface
 import records
 from planning import disk
@@ -799,7 +800,6 @@ def mark(index, **fields):
 
 
 def alive(pid):
-    import host
     return host.alive(pid)
 
 
@@ -2042,7 +2042,6 @@ def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
     needs the kit recorded outside and a rain watch running (17 December
     2026: the runtime, not the procedure, holds this). Darks, flats indoors
     and mount work queue no sky step and are never stopped by it."""
-    import host
     import kitwatch
     steps = [s for s in (plan or load()).get("steps", []) if s.get("status") in (None, "queued", "waiting")]
     import policy     # ./ty shoot is shoot.py too: by name alone it slipped past this gate
@@ -2084,7 +2083,6 @@ def rain_guard(say=print, launch=None, processes=None, present=None, room=None, 
     stale "in" record). Connected counts as exposed; it stays past the
     night's end (tidy leaves rain.py --wake running) until the kit is in.
     Returns the job started, or None."""
-    import host
     import jobs
     import kitwatch
     launch = launch or jobs.launch
@@ -2186,7 +2184,6 @@ def tidy(say=print, wait_s=20, indoors=False):
     guiding = stop_guiding(say=tell)
     if guiding not in ("stopped", "not running"):
         tell(f"PHD2: guiding NOT confirmed stopped: {guiding}")
-    import host
     import nightorder
     kept = nightorder.left()
     watched = bool(kept) and not kept.get("closed")         # what sees it home asks and stops it through the mount's link
@@ -2288,7 +2285,6 @@ def stop_observing(say=print, wait_s=30):
     """Stop the schedule's runner and every step it has running, by Ctrl-C
     (so a run closes its frames and the guider), then by force."""
     import signal
-    import host
     pids = []
     try:
         pids.append(int(RUNNER.read_text(encoding="utf-8").strip()))
@@ -2816,7 +2812,17 @@ def guarded(work):
     return said
 
 
-def guard_fault_windows(now=None):
+def guard_fault_windows(now=None, run=subprocess.run):
+    # The task itself first: one deleted or turned off a minute after it ran would else count for half an hour more. As XML, whose
+    # words are the same in every language.
+    try:
+        task = run(["schtasks", "/Query", "/TN", TASK, "/XML"], capture_output=True, timeout=20, **host.QUIET)
+    except (OSError, subprocess.SubprocessError):
+        return "Windows did not say whether its task is there"
+    if task.returncode:
+        return "Windows has no task for it"
+    if b"<enabled>false" in task.stdout.replace(b"\0", b"").lower():
+        return "its task is turned off in Task Scheduler"
     try:
         last = float(GUARDED.read_text(encoding="utf-8"))
     except (OSError, ValueError):

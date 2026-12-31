@@ -218,8 +218,7 @@ apt = "phd2"
 ppas = ["ppa:mutlaqja/ppa", "ppa:pch/phd2"]
 since = "26.04"
 tried = "2.6.14"
-linux_only = true
-by_hand = "there is no package of it for this system that will install. It is not needed to begin; later, Ubuntu 26.04 has one, or https://openphdguiding.org/downloads/"
+by_hand = "not needed to begin. Later, from https://openphdguiding.org/downloads/ (Ubuntu 26.04 has a package of it)"
 
 [[software]]
 name = "Siril"

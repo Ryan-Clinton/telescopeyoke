@@ -41,3 +41,15 @@ def test_several_stars_are_turned_on_and_nothing_else():
     assert lines[lines.index("[profile/1/guider/multistar]") + 1] == "enabled=1"
     assert lines[lines.index("[profile/1/rotator]") + 1] == "enabled=0" and len(lines) == len(KEPT.splitlines())
     assert phd2.many_stars("[profile/1]\n").endswith("[profile/1/guider/multistar]\nenabled=1\n")
+
+
+def test_on_windows_the_persons_only_profile_is_used_and_two_are_asked_about():
+    import pytest
+
+    import phd2
+    guide = phd2.Supervisor(say=lambda *_: None)
+    guide._quiet_call = lambda method: [{"id": 1, "name": "My EQ6"}]
+    assert guide._only_profile() == "My EQ6"
+    guide._quiet_call = lambda method: [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}]
+    with pytest.raises(phd2.Fault, match="A, B"):
+        guide._only_profile()

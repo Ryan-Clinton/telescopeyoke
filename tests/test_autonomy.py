@@ -253,12 +253,18 @@ def test_windows_has_the_same_guard(monkeypatch, tmp_path):
     ran = []
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(schedule, "GUARDED", tmp_path / "guard.ran")
+    task = subprocess.CompletedProcess([], 0, "<Task><Settings><Enabled>true</Enabled></Settings></Task>".encode("utf-16"), b"")
+    monkeypatch.setattr(schedule.guard_fault_windows, "__defaults__", (None, lambda words, **k: task))
     schedule.install_windows(lambda *_: None, lambda words, **k: ran.append(words) or subprocess.CompletedProcess(words, 0, "", ""))
     assert ran[0][:2] == ["schtasks", "/Create"] and ran[0][ran[0].index("/MO") + 1] == "10" and ran[0][-1].endswith("guard")
     assert schedule.guard_fault() == "it has never run"
     schedule.guarded(lambda: "not morning")
     assert schedule.guard_fault() is None
     assert schedule.guard_fault_windows(time.time() + 3600)
+    task.stdout = "<Task><Settings><Enabled>false</Enabled></Settings></Task>".encode("utf-16")
+    assert "turned off" in schedule.guard_fault()
+    task.returncode = 1
+    assert "no task" in schedule.guard_fault()
 
 
 def test_the_local_server_acts_only_once_permitted(night, monkeypatch, capsys):  # noqa: F811

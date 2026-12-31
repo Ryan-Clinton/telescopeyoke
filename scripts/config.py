@@ -435,6 +435,15 @@ def field_height(cfg=None):
 # limits). Kinds: "text", "number", "whole", "choice", "yesno". A setting
 # marked optional may be left blank, which leaves it to its default.
 
+
+def _ALPACA(section):
+    """Where a device's ASCOM driver answers: ASCOM Remote (or the maker's own Alpaca server), on this computer or another."""
+    return ((section, "address", "Its Alpaca server's address", "text", "HOST:PORT (ASCOM Remote on this computer: 127.0.0.1:11111). "
+             "./ty alpaca find lists what answers. Used only when it is reached by alpaca.", {"optional": True}),
+            (section, "device", "Its Alpaca device number", "whole", "0 unless the server has more than one.",
+             {"min": 0, "max": 99, "optional": True}))
+
+
 SETTINGS = (
     ("site", "name", "Name of the site", "text", "Shown at the top of the window and on the report.", {}),
     ("site", "latitude", "Latitude", "number", "Decimal degrees, north positive. A postcode's centre is accurate enough.",
@@ -473,9 +482,10 @@ SETTINGS = (
      "0.9 for the coma corrector) multiplies it; the plate solver, the framing and every scale use the result "
      "with the sensor of the camera in use.", {"min": 50, "max": 20000}),
     ("camera", "backend", "Camera read through", "choice",
-     "indi: the INDI driver (Linux). altair: Altair's own library, the only way on Windows. ekos: Ekos takes the frames, "
-     "its camera held by ./ty indicam night. Blank: the usual one for this system.",
-     {"choices": ["indi", "altair", "ekos"], "optional": True}),
+     "indi: the INDI driver (Linux). altair: Altair's own library. alpaca: any camera with an ASCOM driver, through ASCOM Remote (address "
+     "below). ekos: Ekos takes the frames, its camera held by ./ty indicam night. Blank: the usual one for this system.",
+     {"choices": ["indi", "altair", "alpaca", "ekos"], "optional": True}),
+    *_ALPACA("camera"),
     ("camera", "driver", "INDI driver", "text", "Used when the camera is read through INDI.", {}),
     ("camera", "bit_depth", "Sensor bit depth", "whole", "", {"min": 8, "max": 16}),
     ("camera", "pixel_size_um", "Pixel size", "number", "Micrometres.", {"min": 0.5, "max": 30}),
@@ -516,10 +526,17 @@ SETTINGS = (
     ("camera", "setup", "Camera arrangement", "text",
      "A name for how the camera sits on the telescope. Change it, and take new flats, whenever the camera is "
      "rotated or taken off.", {}),
+    ("focuser", "backend", "Focuser reached by", "choice", "alpaca: its ASCOM driver, through ASCOM Remote (address below). indi: the "
+     "myFocuserPro2 driver on INDI (Linux). Blank: TelescopeYoke's own focuser on its serial lead.",
+     {"choices": ["alpaca", "indi"], "optional": True}),
+    *_ALPACA("focuser"),
     ("focuser", "travel", "Focuser: furthest a run turns", "whole",
      "Half-steps either way from where a focus run starts, overshoot included; a move beyond it is refused. "
      "The Sharpie line on the drawtube marks focus, so it is always close: on 23 October 2026 a sweep with "
      "no limit left the drawtube about an inch out.", {"min": 64, "max": 8192}),
+    ("filterwheel", "backend", "Filter wheel reached by", "choice", "alpaca: its ASCOM driver, through ASCOM Remote (address below). "
+     "Blank: the Starlight Xpress wheel on USB.", {"choices": ["alpaca"], "optional": True}),
+    *_ALPACA("filterwheel"),
     ("filterwheel", "filters", "Filter wheel: filters in order", "text",
      "The Starlight Xpress wheel's filters by position, 1 first, separated by commas; leave a gap empty. "
      "The usual spellings are read as the names used here: L, R, G, B, Ha, SII, OIII. "
@@ -530,6 +547,8 @@ SETTINGS = (
      "Filters that focus together, each set's names separated by commas and the sets by a semicolon "
      "(L,R,G,B;SII,Ha,OIII). No focus offset within a set; one from L's set to each other set, measured on "
      "three nights before it is used.", {"optional": True}),
+    ("guider", "phd2_profile", "PHD2's equipment profile", "text", "The profile PHD2 guides this telescope with, its name exactly. PHD2 on "
+     "any other is refused. Blank: TelescopeYoke's own, on Linux.", {"optional": True}),
     ("mount", "link", "Mount reached by", "choice",
      "handset: a serial lead to the SynScan handset. wifi: the SynScan Wi-Fi adapter. eqdir: an EQDIR lead. "
      "The last two have no handset. alpaca: the mount's ASCOM driver over the network (address HOST:PORT).",
