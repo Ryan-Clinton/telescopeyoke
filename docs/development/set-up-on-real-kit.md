@@ -38,6 +38,8 @@ A question the sheet does not answer is answered "I don't know". Anything seen, 
 Each is Claude Code, then Codex. A fault found is mended and that run repeated from the clean system before the next.
 
 1. Ekos owner, Ubuntu, the newest KStars (3.8.6 with INDI 2.2.6, from Flathub), which most of them are likely to have. Needs a second kept system, with KStars set up and working on this kit.
+   It has our Altair driver, 2.23 (`8179e4a`, [what it has been shown to do](offering-to-indi.md)), as it was proved on the camera: an INDI server on Ubuntu runs it and the Flathub KStars joins
+   that. Which driver runs, its version and its commit are checked on the restored copy and kept with the image. Its being there does not settle the camera's open fault.
 2. Second-hand, Ubuntu.
 3. Experienced, Ubuntu.
 4. Ekos owner again, on Ubuntu's own older KStars (3.6.2 with INDI 1.9.9), a third kept system. One run, not both agents: is everything in the older files found, are its
