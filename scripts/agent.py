@@ -698,11 +698,16 @@ def in_progress(rep, data=None, now=None, limit=5):
     out = []
     for p in pictures.aims():
         t = up.get(stacking.folder_name(p["target"]))
+        what = describe(t) if t else ""
         if not t:
-            continue
+            # Two objects in one frame ("M81-M82") are a place kept by name, not a row of the catalogue: up when both are.
+            pair = [up.get(stacking.folder_name(part)) for part in p["target"].split("-")]
+            if len(pair) < 2 or not all(pair):
+                continue
+            t, what = dict(pair[0], id=p["target"], name=p.get("name", "")), " and ".join(map(describe, pair))
         rows = pictures.progress(p, data)
         nights, days = history(p["target"], data, now)
-        out.append(dict(_target(t), what=describe(t), aim=p["aim"], minutes={r["filter"]: r["stacked"] for r in rows},
+        out.append(dict(_target(t), what=what, aim=p["aim"], minutes={r["filter"]: r["stacked"] for r in rows},
                         wants=[f"{r['filter']}: {r['wanted']}" + (f", {r['added']} min added" if r["added"] else "")
                                for r in rows if r["state"] == "wanted"],
                         nights_imaged=nights, days_since_imaged=None if days is None else round(days, 1)))

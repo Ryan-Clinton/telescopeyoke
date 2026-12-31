@@ -34,3 +34,14 @@ def test_the_authors_pictures_are_nobody_elses(monkeypatch, tmp_path):
     assert pictures.aims() == []
     (tmp_path / "pictures.toml").write_text('[[picture]]\ntarget = "M81"\naim = "galaxies"\n[[picture]]\ntarget = "M51"\naim = "x"\nstatus = "finished"\n')
     assert [p["target"] for p in pictures.aims()] == ["M81"]
+
+
+def test_two_galaxies_in_one_frame_are_in_the_outlook(monkeypatch, tmp_path):
+    """An owner's M81-M82 was in the plan and not in the outlook, which knows only the catalogue (31 December 2026)."""
+    import agent
+    from planning import pictures
+    row = {"name": "x", "kind": "galaxy", "score": 1, "now": True, "best": None, "best_alt": 70, "direction": "N", "start": None, "end": None, "tags": []}
+    (tmp_path / "pictures.toml").write_text('[[picture]]\ntarget = "M81-M82"\naim = "a"\n[[picture]]\ntarget = "M81-M99"\naim = "one not up"\n[[picture]]\ntarget = "M51"\naim = "b"\n')
+    monkeypatch.setattr(pictures, "FILE", tmp_path / "pictures.toml")
+    rep = {"targets": [dict(row, id=i) for i in ("M81", "M82", "M51")]}
+    assert [p["id"] for p in agent.in_progress(rep, tmp_path)] == ["M81-M82", "M51"]
