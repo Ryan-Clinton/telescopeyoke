@@ -44,6 +44,7 @@ import contextlib
 import json
 import os
 import queue
+import shutil
 import signal
 import subprocess
 import sys
@@ -1069,6 +1070,45 @@ def sweep_step(args):
     return ekos.step_for(last.get("hfr"))
 
 
+def pretend_sweep(args, why):
+    """The demo's autofocus where Ekos's simulators cannot run: the pretend motor stepped through the pretend stars' best focus, each place
+    measured as the focus check measures it, and left at the bottom of the curve. Only ever the demo's: a real telescope is focused by Ekos."""
+    import focuser
+    import pretendkit
+    progress(f"No Ekos for the pretend telescope: {why}. Its own motor is stepped through best focus instead: about a minute")
+    motor, at, seen = focuser.Focuser.open(), 0, {}
+    step = round(pretendkit.HALF_STEPS * 1.5)
+
+    def go(place):
+        nonlocal at
+        if place != at:
+            motor.move(place - at)
+            at = place
+
+    def size(place):
+        """How wide the stars are there, in pixels: a doughnut's width where they are too far out for an HFR."""
+        if place not in seen:
+            go(place)
+            found = run_check(args)
+            seen[place] = found["hfr"] or found["doughnut_px"]
+            if seen[place] is None:
+                go(0)
+                raise interface.Refusal("FOCUS_UNKNOWN", "No stars were measured (cloud, or the telescope is not on any): the focuser is back where it was.")
+        return seen[place]
+    size(0)
+    way = step if size(step) < size(0) else -step
+    best = max(way, 0)
+    while len(seen) < 14 and size(best + way) < size(best):
+        best += way
+    near = [best - way, best, best + way]
+    a, b, _ = np.polyfit(near, [size(place) for place in near], 2)
+    go(round(max(best - step, min(best + step, -b / (2 * a)))) if a > 0 else best)
+    last = run_check(args)
+    if last["hfr"] is None or last["hfr"] > min(seen.values()) * 1.15:
+        raise interface.Refusal("FOCUS_UNKNOWN", f"The sweep did not end at its sharpest: HFR {last['hfr']} there, {min(seen.values())} at the best place measured.")
+    return {"verified": True, "hfr": last["hfr"], "good": last["good"], "moved": at, "places": len(seen), "note": f"The pretend telescope's own sweep, not Ekos's: {why}"}
+
+
 def pretend_ekos(args):
     """--auto in the demo: Ekos itself focuses INDI's pretend camera and focuser, in a network of its own (ekospolar.sealed), and
     the pretend telescope's focuser is then put at best focus. Ekos's figures are of INDI's simulated stars, not the demo's."""
@@ -1076,19 +1116,23 @@ def pretend_ekos(args):
     import simulator
     if args.dry_run:
         return {"would": "have Ekos focus on INDI's own simulators, then put the pretend focuser at best focus"}
+    if not (shutil.which("flatpak") and shutil.which("unshare")):
+        return pretend_sweep(args, "KStars is not on this computer")
     progress("Ekos focuses on its own simulated camera and focuser: about 2 minutes")
     # Its KStars is the simulators' own, kept with the others under cache/: the demo's folder has none.
     ekos_run = subprocess.Popen([sys.executable, str(config.SRC / "ekossim.py"), "autofocus"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 env={key: value for key, value in os.environ.items() if key != "TY_DEMO"})
-    result = {}
+    result, unmade = {}, False
     for line in ekos_run.stdout:
+        unmade = unmade or "has no profile yet" in line
         if line.startswith("RESULT "):
             result = json.loads(line[7:])
         elif not ekospolar.desktop_noise(line):
             progress(line.rstrip())
     if ekos_run.wait() == 97:           # ekospolar.UNSEALED
-        raise interface.Refusal("DEMO_UNSUPPORTED", "This computer does not let Ekos's simulators have a sandbox of their own, so the pretend "
-                                "telescope cannot autofocus here. TY_DEMO=1 ./ty simulator sky --focus 0 puts it in focus.")
+        return pretend_sweep(args, "this computer does not let Ekos's simulators have a sandbox of their own")
+    if unmade:
+        return pretend_sweep(args, "Ekos's simulators have not been set up here")
     if ekos_run.returncode or not result.get("verified"):
         raise interface.Refusal("FOCUS_UNKNOWN", "Ekos did not verify a focus on its simulators: the pretend focus is left as it was.")
     simulator.set_sky(focus=0)

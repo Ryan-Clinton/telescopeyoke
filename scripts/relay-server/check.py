@@ -42,6 +42,10 @@ EVENING = [
     ("change_schedule", {"change": "coming_in", "time": "06:00"}), ("stop_mount", {}), ("stop_night", {}),
     ("get_mount_position", {}, "at home"), ("park_now", {}), ("get_mount_position", {}, "at home"),
 ]
+# What no answer of any tool may hold.
+NEVER = {"a folder": r"(?<![\w.])/(?:home|var|opt|mnt|root|etc|usr|tmp|run|dev|media|srv)/\w+", "a network address": r"\b\d{1,3}(?:\.\d{1,3}){3}\b",
+         "an email address": r"[\w.+-]+@[\w-]+\.\w+", "a device's address": r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b|by-id",
+         "a key": r"\b(?:api_?key|token|password|secret)\b\W{1,4}[\w-]{12,}", "a program's fault": r"Traceback|File \""}
 # The rest, the sample night being the reviewer's (sample.sh). WORK is one at a time, as each keeps the processor busy.
 RUN, FOUND = "M81/20261231-094448", "M81-20261231-053325-001"
 REST = [
@@ -59,7 +63,7 @@ SETUP = [
     ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
     ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("make_reference", {"run": "STAR"}),
-    ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("help_turn_bolts", {}),
+    ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "UP"}), ("help_turn_bolts", {}),
     ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "M81", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 1}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 6}]}), ("change_night", {"plan": "PLAN"}), ("park_now", {}), ("get_mount_position", {}, "at home"),
@@ -167,7 +171,12 @@ def main():
                                          "code_verifier": verifier, "resource": ORIGIN + "/telescope"}, True)[1]
 
     def mcp(method, params, path="/telescope"):
-        return ask("POST", path, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, Authorization=f"Bearer {token['access_token']}")
+        got = ask("POST", path, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, Authorization=f"Bearer {token['access_token']}")
+        if method == "tools/call":
+            for part in (got[1].get("result") or {}).get("content", []):
+                told.update((params["name"], what, found[0]) for what, pattern in NEVER.items() if (found := re.search(pattern, part.get("text", ""), re.I)))
+        return got
+    told = set()
     check("no good at the private door", mcp("tools/list", {}, "/mcp")[0] == 401)
     check("initialize", mcp("initialize", {"protocolVersion": "2025-06-18"})[1]["result"]["protocolVersion"] == "2025-06-18")
     tools = mcp("tools/list", {})[1]["result"]["tools"]
@@ -190,6 +199,7 @@ def main():
                 check(name, fine, more)
     ask("POST", "/oauth/revoke", {"token": token["refresh_token"], "client_id": client}, True)
     check("ended when revoked", mcp("ping", {})[0] == 401)
+    check("nothing told that never should be", not told, "; ".join(f"{name}: {what} {found[:60]}" for name, what, found in sorted(told)[:12]))
     sys.exit(f"{len(wrong)} wrong: {', '.join(wrong)}" if wrong else None)
 
 

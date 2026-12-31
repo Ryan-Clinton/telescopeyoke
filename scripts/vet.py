@@ -504,6 +504,10 @@ def run(args, say=print):
     record = json.loads(found.read_text(encoding="utf-8"))
     name = record.get("object") or session.parent.name
     ref_path = Path(record["reference"])
+    for needed in (ref_path, session / "difference.fits"):
+        if not needed.exists():
+            raise interface.Refusal("NO_SESSION", f"{needed.name}, which the search of {session.name} was made with, is no longer kept: "
+                                                  "run difference.py on it again.")
     ref = depth.brightness(fits.getdata(ref_path))
     ref = np.where(ref == 0, np.median(ref[ref != 0]), ref).astype(np.float32)
     ref_wcs = WCS(fits.getheader(session / "difference.fits"))

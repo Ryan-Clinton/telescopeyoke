@@ -18,11 +18,11 @@ for target in M81 M51 M94 M44 M45; do
 done
 # Two of M81's runs with the start of their raw frames, so that the tools that stack, measure and search have something to work on, and
 # do it in a minute or two. M81_RUNS: their folders. Then what such work needs beside them; M81_REFERENCE: the picture its searches are held against.
-few=30
+few=45
 for run in ${M81_RUNS:-}; do
     into="$here/frames/M81/$(basename "$run")"
     mkdir -p "$into"
-    find -L "$run" -maxdepth 1 -type f \( -name '*.json' -o -name '*.jsonl' \) ! -name 'photometry*' -exec cp -L {} "$into/" \;
+    find -L "$run" -maxdepth 1 -type f \( -name '*.json' -o -name '*.jsonl' -o -name difference.fits \) ! -name 'photometry*' -exec cp -L {} "$into/" \;
     find -L "$run" -maxdepth 1 -name 'light-*.fits' | sort | head -n $few | while read -r frame; do cp -L "$frame" "$into/"; done
     python3 - "$into" $few <<'PY'
 import json, pathlib, sys
@@ -43,6 +43,7 @@ for run in ${M81_RUNS:-}; do
     TY_DEMO=1 TY_DATA="$here" "$(dirname "$0")/../../ty" restack "M81/$(basename "$run")"
     rm -f "$here/frames/M81/$(basename "$run")"/registered*.dat "$here/frames/M81/$(basename "$run")/live.fits"
 done
+rm -rf "$to/cache/jobs"          # the stacking's own
 # Real stars of the fields the demo has shown, from public catalogues: a reviewer's first move need not wait a minute for them.
 [ ! -d "$from/cache/pretend-sky" ] || cp -r "$from/cache/pretend-sky" "$to/cache/"
 # PHD2's own simulator, guiding in the demo.

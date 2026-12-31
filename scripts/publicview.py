@@ -361,7 +361,8 @@ def write_listing():
     return {"written": relay.ACTING.name, "tools": len(ACTS)}
 
 
-FOR_AGENTS = re.compile(r"\(Each line is printed as it happens[^)]*\)\s*")      # mount.py's word to a coding agent
+# What a program says to a coding agent at its own computer, not to a chat: mount.py's word on its output, and any sentence that directs.
+FOR_AGENTS = re.compile(r"\(Each line is printed as it happens[^)]*\)\s*|(?i:[^.!?\n]*\b(?:in live observation|(?:tell|ask|wait for) the person)\b[^.!?\n]*(?:[.!?](?=\s|$)|$)[ ]*)", re.M)
 
 
 def unplaced(value, site):

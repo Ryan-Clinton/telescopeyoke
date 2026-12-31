@@ -1159,10 +1159,36 @@ def simulate(args, say):
     return 0 if good else 1
 
 
+def pretend_bolts(say, most=4):
+    """The bolt guide on the pretend telescope: its polar axis measured on the pretend stars, somebody's hands on the bolts pretended, and measured
+    again, until both are within what is good. Ekos's own guide, which follows each picture as a bolt turns, needs its KStars: --sim runs that."""
+    import mount
+    import polaralign
+    import simulator
+    mount.stop_on_termination()
+    say("The pretend telescope has no Ekos guide: its axis is measured again after each turn of its pretend bolts.")
+    for n in range(1, most + 1):
+        found = polaralign.run(argparse.Namespace(step=20.0, dry_run=False))
+        found = found[0] if isinstance(found, tuple) else found
+        east, high = found["azimuth_deg"], found["altitude_deg"]
+        say(f"  {n}: the axis is {abs(east) * 60:.0f}' {'east' if east > 0 else 'west'} of north and {abs(high) * 60:.0f}' too {'high' if high > 0 else 'low'}")
+        if max(abs(east), abs(high)) * 60 <= polaralign.TARGET_ARCMIN:
+            say("  Both are within what is good: the bolts are done.")
+            return 0
+        was = simulator.sky().get("polar") or simulator.POLAR_ERROR
+        # As much as was measured, but for a tenth: hands never land on the figure.
+        simulator.set_sky(polar=[round(was[0] - 0.9 * east, 3), round(was[1] - 0.9 * high, 3)])
+        say("  Pretend hands turn both pairs of bolts by about that much.")
+    say("  Not within what is good after these turns.")
+    return 1
+
+
 def real(args, say):
     import filters
     import mount
     import myfp2
+    if config.DEMO and args.command == "bolts":
+        return pretend_bolts(say)
     if config.DEMO:         # it would hand over the real camera, and Ekos would drive the real mount
         raise Refusal("DEMO_UNSUPPORTED", "Ekos drives the real mount and camera: --sim is its pretend run.")
     if mount.motion_locked():
