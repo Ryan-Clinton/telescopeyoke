@@ -260,7 +260,8 @@ def camera_name(cfg=None):
 def match_camera(model, serial=None, cfg=None):
     """The profile a camera the library reports belongs to: its `serial`
     when the profile gives one, else its `model` (the profile's own name when
-    left out) as part of the reported name, ignoring case. None when no
+    left out) as part of the reported name, or its word with the model
+    number in it, ignoring case. None when no
     profile, or more than one, matches."""
     cameras = (cfg or hardware())["cameras"]
     found = []
@@ -268,8 +269,12 @@ def match_camera(model, serial=None, cfg=None):
         if profile.get("serial"):
             if serial and str(profile["serial"]) == str(serial):
                 found.append(name)
-        elif str(profile.get("model") or name).lower() in str(model).lower():
-            found.append(name)
+        else:
+            # Ekos and the maker's library put different words round the model ("Altair AA183MPROTEC", "TP AA183MPROTEC").
+            said = str(profile.get("model") or name).lower()
+            numbered = max((w for w in said.split() if any(c.isdigit() for c in w)), key=len, default=said)
+            if said in str(model).lower() or numbered in str(model).lower():
+                found.append(name)
     return found[0] if len(found) == 1 else None
 
 

@@ -33,3 +33,9 @@ def test_a_setting_nothing_could_start_with_is_never_written(tmp_path, monkeypat
     assert config.FILE.read_text() == before
     config.save({("cameras.183m", "model"): "183M", ("imaging", "camera"): "183m"})      # with its table, it is
     assert config._merged(config._read(config.FILE))["camera"]["name"] == "183m"
+
+
+def test_a_camera_is_matched_by_its_model_whatever_is_put_round_it():
+    cfg = {"cameras": {"183c": {}, "mine": {"model": "Altair AA183MPROTEC"}}}
+    assert config.match_camera("TP AA183MPROTEC", cfg=cfg) == config.match_camera("AA183MPROTEC", cfg=cfg) == "mine"
+    assert config.match_camera("Hypercam 183C", cfg=cfg) == "183c" and config.match_camera("GPCAM", cfg=cfg) is None
