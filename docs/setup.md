@@ -2,6 +2,22 @@
 
 [README](../README.md) · [All docs](README.md) · Guides: [First night](first-night.md) · [Setup](setup.md) · [Imaging](imaging.md) · [Calibration](calibration.md) · [Focus](focus.md) · Science: [Discovery](discovery.md) · [Results](results.md) · [Validation](validation.md) · [Data](data.md) · Developers: [Contributing](../CONTRIBUTING.md) · [Agents](agents/README.md)
 
+## The whole way, with an ordinary chat
+
+For someone who wants to talk to their telescope and not type commands. One thing is typed, the installer; the rest is buttons and the chat.
+
+1. **Install,** on the computer beside the telescope: `./install.sh` (Windows: `install.ps1`).
+2. **Plug the telescope in and open TelescopeYoke** from the applications menu. Its Welcome screen shows what it found; give your location in Settings.
+3. **Connect Claude or ChatGPT:** Welcome, "Work it from Claude or ChatGPT", Link and then Show a code. [Each step](chat.md#connect-a-chat).
+4. **Let it work the telescope,** once, then arm it for tonight or for every night the telescope is outside. Two buttons, below the code.
+5. **Talk.** Start with "Can you see what I've got?" and "Set it up to match". It reads what KStars and Ekos already hold and leaves them as they are.
+
+Still done at that computer: signing in to weather services, the phone's alerts, and how the mount is connected. Step 3 needs a relay, and the
+author's is [not open to others yet](chat.md#can-i-use-it-now). Tried this way on Ubuntu with ChatGPT, indoors with no mount
+([what happened](development/set-up-trials-2026-12-31.md)). It is on the `main` branch, not in release 0.5.0.
+
+## Piece by piece
+
 1. `./install.sh` installs what the core needs and creates `config.toml`
    from the example. Put in your location, telescope and camera.
 2. `./ty software` lists every program and library TelescopeYoke uses, what
@@ -122,7 +138,7 @@ Tried on Ubuntu 26.04 (Python 3.14) only; on Windows neither works yet.
 ## With an ordinary Claude or ChatGPT chat
 
 No coding agent, once it is installed: [Operate your telescope from a chat](chat.md) has what to ask, connecting, permission
-and arming. It needs a relay on a web server, and has run whole nights on the demo's telescope; no chat has moved a real one yet. On the `main` branch, not in release 0.5.0.
+and arming. It needs a relay on a web server, and has run whole nights on the demo's telescope; no chat has moved a real mount yet. On the `main` branch, not in release 0.5.0.
 
 ## With Claude Code
 

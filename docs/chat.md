@@ -10,8 +10,8 @@ to type in all night and no coding agent.
 Close the chat, or lose the internet, and it carries on and parks.
 
 > **Where it stands, 31 December 2026.** Real Claude and ChatGPT chats have run whole nights this way on a **simulated**
-> telescope. On a **real** one the same chat can ask, and can act once you permit it and arm the telescope at its own computer. **No chat has
-> moved a real telescope yet.**
+> telescope. On a **real** one the same chat can ask, and can act once you permit it and arm the telescope at its own computer: ChatGPT has set one
+> up indoors and turned its filter wheel. **No chat has moved a real mount yet.**
 > [Capability by capability](#what-has-been-shown).
 
 ![Asked in a ChatGPT chat for M51 until there are 40 good frames, waiting for gaps in the cloud: it starts the night, says the chat can be closed, and later reports 42 kept, 26 lost to cloud, and the telescope parked](conversations/chat/chat-waits-for-cloud.png)
@@ -39,8 +39,8 @@ As you would a person. These were all typed into real chats on 31 December:
 ## What has been shown
 
 *By a chat, simulated* is a real browser chat on the simulated telescope. *Without a chat, real* is the same work on the
-author's own telescope, by a coding agent or typed commands: the evidence that the thing underneath works. No row means a
-chat has moved a real telescope. The dates and figures are in
+author's own telescope, by a coding agent or typed commands: the evidence that the thing underneath works. What a chat has
+done on real kit is below the table. The dates and figures are in
 [Validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats).
 
 | Capability | By a chat, simulated | Without a chat, real |
@@ -70,8 +70,10 @@ chat has moved a real telescope. The dates and figures are in
 
 There are 119 tools. Of the 117 there were on 31 December, all were asked for in a real chat: 114 answered, and 3 were refused for a good reason ([which](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
-**On a real telescope so far**, chats have only asked: the sky, the guiding, tonight's plan, the
-imaging run, the kit, calibration frames and results. A ChatGPT and a Claude chat each asked the author's telescope about
+**On a real telescope so far**, one chat has acted. On 31 December ChatGPT set the author's kit up indoors on a test computer, from what Ekos there
+already held: telescope, mono camera, corrector, filters. It turned the real filter wheel through its seven positions, and was refused once its permission
+was taken back ([the record](validation.md#31-december-2026-a-real-telescope-set-up-from-a-browser-chat)). No mount was connected and the main camera stayed shut.
+Otherwise chats have only asked: the sky, the guiding, tonight's plan, the imaging run, the kit, calibration frames and results. A ChatGPT and a Claude chat each asked the author's telescope about
 its sky and its last guiding on 30 December, and gave the right figures with their ages
 ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
 

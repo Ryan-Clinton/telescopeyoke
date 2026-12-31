@@ -29,6 +29,16 @@ yet found anything new.
 - **Does not show:** a real mount, a real restart, or Windows. A mount that lost its power as well is not gone on with: the phone is told.
 - **Record:** [validation](validation.md#31-december-2026-a-pretend-night-killed-part-way).
 
+## Can an ordinary chat set up a real telescope? Indoors, 31 December 2026
+
+- **Evidence:** controlled software validation, with real kit and no sky; the owner was played by us.
+- **Question:** can someone who already uses Ekos have ChatGPT set TelescopeYoke up from a browser, without typing commands?
+- **Done with:** a test computer with the 183M, the filter wheel and the guide camera; an ordinary ChatGPT chat elsewhere, through the relay.
+- **Result:** yes, after two faults it met were mended on the way. It took the kit from Ekos, set the telescope, camera, corrector and filters, and turned the real
+  wheel through its seven positions. With its permission taken back it was refused.
+- **Does not show:** a mount or a camera working, a night, or a person who is not us.
+- **Record:** [validation](validation.md#31-december-2026-a-real-telescope-set-up-from-a-browser-chat).
+
 ## Can an ordinary chat work the telescope, with no coding agent? On the pretend one, 31 December 2026
 
 - **Evidence:** controlled software validation, on the simulator. No telescope and no sky; the chats and the connection were real.
@@ -36,7 +46,7 @@ yet found anything new.
 - **Done with:** `chatlink.py`, `chattools.py` and `nightorder.py` on `TY_DEMO=1`, with requests modelled on what was asked on three real December nights.
 - **Result:** yes, on the simulator: whole nights by both, guided and unguided, with a Siril picture at the end. An unplugged camera, cloud, a changed plan, soft focus, a polar axis over a degree
   out, a wrong home and a hidden new star were each met. Faults in our own tools were found by it and mended, two of them in how light is measured.
-- **Does not show:** the real telescope, which no chat has moved; the camera's cooling; a transit measured.
+- **Does not show:** a real mount, which no chat has moved; the camera's cooling; a transit measured.
 - **Record:** [validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats).
 
 ## Can software recover the mount when its server dies in a slew? 31 December 2026

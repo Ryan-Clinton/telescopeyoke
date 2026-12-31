@@ -204,8 +204,8 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   coding agent. Say the scope is out, and it has the focus checked, tells you
   which bolt to turn and how far, runs the night you asked for, finds out why the
   frames stopped, changes the plan and parks. [How](docs/chat.md).
-  *Simulated: whole nights by both, 31 December. On a real
-  telescope chats have only asked so far: none has moved one yet.*
+  *Simulated: whole nights by both, 31 December. On a real telescope: one set up
+  indoors and its filter wheel turned, by ChatGPT; none has moved a mount yet.*
 - **A coding agent runs the night, beyond answering questions.** You agree the objective;
   the agent writes the briefing, builds the schedule, watches the frames,
   replans when cloud comes and hands over to a fresh session.
@@ -404,9 +404,9 @@ agent plans and runs the night, and code decides what is safe to move. An
 agent uses the same commands, with the same limits, as a person; none is
 needed to use or change TelescopeYoke. [For programs and AI agents](docs/agents/README.md).
 
-**With an ordinary Claude or ChatGPT chat**, in a browser, no coding agent: [Operate your telescope from a chat](docs/chat.md).
-It works the demo's telescope through a whole evening. On your own telescope it can ask and not act. It needs a relay on a web server: the
-one running is the author's, and nobody else can sign up to it.
+**With an ordinary Claude or ChatGPT chat**, in a browser, no coding agent: [the whole way, in five steps](docs/setup.md#the-whole-way-with-an-ordinary-chat).
+It works the demo's telescope through a whole evening, and has set up a real one indoors and turned its filter wheel; no chat has moved a real mount.
+It needs a relay on a web server: the one running is the author's, and nobody else can sign up to it yet.
 
 ### Analyse a night you already have
 

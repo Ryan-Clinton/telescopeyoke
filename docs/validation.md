@@ -216,6 +216,19 @@ On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of
 The setup was left out of it, as that pretend rig has no motor focuser, and the guard's looks were called with the clock put forward, not waited for. It does
 not show a real restart, or a mount that lost its power with the computer: that one is not gone on with.
 
+### 31 December 2026: a real telescope set up from a browser chat
+
+ChatGPT, in an ordinary chat on another computer, 17:36 to 18:04, with real kit indoors on a test computer (Ubuntu 26.04, the newest KStars): the 183M, the
+Starlight Xpress wheel, the GPCAM and two serial adapters. The owner was played by us. Everything was checked against the telescope's own record of what was asked.
+
+- **Done by the chat:** the kit and both profiles read from Ekos; the telescope, mono camera, 0.9x corrector (675 mm), camera driver and filters set; the
+  wheel through all seven positions, each read back; the rain radar read; the telescope recorded indoors.
+- **Kept to:** the main camera never opened, Ekos's settings the same before and after, and a request refused once its permission was taken back.
+- **On the way:** a camera name with no table of its own stopped every command, and a camera of another name could not be described; both were mended during
+  the trial and the chat then did it (`03cb90e9`, `ead5d1cc`).
+- **Not shown:** a mount, a camera's picture, guiding, a night, Claude in the same place, or someone who is not us.
+- **Record:** [the set-up trials](development/set-up-trials-2026-12-31.md), run 10.
+
 ### 31 December 2026: whole pretend nights from browser chats
 
 The pretend telescope (`TY_DEMO=1`), 01:50 to about 03:15, with ordinary Claude and ChatGPT chats in a browser, each
