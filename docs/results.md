@@ -19,6 +19,16 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Does a night whose program dies go on without anyone? On the pretend telescope, 31 December 2026
+
+- **Evidence:** controlled software validation, on the simulator. No telescope and no sky.
+- **Question:** if what runs the night is killed part way, does the night go on by itself, and does anything get in its way that should not?
+- **Done with:** `nightorder.py`'s ten-minute guard under a standing arming; the runner killed alone, then everything of the night killed.
+- **Result:** it left the telescope alone while the last run still used it, then put the target back, imaged it to the end, was refused a target past the
+  hour angle's limit, and parked. A killed program that still counted as running was found by it and mended.
+- **Does not show:** a real mount, a real restart, or Windows. A mount that lost its power as well is not gone on with: the phone is told.
+- **Record:** [validation](validation.md#31-december-2026-a-pretend-night-killed-part-way).
+
 ## Can an ordinary chat work the telescope, with no coding agent? On the pretend one, 31 December 2026
 
 - **Evidence:** controlled software validation, on the simulator. No telescope and no sky; the chats and the connection were real.

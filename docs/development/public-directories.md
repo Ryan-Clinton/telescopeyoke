@@ -85,6 +85,8 @@ its own code, and that it can always be stopped.
   home. With `--rest`, the other 48: the setup's longer measurements, guiding, the science, the finished pictures.
 - **Every tool through the MCP Inspector** (`check.py --inspector PROGRAM`, version 2.21, 31 December 2026), at the public address: all 102 answered, each
   acting tool's task run to its end. Three failed in the first pass (joining nights, finishing a picture, the star watch), were put right and passed.
+  `confirm_pointing`, the 103rd, was added after that and passed there the same day, with a star watch of 5 minutes; the other 101 were not asked again after that
+  day's later changes.
   Its strict check of what the tools say of themselves: no errors; its one warning, a value of several types, was put right.
 - What asking for them there found, each put right the same day: the stacking's worker processes left behind when a task was stopped, and a memory
   limit of 1.5 GB that a stack passed (now 3 GB, 1.9 GB used at the most); autofocus and the bolt guide without KStars; a night's setup stopped by star

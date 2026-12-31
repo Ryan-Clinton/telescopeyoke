@@ -65,8 +65,8 @@ WORK = [
     ("combine_nights", {"target": "M81"}), ("finish_picture", {"target": "M81"}), ("dismiss_candidate", {"field": "M81", "candidate": FOUND, "reason": "noise"}),
 ]
 SETUP = [
-    ("stop_task", {"task": "transients"}), ("go_home", {}), ("record_home", {}), ("confirm_pointing", {}), ("find_true_home", {}), ("go_to_true_home", {}), ("measure_pointing", {}),
-    ("go_to", {"target": "UP", "centre": True}), ("check_collimation", {}), ("watch_for_stars", {}), ("autofocus", {}), ("move_focuser", {"half_steps": 20}),
+    ("stop_task", {"task": "transients"}), ("go_home", {}), ("record_home", {}), ("find_true_home", {}), ("go_to_true_home", {}), ("measure_pointing", {}),
+    ("go_to", {"target": "UP", "centre": True}), ("confirm_pointing", {}), ("check_collimation", {}), ("watch_for_stars", {}), ("autofocus", {}), ("move_focuser", {"half_steps": 20}),
     ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("point_at", {"bearing": 75, "height": 22}),
     ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("go_to", {"target": "UP"}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
