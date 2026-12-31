@@ -187,7 +187,8 @@ def main():
                                          "code_verifier": verifier, "resource": ORIGIN + "/telescope"}, True)[1]
 
     def mcp(method, params, path="/telescope"):
-        if INSPECTOR and method == "tools/call" and params["name"] in offered and params["name"] != "get_task":        # get_task is asked over and over
+        if INSPECTOR and method == "tools/call" and params["name"] in offered and (params["name"] != "get_task" or "get_task" not in put):     # asked over and over: once is enough
+            put.add(params["name"])
             code, out, err = inspected(token["access_token"], method, "--tool-name", params["name"], "--tool-args-json", json.dumps(params["arguments"]))
             try:
                 got = 200, {"result": json.loads(out)}, {}
@@ -202,7 +203,7 @@ def main():
 
     def asked(method, params, path):
         return ask("POST", path, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, Authorization=f"Bearer {token['access_token']}")
-    told, offered = set(), set()
+    told, offered, put = set(), set(), set()
     check("no good at the private door", mcp("tools/list", {}, "/mcp")[0] == 401)
     check("initialize", mcp("initialize", {"protocolVersion": "2025-06-18"})[1]["result"]["protocolVersion"] == "2025-06-18")
     tools = mcp("tools/list", {})[1]["result"]["tools"]
