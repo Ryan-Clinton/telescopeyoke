@@ -617,8 +617,9 @@ and `./ty focus --auto` run in it (job 33).
 
 ### Two films of nights run from ordinary chats, ChatGPT's and Claude's (from 31 December 2026)
 
-Made, and **waiting for the owner to watch and approve them**: `~/telescopeyoke-logs/film/telescopeyoke-chatgpt.mp4` and `telescopeyoke-claude.mp4`, each looking as
-that chat's own page does (their sources beside them, and `MAKING-FILMS.md`, the guide to changing one or making another, with `./film.py` for each step). On their yes: YouTube, then the pages named below. Until then no page says it is out.
+Made, and **waiting for the owner to watch and approve them**: on their desktop in `D:\TelescopeYoke videos`, small copies in
+`~/telescopeyoke-logs/film/review/`, each looking as
+that chat's own page does (their sources in `~/telescopeyoke-logs/film/`, and `MAKING-FILMS.md` there, the guide to changing one or making another, with `./film.py` for each step). On their yes: YouTube, then the pages named below. Until then no page says it is out.
 
 - **Source**: the simulated nights those tests ran, built on what was asked for on real nights: a good one, one of cloud and faults, one of science
   with changing priorities and processing. Keep each chat's words, the tool calls and answers, the simulator's events and the pictures as they happen.
@@ -627,6 +628,8 @@ that chat's own page does (their sources beside them, and `MAKING-FILMS.md`, the
 - **Honest**: the chats redrawn from the real words and labelled as reconstructions, waiting compressed, nothing made up to look like a success, and
   "Simulated telescope · real chat, redrawn" in the corner throughout. No credentials or private details.
 - **Where**: YouTube, then prominent on the TelescopeYoke home page, linked from the README and the page on using a chat. The owner approves the film before it goes up.
+- **Next, not started**: "Discover TelescopeYoke", 2 to 3 minutes, a chat setting up someone's kit, to be the main film on the home page. It waits for that set-up to be
+  proven from a browser chat. Installing is a separate film. The plan for both is in `MAKING-FILMS.md`.
 
 ## Deferred or legacy
 
