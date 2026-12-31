@@ -1,6 +1,6 @@
 # The videos on YouTube
 
-The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@TelescopeYoke): the address, title and description of each, as they were given. A new one goes in here the day it is made public, and a change to one (`./ty youtube details ID --details FILE.json`) changes it here too. How a film is made: [streaming](streaming.md), "A film of a test, with the conversation".
+The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@TelescopeYoke): the address, title and description of each, as they were given. A new one goes in here the day it is made public, and a change to one (`./ty youtube details ID --details FILE.json`) changes it here too. No em dashes in a title, description, comment or playlist name: a plain hyphen in a title, a comma in a sentence. How a film is made: [streaming](streaming.md), "A film of a test, with the conversation".
 
 A film of a fix to other people's software is planned with the finding ([bug-hunting.md](agents/bug-hunting.md), "What we can show"): the fault, in
 simulation where it could move the mount wrongly; the mended software on the telescope; a check that is not the driver's own; the test and the link upstream.
@@ -9,7 +9,7 @@ simulation where it could move the mount wrongly; the mended software on the tel
 
 - Address: https://youtu.be/5XQP1QO0dFA
 - Public since: 31 December 2026
-- Title: Run Your Telescope with ChatGPT — A Full Astrophotography Night
+- Title: Run Your Telescope with ChatGPT - A Full Astrophotography Night
 - Tags: astrophotography automation, telescope control, ChatGPT telescope control, AI astrophotography, automated astrophotography, ChatGPT, MCP connector, deep sky imaging, telescope software, KStars, Ekos, INDI, Sky-Watcher, PHD2, Siril, Andromeda Galaxy, Triangulum Galaxy, open source astronomy, TelescopeYoke
 - An edited demonstration on the simulator, not a test. AI use: Yes. Playlist: https://www.youtube.com/playlist?list=PLNRZtknDWhXY
 - Description:
