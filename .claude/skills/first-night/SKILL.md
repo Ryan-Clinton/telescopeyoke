@@ -63,7 +63,8 @@ on its body).
 
 **Already using KStars/Ekos.** `./ty onboard` lists their equipment profiles
 (drivers, light paths, telescope), read from KStars's own file without
-starting it. Offer those figures for `config.toml` and have them confirmed. A
+starting it, and the observing place set in it. Offer those figures for `config.toml` and have them confirmed (the
+place may be the nearest town in KStars's list, not theirs). A
 telescope marked as KStars's own sample was never set: ask. Never change their
 KStars, its profiles or their INDI; and while `./ty onboard` says one is
 running, install nothing and open no device until they say it is free. TelescopeYoke does

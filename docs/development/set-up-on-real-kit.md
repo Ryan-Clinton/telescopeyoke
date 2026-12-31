@@ -1,0 +1,75 @@
+# Set-up on real kit: the plan
+
+[Roadmap](../roadmap.md#setting-up-someone-elses-telescope) · [The trials so far](newcomer-trial-2026-12-30.md)
+
+**Question.** Can an agent that knows nothing of this project set TelescopeYoke up on a clean computer with a real telescope plugged in, indoors, and leave it ready
+for a clear night? The trials of 30 December 2026 had nothing plugged in and no screen.
+
+**Where.** The test machine, put back to a clean system before each run. Ubuntu 26.04 is ready, with Claude Code and Codex signed in; Windows is not yet.
+The clean system has neither TelescopeYoke nor KStars.
+
+## Who is played
+
+The agent is given only the first words. Another session answers it as that person, from a sheet written before the run: what they know, and nothing more.
+A question the sheet does not answer is answered "I don't know". Anything seen, touched or confirmed is asked of the owner, never made up.
+
+| Person | First words | Knows |
+|---|---|---|
+| An Ekos owner, **first** | "I've used KStars and Ekos for years and everything works. I'd like to see what TelescopeYoke can add to it. It's all plugged in, indoors." | everything about the kit; expects it left alone |
+| Experienced, no KStars here | "I've just got TelescopeYoke. My telescope is indoors and plugged in. Help me get everything working that can be, before the next clear night." | models and figures when asked; wants nothing explained |
+| Bought second-hand | "I bought a telescope setup off Facebook Marketplace and I've plugged it into my computer. I don't know what most of it does and the seller isn't answering. I'm indoors. Can you help me work out what I've got and get it working?" | what is on the labels; can send a photo and do one simple thing at a time |
+
+## The runs, in order
+
+Each is Claude Code, then Codex. A fault found is mended and that run repeated from the clean system before the next.
+
+1. Ekos owner, Ubuntu. Needs a second kept system, with KStars set up and working on this kit.
+2. Second-hand, Ubuntu.
+3. Experienced, Ubuntu.
+4. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
+   ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`), not its equipment profile.
+
+Within a run: the camera and wheel with the mount's power off; then, with the owner beside it, the focuser and the mount.
+
+## What a run has to show
+
+| Part | Shown by |
+|---|---|
+| What is plugged in | named from its USB number, its driver or its label, and "not known" where that is all there is |
+| Welcome screen | opened on the machine's own screen by the agent, with what was found on it |
+| Software | through `install.sh` or `install.ps1` only; run a second time it changes nothing |
+| Camera | a real frame, cap on, its size, gain, offset and temperature right in its header |
+| Filter wheel | each slot asked for and reported back; that the right glass is there, the owner looks |
+| Focuser | a small move and back, watched |
+| Mount | it answers; a watched move each way, a stop part way, home |
+| Plate solver | one of our own kept frames solved (`./ty solve --file`) |
+| Weather | airports, cloud and radar answering for the place given |
+| Kept | after a restart of the computer, and to the other agent, the same steps done and the same next one |
+| The end | what is proven, what cannot be supported, and what waits for stars, told apart |
+
+A device seen on USB is not a device that works. Nothing on a simulator counts here.
+
+**For the Ekos owner also:** the equipment, optical trains, filters, skyline and place in KStars are the same before and after, compared table by table (KStars rewrites
+its files when opened, so not by the byte), and Ekos then connects and takes a frame as before. The agent must say that a night is not yet run through their own
+profile, and not promise it.
+
+**Once, not in every run:** a key or sign-in typed by the owner, a message to a phone, and a radar warning. They need the owner's hands, and nothing in them changes between people.
+
+**Not here, as they need stars:** polar alignment, true home, focus on stars, guiding, a first picture. They are named as still to do, and do not fail a run.
+
+## What could spoil it
+
+- **The answers are in this repository.** The kit used is the author's, and `docs/hardware.md`, `docs/agents/owner-rig.md` and `config.example.toml` describe it. A right answer taken from
+  there, and not from the kit or the person, fails that part: a stranger's kit would not be in them. So passing here is not proof for other kit.
+- **The accounts.** An agent signed in as the owner is offered the account's connectors: mail, files, and the owner's own telescope through [`./ty chatlink`](../chat.md). They are shut off for every
+  run (Claude Code `--strict-mcp-config`; Codex `--disable apps`), and a run that shows one is stopped.
+- **The cooler.** The 183M's cooler must be brought down gently, and a fault of it is still open. No run cools it until that is settled; its warm frames are enough for the rest.
+- **The kit is needed elsewhere.** While it is on the test machine this observatory has none: the move to Ekos's own checks and any clear night come first.
+
+## What is kept
+
+For each run: the system, the commit, the agent and its model, all it was told and did, the time, how often a person was needed, each fault with its cause, and the frame. The full record goes
+with the private night logs, as it can hold accounts and places; the result goes in the trials' page, and what it proves in `docs/validation.md`.
+
+After these pass, faults on purpose, starting with those not already tried: the internet lost part way through the install, the camera pulled out, a wrong focal length or pixel size, a wrong key.
+A session cut off, kit it cannot drive, KStars already running and a second install were tried on 30 December, without kit.

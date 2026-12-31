@@ -794,6 +794,7 @@ function drawOnboard() {
     line("Location", step("site").done ? "your own" : "still the example's", step("site").done, change())]);
   const seenHere = [
     ...setup.found.running.map((name) => ["Running now", `${name}: leave its camera and mount alone until it has finished`]),
+    ...(setup.found.place ? [["Place in KStars", `${setup.found.place.name || "no name"}, ${setup.found.place.latitude}, ${setup.found.place.longitude}: yours, or the nearest town in its list?`]] : []),
     ...setup.found.usb.map((d) => ["USB", `${d.kind} (${d.name || "no name"}): ${d.support}`]),
     ...setup.found.ekos.map((p) => ["Ekos profile", [p.profile, p.drivers.map((d) => `${d.role} ${d.driver}`).join(", ")].filter(Boolean).join(": ")
       + p.trains.map((t) => t.sample ? "; its telescope is KStars's own sample, not set" : `; ${t.telescope}, reducer ${t.reducer}`).join("")])];

@@ -322,17 +322,14 @@ The frames that came were near black (level about 3 of 255), as this camera's sh
 
 - Keyboard steering (WASD, space stops) with the live picture, asked 7 Dec 2026: either a console screen on the laptop, or from the 8080 page once authentication is designed (owner to choose).
 
-### A telescope set up from nothing, on the test machine (waits for that machine; from 30 December 2026)
+### A telescope set up from nothing, on the test machine
 
-The owner is preparing a computer that boots over the network into a clean system: PASTIESCOPE, and PASTIESCOPE-WIN for Windows
-(named by the owner on 30 December, "still being prepped"). Not to be looked for or connected to until they say it is ready.
-Then, on a clean system with only "help me get everything working" said to the agent, Claude Code or Codex:
+The machine is ready for Ubuntu since 31 December 2026 (PASTIESCOPE; its Windows half, PASTIESCOPE-WIN, not yet): it has a screen, and is put back to a clean system in about 5 minutes,
+each time on the owner's word. [The plan](../development/set-up-on-real-kit.md): an Ekos owner first, then someone who bought it second-hand, then someone experienced. Needs:
 
-1. The camera alone, indoors, to its first frame: no mount moves. Ubuntu, then Windows.
-2. The mount, with the owner beside it for the first moves. On Windows no mount has been driven yet.
-3. Under the stars, to a first picture.
-
-What it is judged by and how it is written down: [the trials so far](../development/newcomer-trial-2026-12-30.md). The kit goes back to this laptop after each.
+1. A second kept system with KStars set up on the kit, for the Ekos owner.
+2. The kit moved to it, indoors, when nothing here needs it (the checks of the move to Ekos do), and back after.
+3. The owner beside it for the first moves of the focuser and mount.
 
 ## Weather checks, as nights come
 

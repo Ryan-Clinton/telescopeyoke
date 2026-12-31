@@ -57,6 +57,16 @@ def test_an_unreadable_file_is_said(tmp_path):
     assert "could not be read" in only["profile"] and not only["drivers"]
 
 
+def test_the_place_set_in_kstars(tmp_path):
+    never, ours = tmp_path / "never", tmp_path / "ours"
+    never.write_text("[Location]\nDST=RU\n\n[View]\nLatitude=1\n")
+    assert onboard.ekos_place([tmp_path / "none", never]) is None
+    ours.write_text("[Location]\nCityName=Norwich\nLatitude=52.63\nLongitude=1.3\n[View]\nLatitude=1\n")
+    assert onboard.ekos_place([never, ours]) == {"name": "Norwich", "latitude": 52.63, "longitude": 1.3}
+    ours.write_text("[Location]\nLatitude=here\nLongitude=1.3\n")
+    assert onboard.ekos_place([ours]) is None
+
+
 def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
     monkeypatch.setattr(onboard, "RECORD", tmp_path / "onboard.json")
     assert onboard.about() == {"goal": None, "experience": None, "equipment": None}
@@ -72,7 +82,7 @@ def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
 
 def test_the_demo_says_nothing_of_the_real_kit(monkeypatch):
     monkeypatch.setattr(config, "DEMO", True)
-    assert onboard.seen_here() == {"usb": [], "ekos": [], "running": []}
+    assert onboard.seen_here() == {"usb": [], "ekos": [], "place": None, "running": []}
 
 
 def test_the_183m_is_known_by_its_own_number():

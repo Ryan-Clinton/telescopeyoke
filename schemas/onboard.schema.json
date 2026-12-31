@@ -208,6 +208,27 @@
             }
           }
         },
+        "place": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The observing place set in KStars here, for the person to confirm; null where it was never set.",
+          "properties": {
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            }
+          }
+        },
         "running": {
           "type": "array",
           "items": {

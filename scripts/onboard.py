@@ -30,6 +30,7 @@ never on its own judgement. Nothing here moves anything or opens a camera.
 import argparse
 import importlib.util
 import json
+import os
 import sqlite3
 import sys
 from contextlib import closing
@@ -70,9 +71,12 @@ EXPERIENCE = {
     "ekos": "already using KStars/Ekos: start from its profile, no explanations unless asked",
 }
 OBSERVATORY = {"kstars": "KStars/Ekos", "indiserver": "an INDI server", "phd2": "PHD2", "phd2.bin": "PHD2", "nina": "N.I.N.A."}
-# KStars's own file, as KDE's Flatpak keeps it and as the distro's build does.
-KSTARS = tuple(Path.home() / place / "kstars/userdb.sqlite"
-               for place in (".var/app/org.kde.kstars/data", ".local/share"))
+# KStars's own files, the equipment and the settings: as KDE's Flatpak keeps them, as the distro's build does, and on Windows.
+LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+KSTARS = tuple(place / "kstars/userdb.sqlite" for place in
+               (Path.home() / ".var/app/org.kde.kstars/data", Path.home() / ".local/share", LOCAL))
+KSTARSRC = tuple(place / "kstarsrc" for place in
+                 (Path.home() / ".var/app/org.kde.kstars/config", Path.home() / ".config", LOCAL))
 
 
 def telescope(cfg=None):
@@ -204,13 +208,40 @@ def ekos_profiles(books=None):
     return out
 
 
+def ekos_place(settings=None):
+    """The observing place set in the KStars on this computer, or None. Read
+    from its settings file, never KStars. KStars leaves out what is still its
+    own default, Greenwich, so a file with neither figure was never set."""
+    for file in KSTARSRC if settings is None else settings:
+        try:
+            lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        kept, group = {}, None
+        for line in lines:
+            if line.startswith("["):
+                group = line.strip()
+            elif group == "[Location]" and "=" in line:
+                key, value = line.split("=", 1)
+                kept[key.strip()] = value.strip()
+        if not {"Latitude", "Longitude"} & set(kept):
+            continue
+        try:
+            latitude, longitude = float(kept.get("Latitude", 51.468)), float(kept.get("Longitude", 0))
+        except ValueError:
+            continue
+        if abs(latitude) <= 90 and abs(longitude) <= 180:
+            return {"name": kept.get("CityName"), "latitude": latitude, "longitude": longitude}
+    return None
+
+
 def seen_here():
     """What is here, looked at without asking the person or any device:
     detected, not confirmed. Nothing of the real kit in the demo."""
     if config.DEMO:
-        return {"usb": [], "ekos": [], "running": []}
+        return {"usb": [], "ekos": [], "place": None, "running": []}
     import newhardware
-    return {"usb": newhardware.usb_inventory(), "ekos": ekos_profiles(), "running": running()}
+    return {"usb": newhardware.usb_inventory(), "ekos": ekos_profiles(), "place": ekos_place(), "running": running()}
 
 
 def running():
@@ -467,7 +498,8 @@ def main():
     if data["found"]["running"]:
         print(f"\nRunning now: {', '.join(data['found']['running'])}. It may be observing: open no camera, mount or "
               "focuser from here, and install nothing, until the person says it is free.")
-    if data["found"]["usb"] or data["found"]["ekos"]:
+    place = data["found"]["place"]
+    if data["found"]["usb"] or data["found"]["ekos"] or place:
         print("\nFound here (not confirmed as theirs):")
     for d in data["found"]["usb"]:
         print(f"  USB: {d['kind']} ({d['name'] or 'no name'})")
@@ -477,6 +509,9 @@ def main():
             print(f"    {t['name']}: " + ("telescope not set (KStars's own sample)" if t["sample"] else
                                          f"{t['telescope']}, reducer {t['reducer']}")
                   + "".join(f", {t[k]}" for k in ("mount", "camera", "focuser", "filterwheel") if t[k]))
+    if place:
+        print(f"  KStars's observing place: {place['name'] or 'no name'}, {place['latitude']:.4f}, {place['longitude']:.4f} "
+              "(it may be the nearest town in its list: ask)")
     asked = data["about"]
     print(f"\nWants: {GOALS.get(asked['goal'], 'not asked yet (--goal)')}. "
           f"Explain: {EXPERIENCE.get(asked['experience'], 'not asked yet (--experience)')}.\n"
