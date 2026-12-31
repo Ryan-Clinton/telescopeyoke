@@ -201,7 +201,7 @@ The experiments listed when most of the code had met only a simulated sky.
 
 ### 31 December 2026: whole pretend nights from browser chats
 
-The pretend telescope (`TY_DEMO=1`), 01:50 to about 03:00, with ordinary Claude and ChatGPT chats in a browser, each
+The pretend telescope (`TY_DEMO=1`), 01:50 to about 03:15, with ordinary Claude and ChatGPT chats in a browser, each
 permitted at the computer and the night armed there. What they were asked was modelled on what was really asked on three
 nights of December: a good one, one with cloud and faults, and one of science and changed minds. Real chats and a real
 connection; the mount, camera and sky were `simulator.py`'s, and the faults were put in by hand.
@@ -215,9 +215,16 @@ connection; the mount, camera and sky were `simulator.py`'s, and the faults were
   ended, M94 taken, parked.
 - **An evening's setup, by ChatGPT.** Refused until armed, and it said how to arm it. Then soft focus found twice, a
   minute apart (3.36 against 1.97 usually), brought to 1.7 by the spoken aid; the polar axis from 1.4° and 0.8° out to 3.7'
-  and 6' in two turns of the bolts; home measured 1.21° and 0.80° out, where 1.2° and 0.8° had been put in.
+  and 6' in two turns of the bolts; home measured 1.21° and 0.80° out, where 1.2° and 0.8° had been put in, and within 0.03° after the correction and a restart of the
+  handset. Then 30 darks, a move of one axis, a star centred, a picture and its focus, each on one request.
+- **Changes of mind, by Claude.** Paused six frames in to check the focus (HFR 1.75), taken up again for the 144 frames still owed, a target
+  added that was not in the plan, then "call it a night": parked at home, the night closed, and what was got and not got said.
+- **Cloud ridden out, by ChatGPT.** M51 to 40 good frames, told to wait for gaps: 26 frames turned down, then the sky cleared, 42 kept,
+  and it parked by itself. It had recorded when the telescope was coming in.
+- **Science and records, by Claude with no other connection.** It answered on cloud, rain, the light collected, what the kit can
+  measure and new papers, and said which it could not: brightness changes and new objects need real frames.
 - **Found and mended because of it:** a night could be started over a run still stacking, and lost its first target; a night
-  stopped by a fault could not be resumed from a chat; the rain watch could not be started until the night was armed;
+  stopped by a fault could not be resumed from a chat; the rain watch could not be started until the night was armed; a night parked on request was called a fault to resume;
   a planned picture could not wait for a gap in the cloud; "finish the picture" ran the preview's finish, not Siril.
 - **Not shown:** any of it on the real telescope, where a chat is refused everything but reading; Siril finishing a picture
   asked for from a chat; guiding, a cooled camera, a filter wheel or a motor focuser, which the pretend telescope has not got.
