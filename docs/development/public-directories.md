@@ -17,7 +17,7 @@ or an established relationship with OpenAI.) `relay.py` has two doors:
 | | `/mcp` | `/telescope` |
 |---|---|---|
 | For | a person's own connector | the directories |
-| Tools | what the telescope says that chat may have | thirteen that read (`relay.PUBLIC`), and 90 that run a night, move the telescope and use its camera (`publicview.ACTS`), said by the relay itself, the same for everyone |
+| Tools | what the telescope says that chat may have | thirteen that read (`relay.PUBLIC`), and 91 that run a night, move the telescope and use its camera (`publicview.ACTS`), said by the relay itself, the same for everyone |
 | Who may act | a chat permitted at the telescope's computer, while it is armed there | the same. Any other is told so, and how its owner can allow it |
 | Refused by | the telescope | the relay, and the telescope again |
 | Answers | whole | by `publicview.py`. The thirteen are short, every field named, the sky worked out for [a coarse place](#where-the-telescope-is). The others have the site's name, coordinates, folders and commands taken out |
@@ -85,7 +85,7 @@ its own code, and that it can always be stopped.
   home. With `--rest`, the other 48: the setup's longer measurements, guiding, the science, the finished pictures.
 - **Every tool through the MCP Inspector** (`check.py --inspector PROGRAM`, version 2.21, 31 December 2026), at the public address: all 102 answered, each
   acting tool's task run to its end. Three failed in the first pass (joining nights, finishing a picture, the star watch), were put right and passed.
-  `confirm_pointing`, the 103rd, was added after that and passed there the same day, with a star watch of 5 minutes; the other 101 were not asked again after that
+  `confirm_pointing` and `take_guide_picture` were added after that and passed there the same day, with a star watch of 5 minutes; the other 101 were not asked again after that
   day's later changes.
   Its strict check of what the tools say of themselves: no errors; its one warning, a value of several types, was put right.
 - What asking for them there found, each put right the same day: the stacking's worker processes left behind when a task was stopped, and a memory

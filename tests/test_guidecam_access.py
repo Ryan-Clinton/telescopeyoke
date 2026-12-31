@@ -21,3 +21,18 @@ def test_a_guide_camera_shut_to_this_user_is_found(tmp_path):
     (dev / "001" / "004").chmod(0o444)
     assert guidecam.shut_out(usb, dev) == dev / "001" / "004"
     assert guidecam.shut_out(tmp_path / "none", dev) is None
+
+
+def test_the_pretend_guide_camera_gives_a_picture_to_look_at(tmp_path, monkeypatch):
+    import config
+    import guidecam
+    import guider
+    from PIL import Image
+    monkeypatch.setattr(config, "DEMO", True)
+    monkeypatch.setattr(guidecam, "FOLDER", tmp_path / "guide")
+    monkeypatch.setattr(guider, "CAMERA_LOCK", tmp_path / "lock")
+    monkeypatch.setattr(guider, "PID_FILE", tmp_path / "pid.json")
+    guidecam.main(["snap", "--exposure", "0.1"])
+    assert len(list((tmp_path / "guide").glob("guide-*.fits"))) == 1
+    seen = Image.open(tmp_path / "guide" / "latest.jpg")
+    assert seen.size == (1280, 960) and seen.getextrema()[1] > 200        # its stars show

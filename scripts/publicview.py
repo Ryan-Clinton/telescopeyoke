@@ -268,6 +268,8 @@ ACTS = {
     "check_collimation": "Measures how well the mirrors are lined up, from the ring a bright star makes out of focus. Uses the camera; needs the telescope armed.",
     # The camera, filters and guiding
     "take_picture": "Takes one frame where the telescope points now; get_picture returns it. Uses the camera; needs the telescope armed.",
+    "take_guide_picture": "Takes one frame with the guide camera, on a telescope that has one TelescopeYoke can use; get_picture returns it. Uses the "
+                          "camera; needs the telescope armed.",
     "watch_for_stars": "Takes a frame a minute until stars show, for waiting on a gap in the cloud. Uses the camera; needs the telescope armed.",
     "image_target": "Images one target now: goes to it, centres it, and stacks the frames as they come. It parks nothing afterwards. Moves the "
                     "telescope; needs it armed.",
@@ -299,7 +301,7 @@ ACTS = {
     "confirm_setup_step": "Keeps the owner's word that a setup step is done, such as having watched the first moves go the right way.",
     "get_settings": "The telescope's settings that a chat may change, with their limits: optics, camera, filters, imaging and planning.",
     "change_setting": "Changes one of those settings, within its limits. The site, the mount's link and speed, and the programs used are set at the "
-                      "telescope's computer only.",
+                      "telescope's computer only; the camera's driver can be changed to another already installed there for the same make.",
     "get_disk_space": "Room left for pictures on the telescope's computer.",
     "free_disk_space": "Moves finished raw frames to the storage disk its owner has set. Nothing is deleted.",
     # The schedule

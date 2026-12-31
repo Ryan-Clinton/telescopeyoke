@@ -874,6 +874,29 @@
    "openWorldHint": false
   }
  },
+ "take_guide_picture": {
+  "description": "Takes one frame with the guide camera, on a telescope that has one TelescopeYoke can use; get_picture returns it. Uses the camera; needs the telescope armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "exposure": {
+     "type": "number",
+     "description": "seconds",
+     "minimum": 0.001,
+     "maximum": 4
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Take guide picture",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
  "watch_for_stars": {
   "description": "Takes a frame a minute until stars show, for waiting on a gap in the cloud. Uses the camera; needs the telescope armed.",
   "inputSchema": {
@@ -1579,7 +1602,8 @@
       "moves",
       "first-light",
       "motor-focuser",
-      "manual-focuser"
+      "manual-focuser",
+      "other-focuser"
      ]
     }
    },
@@ -1613,7 +1637,7 @@
   }
  },
  "change_setting": {
-  "description": "Changes one of those settings, within its limits. The site, the mount's link and speed, and the programs used are set at the telescope's computer only.",
+  "description": "Changes one of those settings, within its limits. The site, the mount's link and speed, and the programs used are set at the telescope's computer only; the camera's driver can be changed to another already installed there for the same make.",
   "inputSchema": {
    "type": "object",
    "properties": {

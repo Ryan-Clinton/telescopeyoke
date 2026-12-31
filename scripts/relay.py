@@ -127,8 +127,8 @@ PUBLIC = {
                           {"night": {"type": "string", "description": "YYYY-MM-DD; last night without it", "pattern": r"^\d{4}-\d\d-\d\d$"}}, [], False),
     "get_light_collected": ("How much light a target has had over all nights: each session's frames and minutes taken and kept, its filter and gain.",
                             {"target": {"type": "string", "description": "e.g. M31", "minLength": 1, "maxLength": 60}}, ["target"], False),
-    "get_picture": ("A picture from the user's telescope: its newest frame, the stack so far, a finished picture of a target, or the guiding graph.",
-                    {"which": {"type": "string", "enum": ["newest_frame", "stack", "finished", "combined", "guiding", "landmark", "look_around"], "description":
+    "get_picture": ("A picture from the user's telescope: its newest frame, the stack so far, a finished picture of a target, the guiding graph or the guide camera's newest frame.",
+                    {"which": {"type": "string", "enum": ["newest_frame", "stack", "finished", "combined", "guiding", "landmark", "look_around", "guide_camera"], "description":
                                "which picture; combined is every night of a target in one, and landmark and look_around are of what is round the telescope"},
                      "target": {"type": "string", "description": "for finished and combined: its target", "minLength": 1, "maxLength": 60}}, ["which"], False),
     "check_equipment": ("Which parts of the telescope answer (mount, camera, plate solver, planner) and what is wrong with any that do not.", {}, [], False),

@@ -42,7 +42,7 @@ TOGETHER = [
 ]
 EVENING = [
     ("set_mount_clock", {}), ("get_mount_position", {}), ("nudge_axis", {"axis": "dec", "degrees": 3}), ("go_home", {}),
-    ("point_at", {"bearing": 60, "height": 50}), ("go_to", {"target": "UP", "centre": True}), ("check_focus", {}), ("take_picture", {"exposure": 2}),
+    ("point_at", {"bearing": 60, "height": 50}), ("go_to", {"target": "UP", "centre": True}), ("check_focus", {}), ("take_picture", {"exposure": 2}), ("take_guide_picture", {}), ("get_picture", {"which": "guide_camera"}),
     ("change_filter", {"filter": "Ha"}), ("point_at", {"bearing": 20, "height": 68}), ("measure_polar_alignment", {}), ("image_target", {"target": "UP", "minutes": 1}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("get_night_state", {}, '"status": "running"'), ("pause_night", {}), ("resume_night", {}),

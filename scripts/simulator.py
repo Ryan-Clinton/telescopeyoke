@@ -549,6 +549,42 @@ class SimulatedCamera:
         return np.clip(mosaic, 0, 4095).astype(np.uint16), header
 
 
+class GuideLibrary:
+    """The guide camera's library as guidecam.py asks of it, for one frame at a time: a few stars, more light with a longer exposure."""
+
+    def cameras(self):
+        import camerainfo
+        return [(camerainfo.GUIDE_CAMERA, "pretend")]
+
+    def open(self, _id, **_):
+        self.seconds, self.gained, self.frames = 0.5, 100, 0
+        return self, (1280, 960)
+
+    def close(self, handle):
+        pass
+
+    def gain(self, handle, gain):
+        self.gained = gain
+        return 0
+
+    def exposure(self, handle, seconds):
+        self.seconds = seconds
+        return 0
+
+    def pull(self, handle):
+        import numpy as np
+        time.sleep(self.seconds)
+        self.frames += 1
+        chance = np.random.default_rng(self.frames)
+        frame = chance.normal(12, 2, (960, 1280))
+        if not sky().get("cloud") and not sky().get("cap"):
+            places = np.random.default_rng(7)
+            down, across = np.mgrid[-6:7, -6:7]
+            for x, y, light in zip(places.integers(10, 1270, 25), places.integers(10, 950, 25), 900 * places.power(0.4, 25)):
+                frame[y - 6:y + 7, x - 6:x + 7] += light * self.seconds * self.gained / 100 * np.exp(-(down ** 2 + across ** 2) / 5)
+        return 1280, 960, np.clip(frame, 0, 255).astype("uint8").tobytes()
+
+
 def tilted(hour_angle, dec, latitude):
     """Where a mount whose polar axis is out by POLAR_ERROR really points
     when its axes say (hour angle, Dec): the whole sky as the mount sees it,

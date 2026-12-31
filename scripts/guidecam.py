@@ -19,7 +19,7 @@ libaltaircamlegacy 1.24.11330, kept for cameras the SDK dropped, opens it:
 1280 x 960 frames, the level rising with the exposure. It is used here for
 the guide camera only; the main camera stays on the current library
 (altair.py). Frames are kept under frames/guide/ and never shown on the
-status page. Linux only: the Windows library does not open it either.
+status page; a permitted chat may ask for the newest (latest.jpg there). Linux only: the Windows library does not open it either.
 """
 import argparse
 import ctypes
@@ -299,7 +299,8 @@ class GuideCamera:
             self.clock, self.sleep = clock, sleep
             found = [c for c in self.driver.cameras() if c[0] == MODEL]
             if not found:
-                refuse(f"No guide camera ({MODEL}, USB {USB_ID}) found. Is it plugged in?")
+                refuse(f"No guide camera ({MODEL}, USB {USB_ID}) found. Is it plugged in? This is the one model TelescopeYoke takes a picture with "
+                       "itself; any other is looked at in PHD2.")
             if driver is None and (node := shut_out()):
                 refuse(f"The guide camera is there, and this user may not open it ({node}). ./install.sh adds the rule that lets "
                        "them (/etc/udev/rules.d/90-ty-guidecam.rules).")
@@ -408,6 +409,23 @@ def keep(frame, seconds, gain, folder=None, now=None):
     header = fits.Header({"EXPTIME": seconds, "INSTRUME": MODEL, "GAIN": gain if gain is not None else -1})
     fits.writeto(path, frame, header, overwrite=True)
     return path
+
+
+def to_look_at(frame, folder=None):
+    """The newest frame beside the kept ones as a picture, stretched so that faint stars show."""
+    from PIL import Image
+    low, high = np.percentile(frame, (1, 99.8))
+    path = Path(folder or FOLDER) / "latest.jpg"
+    Image.fromarray((np.clip((frame - low) / max(high - low, 1), 0, 1) * 255).astype("uint8")).save(path, quality=90)
+    return path
+
+
+def library():
+    """The pretend telescope's guide camera in the demo, else None: the real one's own library."""
+    if not config.DEMO:
+        return None
+    import simulator
+    return simulator.GuideLibrary()
 
 
 def probe(cam, exposures, trigger=False, speed=None, window=12.0, realtime=False, say=print):
@@ -822,12 +840,13 @@ def main(argv=None):
         if args.action == "align":
             align(args.exposure, args.gain)
             return
-        with GuideCamera(role=args.action or "find") as cam:
+        with GuideCamera(library(), role=args.action or "find") as cam:
             width, height = cam.size
             print(f"guide camera: {MODEL}, {width} x {height}")
             for n in range(args.count if args.action == "snap" else 0):
                 frame = cam.frame(args.exposure, args.gain)
                 path = keep(frame, args.exposure, args.gain, now=datetime.now())
+                to_look_at(frame)
                 print(f"{args.exposure:g} s: level {frame.mean():.1f} of 255 (lowest {frame.min()}, "
                       f"highest {frame.max()}); kept as {path.name}")
     except interface.Refusal as refusal:

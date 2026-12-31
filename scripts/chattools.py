@@ -205,6 +205,8 @@ def picture(a):
         if not made:
             refuse("No combined picture of that target yet: combine_nights makes it.")
         return dict(shown(max(made, key=lambda p: p.stat().st_mtime)), what="every night's stacks joined by Siril")
+    if a["which"] == "guide_camera":
+        return shown(config.DATA / "frames" / "guide" / "latest.jpg")
     path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg", "look_around": "landmark-search.jpg",
                   "guiding": "guide-graph.png"}[a["which"]]
     return shown(path)
@@ -352,8 +354,8 @@ TOOLS = {
                  {"task": text("its ID or name", ID), "lines": number("how many", 1, 200, True)}, ["task"], task, "here"),
     "stop_task": ("always", "Stop a task a chat started, or a service. The camera's cooling is ended by a slow warm-up. Never a focus run part way.",
                   {"task": text("its ID or name", ID)}, ["task"], stop_task, "here"),
-    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, every night of one combined, the cloud map, a landmark or the guiding graph.",
-                    {"which": one_of("which", "newest_frame", "stack", "finished", "combined", "cloud_map", "landmark", "look_around", "guiding"), "target": text("for finished and combined")},
+    "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, every night of one combined, the cloud map, a landmark, the guiding graph or the guide camera's newest frame.",
+                    {"which": one_of("which", "newest_frame", "stack", "finished", "combined", "cloud_map", "landmark", "look_around", "guiding", "guide_camera"), "target": text("for finished and combined")},
                     ["which"], picture, "here"),
     "get_readiness": ("read", "Whether the telescope can be left to itself, check by check: kit out, rain watch, camera cold, schedule, focus, polar axis, home.",
                       {}, [], ["readiness"], "answer"),
@@ -373,7 +375,7 @@ TOOLS = {
                        lambda a: ["onboard", *options(a, goal="--goal", experience="--experience", equipment="--equipment")], "answer"),
     "confirm_setup_step": ("work", "Keep the person's word for a setup step: the telescope and camera are theirs, a test frame seen, the first moves watched "
                            "and right, first light. Only when they have said so, never on your own judgement.",
-                           {"step": one_of("which", "telescope", "camera", "frame", "moves", "first-light", "motor-focuser", "manual-focuser")}, ["step"],
+                           {"step": one_of("which", "telescope", "camera", "frame", "moves", "first-light", "motor-focuser", "manual-focuser", "other-focuser")}, ["step"],
                            lambda a: ["onboard", "--confirm", a["step"]], "answer"),
     "get_settings": ("read", "This telescope's settings: site, mount, optics, camera, filters, focuser, imaging, each with its limits.", {}, [], settings, "here"),
     "change_setting": ("plan", "Change one setting, within its limits. Say the old and new value to the person first.",
@@ -443,6 +445,9 @@ TOOLS = {
     # Imaging, cooling, filters, guiding
     "take_picture": ("camera", "One frame where the telescope points now, to look at with get_picture.", {"exposure": number("seconds", 0.001, 60)}, [],
                      lambda a: ["snap", "--exposure", f"{a.get('exposure', 2):g}"], "task"),
+    "take_guide_picture": ("camera", "One frame from the guide camera, to see that it works or what it sees: then get_picture guide_camera. Not while it is guiding. Leave the exposure at 0.5 s "
+                           "unless the picture is black or white: at a second or more this camera may send nothing.",
+                           {"exposure": number("seconds", 0.001, 4)}, [], lambda a: ["guidecam", "snap", "--exposure", f"{a.get('exposure', 0.5):g}"], "task"),
     "watch_for_stars": ("camera", "A frame a minute until stars show: for waiting on a gap in the cloud. Its task ends when they do.", {"until": text("HH:MM", CLOCK)}, [],
                         lambda a: ["skywatch", *options(a, until="--until")], "task"),
     "image_target": ("move", "Image one target now, and nothing after it: goes to it, centres it, stacks as it goes. For more than one thing, or to park "
@@ -567,7 +572,7 @@ WHY_NOT = {
     "Offered by mcp_server.py, as reading and as running a night": "agent tonight nightplan nightorder emergencypark livestate situation mcp_server chattools",
     "Another way to see or press the same things: a window, a page or a server": "app console serve liveview steer live alpaca watch focusdial tour tabbypage companion bigwindows",
     "Run by the commands and services that are offered, never asked for alone": (
-        "activity records existing runwatch nightafter ekos difference depth realbogus forced compare solve refocus guidecam usbpower stitch cameras "
+        "activity records existing runwatch nightafter ekos difference depth realbogus forced compare solve refocus usbpower stitch cameras "
         "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners "
         "process ladder dispatch objective obligations usbguard rain"),
     "Software development and its tests, which the owner left out": (

@@ -58,7 +58,7 @@ A chat answers when spoken to: it does not wake for an alert or watch a run.
 So a night started from one has to run, stop and park by the schedule and
 the local guards alone, with the chat or the internet gone.
 
-**The public connector** is the relay's `/telescope`: thirteen tools that read, for any connected chat, and 89 more for one its owner has permitted,
+**The public connector** is the relay's `/telescope`: thirteen tools that read, for any connected chat, and 91 more for one its owner has permitted,
 answered by `publicview.py`, with none of the project's procedures or briefings ([design](../development/public-directories.md)).
 
 ## Web API
