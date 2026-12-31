@@ -1085,7 +1085,10 @@ def pretend_ekos(args):
             result = json.loads(line[7:])
         else:
             progress(line.rstrip())
-    if ekos_run.wait() or not result.get("verified"):
+    if ekos_run.wait() == 97:           # ekospolar.UNSEALED
+        raise interface.Refusal("DEMO_UNSUPPORTED", "This computer does not let Ekos's simulators have a sandbox of their own, so the pretend "
+                                "telescope cannot autofocus here. TY_DEMO=1 ./ty simulator sky --focus 0 puts it in focus.")
+    if ekos_run.returncode or not result.get("verified"):
         raise interface.Refusal("FOCUS_UNKNOWN", "Ekos did not verify a focus on its simulators: the pretend focus is left as it was.")
     simulator.set_sky(focus=0)
     return dict(result, note="Ekos's own run on INDI's simulated camera and focuser; the pretend telescope is now at best focus")

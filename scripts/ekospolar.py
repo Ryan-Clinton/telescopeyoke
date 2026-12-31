@@ -285,6 +285,10 @@ def sealed(argv, script=Path(__file__).resolve(), home=HOME):
     # A job is stopped by a signal to this process alone: PR_SET_PDEATHSIG takes the seal with it, and
     # what is inside sets the same to close its KStars and servers (they outlived every stop until 26 December 2026).
     libc = ctypes.CDLL(None)
+    if subprocess.run(["unshare", "-rn", "true"], capture_output=True).returncode:
+        print("NOT SEALED: this computer does not let a program make a sandbox of its own, so Ekos's simulators were not started. Ubuntu "
+              "refuses it from 23.10 on unless its administrator allows it (kernel.apparmor_restrict_unprivileged_userns).", file=sys.stderr)
+        return UNSEALED
     return subprocess.run(["unshare", "-rn", "--pid", "--fork", "--mount-proc", "--kill-child", "sh", "-c", INSIDE, "sh", spaces(), str(bus),
                            sys.executable, str(script), *argv], env=env, preexec_fn=lambda: libc.prctl(1, signal.SIGKILL)).returncode
 

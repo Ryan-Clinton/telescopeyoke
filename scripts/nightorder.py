@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 from datetime import datetime, timedelta
 
 import config
@@ -255,12 +256,20 @@ def halted(now=None):
     return kept if any(s["status"] in OPEN for s in schedule.load()["steps"]) else None
 
 
+def in_a_service():
+    """Whether systemd runs this as a service. INVOCATION_ID alone does not say: a desktop's terminal hands on its own."""
+    try:
+        return Path("/proc/self/cgroup").read_text().strip().endswith(".service")
+    except OSError:
+        return False
+
+
 def away(name, *words, kind="finite"):
     """A job of its own, outside whatever asked for it: the chat link's service may stop or restart, and its share of the
     processor and memory is last in line, neither of which is the night's."""
     job = [sys.executable, str(config.SRC / "jobs.py"), "bg", name, "--kind", kind, "--new", "asked for through nightorder.py", "--",
            str(config.ROOT / "ty"), *words]
-    if os.environ.get("INVOCATION_ID") and shutil.which("systemd-run"):     # in a systemd service
+    if in_a_service() and shutil.which("systemd-run"):
         env = [f"--setenv={k}={os.environ[k]}" for k in ("TY_DATA", "TY_RIG", "TY_DEMO", "TY_DEMO_FAST", "PATH") if os.environ.get(k)]
         job = ["systemd-run", "--user", "--collect", "--quiet", "-p", "KillMode=process", f"--working-directory={config.ROOT}", *env, *job]
     done = subprocess.run(job, cwd=config.ROOT, capture_output=True, text=True, timeout=60)
