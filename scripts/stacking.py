@@ -11,6 +11,7 @@ import json
 import sys
 import multiprocessing
 import os
+import threading
 import re
 import time
 from concurrent.futures import ProcessPoolExecutor
@@ -76,6 +77,15 @@ def cores():
     return max(1, (os.cpu_count() or 2) // 2)
 
 
+def end_with_parent():
+    """A pool's worker ends when the program that made it does. Python leaves the workers of a program that was stopped waiting for ever, each with
+    its memory (0.3 GB) and holding the job's log open, so that the job was never seen to have ended (31 December 2026)."""
+    def wait():
+        multiprocessing.parent_process().join()
+        os._exit(1)
+    threading.Thread(target=wait, daemon=True).start()
+
+
 @contextmanager
 def worker_pool(workers=None):
     """A pool of worker processes for work that is independent frame to
@@ -88,7 +98,7 @@ def worker_pool(workers=None):
     try:
         # "spawn" starts each worker afresh, so the limits above apply to it.
         with ProcessPoolExecutor(max_workers=workers or cores(),
-                                 mp_context=multiprocessing.get_context("spawn")) as pool:
+                                 mp_context=multiprocessing.get_context("spawn"), initializer=end_with_parent) as pool:
             yield pool
     finally:
         for name, value in before.items():

@@ -524,7 +524,7 @@ def floor_flux(session, say=print, again=False, faint=None):
     stars, places = stars[order], places[order]
     say(f"{session.name}: {len(stars)} stars in {len(frames)} frames of {exposure:g} s")
     rows = []
-    with ProcessPoolExecutor(ph.WORKERS) as pool:
+    with ProcessPoolExecutor(ph.WORKERS, initializer=stacking.end_with_parent) as pool:
         for i, row in enumerate(pool.map(functools.partial(ph.one, stars=stars[:, :2].tolist(), places=places,
                                                            hint=hint), map(str, frames)), 1):
             rows.append(row)

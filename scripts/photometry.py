@@ -523,7 +523,7 @@ def measure(session, name=None, new_stars=False, say=print):
                                       + timedelta(seconds=float(h["EXPTIME"]) / 2)).isoformat(),
              "why": "the sensor was not at its temperature"}
             for f in everything if f not in set(frames) for h in [fits.getheader(f, 1)]]
-    with ProcessPoolExecutor(min(WORKERS, os.cpu_count() or 1)) as pool:
+    with ProcessPoolExecutor(min(WORKERS, os.cpu_count() or 1), initializer=stacking.end_with_parent) as pool:
         work = functools.partial(one, stars=stars[:, :2].tolist(), places=place(stars), hint=hint)
         for i, row in enumerate(pool.map(work, map(str, frames)), 1):
             rows.append(row)

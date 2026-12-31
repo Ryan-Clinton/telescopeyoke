@@ -3,6 +3,7 @@
 
     python3 check.py ORIGIN LOGIN-FILE          the file: {"login": ..., "password": ...}
     python3 check.py ORIGIN LOGIN-FILE --act    in place of the thirteen that read, those for a permitted chat: a whole evening on the pretend telescope
+    python3 check.py ORIGIN LOGIN-FILE --rest go_to autofocus      only these of them, in the order they are written
     python3 check.py ORIGIN LOGIN-FILE --rest   and those an evening does not need: the setup's longer measurements, the science, the finished pictures
 
 A login opens a pretend telescope only, so nothing here can reach a real one. Nothing secret is printed. Its connection is ended afterwards.
@@ -65,6 +66,10 @@ SETUP = [
 ]
 
 
+if ACT == "--rest" and (only := sys.argv[sys.argv.index("--rest") + 1:]):
+    REST, WORK, SETUP = ([row for row in rows if row[0] in only or (len(row) > 3 and row[3][0] in only)] for rows in (REST, WORK, SETUP))
+
+
 def ask(method, path, body=None, form=False, **headers):
     where = urllib.parse.urlsplit(ORIGIN)
     link = (http.client.HTTPSConnection if where.scheme == "https" else http.client.HTTPConnection)(where.netloc, timeout=100)
@@ -106,6 +111,9 @@ def evening(mcp, check):
             if during and its["state"] == "running" and call(*during)[0]:       # something that is asked for only while this goes on
                 check(during[0], True, f"during {name}")
                 during = None
+            if name == "start_service" and its["state"] == "running" and time.time() - began > 5:      # it goes on until it is stopped
+                said = "running"
+                break
             if its["state"] not in ("queued", "running", "waiting", "stalled"):
                 fine, said = its["state"] == "done" and not its["exit_code"], " / ".join(its["lines"][-3:])
                 break
@@ -118,15 +126,15 @@ def evening(mcp, check):
         return name, fine, f"{time.time() - began:.0f} s: {said[:260]}"
     if ACT == "--rest":
         def working():
-            return [one(row) for row in WORK]
+            for row in WORK:
+                check(*one(row))
         with concurrent.futures.ThreadPoolExecutor(4) as four:
             work = four.submit(working)
             for got in four.map(one, REST):
                 check(*got)
             for row in SETUP:
                 check(*one(row))
-            for got in work.result():
-                check(*got)
+            work.result()
         return
     with concurrent.futures.ThreadPoolExecutor(3) as three:
         for got in three.map(one, TOGETHER):
