@@ -134,7 +134,7 @@ repository without the owner's word.
 
 **[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.
 
-Before True home is sent: the request's [square brackets] filled from A2, A3 and S7.
+True home: [what is left to send it](../development/true-home.md#left-to-send-it-which-is-not-development).
 Two small fixes to INDI's EQMod found beside it were sent on 28 December 2026 and merged on the 29th ([1455](https://github.com/indilib/indi-3rdparty/pull/1455), [1456](https://github.com/indilib/indi-3rdparty/pull/1456); [offering to INDI](../development/offering-to-indi.md)). One more, `overlapping-guide-pulses`, is tested on the mount (C4b, C4d); nobody was beside C4d (the owner had offered to be, with the camera, and was told there was no need), so it was repeated at 16:31 with them beside it; they heard both runs. Sent on 29 December ([1460](https://github.com/indilib/indi-3rdparty/pull/1460)): watch for INDI's answer, and raise its version to 1.10 if 1458 goes in first. The one about parking is dropped, as INDI's own core has it. A report about finding home (`find-home-interrupted`) also waits for the owner's go.
 
 **Learned bolts is on hold** (the owner, 30 December 2026) until the move to Ekos is complete, its diagrams and its nights on the mount with it: [the handover](../development/learned-bolts-handover.md).
