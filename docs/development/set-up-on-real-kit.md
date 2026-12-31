@@ -9,6 +9,14 @@ for a clear night? The trials of 30 December 2026 had nothing plugged in and no 
 The clean system has neither TelescopeYoke nor KStars, and no desktop: it is Ubuntu's server
 with a pretend screen added for the runs, so the window is looked at in pictures of that screen, not on a desktop somebody uses.
 
+## What the trials are for
+
+Setting up, and running the observatory: finding and configuring the equipment, installing what is needed, an existing KStars/Ekos, the devices connecting and doing as told,
+exposures and their FITS files, weather and outside services, safety, faults and handing over between sessions, scheduling and automation.
+
+Not here: stacking, processing, colour, picture data from elsewhere, or how good a finished picture is. Nothing is added to a kept system for them; they would be a programme of their own,
+with its own data and its own tests of success. One star frame of ours is copied over for the plate solver, after the restore and never into the kept system.
+
 ## How a kept system is made
 
 The test machine and the kept image are two things (the owner's procedure, 31 December 2026):
