@@ -647,7 +647,8 @@ def run(args, say=print):
     if args.action == "measure":
         if not args.session or not args.planet:
             raise interface.Refusal("INVALID_REQUEST", "measure needs a session and --planet.")
-        return measure(args.session, args.planet, args.bin, say)
+        import restack
+        return measure(restack.find_session(args.session), args.planet, args.bin, say)
     if args.action == "invalidate":
         if not args.session or not args.why:
             raise interface.Refusal("INVALID_REQUEST", "invalidate needs a session and --why.")

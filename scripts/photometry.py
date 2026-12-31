@@ -30,6 +30,7 @@ import functools
 import json
 import math
 import os
+import re
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -404,10 +405,15 @@ def clock_known(session):
         return False
 
 
+PLACE = re.compile(r"^(\d{1,3}(?:\.\d+)?)[ ,]+([-+]?\d{1,2}(?:\.\d+)?)$")       # RA and Dec, degrees
+
+
 def target_of(session, name=None):
     import askedfor
     import mount
     name = name or session.parent.name
+    if place := PLACE.match(name):      # a star with no name of its own, by where it is
+        return {"name": f"star at {place[1]} {place[2]}", "ra": float(place[1]), "dec": float(place[2])}, None
     asked = askedfor.request(name)
     found = asked or mount.find_target(name)
     return {"name": found["name"] if asked else found["id"], "ra": found["ra"], "dec": found["dec"]}, asked
@@ -420,7 +426,8 @@ def measure(session, name=None, new_stars=False, say=print):
     import stacking
     import vet
     from astropy.io import fits
-    session = Path(session).resolve()
+    import restack
+    session = Path(restack.find_session(str(session))).resolve()
     target, asked = target_of(session, name)
     # Every frame with a good sensor temperature, not the quality pass's pick: that leaves
     # the softest out for a sharp picture, and here each frame is judged for its light.
@@ -634,7 +641,7 @@ def measure(session, name=None, new_stars=False, say=print):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("session", help="a session's folder under frames/")
-    ap.add_argument("--star", help="the star, when it is not the folder's name")
+    ap.add_argument("--star", help="the star, when it is not the folder's name; or its RA and Dec in degrees: 149.03,+69.03")
     ap.add_argument("--new-stars", action="store_true",
                     help="choose the comparison stars again (the field's earlier nights then no longer compare)")
     ap.add_argument("--json", action="store_true", help="answer in JSON")

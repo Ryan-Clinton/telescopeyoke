@@ -470,7 +470,8 @@ TOOLS = {
                        {"run": RUN}, ["run"], lambda a: ["reference", a["run"].split("/")[0], "--make", "--from", a["run"]], "task"),
     "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": MINUTES}, ["star"],
                    lambda a: ["starwatch", star(a), *options(a, minutes="--minutes")], "dry task"),
-    "measure_star": ("work", "One star measured in every frame of a run against comparison stars.", {"run": RUN, "star": STAR}, ["run"],
+    "measure_star": ("work", "One star measured in every frame of a run against comparison stars: by name, or by its RA and Dec in degrees, e.g. 149.03,+69.03. "
+                     "Without a star, the one the run was pointed at.", {"run": RUN, "star": text("its name, or RA,Dec in degrees", r"^[A-Za-z0-9][\w .,+*'()-]{0,59}$")}, ["run"],
                      lambda a: ["photometry", a["run"], *options(a, star="--star")], "task"),
     "find_variables": ("work", "Stars that changed during a target's runs.", {"target": text("a target imaged here")}, ["target"], lambda a: ["variables", a["target"]], "task"),
     "search_run": ("work", "Check a run's possible new objects against known asteroids, variables and reports.", {"run": RUN}, ["run"], lambda a: ["vet", a["run"]], "task"),
