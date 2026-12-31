@@ -109,6 +109,8 @@ NIGHT_TOOLS = {
             "gain": {"type": "integer", "minimum": 0, "maximum": 10000, "description": "only to change it from the telescope's own"},
             "exposure": {"type": "number", "minimum": 0.001, "maximum": 600, "description": "seconds a frame, only to change it"},
             "good_frames": {"type": "integer", "minimum": 1, "maximum": 5000, "description": "go on until this many are kept; minutes is then the most"},
+            "through_cloud": {"type": "boolean", "description": "wait for a gap when cloud comes, for as long as its minutes last; without it "
+                              "cloud ends this target and the night goes on to the next"},
             "kind": {"type": "string", "enum": ["image", "patrol", "star_watch", "darks"], "description": "image (the usual); patrol: target is a "
                      "discovery programme, e.g. m31-novae; star_watch: target is a star to follow; darks: the camera's, cap on"}},
             "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),

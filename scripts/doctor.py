@@ -493,6 +493,9 @@ def check_alpaca_device(section, kind):
 
 def check_camera():
     if _demo():
+        import simulator
+        if simulator.sky()["unplugged"]:
+            return FAIL, "the simulated camera is unplugged (demo): plug it back in on the Demo screen"
         return OK, "simulated camera (demo)"
     import config
     if config.hardware()["camera"]["backend"] == "altair":

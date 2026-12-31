@@ -212,3 +212,12 @@ def test_a_picture_given_its_own_gain_and_frames(night):  # noqa: F811
     plan = nightorder.prepare({"targets": [want, dict(want, gain="800"), dict(want, target="m31-novae", kind="patrol")]})
     assert len(plan["refused"]) == 2
     assert nightorder.steps(plan)[0]["command"][3:] == ["--minutes", "60", "--gain", "800", "--accepted", "30", "--exposure", "120"]
+
+
+def test_a_picture_that_waits_for_a_gap_in_the_cloud(night):  # noqa: F811
+    want = {"target": "M51", "minutes": 60, "through_cloud": True}
+    plan = nightorder.prepare({"targets": [want, dict(want, good_frames=30), dict(want, through_cloud="yes"),
+                                           dict(want, target="m31-novae", kind="patrol")]})
+    assert len(plan["refused"]) == 2
+    words = [s["command"] for s in nightorder.steps(plan)]
+    assert "--through-cloud" in words[0] and "--through-cloud" not in words[1]

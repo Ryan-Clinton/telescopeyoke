@@ -150,6 +150,10 @@ def prepare(want, now=None):
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high or (
                         key != "exposure" and value != int(value)):
                     refuse(f"{key} is a {'number' if key == 'exposure' else 'whole number'} from {low:g} to {high:g}")
+            if one.get("through_cloud"):
+                if one["through_cloud"] is not True or kind != "image":
+                    refuse("through_cloud is true or left out, and only for a picture")
+                more["through_cloud"] = True
         except interface.Refusal as why:
             refused.append({"target": str(name)[:40], "why": why.message})
             continue
@@ -201,6 +205,8 @@ def command(one):
         words += ["--gain", f"{one['gain']:g}"]
     if one.get("good_frames"):
         words += ["--accepted", f"{one['good_frames']:g}"]
+    elif one.get("through_cloud"):      # a count of good frames waits for a gap as it is
+        words.append("--through-cloud")
     guided = not config.DEMO and readiness.check_guider()["state"] == "ok"
     if guided or one.get("exposure"):
         words += [*(["--guide"] if guided else []), "--exposure", f"{one['exposure']:g}" if one.get("exposure") else "ladder"]

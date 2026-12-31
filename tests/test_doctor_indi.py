@@ -15,6 +15,15 @@ def no_port(monkeypatch):
     monkeypatch.setattr(doctor, "_demo", lambda: False)
 
 
+def test_the_pretend_camera_unplugged_is_said(monkeypatch):
+    """31 December 2026: a chat was told the camera was there while its lead was out."""
+    import simulator
+    monkeypatch.setattr(doctor, "_demo", lambda: True)
+    for out, status in ((True, doctor.FAIL), (False, doctor.OK)):
+        monkeypatch.setattr(simulator, "sky", lambda out=out: {"unplugged": out})
+        assert doctor.check_camera()[0] == status
+
+
 def test_before_eqmod_starts(monkeypatch):
     monkeypatch.setattr(doctor, "mount_link", lambda: "indi")
     monkeypatch.setattr(indi, "Indi", lambda *a: (_ for _ in ()).throw(ConnectionRefusedError()))

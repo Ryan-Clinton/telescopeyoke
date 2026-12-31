@@ -102,8 +102,9 @@ def star(a):
 
 
 def shoot(a):
+    through = ["--through-cloud"] if a.get("through_cloud") and a.get("minutes") and not a.get("good_frames") else []
     much = ["--minutes", f"{a['minutes']:g}"] if a.get("minutes") else ["--frames", str(a.get("frames") or 60)]
-    return ["shoot", target(a), *much, *options(a, good_frames="--accepted", filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
+    return ["shoot", target(a), *much, *through, *options(a, good_frames="--accepted", filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
                                                 dither="--dither", recentre_every="--recentre")]
 
 
@@ -343,6 +344,7 @@ TOOLS = {
                      "afterwards, prepare_night and start_night, which go on when this chat is closed.",
                      {"target": text("a catalogue object"), "minutes": MINUTES, "frames": number("in place of minutes", 1, 5000, True),
                       "good_frames": number("go on until this many are kept; minutes is then the most", 1, 5000, True),
+                      "through_cloud": yes("with minutes: wait for a gap when cloud comes, in place of ending"),
                       "filter": text("only with a filter wheel, e.g. L or Ha"), "exposure": number("seconds a frame", 0.001, 600),
                       "gain": number("the camera's own units", 0, 10000, True), "guide": yes("autoguide, where there is a guider"),
                       "dither": number("a small shift every so many frames", 1, 100, True), "recentre_every": number("frames", 1, 1000, True)},
