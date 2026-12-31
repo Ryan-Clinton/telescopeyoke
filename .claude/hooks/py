@@ -9,5 +9,5 @@ for candidate in python3 python "py -3"; do
     fi
 done
 echo "TelescopeYoke: its safety checks need Python 3.11 or later, and none was found, so no command is run until there is one." >&2
-echo "Tell the person: on Windows, install 64-bit Python from python.org with 'Add python.exe to PATH' ticked; on Ubuntu, sudo apt install python3. Then open a new terminal and start again in this folder." >&2
+echo "Tell the person: on Windows, run this in their own terminal, in this folder, and answer y, which installs Python and TelescopeYoke: powershell -ExecutionPolicy Bypass -File .\\install.ps1 (or install 64-bit Python from python.org with 'Add python.exe to PATH' ticked); on Ubuntu, sudo apt install python3. Then open a new terminal and start again in this folder." >&2
 exit 1

@@ -8,10 +8,11 @@
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1
 #
 # It installs the Python libraries for the Python found on PATH and creates
-# config.toml. It needs no administrator rights and changes no system setting.
+# config.toml. With no Python there it offers to install it (-Python: without
+# asking). It needs no administrator rights and changes no system setting.
 # The camera driver, the plate solver and ffmpeg are installed by hand; it
 # lists them at the end.
-param([switch]$Demo)
+param([switch]$Demo, [switch]$Python)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -22,16 +23,35 @@ function Find-Python {
         python -c "import struct, sys; print('%d.%d.%d %d %d' % (sys.version_info[:3] + (struct.calcsize('P') * 8, sys.version_info >= (3, 11))))" 2>$null
     }
 }
+function Find-NewPython {
+    # A window opened before Python was installed does not know of it: take the PATH as it is now.
+    $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + $env:Path
+    Find-Python
+}
 $found = Find-Python
-# Windows' own installer (winget) can fetch it, for this user only. A person is asked; an agent or a script, with nobody to answer, is told instead.
-if (-not $found -and (Get-Command winget -ErrorAction SilentlyContinue) -and -not [Console]::IsInputRedirected) {
+if (-not $found) { $found = Find-NewPython }
+# Python's own installer can be fetched and run, for this user only. A person is asked; -Python is the yes given beforehand.
+# Not winget: on a new Windows it failed with its list of packages missing (0x8a15000f, 31 December 2026).
+if (-not $found -and -not $Python -and -not [Console]::IsInputRedirected) {
     Write-Host "TelescopeYoke needs Python, which this computer does not have."
-    if ((Read-Host "Install Python 3.13 now, for you only, from python.org by Windows' own installer? [y/n]") -match "^\s*y") {
-        winget install --exact --id Python.Python.3.13 --source winget --scope user --override "/passive InstallAllUsers=0 PrependPath=1"
-        # This window was opened before Python was there: take the new PATH.
-        $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
-        $found = Find-Python
+    $Python = (Read-Host "Download Python 3.13 from python.org and install it now, for you only (about 30 MB)? [y/n]") -match "^\s*y"
+}
+if (-not $found -and $Python) {
+    $setup = Join-Path $env:TEMP "python-3.13.17-amd64.exe"
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = "SilentlyContinue"      # its progress bar makes the download many times slower
+    Write-Host "Downloading Python..."
+    Invoke-WebRequest -UseBasicParsing "https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.exe" -OutFile $setup
+    $signed = Get-AuthenticodeSignature $setup
+    if ($signed.Status -ne "Valid" -or $signed.SignerCertificate.Subject -notmatch "O=Python Software Foundation") {
+        Remove-Item $setup
+        Write-Host "The download is not signed by the Python Software Foundation, so it was not run."
+        exit 1
     }
+    Write-Host "Installing Python..."
+    Start-Process $setup -ArgumentList "/passive", "InstallAllUsers=0", "PrependPath=1" -Wait
+    Remove-Item $setup
+    $found = Find-NewPython
 }
 if (-not $found) {
     Write-Host "Python was not found. Install 64-bit Python 3.11 or newer from python.org,"

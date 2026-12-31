@@ -320,12 +320,16 @@ On Windows, in the project folder:
 are in `scripts/`, so `python mount.py` works only in the older releases, whose
 scripts are beside `ty`. Tried from the 0.5.0 zip on Windows 11 on
 23 December 2026: the planner, the pretend mount's GoTo, the doctor and the
-night analysis. `install.ps1` itself is still untried. The rest of this section writes the newer form.
+night analysis. `install.ps1` ran whole on a clean Windows 11 on 31 December 2026,
+Python included (its y/n question has not been seen answered). The rest of this section writes the newer form.
 
-1. Install 64-bit Python 3.11 or newer from python.org, ticking "Add
-   python.exe to PATH". Then, in PowerShell in the project folder:
+1. In PowerShell in the project folder:
 
        .\install.ps1
+
+   With no Python there it offers to fetch it from python.org and install it
+   for you only; 64-bit Python 3.11 or newer put in by hand, with "Add
+   python.exe to PATH" ticked, does as well.
 
    If Windows answers that running scripts is disabled, run it this once as
    `powershell -ExecutionPolicy Bypass -File .\install.ps1`. It installs the
