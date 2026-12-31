@@ -107,3 +107,13 @@ def test_the_mosaic_turn_is_the_cameras_not_the_brightness(monkeypatch, tmp_path
     landmark.find(Scope(), {}, 0.0, 0.0, Cam(), radius=0.0, axes=(30.0, 150.0), level_at=(310.0, 4.8),
                   say=lambda line: None)
     assert turns == [95.0]
+
+
+def test_a_new_siril_is_told_our_files_end_in_fits(tmp_path, monkeypatch):
+    """Its own default is .fit: joining nights found nothing on a computer where Siril had just been installed (31 December 2026)."""
+    import software
+    import stitch
+    monkeypatch.setattr(software, "siril", lambda: ["true"])
+    stitch.siril(tmp_path, "join", ["close"])
+    said = (tmp_path / "join.ssf").read_text().splitlines()
+    assert said.index("setext fits") < said.index("close")

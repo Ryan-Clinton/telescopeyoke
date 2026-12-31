@@ -204,7 +204,7 @@ def siril(work, step, lines):
     usual = sorted((Path.home() / ".config" / "siril").glob("config.*.ini"))
     if usual and not settings.exists():
         shutil.copy(usual[-1], settings)
-    script.write_text("\n".join(["requires 1.3.0", "setmem 0.4", "set32bits", f"cd {work}", *lines]) + "\n", encoding="utf-8")
+    script.write_text("\n".join(["requires 1.3.0", "setmem 0.4", "setext fits", "set32bits", f"cd {work}", *lines]) + "\n", encoding="utf-8")
     done = subprocess.run([*words, *(["-i", str(settings)] if usual else []), "-d", str(work), "-s", str(script)],
                           capture_output=True, text=True, errors="replace")
     script.with_suffix(".log").write_text(done.stdout + done.stderr, encoding="utf-8")
