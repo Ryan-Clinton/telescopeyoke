@@ -42,7 +42,7 @@ TOGETHER = [
 ]
 EVENING = [
     ("set_mount_clock", {}), ("get_mount_position", {}), ("nudge_axis", {"axis": "dec", "degrees": 3}), ("go_home", {}),
-    ("point_at", {"bearing": 60, "height": 50}), ("go_to", {"target": "UP", "centre": True}), ("check_focus", {}), ("take_picture", {"exposure": 2}), ("take_guide_picture", {}), ("get_picture", {"which": "guide_camera"}),
+    ("point_at", {"bearing": 60, "height": 50}), ("go_to", {"target": "UP", "centre": True}), ("check_focus", {}), ("take_picture", {"exposure": 2}),
     ("change_filter", {"filter": "Ha"}), ("point_at", {"bearing": 20, "height": 68}), ("measure_polar_alignment", {}), ("image_target", {"target": "UP", "minutes": 1}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("get_night_state", {}, '"status": "running"'), ("pause_night", {}), ("resume_night", {}),
@@ -66,7 +66,7 @@ WORK = [
 ]
 SETUP = [
     ("stop_task", {"task": "transients"}), ("go_home", {}), ("record_home", {}), ("find_true_home", {}), ("go_to_true_home", {}), ("measure_pointing", {}),
-    ("go_to", {"target": "UP", "centre": True}), ("confirm_pointing", {}), ("check_collimation", {}), ("watch_for_stars", {}), ("autofocus", {}), ("move_focuser", {"half_steps": 20}),
+    ("go_to", {"target": "UP", "centre": True}), ("confirm_pointing", {}), ("take_guide_picture", {}), ("get_picture", {"which": "guide_camera"}), ("check_collimation", {}), ("watch_for_stars", {}), ("autofocus", {}), ("move_focuser", {"half_steps": 20}),
     ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("point_at", {"bearing": 75, "height": 22}),
     ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("go_to", {"target": "UP"}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
