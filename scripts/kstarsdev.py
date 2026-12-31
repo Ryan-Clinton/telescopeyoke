@@ -10,7 +10,6 @@ of the system's (its INDI is older than KStars needs) is used or changed.
     ./ty kstarsdev test testbolttuner               run a test that is built
 """
 import argparse
-import fcntl
 import json
 import os
 import re
@@ -73,6 +72,7 @@ def build(targets, without=()):
     TMP.mkdir(exist_ok=True)
     with activity.job("kstars-build", steps=["configuring", "compiling"]) as job, open(TMP / "build.lock", "w") as alone:
         # One build at a time, whoever asks: CORES is what the laptop has the memory for.
+        import fcntl        # not on Windows, where nothing gets this far
         fcntl.flock(alone, fcntl.LOCK_EX)
         warnings, before = [], code()
         unfinished().touch()

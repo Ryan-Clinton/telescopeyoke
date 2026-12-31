@@ -14,7 +14,6 @@ The guide scope is the 50 mm Orion Mini (162 mm) with the GPCAM's 3.75 um
 pixels read 2 x 2 binned: 9.55" a pixel (4.77" at full size). The guide
 rate is the handset's, measured on 6 November 2026 at about 7.1"/s.
 """
-import fcntl
 import json
 import math
 import os
@@ -27,6 +26,7 @@ import numpy as np
 from scipy import ndimage
 
 import config
+import host
 from tylib import guidemath
 import interface
 
@@ -544,40 +544,39 @@ def owner(lock_path=None, info_path=None):
     holder's process ends, however it ends); the pid file says by whom."""
     lock_path, info_path = lock_path or CAMERA_LOCK, info_path or PID_FILE
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+    lock = open(lock_path, "a+b")
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
+        host.try_lock(lock)
+    except OSError:
         try:
             held = json.loads(info_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             held = {}
         return held if isinstance(held, dict) and held else {"pid": None, "role": "unknown"}
     else:
-        fcntl.flock(fd, fcntl.LOCK_UN)
         return None
     finally:
-        os.close(fd)
+        lock.close()        # lets go of it, where it was taken
 
 
 class Ownership:
     """The guide camera and its ST4 port held by this process for as long as
     the `with` lasts. Every command that opens the guide camera takes it,
     the guider and the diagnostics alike, so two can never use it at once.
-    It is a kernel lock (flock), so it is atomic, and it is let go when the
+    It is a kernel lock (host.try_lock), so it is atomic, and it is let go when the
     process ends, even by a crash or SIGKILL: no stale file to take over."""
 
     def __init__(self, run=None, role="guider", lock_path=None, info_path=None):
         self.lock_path, self.info_path = lock_path or CAMERA_LOCK, info_path or PID_FILE
-        self.run, self.role, self.fd = run, role, None
+        self.run, self.role, self.lock = run, role, None
 
     def __enter__(self):
         self.lock_path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(self.lock_path, os.O_RDWR | os.O_CREAT, 0o644)
+        lock = open(self.lock_path, "a+b")
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            os.close(fd)
+            host.try_lock(lock)
+        except OSError:
+            lock.close()
             try:
                 held = json.loads(self.info_path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
@@ -586,7 +585,7 @@ class Ownership:
                                     f"process {held.get('pid')}, run {held.get('run')}): one user at a time."
                                     + (" Stop it by its own job (./ty jobs --stop JOB)." if held.get("role") == "guider"
                                        else "")) from None
-        self.fd = fd
+        self.lock = lock
         scratch = self.info_path.with_suffix(".tmp")
         scratch.write_text(json.dumps({"pid": os.getpid(), "run": self.run, "role": self.role,
                                        "started": time.time()}), encoding="utf-8")
@@ -600,10 +599,9 @@ class Ownership:
                 self.info_path.unlink()
         except (OSError, ValueError):
             pass
-        if self.fd is not None:
-            fcntl.flock(self.fd, fcntl.LOCK_UN)
-            os.close(self.fd)
-            self.fd = None
+        if self.lock is not None:
+            self.lock.close()
+            self.lock = None
 
 
 

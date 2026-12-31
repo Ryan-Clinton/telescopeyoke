@@ -23,6 +23,7 @@ def test_the_page_and_the_stream_units_start_real_scripts():
 
 def test_the_guard_and_satellite_units_start_real_scripts(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA", config.ROOT)
+    monkeypatch.setattr(config, "HOME", config.ROOT)
     schedule.install(say=lambda *a: None, run=lambda *a, **k: None, home=tmp_path)
     units = list((tmp_path / ".config" / "systemd" / "user").glob("*.service"))
     assert units
