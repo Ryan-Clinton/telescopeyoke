@@ -12,7 +12,8 @@ motor focuser (`docs/focuser.md`) only where the person has said the rig
 has one (`motor_focuser` true); by hand where they said so (false). A
 CH340 on USB is not one by itself: it is the chip on many leads. Not
 known: ask once, and on their answer `./ty onboard --confirm
-motor-focuser` or `--confirm manual-focuser`, so it is not asked again. On the owner's rig,
+motor-focuser`, `--confirm manual-focuser` or, for another kind of motor, `--confirm other-focuser` (they focus it
+their own way; the hand aid below measures it), so it is not asked again. On the owner's rig,
 `docs/agents/owner-rig.md` ("Focus") says which it is: read it.
 
 **First, which focus the drawtube is at now.** After work on a light or a

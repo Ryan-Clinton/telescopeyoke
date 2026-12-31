@@ -90,7 +90,7 @@
             "boolean",
             "null"
           ],
-          "description": "true: the project's motor focuser; false: a focuser by hand; null: not known (both by the person's word)"
+          "description": "true: the project's motor focuser; false: a focuser by hand, or a motor TelescopeYoke does not drive; null: not known (both by the person's word)"
         },
         "source": {
           "enum": [

@@ -45,8 +45,8 @@ the mount connected, imaging ready) is checked each time; what was done
 once (a frame, a picture) counts only for the camera and light path in
 use. When the person says something no command can see, keep their word:
 `./ty onboard --confirm telescope` or `camera` (those settings are theirs),
-`frame`, `moves`, `first-light`, or `motor-focuser` / `manual-focuser`
-(the first is only the one in `docs/focuser.md`: any other motor, home-made too, is neither until it is known).
+`frame`, `moves`, `first-light`, or `motor-focuser` / `manual-focuser` / `other-focuser`
+(the first is only the one in `docs/focuser.md`; the last is any other motor, home-made too, once they have said it is one).
 Only on their word, never on your own judgement.
 
 ## 1. What is here (reads only, nothing moves)

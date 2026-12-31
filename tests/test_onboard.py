@@ -29,6 +29,16 @@ def test_answers_are_kept_beside_the_confirmations(tmp_path, monkeypatch):
         onboard.tell(goal="everything")
 
 
+def test_a_focuser_with_a_motor_of_their_own_is_an_answer(tmp_path, monkeypatch):
+    """31 December 2026: "home-made, my own protocol, ignore it" could not be kept, and the next agent was told to ask."""
+    monkeypatch.setattr(onboard, "RECORD", tmp_path / "onboard.json")
+    onboard.confirm("motor-focuser")
+    onboard.confirm("other-focuser")
+    assert set(onboard.kept()["confirmed"]) == {"other-focuser"} and onboard.kit()["motor_focuser"] is False
+    onboard.confirm("manual-focuser")
+    assert set(onboard.kept()["confirmed"]) == {"manual-focuser"}
+
+
 def test_the_demo_says_nothing_of_the_real_kit(monkeypatch):
     monkeypatch.setattr(config, "DEMO", True)
     assert onboard.seen_here() == {"usb": [], "running": [], "programs": [], "guiding": None}

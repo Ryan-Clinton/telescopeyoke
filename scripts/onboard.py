@@ -16,7 +16,8 @@ and light path in use.
     ./ty onboard --json
     ./ty onboard --confirm moves     the person watched the mount's first moves
                                      (also: telescope, camera, frame, first-light,
-                                     motor-focuser or manual-focuser)
+                                     motor-focuser, manual-focuser
+                                     or other-focuser)
     ./ty onboard --goal pictures     what they want from it (also: planets, science, automate, learn)
     ./ty onboard --equipment "..."   what they say they have, in their words: the whole list each time
     ./ty onboard --experience new    how much to explain (also: experienced, ekos)
@@ -53,9 +54,10 @@ CONFIRMABLE = {
     "first-light": "they have their first picture with the camera in use",
     "motor-focuser": "this rig has the motor focuser in docs/focuser.md, not some other motor",
     "manual-focuser": "this rig's focuser is turned by hand",
+    "other-focuser": "this rig's focuser has a motor of another kind, which TelescopeYoke does not drive",
 }
-# Each of these pairs is one question: the newer answer replaces the other.
-EITHER = {"motor-focuser": "manual-focuser", "manual-focuser": "motor-focuser"}
+# These are one question: the newest answer replaces the others.
+FOCUSERS = ("motor-focuser", "manual-focuser", "other-focuser")
 
 GOALS = {
     "pictures": "pictures of galaxies and nebulae",
@@ -131,7 +133,9 @@ def confirm(step):
     def note(record):
         said = record.setdefault("confirmed", {})
         said[step] = entry
-        said.pop(EITHER.get(step), None)
+        for other in FOCUSERS if step in FOCUSERS else ():
+            if other != step:
+                said.pop(other, None)
     records.change(RECORD, note, empty={}, schema=checked_against())
     return {"confirmed": step, "meaning": CONFIRMABLE[step]}
 
@@ -364,7 +368,8 @@ def kit():
             "keeper": cooled and cfg["camera"].get("backend") == "altair" and cfg["camera"].get("tec_target") is not None,
             "mono": bool(profile.get("mono")),
             "filter_wheel": config.DEMO or bool((cfg.get("train") or {}).get("filterwheel")),      # the pretend one: pretendkit.py
-            "motor_focuser": True if "motor-focuser" in said else False if "manual-focuser" in said else None}
+            # Another kind of motor is not driven from here, so the commands treat it as a focuser by hand.
+            "motor_focuser": True if "motor-focuser" in said else False if {"manual-focuser", "other-focuser"} & set(said) else None}
 
 
 def report(check=True):
@@ -408,6 +413,8 @@ def main():
         print(f"  {'✓' if s['done'] else '·'} {s['step']}: {s['detail']}" + (f" ({s['how_known']})" if s["done"] else ""))
     k = data["kit"]
     focuser = {True: "the motor focuser", False: "a focuser by hand", None: "focuser not known: ask"}[k["motor_focuser"]]
+    if "other-focuser" in kept().get("confirmed", {}):
+        focuser = "a focuser with a motor of their own, not driven from here"
     print(f"\nKit{' (the example settings, not theirs yet)' if k['source'] == 'example' else ''}: the {k['camera']} "
           f"({'cooled' + (', kept cold by keeper.py' if k['keeper'] else ', not by keeper.py') if k['cooled'] else 'not cooled'}, "
           f"{'mono' if k['mono'] else 'colour'}), {'a' if k['filter_wheel'] else 'no'} filter wheel, {focuser}.")

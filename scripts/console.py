@@ -1135,7 +1135,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.jobs.demo:
             raise Refused("The demo uses the example settings; there is nothing to keep.", code="DEMO_UNSUPPORTED")
         step, goal, experience = (params.get(k) for k in ("confirm", "goal", "experience"))
-        if step is not None and step not in ("telescope", "camera", "motor-focuser", "manual-focuser"):
+        if step is not None and step not in ("telescope", "camera", "motor-focuser", "manual-focuser", "other-focuser"):
             raise Refused("That is not confirmed from this screen.")
         if not (step or goal or experience):
             raise Refused("Nothing was sent.")

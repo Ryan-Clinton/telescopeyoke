@@ -16,7 +16,8 @@
           "moves",
           "first-light",
           "motor-focuser",
-          "manual-focuser"
+          "manual-focuser",
+          "other-focuser"
         ]
       },
       "additionalProperties": {
