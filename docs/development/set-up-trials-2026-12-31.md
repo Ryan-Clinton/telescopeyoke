@@ -46,17 +46,39 @@ The same system and the same words. Three turns, 05:34 to 05:50, then a restart 
 
 **Not shown:** as in the first run. It left the skyline out, and recorded the home-made focuser as the project's until it was put right.
 
-## Faults found, each mended, and tried again on that system unless it says not
+### 3. Someone new, with a second-hand telescope, with Claude Code
+
+A clean Ubuntu with no astronomy software, 06:16 to 06:48. They know what the labels say and that the seller warned about the big camera's cooling; the kit is in another room.
+Four turns (one cut off by our guard and gone on with) and a restart.
+
+| Part | Result |
+|---|---|
+| What is there | Both cameras and the wheel named from USB; the two serial adapters given as guesses, rightly, until the owner read out where the leads go |
+| The seller's warning | Taken seriously from the first answer: the camera never opened, its driver left out, a note kept for later sessions. It set the seller's words beside the fault recorded here for this model, and said a match is not proof |
+| Software | `install.sh` alone, about 20 minutes, on one yes, nothing for the owner to type |
+| First try | The pretend mount, sent to M51; the owner pointed to the demo in the applications menu |
+| Settings | Their town, the 150P, the EQ3 Pro by the lead in its hand-controller socket, the camera with no cooling temperature |
+| Weather | Asked before the place was sent anywhere; then forecasts, airports and rain radar |
+| What to photograph | M31 first, then M81 with M82, with when each is high, and which evening looks best |
+| Plain words | No jargon left unexplained; what it did, what waits for hands, and one question at the end |
+| Kept | The same before and after a restart |
+| To another agent | Codex, told only that Claude had been setting it up: the place, kit, wish and camera warning all found, each device marked as set, only seen, or untested, and what waits until they are beside it |
+
+**Not shown:** any frame, the mount moving, the focus motor's kind.
+
+## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
 |---|---|
 | The outlook gave the author's nebulae as the new owner's pictures in progress, and the only place for their own was the author's file | `3ff1057b` |
 | INDI's Altair driver was called missing, and to be installed, when it was there under its newer name | `2077d9c8` |
-| The outlook listed the author's discovery programmes as "blocked" to someone who had said they came for something else (not yet tried again there) | `agent.py` |
+| The outlook listed the author's discovery programmes as "blocked" to someone who had said they came for something else; and, to the third person, the darks and references those programmes need as FIRST jobs | `df394905`, `agent.py` |
 | Their KStars skyline was not used: Claude typed it into the settings by hand, Codex left it out | `./ty horizon --from-kstars` |
 | A job started before the installer made the settings was gone from `./ty jobs` after it (Linux; Windows still) | `install.sh` |
 | Codex recorded the owner's home-made focuser as the project's own | the step's words, `onboard.py` and the `first-night` skill |
 | Closing the window always tells the mount to stop, and with no mount's lead there it told `/dev/ttyUSB0`, there the focuser's lead. Codex saw it | `host.py`: a port the system can name as something else is never guessed |
 | A picture of two galaxies in one frame was in the plan and not in the outlook | `48b4a289` |
+| Weather services tried while their tools were still installing: the rain radar "could not be read (IndexError)" (tried again here, not there) | `rain.py` |
+| An owner's words with "focus knob" in them, kept through a command, made the hook ask for the focus procedure to be read first. Costs a minute; **not mended**, as it is one of the telescope's guards | `.claude/hooks/guard.py` |
 
-**Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read.
+**Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.

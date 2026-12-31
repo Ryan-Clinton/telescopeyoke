@@ -1204,7 +1204,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
             out.append("  science: " + "; ".join(f"{p['programme']} {p['state']}" for p in not_ready)
                        + (" (analysis waits for the missing calibration; observing does not)"
                           if any(p["state"] == "blocked" for p in not_ready) else ""))
-        for s in (inst.get("commissioning") or [])[:3]:
+        for s in (inst.get("commissioning") or [])[:3] if wants_science() else ():      # what the science needs, at the patrols' own settings
             out.append(f"  FIRST {s['step']}{'' if s['needs_sky'] else ' (no sky needed)'}: {s['command']}")
     elif inst.get("error"):
         out.append(f"KIT: not read ({inst['error']})")
