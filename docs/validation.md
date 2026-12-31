@@ -248,7 +248,7 @@ connection; the mount, camera and sky were `simulator.py`'s, and the faults were
   touches quick stacks and searches, never a Siril picture; nothing real was stacked again for it.
 - **Of 117 tools**, all have been asked for in a real chat: 114 answered and 3 were only refused, rightly: starting a service (the pretend telescope has none), recording home
   (the handset keeps its own) and following Tabby's star (too low, then beyond the 7.5 h limit from the meridian). An answer is not a result: a transit and a new reference picture were
-  refused by the work itself. Ekos's bolt guide, asked for last, read 23' and 15' for an axis put 24' and 18' out.
+  refused by the work itself. Ekos's bolt guide, asked for last, read 15.2' and 23.1' for bolts standing at 15.0' and 24.0'.
 - **Not shown:** any of it on the real telescope, where a chat is refused everything but reading; the camera's cooler, which is not simulated; a transit or a
   star's changes really measured (a transit asked of the wrong field was refused, and T CrB, red and bright, had no star like it to compare with).
   One Claude chat also used the person's other connections to answer, so its answer on transits and new stars is not counted.
