@@ -70,6 +70,18 @@ def test_the_dec_gears_take_up_their_slack_before_the_tube_follows():
     assert stands(35.0) == 35.0
 
 
+def test_the_roofs_hide_the_stars_while_the_mount_follows_them():
+    def hidden(ra_axis, dec):
+        simulator.handset_state().parent.mkdir(parents=True, exist_ok=True)
+        scope = simulator.SimulatedHandset(state=simulator.handset_state())
+        scope.ra_axis, scope.dec_axis, scope.tracking = ra_axis, dec, True
+        scope._keep()
+        ground = pretendland.view(simulator.sky(), 1.0, (110, 130))
+        return 0 if ground is None else ground[1].mean()
+    assert hidden(90.0, 0.0) == 0       # due south, 38 degrees up
+    assert hidden(90.0, -34.0) == 1     # due south, 4 degrees up
+
+
 def test_phd2s_own_log_is_read_as_a_run(tmp_path):
     log = tmp_path / "PHD2_GuideLog_x.txt"
     log.write_text("""PHD2 version 2.6.14, Log version 2.5. Log enabled at 2026-12-31 04:36:33

@@ -1,6 +1,6 @@
 """What stands round the demo's telescope: roofs, a wall with a lamp on it and hedges, drawn from nothing, so that a landmark can
-be remembered and found again, the skyline surveyed and the Dec gears' slack measured with no telescope. It is fixed to the
-ground, so the pretend camera shows it only while the mount is not following the sky; stars are above it."""
+be remembered and found again, the skyline surveyed and the Dec gears' slack measured with no telescope. It hides the stars
+behind it, whether or not the mount is following them."""
 import math
 
 import numpy as np
@@ -13,23 +13,28 @@ LAMP = (300.0, 21.5)                    # its bearing and height
 ROOFS = ((0, 14), (40, 16), (75, 24), (110, 19), (150, 12), (200, 15), (240, 21), (275, 26), (300, 24), (330, 17), (360, 14))
 
 
+HIGHEST = max(height for _, height in ROOFS) + 3        # nothing reaches here, chimneys and a frame's width included
+
+
 def edge(bearing):
     """How high what is in the way reaches at each bearing, degrees: sloping roofs, with chimneys on them."""
     base = np.interp(np.asarray(bearing) % 360, *zip(*ROOFS, strict=True))
     return base + 1.5 * ((np.asarray(bearing) % 23) < 1.1)
 
 
-def tube():
-    """(hour angle, Dec) in degrees where the tube stands, by the pretend handset's axes and its slack in Dec; None while the
-    mount follows the sky, or where no pretend mount has been used."""
+def tube(following=False):
+    """(hour angle, Dec) in degrees where the tube stands, by the pretend handset's axes and its slack in Dec; None where no
+    pretend mount has been used, and while the mount follows the sky unless `following`."""
     kept = simulator.handset_state()
     if not kept.exists():
         return None
     scope = simulator.SimulatedHandset(state=kept)
-    if scope.tracking:
+    if scope.tracking and not following:
         return None
     scope._advance()
     motor = scope.dec_axis
+    if scope.tracking:          # its pretend plate solves know no slack
+        return (scope.ra_axis - 90, motor) if motor <= 90 else (scope.ra_axis + 90, 180 - motor)
     was = simulator.sky()["dec_tube"]
     seen = min(max(motor if was is None else was, motor - SLACK), motor)
     if seen != was:
@@ -57,8 +62,8 @@ def view(state, seconds, shape):
     from scipy.ndimage import gaussian_filter, map_coordinates
 
     import config
-    stands = tube()
-    if stands is None:
+    stands = tube(following=True)
+    if stands is None or places(*stands, (3, 3), config.example()["site"]["latitude"])[1].min() > HIGHEST:
         return None
     bearing, height = places(*stands, shape, config.example()["site"]["latitude"])
     hidden = height < edge(bearing)
