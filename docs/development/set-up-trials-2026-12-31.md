@@ -164,5 +164,7 @@ agent, as the plan has it; 13:54 to 14:36, then a restart.
 | The Settings screen saved nothing on a new install: it sent back every row and refused two of its own, so a location could not be given there. Only what was changed is sent (seen there: the location was saved) | `007782bb` |
 | A link to a relay with its own key that failed cleared both boxes and left no word of why once the message had gone | `efd5b625` (the message not yet seen there) |
 | Windows with no Python: the safety checks rightly block everything, the guides included, and the agent could only send the person to python.org. The installer fetches Python itself, for them only and its signature checked, and the block's message names it (a clean Windows 11: from no Python to finished in 169 s; the y/n question not yet seen answered) | `993a8fc9` |
+| On Windows the plate solver and its 400 MB of stars were left to the person; the agent worked out how to put them in. The installer offers it (tried there: 182 s for the whole of it; not yet tried on a picture) | `install.ps1 -Stars` |
+| `./ty onboard` said "no filter wheel" above a list with one plugged in; it says none is in the settings yet | `onboard.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.

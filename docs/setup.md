@@ -328,7 +328,8 @@ Python included (its y/n question has not been seen answered). The rest of this 
        .\install.ps1
 
    With no Python there it offers to fetch it from python.org and install it
-   for you only; 64-bit Python 3.11 or newer put in by hand, with "Add
+   for you only, and then ASTAP with its stars (about 400 MB, `-Stars` later
+   does the same); 64-bit Python 3.11 or newer put in by hand, with "Add
    python.exe to PATH" ticked, does as well.
 
    If Windows answers that running scripts is disabled, run it this once as

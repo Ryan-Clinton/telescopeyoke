@@ -9,10 +9,11 @@
 #
 # It installs the Python libraries for the Python found on PATH and creates
 # config.toml. With no Python there it offers to install it (-Python: without
-# asking). It needs no administrator rights and changes no system setting.
-# The camera driver, the plate solver and ffmpeg are installed by hand; it
-# lists them at the end.
-param([switch]$Demo, [switch]$Python)
+# asking), and the plate solver with its star database, about 400 MB (-Stars:
+# without asking). It needs no administrator rights and changes no system
+# setting. The camera driver and ffmpeg are installed by hand; it lists them
+# at the end.
+param([switch]$Demo, [switch]$Python, [switch]$Stars)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
@@ -129,6 +130,39 @@ if ($Demo) {
     exit $LASTEXITCODE
 }
 
+# The plate solver, ASTAP, and its stars, from its author's own pages, into this user's own folder.
+# One already here, or named in config.toml, is left as it is.
+$lacking = @(python scripts\software.py --missing telescope stars) -match "^ASTAP"
+if ($lacking -and -not $Stars -and -not [Console]::IsInputRedirected) {
+    $Stars = (Read-Host "Fetch ASTAP and its stars now (about 400 MB)? It finds where the telescope points. [y/n]") -match "^\s*y"
+}
+if ($lacking -and $Stars) {
+    $astap = Join-Path $env:LOCALAPPDATA "TelescopeYoke\astap"
+    $from = "https://downloads.sourceforge.net/project/astap-program"
+    New-Item -ItemType Directory -Force -Path $astap, cache | Out-Null
+    $ProgressPreference = "SilentlyContinue"
+    $got = $true
+    foreach ($part in @("windows_installer/astap_command-line_version_win64.zip", ""), @("star_databases/d20_star_database.zip", "c1cb092cb47563ebf095988358746e0c905a16f6a9b860152bc1caf10b788252")) {
+        $zip = Join-Path "cache" (Split-Path $part[0] -Leaf)
+        Write-Host "Fetching $(Split-Path $part[0] -Leaf)..."
+        curl.exe -sSfL --retry 3 -o $zip "$from/$($part[0])"
+        # The stars never change, so they are checked against the ones TelescopeYoke has used; the program is whatever its author has out now.
+        if ($LASTEXITCODE -ne 0 -or ($part[1] -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $part[1])) {
+            Write-Host "It did not arrive whole, or is not the one TelescopeYoke has used: not installed. Run this again, or see docs\setup.md."
+            $got = $false
+        } else {
+            python -I -m zipfile -e $zip $astap      # Expand-Archive takes minutes over so many files
+            if ($LASTEXITCODE -ne 0) { $got = $false; Write-Host "It could not be unpacked into $astap." }
+        }
+        Remove-Item $zip -ErrorAction SilentlyContinue
+        if (-not $got) { break }
+    }
+    if ($got) {
+        python -c "import sys; sys.path.insert(0, 'scripts'); import config; d = sys.argv[1].replace(chr(92), '/'); config.save({('solver', 'program'): d + '/astap_cli.exe', ('solver', 'database'): d})" $astap
+        if ($LASTEXITCODE -eq 0) { Write-Host "ASTAP and its stars: installed in $astap" }
+    }
+}
+
 # What is here now, and how to get the rest (scripts\software.toml).
 Write-Host ""
 .\ty.cmd software
@@ -142,8 +176,7 @@ Done. Still to do by hand:
   [ ] Camera: download "Altair Camera SDK" from altairastro.help (you have
       to register there) and leave the zip in Downloads. Then plug the
       camera in and run:  .\ty.cmd camera_setup
-  [ ] Plate solver: ASTAP's command-line program (astap_cli.exe) and the D20
-      star database, both in C:\Program Files\astap.
+  [ ] Plate solver, if it is still missing above:  .\install.ps1 -Stars
   [ ] ffmpeg on PATH: for the webcam.
       Name the webcam under [webcam] in config.toml.
 

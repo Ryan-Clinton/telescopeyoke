@@ -134,7 +134,7 @@ why = "finds where the telescope points, from the stars in a frame"
 program = "{solver}"
 apt = "astap-cli"
 tried = "2025.10.08"
-by_hand = "astap_cli.exe, the command-line program, from https://www.hnsky.org/astap.htm, into C:/Program Files/astap"
+by_hand = ".\\install.ps1 -Stars, or by hand astap_cli.exe, the command-line program, from https://www.hnsky.org/astap.htm, into C:/Program Files/astap"
 
 [[software]]
 name = "INDI server"
@@ -195,7 +195,7 @@ files = "{database}/d20_*"
 url = "https://downloads.sourceforge.net/project/astap-program/star_databases/d20_star_database.deb"
 sha256 = "9ae31902423ed51bbab431db78f703b77a44169b76a66789f5dbf65e83f3baa7"
 tried = "D20 of March 2023"
-by_hand = "the D20 database from https://sourceforge.net/projects/astap-program/files/star_databases/, into the plate solver's folder"
+by_hand = ".\\install.ps1 -Stars, or by hand the D20 database from https://sourceforge.net/projects/astap-program/files/star_databases/, into the plate solver's folder"
 
 [[software]]
 name = "Camera driver"

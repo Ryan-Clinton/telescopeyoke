@@ -417,7 +417,7 @@ def main():
         focuser = "a focuser with a motor of their own, not driven from here"
     print(f"\nKit{' (the example settings, not theirs yet)' if k['source'] == 'example' else ''}: the {k['camera']} "
           f"({'cooled' + (', kept cold by keeper.py' if k['keeper'] else ', not by keeper.py') if k['cooled'] else 'not cooled'}, "
-          f"{'mono' if k['mono'] else 'colour'}), {'a' if k['filter_wheel'] else 'no'} filter wheel, {focuser}.")
+          f"{'mono' if k['mono'] else 'colour'}), {'a filter wheel' if k['filter_wheel'] else 'no filter wheel in the settings yet'}, {focuser}.")
     parts = data["software"]
     lacking = [s["name"] for s in parts["software"] if s["needed"] and s["state"] in ("missing", "too old")]
     print(f"\nSoftware: {parts['installed']} of {parts['of']} installed" + (f"; missing: {', '.join(lacking)}" if lacking else "")
