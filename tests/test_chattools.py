@@ -194,6 +194,30 @@ def test_a_protection_is_only_made_stricter_from_a_chat(ran, monkeypatch, sectio
     assert refusal(ask("change_setting", section=section, key=key, value=strict)) is None and wrote
 
 
+def test_a_chat_sets_up_a_camera_of_another_name(ran, monkeypatch, tmp_path):
+    """31 December 2026: an Ekos owner's mono camera and corrector could not be set from the browser, and set-up stopped there."""
+    monkeypatch.setattr(config, "FILE", tmp_path / "config.toml")
+    monkeypatch.setattr(config, "DEMO", False)
+    monkeypatch.setattr(chattools, "same_make", lambda: ["indi_altaircam_ccd"])
+    config.save({("scope", "focal_length_mm"): 750})
+
+    def put(section, key, value):
+        return refusal(ask("change_setting", section=section, key=key, value=value))
+    assert put("imaging", "camera", "mine") == "INVALID_REQUEST"            # it has no table yet
+    for key, value in {"model": "183M", "mono": True, "cooled": True, "pixel_size_um": 2.4, "width": 5440, "height": 3648}.items():
+        assert put("cameras.mine", key, value) is None
+    for key, value in {"camera": "mine", "corrector": 0.9, "filterwheel": True}.items():
+        assert put("trains.mine-cc", key, value) is None
+    assert put("imaging", "camera", "mine") is None and put("camera", "driver", "indi_altaircam_ccd") is None
+    now = config.load()
+    assert config.camera_name(now) == "mine" and config.focal_length(now) == 675 and now["camera"]["mono"] and now["train"]["filterwheel"]
+    assert now["camera"]["driver"] == "indi_altaircam_ccd"
+    assert ("cameras.mine", "mono", True) in [(s["section"], s["key"], s["value"]) for s in chattools.settings({})["settings"]]
+    # What runs or protects something, and names that could be anything else, are still not a chat's.
+    assert {put("cameras.mine", "cooled", False), put("camera", "driver", "sh"), put("cameras.mine", "backend", "altair"), put("cameras.UP", "mono", True),
+            put("cameras.a.b", "mono", True), put("trains.mine-cc", "corrector", 0)} == {"INVALID_REQUEST"}
+
+
 def test_a_trial_indoors_allows_single_moves_and_no_more(ran, monkeypatch, tmp_path):
     import kitwatch
     monkeypatch.setattr(kitwatch, "status", lambda path=None: {"state": "in"})

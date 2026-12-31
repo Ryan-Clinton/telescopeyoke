@@ -249,16 +249,24 @@ def security_picture(a):
 
 def settings(a):
     here = config.hardware() if config.DEMO or not config.FILE.exists() else config.load()
-    return {"settings": [{"section": s, "key": k, "label": label, "value": config.section_of(here, s).get(k), "kind": kind, "help": note,
+    own = config._read(config.FILE) if config.FILE.exists() and not config.DEMO else {}
+    rows = [*config.SETTINGS, *((f"{kind}.{name}", *row) for kind, keys in config.PROFILE_SETTINGS.items() for name in own.get(kind) or {} for row in keys)]
+    return {"another_camera": ANOTHER_CAMERA,
+            "settings": [{"section": s, "key": k, "label": label, "value": config.section_of(here, s).get(k), "kind": kind, "help": note,
                           "limits": limits, "from_a_chat": settable(s, k),
-                          **({"from_a_chat_only": STRICTER[s, k]} if (s, k) in STRICTER else {})} for s, k, label, kind, note, limits in config.SETTINGS]}
+                          **({"from_a_chat_only": only} if (only := only_so(s, k)) else {})} for s, k, label, kind, note, limits in rows]}
+
+
+ANOTHER_CAMERA = ("The [camera] table is the 183c's. Any other camera gets a table of its own with change_setting, under a short name you choose, as "
+                  "section cameras.NAME: model, mono, cooled, pixel_size_um, width, height. Its light path is section trains.NAME-path: camera (that NAME), "
+                  "corrector (0.9 for a 0.9x coma corrector or reducer), filterwheel. Last, imaging.camera = NAME. None of it opens the camera.")
 
 
 # What a chat may set. The rest are set at the telescope's computer: the site and its clock, which the Sun and height limits are worked
 # out from; how the mount is reached and how fast it turns; how far the focuser may run; the names of programs, drivers and devices, which
 # are run; and what is filmed or shown to the public.
 SETTABLE = {"imaging": None, "plan": None, "scope": None, "horizon": None, "filterwheel": None, "cameras.183m": None,
-            "camera": {"offset", "readout_speed", "setup", "bit_depth", "pixel_size_um", "width", "height"},
+            "camera": {"driver", "offset", "readout_speed", "setup", "bit_depth", "pixel_size_um", "width", "height"},
             "mount": {"feet_apart_cm", "tripod_cm_per_degree", "latitude_degrees_per_mark", "nudge_check"}}
 
 
@@ -267,7 +275,24 @@ STRICTER = {("horizon", "min_altitude"): "raised", ("horizon", "margin"): "raise
             ("mount", "nudge_check"): "turned on"}
 
 
+def same_make():
+    import software
+    return software.same_make()
+
+
+def only_so(section, key):
+    """How far a chat may take a setting that protects or runs something: "raised", "turned on", or a driver installed here for the same
+    make of camera. A camera called cooled is warmed slowly as it closes, so that is never turned off."""
+    if (section, key) == ("camera", "driver"):
+        return "one of these: " + ", ".join(same_make())
+    return "turned on" if section.startswith("cameras.") and key == "cooled" else STRICTER.get((section, key))
+
+
 def settable(section, key):
+    if (section, key) == ("camera", "driver"):
+        return bool(same_make())
+    if section.partition(".")[0] in config.PROFILE_SETTINGS and config.setting(section, key):
+        return True
     return section in SETTABLE and (SETTABLE[section] is None or key in SETTABLE[section])
 
 
@@ -275,8 +300,11 @@ def change_setting(a):
     if not settable(a["section"], a["key"]):
         refuse(f"{a['section']}.{a['key']} is not set from a chat: it is set at the telescope's computer, in Settings or config.toml.")
     value = config.checked(a["section"], a["key"], a.get("value"))
-    only = STRICTER.get((a["section"], a["key"]))
-    if only:
+    only = only_so(a["section"], a["key"])
+    if (a["section"], a["key"]) == ("camera", "driver"):
+        if value not in same_make():
+            refuse(f"From a chat camera.driver is only {only}.")
+    elif only:
         now = config.section_of(config.hardware() if config.DEMO or not config.FILE.exists() else config.load(), a["section"]).get(a["key"])
         if value is None or (value is not True if only == "turned on" else value < (now or 0)):
             refuse(f"{a['section']}.{a['key']} protects the telescope: from a chat it is only {only}. It is {now} now. The other way is at the "
@@ -286,7 +314,7 @@ def change_setting(a):
     try:
         config.save({(a["section"], a["key"]): value})
     except ValueError as problem:
-        refuse(str(problem))
+        refuse(f"{problem} {ANOTHER_CAMERA}" if (a["section"], a["key"]) == ("imaging", "camera") else str(problem))
     return {"changed": True, "section": a["section"], "key": a["key"], "value": value, "note": "The old file is kept as config.toml.bak."}
 
 

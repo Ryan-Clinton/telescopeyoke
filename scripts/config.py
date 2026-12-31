@@ -577,11 +577,40 @@ SETTINGS = (
 )
 
 
+# A camera's own table and its light path's, for any name: what a new camera needs before imaging.camera can name it.
+PROFILE_NAME = r"[a-z0-9][a-z0-9-]{0,30}"         # it names a folder too
+PROFILE_SETTINGS = {
+    "cameras": (
+        ("model", "Camera's name", "text", "Part of the name the camera gives itself, as find_equipment or lsusb shows it (183M).", {}),
+        ("mono", "Mono camera", "yesno", "Yes for a mono sensor, no for colour.", {}),
+        ("cooled", "Cooled camera", "yesno", "Yes when it has a cooler. Nothing is cooled by this alone.", {}),
+        ("pixel_size_um", "Pixel size", "number", "Micrometres.", {"min": 0.5, "max": 30}),
+        ("width", "Sensor width", "whole", "Pixels.", {"min": 100, "max": 20000}),
+        ("height", "Sensor height", "whole", "Pixels.", {"min": 100, "max": 20000}),
+        ("bit_depth", "Sensor bit depth", "whole", "", {"min": 8, "max": 16})),
+    "trains": (
+        ("camera", "Light path: its camera", "text", "The camera table's name (183m). Set the camera's own table first.", {}),
+        ("corrector", "Light path: corrector or reducer", "number", "What it multiplies the focal length by: 0.9 for a 0.9x coma corrector.",
+         {"min": 0.2, "max": 5}),
+        ("filterwheel", "Light path: filter wheel in it", "yesno", "", {})),
+}
+
+
+def setting(section, key):
+    """One setting's row, a camera's or light path's own table included whatever its name; None when there is none."""
+    import re
+    found = next((s for s in SETTINGS if s[:2] == (section, key)), None)
+    kind, _, name = section.partition(".")
+    if found is None and kind in PROFILE_SETTINGS and re.fullmatch(PROFILE_NAME, name):
+        found = next(((section, *row) for row in PROFILE_SETTINGS[kind] if row[0] == key), None)
+    return found
+
+
 def checked(section, key, value):
     """A value from the application, as the right type and within its limits;
     None for an optional setting left blank. Raises ValueError saying what is
     wrong, in words for the person who typed it."""
-    found = next((s for s in SETTINGS if s[:2] == (section, key)), None)
+    found = setting(section, key)
     if found is None:
         raise ValueError(f"{section}.{key} is not a setting the application can change.")
     _, _, label, kind, _, limits = found

@@ -472,7 +472,7 @@ def act(name, given, by):
     else:
         got = json.loads(run(name, given, by)["content"][0]["text"])
     if name == "get_settings" and got["ok"]:
-        got["data"] = {"settings": [{k: v for k, v in row.items() if k != "from_a_chat"} for row in got["data"]["settings"] if row["from_a_chat"]]}
+        got["data"] = {"another_camera": got["data"]["another_camera"], "settings": [{k: v for k, v in row.items() if k != "from_a_chat"} for row in got["data"]["settings"] if row["from_a_chat"]]}
     try:
         site = (config.load() if config.FILE.exists() else config.example())["site"]
         site = [float(site[k]) for k in ("latitude", "longitude")]
