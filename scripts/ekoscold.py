@@ -725,6 +725,8 @@ def wheel_cut(client, wheel, place, turning, cut, say, clock=time.monotonic):
 
 ANSWERED = re.compile(r"-> \{ (\d+), (\d+) \} (-?\d+) after (\d+) ms")        # the mended driver's own word for each answer
 
+UNWELL = re.compile("does not answer|has no filters")
+
 
 def wheel_healthy(client, wheel, say, standing=60.0, clock=time.monotonic):
     """A wheel with nothing done to it: every place both ways, then standing still, and how long it took over each answer. The driver
@@ -754,8 +756,8 @@ def wheel_healthy(client, wheel, say, standing=60.0, clock=time.monotonic):
     lines = client.messages[heard:]
     took = [int(found[4]) for found in map(ANSWERED.search, lines) if found]
     return {"turns": turns, "answers": len(took), "longest_answer_ms": max(took, default=None),
-            "said_not_to_answer": sum("does not answer" in line for line in lines),
-            "good": bool(took) and all(one["place"] for one in turns) and not any("does not answer" in line for line in lines)}
+            "said_not_to_answer": sum(bool(UNWELL.search(line)) for line in lines),
+            "good": bool(took) and all(one["place"] for one in turns) and not any(map(UNWELL.search, lines))}
 
 
 def wheel(args):
