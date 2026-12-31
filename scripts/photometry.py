@@ -496,7 +496,7 @@ def measure(session, name=None, new_stars=False, say=print):
     ra, dec = (float(v) for v in wcs.wcs.crval)
     around = math.hypot(*small) * 2 * scale / 3600 / 2
     gaia = depth.gaia(ra, dec, round(around + 0.01, 2))
-    book, own = book_of(session, band, target)
+    book, ending = book_of(session, band, target)
     kept = None if new_stars else records.read(book, None)
     if kept:
         stars = np.array([[np.nan if v is None else v for v in s] for s in kept["stars"]], float)
@@ -612,7 +612,7 @@ def measure(session, name=None, new_stars=False, say=print):
         flaws.append(f"taken with {exposure:g} s at gain {gain} on {taken_with['train']}, its other nights with "
                      f"{series['exposure_s']:g} s at gain {series['gain']} on {series['train']}: not one series")
     mine = {**kept, "taken_with": taken_with}
-    others = [o for p in session.parent.glob(f"*/photometry{own}.json") if p.parent != session
+    others = [o for p in session.parent.glob(f"*/photometry{ending}.json") if p.parent != session
               for o in [records.read(p, {})] if comparable(o, mine) and o.get("quality") == "good"]
     # A shallow eclipse needs a steadier night: a tenth of its depth.
     depths = [e["depth"] for e in (asked or {}).get("events", []) if e.get("depth")]
@@ -664,7 +664,7 @@ def measure(session, name=None, new_stars=False, say=print):
               "found": found, "shows": shows, "shallowest_fade": least, "coverage": watched,
               "request": askedfor.revision(asked) if asked else None,
               **figures, "masters": calibration.masters, "stars_used": stars_used(kept), "points": out, "kind": "measured"}
-    records.write(session / f"photometry{own}.json", answer, stamp=True)
+    records.write(session / f"photometry{ending}.json", answer, stamp=True)
     typical = float(np.median(noise[good])) if good.any() else float("nan")
     say(f"{target['name']}: {answer['level']} in {band or 'no filter'}, {answer['good']} good points of {len(everything)}, "
         f"{typical:.3f} mag a point; aperture {RADII[pick]} px, stars {answer['fwhm_px']} px; check stars wandered "
