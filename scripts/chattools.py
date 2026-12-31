@@ -185,7 +185,7 @@ def picture(a):
             return dict(shown(max(made, key=lambda p: p.stat().st_mtime)), what="the finished picture, by Siril")
         path = next((p for p in (web / f"{name}-final.jpg", web / f"{name}.jpg") if p.exists()), web / f"{name}.jpg")
         return dict(shown(path), what="only the run's own preview: no finished picture has been made (finish_picture)")
-    path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg",
+    path = web / {"newest_frame": "latest.jpg", "stack": "stack.jpg", "cloud_map": "clouds.jpg", "landmark": "landmark.jpg", "look_around": "landmark-search.jpg",
                   "guiding": "guide-graph.png"}[a["which"]]
     return shown(path)
 
@@ -276,7 +276,7 @@ TOOLS = {
     "stop_task": ("always", "Stop a task a chat started, or a service. The camera's cooling is ended by a slow warm-up. Never a focus run part way.",
                   {"task": text("its ID or name", ID)}, ["task"], stop_task, "here"),
     "get_picture": ("read", "A picture from the telescope, to look at: the newest frame, the stack so far, a finished target, the cloud map, a landmark or the guiding graph.",
-                    {"which": one_of("which", "newest_frame", "stack", "finished", "cloud_map", "landmark", "guiding"), "target": text("for finished")},
+                    {"which": one_of("which", "newest_frame", "stack", "finished", "cloud_map", "landmark", "look_around", "guiding"), "target": text("for finished")},
                     ["which"], picture, "here"),
     "get_readiness": ("read", "Whether the telescope can be left to itself, check by check: kit out, rain watch, camera cold, schedule, focus, polar axis, home.",
                       {}, [], ["readiness"], "answer"),
@@ -343,7 +343,7 @@ TOOLS = {
                           lambda a: ["landmark", "remember", a["name"]], "task"),
     "turn_to_landmark": ("move", "Turn to a landmark and show where it sits now: get_picture landmark.", {"name": text("as in list_landmarks", ID)}, ["name"],
                          lambda a: ["landmark", "check", a["name"]], "dry task"),
-    "look_around": ("move", "A grid of pictures round where the telescope points, such as 3 by 3, to find a landmark or lamp.",
+    "look_around": ("move", "A grid of pictures round where the telescope points, such as 3 by 3, to find a landmark or lamp. See it with get_picture look_around.",
                     {"across": number("looks", 2, 9, True), "down": number("looks", 2, 9, True)}, [],
                     lambda a: ["landmark", "scan", "--cols", str(a.get("across", 3)), "--rows", str(a.get("down", 3))], "dry task"),
     "measure_dec_slack": ("move", "The slack in the Dec drive, measured on a fixed light or scene in view, with no stars: before and after a change to the gears.",
