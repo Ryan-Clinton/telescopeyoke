@@ -822,7 +822,7 @@ not a detection says so, and why.
 - **How:** the 150P on the EQ3 Pro, KStars at `0ef1d43`, EQMod with "this is home". Four runs, their limits written first: home as found, put out by +0.5° on both axes, by -0.5°, and measuring only. After each, `./ty mount findhome`, with its own
   pictures at another declination, 14 to 16 places. For the fourth, before it too.
 - **Result:** passed, four of four. After the three that set home, `findhome` had it out by +0.038°, +0.026° and +0.021° in RA and +0.005°, -0.005° and -0.007° in Dec (±0.01° each). The fourth, 31 December: True home said -1.02° and +1.52°; `findhome`
-  -1.009° and +1.526° before it, -0.993° and +1.521° after it, with nothing moved.
+  -1.009° and +1.526° before it, -0.993° and +1.521° after it, with nothing setting home in between.
 - **Limits:** one mount, two nights. Both use the same camera and work home out the same way, so an error common to both would not show. In RA they differ the same way each time, by 0.01° to 0.04°. The fourth was first tried on the 29th, and cloud took its check.
 - **Record:** [the test list](development/ekos-sky-test.md), "S7 on `app-dec`"; the runs' records and Ekos's own logs, private, with the night's logs.
 
