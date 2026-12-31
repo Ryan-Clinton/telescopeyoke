@@ -52,6 +52,7 @@ SERVICES = {"rain_watch": ("rainwatch", ["rain", "--watch", "--every", "5", "--u
 NOT_PRETEND = {"rain_watch", "camera_cooling", "focuser", "mount_link", "cloud_watch", "live_stream",      # services, then tools:
                "move_focuser", "look_with_security_camera", "point_security_camera", "set_security_camera_lights",
                "record_security_camera", "help_turn_bolts", "free_disk_space"}
+WATCHES = {"rain_watch", "cloud_watch", "imaging_watch", "transient_watch"}     # they look and warn, and use nothing: never held for arming
 DURING = {"tell_imaging_run", "start_service"}      # of use to a night that is running
 
 
@@ -491,10 +492,10 @@ def schedule_running():
         return False
 
 
-def allowed(name):
+def allowed(name, given=None):
     """Refused unless this tool may be used now."""
     import nightorder
-    level = TOOLS[name][0]
+    level = "work" if name == "start_service" and (given or {}).get("service") in WATCHES else TOOLS[name][0]
     if config.DEMO and name in NOT_PRETEND:
         refuse("There is no pretend one of those: it is only on a real telescope.", "DEMO_UNSUPPORTED")
     if level in ("camera", "move") or (level == "plan" and schedule_running()):
@@ -548,7 +549,7 @@ def answered(command, wait=ANSWER_S, asking=False):
 
 def work(name, given):
     given = checked(name, given)
-    allowed(name)
+    allowed(name, given)
     command, how = TOOLS[name][4], TOOLS[name][5]
     try:
         if how == "here":

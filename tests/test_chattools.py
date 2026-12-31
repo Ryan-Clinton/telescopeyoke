@@ -6,6 +6,7 @@ import pytest
 
 import chatlink
 import chattools
+import interface
 import config
 import mcp_server
 import nightorder
@@ -103,9 +104,24 @@ def test_nothing_uses_the_kit_unarmed_and_stopping_always_may(ran):
     nightorder.disarm()
     for name, t in chattools.TOOLS.items():
         if t[0] in ("camera", "move"):
-            assert refusal(ask(name, **values(name)[0])) == "NOT_ARMED", name
+            given = {"service": "camera_cooling"} if name == "start_service" else values(name)[0]
+            assert refusal(ask(name, **given)) == "NOT_ARMED", name
     assert not ran["ran"]
     assert refusal(ask("stop_mount")) is None and refusal(ask("warm_camera")) is None
+
+
+def test_what_only_watches_needs_no_arming(ran, monkeypatch):
+    """31 December 2026: a chat told the telescope was outside could not start its rain watch until somebody armed it."""
+    nightorder.disarm()
+    monkeypatch.setattr(chattools, "start_service", lambda a: a)
+    for service in chattools.SERVICES:
+        monkeypatch.setattr(chattools, "NOT_PRETEND", set())
+        watch = service in chattools.WATCHES
+        try:
+            chattools.allowed("start_service", {"service": service})
+            assert watch, service
+        except interface.Refusal as why:
+            assert why.code_name == "NOT_ARMED" and not watch, service
 
 
 def test_arming_that_has_run_out(ran, monkeypatch):
