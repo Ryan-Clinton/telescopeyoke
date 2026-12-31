@@ -2,7 +2,7 @@
 
 **An AI-operated observatory for amateur telescopes: it measures imperfect equipment, plans and runs the night, and turns what it sees into pictures and science.** Free and open source, for Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
-**[KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Try the demo](#quick-start) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
+**[KStars/Ekos integration](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/) · [Try the demo](#quick-start) · [Work it from Claude or ChatGPT](docs/chat.md) · [First night](docs/first-night.md) · [Why did my NINA night go wrong?](#analyse-a-night-you-already-have) · [Make a custom horizon file](#make-a-custom-horizon-for-your-own-software) · [Test a mount under cloud](#test-your-mount-without-clear-skies) · [Results](docs/results.md) · [All the docs](docs/README.md) · [Home page](https://ryanclinton.uk/projects/telescopeyoke/) · [Ask a question](https://github.com/Ryan-Clinton/telescopeyoke/discussions)**
 
 **It is not another KStars: it is the layer above it.** TelescopeYoke decides what
 to observe and why, judges every frame, changes the plan and does the science. The
@@ -177,6 +177,13 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   replans when cloud comes and hands over to a fresh session.
   [How](docs/ai-operated-night.md). *Sky: Claude Code on most nights, ChatGPT
   through Codex on one.*
+- **An ordinary Claude or ChatGPT chat can work it, in a browser, with no
+  coding agent.** Say the scope is out, and it has the focus checked, tells you
+  which bolt to turn and how far, runs the night you asked for, finds out why the
+  frames stopped, changes the plan and parks. The night goes on with the
+  chat closed. [Try it on the pretend telescope](docs/chat.md#work-the-pretend-telescope).
+  *Simulated: whole pretend nights by both, 31 December. On a real
+  telescope a chat can only ask, not act.*
 - **It measures its own faults.** Pointing, polar error, true home, drift, the
   camera's real shutter time, how faint a picture reaches; and it can find a
   daytime landmark again and centre it by itself.
@@ -354,6 +361,11 @@ repository and ask it to set up your telescope. You set the objective, the
 agent plans and runs the night, and code decides what is safe to move. An
 agent uses the same commands, with the same limits, as a person; none is
 needed to use or change TelescopeYoke. [For programs and AI agents](docs/agents/README.md).
+
+**With an ordinary Claude or ChatGPT chat**, in a browser or on a phone: ask how
+tonight looks, what the guiding did, how many frames were kept. On the pretend telescope the same chat can run
+the whole evening. [Ask from a chat](docs/chat.md): what it can do, how it is kept safe, and what is
+not there yet (today one relay runs, the owner's, and nobody else can sign up to it).
 
 ### Analyse a night you already have
 

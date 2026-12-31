@@ -48,6 +48,7 @@ No telescope is needed, only the relay and a chat connected as above.
 4. Ask as you would a person: "set it up", "M81 till you have 60 good frames, then M51, then park", "why are there no
    frames?", "forget that one, do M94", "call it a night".
 5. `TY_DEMO=1 ./ty simulator sky --cloud on`, `--unplugged on`, `--focus 3` or `--polar 1.4 0.8` make things go wrong.
+   `TY_DEMO=1 ./ty simulator restart` is the handset switched off and on, when it asks you for that.
 
 What it can be asked, and what no chat reaches: `./ty chattools` and `./ty chattools --missing`. Who may do what is in
 [the design](development/night-from-a-chat.md#who-may-do-what).

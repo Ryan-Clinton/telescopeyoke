@@ -443,6 +443,19 @@ def tilted(hour_angle, dec, latitude):
     return math.degrees(math.atan2(real[1], real[0])), math.degrees(math.asin(max(-1.0, min(1.0, real[2]))))
 
 
+def restart_handset(state=None):
+    """The pretend handset switched off and on: wherever the tube is becomes
+    its home, as a real one takes it. So a true home, then this, leaves home
+    right; done with the tube elsewhere, it leaves home that far out."""
+    scope = SimulatedHandset(state=state or handset_state())
+    scope._advance()
+    ra_out, dec_out = sky()["home"]
+    out = [round((scope.ra_axis + 180) % 360 - 180 + ra_out, 4), round(scope.dec_axis - 90 + dec_out, 4)]
+    scope.ra_axis, scope.dec_axis, scope.rates, scope.tracking = 0.0, 90.0, {16: 0.0, 17: 0.0}, False
+    scope._keep()
+    return set_sky(home=out)
+
+
 def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     """A pretend plate solve: where the simulated mount is really aimed,
     which is where its handset believes plus the error a home position set by
@@ -621,10 +634,14 @@ def main(argv=None):
     sk.add_argument("--focus", type=int, help="turns from best focus, -12 to 12 (0: in focus)")
     sk.add_argument("--polar", type=float, nargs=2, metavar=("EAST", "HIGH"), help="the polar axis's error in degrees: 0 0, the bolts turned right")
     sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
+    sub.add_parser("restart", help="switch the pretend handset off and on: where the tube is becomes its home")
     args = ap.parse_args(argv)
     if not config.DEMO:
         print("Only in the demo (TY_DEMO=1): this changes the pretend sky, never a real one.")
         return 2
+    if args.what == "restart":
+        print(json.dumps(restart_handset()))
+        return 0
     changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift") if getattr(args, k)}
     if args.focus is not None:
         changes["focus"] = args.focus

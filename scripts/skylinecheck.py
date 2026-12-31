@@ -232,6 +232,8 @@ def run(args, say=print):
         parts = ", ".join(f"{c} {v['kept']}/{v['frames']}" for c, v in r["limits"].items() if v["frames"])
         say(f"  {r['field']} {r['session'][9:13]}: alt {r['alt'][0]}-{r['alt'][1]}, az {r['az'][0]}-{r['az'][1]}, "
             f"skyline {r['skyline_there'][0]}-{r['skyline_there'][1]}; kept/frames {parts}")
+    if not result["skyline_points"]:
+        result["verdict"] = "no skyline has been measured here, so only the lowest altitude was checked: " + result["verdict"]
     say(f"All: {result['verdict']}")
     return result
 

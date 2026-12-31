@@ -204,6 +204,9 @@ def run(args, say=print):
     pictures = [(path, " ".join(args.text)[:200]) for path in getattr(args, "picture", None) or []]
     documents = [(path, " ".join(args.text)[:200]) for path in getattr(args, "file", None) or []]
     sent = send(text, pictures=pictures, documents=documents, say=say)
+    if not sent and config.DEMO:
+        say("not sent: the pretend telescope messages nobody")
+        return {"sent": 0}
     if not sent:
         raise interface.Refusal("INVALID_REQUEST", "Telegram did not take the message: check the token and chat.")
     say("sent")
