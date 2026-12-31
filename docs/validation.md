@@ -216,6 +216,15 @@ On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of
 The setup was left out of it, as that pretend rig has no motor focuser, and the guard's looks were called with the clock put forward, not waited for. It does
 not show a real restart, or a mount that lost its power with the computer: that one is not gone on with.
 
+### 31 December 2026: a pretend night through N.I.N.A.
+
+N.I.N.A. 3.2 on Windows 11 with ASCOM's simulated camera and mount, its own target template as the pattern, shortened. `.\ty ninanight` put M81 in a copy, had it
+slew and image, stopped it part way, ran it again to its end and parked it, the mount saying so; from the middle of a slew too. It refused a target below the
+horizon, a start while one ran, and taking the place of a sequence it had not put there; the pattern's file was the same after. Allowed one minute, a sequence
+of 100 x 5 s ended by itself after 59 s. With a slew made to fail, N.I.N.A. went on to the exposures by default, and also when told "skip to the sequence's end
+instructions", which its log says it does; "skip this set" stopped them, and is what the copy now has (no picture in the 9 s after).
+**Not shown:** real equipment, centring by plate solving, focusing, guiding or a meridian flip in it, the end steps running after a failed slew, or a whole night.
+
 ### 31 December 2026: a running N.I.N.A. read on Windows
 
 N.I.N.A. 3.2 with its Advanced API plugin 2.2.15.4, on a clean Windows 11, no telescope. `.\ty nina` said nothing was connected when nothing was; then, with

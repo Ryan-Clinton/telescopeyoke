@@ -1,6 +1,6 @@
 # TelescopeYoke through N.I.N.A.
 
-31 December 2026. A plan. Built so far: steps 1 and 2. `./ty nina` reads its state, `./ty onboard`, `./ty context` and a chat (`get_nina`) pass it on; it has read a real N.I.N.A. 3.2 with simulated equipment, PHD2 connected and a small sequence running; no real equipment yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
+31 December 2026. A plan. Built so far: steps 1 and 2, and step 3 (`./ty ninanight`) but for centring, focusing and guiding in it. `./ty nina` reads its state, `./ty onboard`, `./ty context` and a chat (`get_nina`) pass it on; it has read a real N.I.N.A. 3.2 with simulated equipment, PHD2 connected and a small sequence running; no real equipment yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
 
 **What it is for.** On Windows most people who image already run their nights with N.I.N.A.: its sequencer focuses, centres, changes
 filters, guides through PHD2 and waits for cloud. They keep all of that. TelescopeYoke adds what N.I.N.A. does not do: choosing what the
@@ -52,7 +52,10 @@ or arming between, and it runs beside a desktop client. Ours needs about ten of 
    A mount connected for the first time makes N.I.N.A. ask on its screen whose site is right, its own or the mount's, and the plugin's connect call
    hangs until somebody answers (31 December 2026). It is the person's question: tell them to look at N.I.N.A.; a connect that times out is not a broken mount.
 2. **`nina.py`**: is it there, what is connected, what is it doing, the last frames. In `./ty onboard`, `context` and the chat.
-3. **A night**: tonight's target into a copy of the person's sequence, checked, loaded, started, watched, stopped and parked, on simulators.
+3. **A night** (`ninanight.py`): tonight's target into a copy of the person's sequence, checked, loaded, started, watched, stopped and parked, on simulators.
+   The pattern has one target, slews nowhere else, waits for no hour of its own, and has its slew or centring directly under the target: after
+   a slew that failed N.I.N.A. images on, and only skipping that set stops it (its "skip to the end instructions" does not, in 3.2). The plugin
+   can't put back the sequence that was open, only show it: one we did not load is replaced only with `--replace`, once the person has saved it.
 4. **Onboarding** someone with a working N.I.N.A.: their files and settings the same before and after, but for the plugin they agreed to.
 5. **Real equipment** indoors, with someone beside the mount; then a night.
 

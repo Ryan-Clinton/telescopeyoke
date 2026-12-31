@@ -580,6 +580,7 @@ WHY_NOT = {
         "activity records existing runwatch nightafter ekos difference depth realbogus forced compare solve refocus usbpower stitch cameras "
         "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners "
         "process ladder dispatch objective obligations usbguard rain"),
+    "A night through N.I.N.A., tried on its simulators only so far: not given to a chat yet": "ninanight",
     "Software development and its tests, which the owner left out": (
         "agentlog bench boltsim bughunt build_catalogue darktest ekoscapture ekoscold ekoshome ekospolar ekosscheduler ekosshoot ekossim eqmodcrash "
         "hometest indicam kstarsdev kstarswindow leadtest lighttest movesound nightreplay plant policy pulsetest replay sessiontest simulator testmode "

@@ -24,6 +24,7 @@
     ./ty onboard             how far a new rig's setup has got, and the next step (onboard.py)
     ./ty existing            the equipment KStars/Ekos, N.I.N.A. and PHD2 already know here (existing.py)
     ./ty nina                what N.I.N.A. is doing now, by its Advanced API plugin; only looks (nina.py)
+    ./ty ninanight plan|start M33 --pattern FILE --hours 2   a target through N.I.N.A.; also stop, park (ninanight.py)
     ./ty discovery           tonight's discovery work: the mosaic's panels, each session's answer, Tabby
     ./ty candidates          every field's open candidates, the most nights seen first
     ./ty spot                where in the garden the telescope stands, and every spot's skyline

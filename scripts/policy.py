@@ -125,6 +125,8 @@ COMMANDS = {
     "moon.py": ("hardware", {}, DRY),                          # moves the mount and uses the camera
     "investigate.py": ("local_write", {}, {}),     # asks the catalogues; keeps its record in cache/ and its report in docs/research/
     "existing.py": ("read_only", {}, {}),       # other programs' own files: opens no device, changes nothing
+    # A night through N.I.N.A.: start and park move the mount, plan writes a copy of a sequence and asks N.I.N.A. nothing.
+    "ninanight.py": ("hardware", {"plan": "local_write"}, {}),
     "nina.py": ("read_only", {}, {}),           # asks N.I.N.A.'s plugin only what reads (nina.READS)
     "onboard.py": ("read_only", {"--confirm": "local_write", "--goal": "local_write",
                                  "--experience": "local_write", "--equipment": "local_write"}, {}),   # the person's word, kept

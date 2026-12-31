@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ryan-Clinton/telescopeyoke/schemas/ninanight.schema.json",
+  "title": "A night through N.I.N.A.",
+  "description": "data of: ninanight.py --json (ty ninanight --json).",
+  "type": "object",
+  "properties": {
+    "target": {
+      "type": "string"
+    },
+    "pattern": {
+      "type": "string",
+      "description": "The person's own file, only read."
+    },
+    "sequence": {
+      "type": "string",
+      "description": "The copy with the target in it."
+    },
+    "hours": {
+      "type": "number"
+    },
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string",
+      "description": "The end of what was checked: the hours and the slack for the pattern's own start."
+    },
+    "lowest_deg": {
+      "type": "number"
+    },
+    "started": {
+      "type": "boolean"
+    },
+    "stopped": {
+      "type": "boolean"
+    },
+    "parked": {
+      "type": "boolean",
+      "description": "Only ever true, and only once the mount itself said so."
+    }
+  },
+  "additionalProperties": false
+}
