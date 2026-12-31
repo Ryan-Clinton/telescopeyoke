@@ -146,6 +146,11 @@ def tasks(a):
 def the_task(a):
     import jobs
     found = jobs.find(a["task"])
+    for _ in range(8):              # one just started has its folder a moment before its record
+        if found or not jobs.folder(a["task"]).is_dir():
+            break
+        time.sleep(0.25)
+        found = jobs.find(a["task"])
     return found or refuse("There is no such task: get_tasks lists them.")
 
 

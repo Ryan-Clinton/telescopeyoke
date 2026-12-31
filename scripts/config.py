@@ -130,6 +130,22 @@ DEFAULTS = {
 SOLVER_FOLDERS = ("C:/Program Files/astap",)
 
 
+# The usual spellings of a filter and the name used here: programmes, palettes and stacks ask for L or Ha, and an owner's wheel says
+# Lum or H-alpha (31 December 2026).
+FILTER_NAMES = {"L": ("lum", "luminance"), "R": ("red",), "G": ("green",), "B": ("blue",), "Ha": ("halpha", "hα"),
+                "SII": ("s2",), "OIII": ("o3",)}
+
+
+def filter_name(said):
+    """A filter's name as it is used here; one that is none of these stays as its owner wrote it."""
+    plain = "".join(c for c in str(said).lower() if c not in " -_")
+    return next((ours for ours, others in FILTER_NAMES.items() if plain == ours.lower() or plain in others), str(said).strip())
+
+
+def _filter_list(text):
+    return ";".join(",".join(filter_name(name) for name in group.split(",")) for group in str(text).split(";"))
+
+
 def _merged(given):
     out = copy.deepcopy(DEFAULTS)
     for section, values in given.items():
@@ -139,6 +155,8 @@ def _merged(given):
             out.setdefault(section, {}).update(values)
         else:
             out[section] = values
+    wheel = out["filterwheel"]
+    wheel.update({k: _filter_list(wheel[k]) for k in ("filters", "sets") if wheel.get(k)})
     return _profiles(out, given)
 
 
@@ -504,6 +522,7 @@ SETTINGS = (
      "no limit left the drawtube about an inch out.", {"min": 64, "max": 8192}),
     ("filterwheel", "filters", "Filter wheel: filters in order", "text",
      "The Starlight Xpress wheel's filters by position, 1 first, separated by commas; leave a gap empty. "
+     "The usual spellings are read as the names used here: L, R, G, B, Ha, SII, OIII. "
      "sxwheel.py move takes these names, and each frame through a train with the wheel says the position the "
      "wheel confirmed (FILTPOS) and its name (FILTER). Blank: positions by number. Set it only after looking: "
      "./ty sxwheel move 1, then see which filter is in the light path, and so on round.", {"optional": True}),

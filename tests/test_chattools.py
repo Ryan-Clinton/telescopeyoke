@@ -429,3 +429,12 @@ def test_work_on_pictures_waits_its_turn(monkeypatch):
     assert chattools.in_front("chat-finish-picture") == "2"         # behind the last in the queue, not beside it
     assert chattools.in_front("chat-park-now") is None and chattools.in_front("chat-go-to") is None
     assert chattools.HEAVY <= {f"chat-{name.replace('_', '-')}" for name in chattools.TOOLS}
+
+
+def test_a_task_asked_about_before_its_record_is_there_is_waited_for(tmp_path, monkeypatch):
+    import jobs
+    seen = iter([None, None, "20261231-174817-chat-x-b251ec"])
+    monkeypatch.setattr(jobs, "find", lambda word: next(seen))
+    monkeypatch.setattr(jobs, "folder", lambda word: tmp_path)
+    monkeypatch.setattr(chattools.time, "sleep", lambda s: None)
+    assert chattools.the_task({"task": "20261231-174817-chat-x-b251ec"}).endswith("b251ec")

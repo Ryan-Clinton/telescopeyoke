@@ -39,3 +39,11 @@ def test_a_camera_is_matched_by_its_model_whatever_is_put_round_it():
     cfg = {"cameras": {"183c": {}, "mine": {"model": "Altair AA183MPROTEC"}}}
     assert config.match_camera("TP AA183MPROTEC", cfg=cfg) == config.match_camera("AA183MPROTEC", cfg=cfg) == "mine"
     assert config.match_camera("Hypercam 183C", cfg=cfg) == "183c" and config.match_camera("GPCAM", cfg=cfg) is None
+
+
+def test_the_usual_filter_names_are_read_as_the_ones_used_here():
+    import sxwheel
+    assert [config.filter_name(n) for n in ("Lum", "red", "H-alpha", "S2", "O-III", "ha", "V", "Clear")] == ["L", "R", "Ha", "SII", "OIII", "Ha", "V", "Clear"]
+    cfg = config._merged({"filterwheel": {"filters": "Lum,Red,Green,Blue,H-alpha,,O3", "sets": "Lum,Red;H-alpha,O3"}})
+    assert sxwheel.names(cfg) == ["L", "R", "G", "B", "Ha", "", "OIII"] and cfg["filterwheel"]["sets"] == "L,R;Ha,OIII"
+    assert sxwheel.Wheel.position(None, "Lum", 7, sxwheel.names(cfg)) == sxwheel.Wheel.position(None, "L", 7, ["Lum"]) == 1

@@ -221,7 +221,7 @@ class Wheel:
         if text.isdigit():
             number = int(text)
         else:
-            found = [i + 1 for i, name in enumerate(known[:total]) if name and name.lower() == text.lower()]
+            found = [i + 1 for i, name in enumerate(known[:total]) if name and config.filter_name(name) == config.filter_name(text)]
             if not found:
                 listed = ", ".join(f"{i + 1} {n}" for i, n in enumerate(known[:total]) if n)
                 raise WheelError(f"No filter named {text!r}. The wheel holds: {listed}." if listed else
