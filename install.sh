@@ -211,7 +211,12 @@ if [ -d /etc/udev/rules.d ] && command -v udevadm >/dev/null; then
     # had ttyUSB0 each time the lead came back): told to leave it alone.
     echo 'ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", ENV{ID_MM_DEVICE_IGNORE}="1"' |
         sudo tee /etc/udev/rules.d/99-ty-handset.rules >/dev/null
+    # The guide camera (Altair GPCAM) is root's too, where INDI's Altair driver has not brought its own rule
+    # (31 December 2026: "refused starting the stream" on a new Ubuntu). This one camera, for the group a desktop user is in.
+    echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="16d0", ATTR{idProduct}=="0b2a", MODE="0660", GROUP="plugdev"' |
+        sudo tee /etc/udev/rules.d/90-ty-guidecam.rules >/dev/null
     sudo udevadm control --reload-rules
+    sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=16d0 --attr-match=idProduct=0b2a || true
 else
     echo "No device rules added: this system has no udev (Ubuntu inside Windows, or a container)."
 fi

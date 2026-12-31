@@ -23,6 +23,7 @@ status page. Linux only: the Windows library does not open it either.
 """
 import argparse
 import ctypes
+import os
 import subprocess
 import sys
 import tempfile
@@ -58,6 +59,20 @@ DUPLICATES = 3        # the same frame again this many times running: a camera f
 GUIDE_SIZE = 1
 GUIDE_SPEED = 0
 COMPARE_WINDOW = (512, 960)   # the widest full-resolution window that streamed (19 November 2026)
+
+
+def shut_out(devices=Path("/sys/bus/usb/devices"), nodes=Path("/dev/bus/usb")):
+    """The guide camera's USB device when this user may not open it, else None. Its library says only E_FAIL."""
+    for d in devices.glob("*") if devices.is_dir() else ():
+        try:
+            if ":".join((d / f).read_text().strip() for f in ("idVendor", "idProduct")) != USB_ID:
+                continue
+            node = nodes / f"{int((d / 'busnum').read_text()):03d}" / f"{int((d / 'devnum').read_text()):03d}"
+        except (OSError, ValueError):
+            continue
+        if node.exists() and not os.access(node, os.R_OK | os.W_OK):
+            return node
+    return None
 
 
 def refuse(why):
@@ -285,6 +300,9 @@ class GuideCamera:
             found = [c for c in self.driver.cameras() if c[0] == MODEL]
             if not found:
                 refuse(f"No guide camera ({MODEL}, USB {USB_ID}) found. Is it plugged in?")
+            if driver is None and (node := shut_out()):
+                refuse(f"The guide camera is there, and this user may not open it ({node}). ./install.sh adds the rule that lets "
+                       "them (/etc/udev/rules.d/90-ty-guidecam.rules).")
             opened = {k: v for k, v in (("size", size), ("raw", raw), ("roi", roi), ("roi_at", roi_at),
                                         ("speed", speed if speed_first else None))
                       if v is not None and v is not False}
