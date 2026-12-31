@@ -91,8 +91,8 @@ It is on the `main` branch, not in release 0.5.0.
 ## Connect a chat
 
 On Ubuntu, the application's Welcome screen (`./ty app`, "Work it from Claude or ChatGPT") does this page's link, code, permission and arming with
-buttons. On Windows the same link starts, stops and is kept going, and has not yet carried a chat there; a chat could look, plan and use the camera, and not move the mount, as the guard
-that sees a telescope home is Linux's. The same by command:
+buttons. On Windows the same link starts, stops and is kept going, and has not yet carried a chat there; the guard that sees a telescope home
+is there too (`.\ty schedule guard --install`), not yet run on Windows. The same by command:
 
 1. On the telescope's computer: `./ty chatlink on https://YOUR-RELAY`. It asks for this rig's key, which whoever runs
    the relay gives you.
@@ -110,15 +110,17 @@ tried in a browser; neither on a phone.
 
 Connecting lets a chat ask. Two more things, done at the telescope's computer and never by the chat, let it act:
 
-1. **Permit that one chat:** `./ty chatlink permit ID` (`./ty chatlink status` lists them; `forbid ID` takes it back).
+1. **Permit that connection, once:** `./ty chatlink permit ID` (`./ty chatlink status` lists them; `forbid ID` takes it back). It covers every
+   conversation held through it, not one.
 2. **Arm the night:** `./ty nightorder arm --until 06:00`. Without it a plan can be prepared and not started. It ends at that hour (07:00 if none is given, or 16 hours on when armed by day), when the
-   night ends, when the telescope is brought in, or when you turn it off. For a first trial indoors, `./ty nightorder arm --trial`: one hour,
+   night ends, when the telescope is brought in, or when you turn it off. **Or once for every night:** `./ty nightorder arm --standing` holds
+   whenever the telescope is recorded outside, through a restart too, until `disarm`; a night that loses what runs it then goes on by itself. For a first trial indoors, `./ty nightorder arm --trial`: one hour,
    single moves only, no night.
 
 Within that, a chat needs no approval for each step. It cannot pass a limit: height, the Sun, the meridian, one command
 moving the mount at a time and the camera's slow cooling are the code's, whoever asks. Stopping and parking need no arming.
 It cannot change your site, the mount's link or speed, or the programs used. Pointed somewhere and forgotten, the telescope is sent home after two hours,
-by its own computer: [if that computer dies](development/night-from-a-chat.md#if-the-telescopes-own-computer-dies), nothing on it can.
+and stopped at its limits whoever pointed it, by its own computer: [if that computer dies](development/night-from-a-chat.md#if-the-telescopes-own-computer-dies), nothing on it can.
 Who may do what: [the design](development/night-from-a-chat.md#who-may-do-what).
 
 **A chat answers when spoken to.** It does not wake because of cloud or watch a run. So the night waits, stops and parks by

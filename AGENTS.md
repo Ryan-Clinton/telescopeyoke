@@ -169,20 +169,22 @@ a motor's creep rate. `mount.py stop` is always allowed.
    **"Park it" is `./ty emergency-park`, at once and alone**, before any
    reply or other command, whatever the schedule is doing (the owner, 27
    December 2026). When it says NOT parked, tell them there and then.
-2. **The web server and the MCP server are read-only.** No motion, no capture, no writes; do not add any without
-   authentication designed first. **A chat elsewhere (`chatlink.py`) reads until the owner permits that one chat at this
-   computer (`./ty chatlink permit ID`), and uses the camera or the mount only while the telescope is armed here
-   (`./ty nightorder arm`)**, on a real telescope as on the pretend one (the owner, 31 December 2026). Neither can be done
-   from a chat, and no tool a chat reaches may do it. It gives targets and amounts, never a command; the limits, the lock and the
-   dry runs are the commands' own. Why this is enough: `docs/development/night-from-a-chat.md` ("What stands between a chat and the mount").
+2. **The web server is read-only, and the MCP server and a chat elsewhere (`chatlink.py`) read until they are given more at this computer.**
+   Add no motion, capture or writes to the web server without authentication designed first. The owner wants a chat to work a real telescope
+   (31 December 2026). How it is let to is the agents' design, not a decision of the owner's: a connection is permitted once here
+   (`./ty chatlink permit ID`; `permit local` for the MCP server) and stays so until it is taken back, through every conversation it holds; and it
+   uses the camera or the mount while the telescope is armed here (`./ty nightorder arm` for a night, `arm --standing` for every night the kit is
+   out). No tool a chat reaches may do either. It gives targets and amounts, never a command; the limits, the lock and the dry runs are the
+   commands' own. Why this is enough: `docs/development/night-from-a-chat.md` ("What stands between a chat and the mount"). Where each
+   restriction comes from: `docs/agents/safety.md` ("Where each limit comes from"). One with no origin there is not added.
    The control console (`console.py`) is the one place with buttons, and it
    keeps to its own rules: it listens on `127.0.0.1` only, needs the key made
    when it starts, runs only the fixed commands in its table, and moves the
    mount only after a person confirms a plan. Do not loosen any of those,
    and do not give it a way to listen on the network.
 3. **Limits stay in the code:** minimum altitude 20°, at most 7.5 h from the
-   meridian (measured clear of the tripod on 2 November 2026; it was 5.75 h
-   before), 40° from the Sun, and refusal when the handset is not set up.
+   meridian (measured clear of the tripod on the owner's rig, 2 November 2026) and 6 h on a rig where nobody has measured it
+   (`[mount] hour_angle_measured`, which only its person sets), 40° from the Sun and 20° on the way there, and refusal when the handset is not set up.
    Without a handset (`direct.py`) the same refusals stand in for it: no
    movement until home has been recorded, and no GoTo until a person has
    watched which way the Dec motor turns. When the person says the tube is

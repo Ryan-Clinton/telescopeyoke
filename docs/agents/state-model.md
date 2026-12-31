@@ -46,7 +46,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `FOCUS_UNKNOWN` | no | A landmark picture asked for with the focuser at neither a landmark's focus nor the last star focus, or not where it was told to go (`focus.to_light_focus`). Focus on stars or sharpen on the light first. |
 | `TARGET_BEHIND_SKYLINE` | no | Behind the measured skyline or a `[horizon] blocked` direction: `mount.py goto` and `point` refuse it unless a person adds `--behind`; the skyline survey and landmarks look there on purpose. |
 | `GOTO_NOT_ARRIVED` | yes | The mount stopped more than 1° from where it was sent, by its own position read back after the slew; it proves the motors' count, not the tube (a plate solve does). |
-| `TARGET_BEYOND_HOUR_ANGLE_LIMIT` | no | More than 7.5 h from the meridian. |
+| `TARGET_BEYOND_HOUR_ANGLE_LIMIT` | no | Further from the meridian than this mount's limit: 6 h, or what was measured on it, 7.5 h at most. |
 | `TARGET_NEAR_SUN` | no | Within 40° of the Sun while it is up. |
 | `ALTITUDE_OUT_OF_RANGE` | no | `point` needs 2° to 89°. |
 | `SLEW_TIMED_OUT` | yes | The mount was stopped. |
@@ -64,7 +64,7 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `NO_SESSION` | no | No imaging run recorded yet. |
 | `NO_SKY` | yes | The horizon survey saw no open sky high up, or too little light reached the camera for flats: cap, cloud or exposure; or the evening's setup had no stars by its time. |
 | `SETUP_STOPPED` | no | `./ty nightsetup` needs a person (the bolts, a lead, a fault twice over); the message says for what. The schedule does not try it again, tells the person and stops. |
-| `NOT_ARMED` | no | A night may not be started or changed by `nightorder.py`: not armed at the telescope's computer tonight, or that has ended (its hour, the night's end, the kit in, a restart). |
+| `NOT_ARMED` | no | A night may not be started or changed by `nightorder.py`: not armed at the telescope's computer, or that has ended (one night's: its hour, the night's end, the kit in, a restart; a standing one: only while the kit is not recorded out). |
 | `NIGHT_RUNNING` | no | A night, or steps made at the telescope's computer, are already there: nothing was started. |
 | `TASK_RUNNING` | yes | The same kind of work is going on for something else: ask again when it has ended. |
 | `REMOTE_FAILED` | yes | The other computer given to `--on` could not be reached, or the work failed there. |

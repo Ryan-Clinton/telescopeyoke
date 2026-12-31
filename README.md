@@ -499,11 +499,10 @@ The laptop cannot see what the telescope is about to hit.
   not turn, switch the mount off and on.
 - **Never point near the Sun.** `mount.py point` and a `goto` to a named
   target both refuse a target within 40° of the Sun when its calculated
-  altitude is above -1°. They check where the telescope is being sent, not
-  the path it takes to get there. This does not replace your own responsibility for moving it safely.
+  altitude is above -1°. A move whose way there passes within 20° of it is refused too, except one going home. This does not replace your own responsibility for moving it safely.
 - Creating a file called `MOTION_LOCKED` in this folder blocks all movement.
-- `mount.py` will not go below 20° altitude or more than 7.5 hours from the
-  meridian.
+- `mount.py` will not go below 20° altitude or more than 6 hours from the
+  meridian, or as far as you have measured to be clear of your tripod, 7.5 at most.
 - **A cooled camera is cooled and warmed slowly**, 1 °C a minute, never
   below its set floor, and cooling stops if the cooler fails.
 - **Science refuses what it cannot trust**: frames without matching

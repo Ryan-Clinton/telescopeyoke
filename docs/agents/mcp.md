@@ -1,8 +1,9 @@
 # MCP server and web API
 
 By themselves both are read-only views of `agent.py`: neither can move the mount, take a
-picture or change anything. An ordinary Claude or ChatGPT chat reaches the same server through `chatlink.py`, which on the
-**simulated** telescope adds the tools that operate it ([below](#from-an-ordinary-claude-or-chatgpt-chat)).
+picture or change anything. The MCP server on this computer can be let do what a permitted chat may (`./ty chatlink permit local`), under the
+same arming and limits, for an assistant here that has no shell. An ordinary Claude or ChatGPT chat reaches the same server through `chatlink.py`, which for a
+permitted connection adds the tools that operate it ([below](#from-an-ordinary-claude-or-chatgpt-chat)).
 
 ## MCP
 
