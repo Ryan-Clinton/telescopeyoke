@@ -2746,7 +2746,8 @@ def install(say=print, run=subprocess.run, home=None):
     """The guard every 10 minutes, as a systemd user timer, from this
     checkout: the real one, whose motion lock and frames are the night's."""
     root = config.ROOT
-    if Path(config.DATA).resolve() != Path(root).resolve() or (Path(root) / ".git").is_file():
+    # config.HOME, not the checkout: a fresh install keeps its data in a folder of its own, and was refused (31 December 2026).
+    if Path(config.DATA).resolve() != Path(config.HOME).resolve() or (Path(root) / ".git").is_file():
         import interface
         raise interface.Refusal("INVALID_REQUEST", "Install the guard from the telescope's own checkout, where its "
                                 "frames and motion lock are, not from a copy, a worktree or with TY_DATA set.")
