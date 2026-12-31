@@ -229,6 +229,8 @@ N.I.N.A. calls PHD2 connected with none of PHD2's own equipment connected: a sta
 M42 was first sent 0.8° out: N.I.N.A. adds a southern target's minutes the wrong way unless it is told "negative" before the degrees. Put right, it slewed to
 Dec -5° 23' 23"; a start now also asks N.I.N.A. where the loaded sequence points and refuses if that is not the target. Four dithers ran, each settled in 12 to 19 s.
 Its autofocus failed on the simulated camera and put the focuser back.
+A stop in the middle of a dither took 5 s and ended the guiding, as PHD2 itself said (before it was made to, PHD2 went on guiding over a parked mount). A plan made
+from a target's template alone ended parked, at its own end and when cut short by its time.
 **Not shown:** real equipment, centring by plate solving, focusing or a meridian flip in it, or a whole night.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows

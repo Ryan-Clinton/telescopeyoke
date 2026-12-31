@@ -47,6 +47,8 @@ ASTRAY_DEG = 0.01
 MOVING_THE_MOUNT = ("Guiding", "Calibrating", "LostLock")      # PHD2's own states
 ABORT, SKIP_THE_SET = 1, 2       # N.I.N.A.'s InstructionErrorBehavior
 UNPARK = {"$type": "NINA.Sequencer.SequenceItem.Telescope.UnparkScope, NINA.Sequencer", "Name": "Unpark Scope"}
+LAST = [{"$type": "NINA.Sequencer.SequenceItem.Guider.StopGuiding, NINA.Sequencer", "Name": "Stop Guiding"},
+        {"$type": "NINA.Sequencer.SequenceItem.Telescope.ParkScope, NINA.Sequencer", "Name": "Park Scope"}]
 
 
 def act(what, body=None, port=nina.PORT, timeout=20):
@@ -157,9 +159,12 @@ def made(pattern, target, hours):
     held["$values"].append({"$type": "NINA.Sequencer.Conditions.TimeSpanCondition, NINA.Sequencer",
                             "Hours": minutes // 60, "Minutes": minutes % 60, "Seconds": 0})
     if kind(whole) == "SequenceRootContainer":
+        # Past the time that was checked nothing holds a mount left tracking.
+        if not any(kind(n) in ("ParkScope", "FindHome") for n in inside(whole["Items"]["$values"][-1])):
+            raise interface.Refusal("INVALID_REQUEST", "The pattern does not park at its end: add 'Park Scope' to its end steps in N.I.N.A.")
         return whole
     return box("SequenceRootContainer", f"TelescopeYoke {target['id']}",
-               [box("StartAreaContainer", "Start", [dict(UNPARK)]), box("TargetAreaContainer", "Targets", [whole]), box("EndAreaContainer", "End", [])])
+               [box("StartAreaContainer", "Start", [dict(UNPARK)]), box("TargetAreaContainer", "Targets", [whole]), box("EndAreaContainer", "End", [dict(step) for step in LAST])])
 
 
 # ------------------------------------------------------------ the checks

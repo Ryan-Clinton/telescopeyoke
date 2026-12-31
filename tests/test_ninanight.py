@@ -38,6 +38,15 @@ def test_the_target_goes_everywhere_the_pattern_points_and_the_pattern_is_left_a
     once, limit = mine["Conditions"]["$values"]
     assert once["Iterations"] == 1 and (limit["Hours"], limit["Minutes"]) == (1, 30)
     assert ninanight.kind(whole) == "SequenceRootContainer"
+    assert [ninanight.kind(n) for n in whole["Items"]["$values"][-1]["Items"]["$values"]] == ["StopGuiding", "ParkScope"]
+
+
+def test_a_whole_sequence_that_never_parks_is_refused():
+    whole = {"$type": "NINA.Sequencer.Container.SequenceRootContainer, N", "Name": "Whole", "Items": {"$values": [field(), {"Items": {"$values": []}}]}}
+    with pytest.raises(Refusal, match="does not park"):
+        ninanight.made(whole, M33, 1)
+    whole["Items"]["$values"][-1]["Items"]["$values"].append(dict(ninanight.LAST[1]))
+    assert ninanight.made(whole, M33, 1)
 
 
 def test_just_south_of_the_equator_keeps_its_sign():
@@ -162,7 +171,7 @@ def test_a_parked_mount_needs_an_unpark_in_the_persons_own_sequence(rig):
     state, pattern = rig
     state["parked"] = True
     pattern.write_text(json.dumps({"$type": "NINA.Sequencer.Container.SequenceRootContainer, N", "Name": "Whole",
-                                   "Items": {"$values": [FIELD]}}), encoding="utf-8")
+                                   "Items": {"$values": [FIELD, dict(ninanight.LAST[1])]}}), encoding="utf-8")
     with pytest.raises(Refusal, match="Unpark"):
         ninanight.start("M33", pattern, 1)
     assert state["asked"] == []

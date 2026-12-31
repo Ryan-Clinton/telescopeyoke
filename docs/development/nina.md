@@ -53,7 +53,7 @@ or arming between, and it runs beside a desktop client. Ours needs about ten of 
    hangs until somebody answers (31 December 2026). It is the person's question: tell them to look at N.I.N.A.; a connect that times out is not a broken mount.
 2. **`nina.py`**: is it there, what is connected, what is it doing, the last frames. In `./ty onboard`, `context` and the chat.
 3. **A night** (`ninanight.py`): tonight's target into a copy of the person's sequence, checked, loaded, started, watched, stopped and parked, on simulators.
-   The pattern has one target, slews nowhere else, waits for no hour of its own, and has its slew or centring directly under the target: after
+   The pattern has one target, slews nowhere else, waits for no hour of its own, parks at its end, and has its slew or centring directly under the target: after
    a slew that failed N.I.N.A. images on, and only skipping that set stops it (its "skip to the end instructions" does not, in 3.2). The plugin
    can't put back the sequence that was open, only show it: one we did not load is replaced only with `--replace`, once the person has saved it.
 4. **Onboarding** someone with a working N.I.N.A.: their files and settings the same before and after, but for the plugin they agreed to.
