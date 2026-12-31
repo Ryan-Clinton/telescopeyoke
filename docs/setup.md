@@ -398,7 +398,7 @@ Python included (its y/n question has not been seen answered). The rest of this 
    **Guiding** is PHD2's, from <https://openphdguiding.org/downloads/>, with your own profile in it. Turn on Tools > Enable Server once.
    TelescopeYoke starts PHD2 when a guided run needs it; with more than one profile, say in Settings which is this telescope's. Written on
    31 December 2026 and not yet tried on Windows.
-   **Rain warnings** (UK): `.\install.ps1 -Weather`, also written that day and not yet tried ("Rain and cloud" above).
+   **Rain warnings** (UK): `.\install.ps1 -Weather`. First tried that evening: the libraries went in and one would not load, as a clean Windows has not got Microsoft's Visual C++ runtime. It now fetches that from Microsoft first (Windows asks), which is not yet tried ("Rain and cloud" above).
 5. **Plate solver.** Install ASTAP's command-line program, `astap_cli.exe`,
    and the D20 star database, both into `C:\Program Files\astap`. To keep
    them elsewhere, name them under `[solver]` in `config.toml`.

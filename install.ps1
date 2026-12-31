@@ -72,9 +72,38 @@ if ($bits -ne "64") {
 }
 Write-Host "Python $version, 64-bit: OK"
 
+# Microsoft's C++ runtime, which the weather libraries are built against and a clean Windows has not got (31 December 2026:
+# all 47 packages went in, and the map library would not load). Windows asks before it goes in, as it is for every program here.
+function Add-Runtime {
+    if (Test-Path "$env:SystemRoot\System32\vcomp140.dll") { return $true }
+    $setup = Join-Path $env:TEMP "vc_redist.x64.exe"
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = "SilentlyContinue"
+    Write-Host "Downloading Microsoft's Visual C++ runtime (25 MB)..."
+    try {
+        Invoke-WebRequest -UseBasicParsing "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $setup
+        $signed = Get-AuthenticodeSignature $setup
+        if ($signed.Status -ne "Valid" -or $signed.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") {
+            Write-Host "The download is not signed by Microsoft, so it was not run."
+            return $false
+        }
+        Write-Host "Installing it. Windows asks whether to allow it: say yes."
+        Start-Process $setup -ArgumentList "/install", "/passive", "/norestart" -Wait
+    } catch {
+        Write-Host "Microsoft's Visual C++ runtime did not go in: $($_.Exception.Message)"
+    } finally {
+        Remove-Item $setup -ErrorAction SilentlyContinue
+    }
+    return Test-Path "$env:SystemRoot\System32\vcomp140.dll"
+}
+
 # The rain watch's and the cloud mask's libraries, in an environment of their own (requirements-weather.txt), as install.sh --weather makes it.
 function Add-Weather {
     $inside = "cache\weather-venv\Scripts\python.exe"
+    if (-not (Add-Runtime)) {
+        Write-Host "The weather libraries need Microsoft's Visual C++ runtime (x64): https://aka.ms/vs/17/release/vc_redist.x64.exe"
+        return $false
+    }
     New-Item -ItemType Directory -Force cache | Out-Null
     # Out-Host: what a program prints inside a function would otherwise be part of its answer.
     python -m venv --system-site-packages cache\weather-venv | Out-Host
