@@ -3,6 +3,7 @@
 
     ./ty ekossim seal       everything a pretend run could end or reach outside, tried on throwaway programs made here (20 s)
     ./ty ekossim focus      ekos.start, focus and stop unchanged, on INDI's pretend camera and focuser (about 5 minutes)
+    ./ty ekossim autofocus  one focus by Ekos on them, as the demo's ./ty focus --auto runs it (about 2 minutes)
 
 `seal` is run after any change to ekospolar.sealed. It starts no KStars and no INDI server, and its throwaway programs have
 names nothing real has, so a seal that failed would still harm nothing. No real device is used by either.
@@ -243,6 +244,34 @@ def pretend_kit(at):
     return server, sky
 
 
+def autofocus():
+    """Inside the seal: one focus by Ekos on INDI's pretend camera and focuser, its result said last, for the demo's ./ty focus --auto."""
+    import filters
+    import focuser
+    at = Path.home()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    filters.wheel_in_train = lambda *_: False
+    focuser.forget_position = lambda: None
+    ekos.history = lambda result: None
+    ekos.KSTARS[2:2] = ["--nosocket=pulseaudio", "--nodevice=all"]
+    ekos.SETTINGS.update(focusTicks=5000, focusMaxTravel=100000, focusMaxSingleStep=100000, focusBacklash="0", focusGain=100)
+    shutil.rmtree(ekos.here(), ignore_errors=True)
+    ekos.here().mkdir(parents=True)
+    server, sky = pretend_kit(at)
+    try:
+        ekos.start()
+        result = ekos.focus(timeout=400, say=lambda line: print(line, flush=True))
+        print("RESULT " + json.dumps({key: result.get(key) for key in ("verified", "start", "end", "hfr")}), flush=True)
+        return 0 if result["verified"] else 1
+    finally:
+        try:
+            ekos.stop(anyone=True)
+        finally:
+            sky.close()
+            server.terminate()
+            server.wait(10)
+
+
 def focus():
     """Inside the seal: ekos.py's own session, and who may end it."""
     import cameralock
@@ -329,13 +358,13 @@ def focus():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["seal", "focus", "inside"], metavar="{seal,focus}")
+    parser.add_argument("command", choices=["seal", "focus", "autofocus", "inside"], metavar="{seal,focus,autofocus}")
     parser.add_argument("outside", nargs="?", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.command == "seal":
         sys.exit(seal())
     if os.environ.get("TY_POLAR_SEALED") == "1":
-        sys.exit(inside(json.loads(args.outside)) if args.command == "inside" else focus())
+        sys.exit(inside(json.loads(args.outside)) if args.command == "inside" else autofocus() if args.command == "autofocus" else focus())
     if args.command == "inside":
         parser.error("seal runs that part itself")
     make_home(home())

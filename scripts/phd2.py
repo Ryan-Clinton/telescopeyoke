@@ -28,6 +28,7 @@ import collections
 import itertools
 import json
 import math
+import re
 import socket
 import sys
 import threading
@@ -291,7 +292,8 @@ class Supervisor:
                 time.sleep(0.5)
         _end(self.app)
         self.app = None
-        raise Fault("PHD2 was started but its server did not answer (cache/phd2-home/phd2.log).")
+        raise Fault("PHD2 was started but its server did not answer "
+                    f"(cache/{'phd2-sim-home' if config.DEMO else 'phd2-home'}/phd2.log).")
 
     def _our_exposure(self):
         """The rig's guide exposure, in the PHD2 this run started; guiding goes on at PHD2's own if it says no."""
@@ -624,6 +626,55 @@ class Supervisor:
                     self.say("  guide: own Dec creep NOT put back, PHD2 may still be guiding")
         return stopped
 
+def own_logs():
+    """The guide logs of the PHD2 TelescopeYoke runs (the demo's simulator has its own), oldest first."""
+    folder = config.DATA / "cache" / ("phd2-sim-home" if config.DEMO else "phd2-home") / "PHD2"
+    return sorted(folder.glob("PHD2_GuideLog_*.txt"), key=lambda p: p.stat().st_mtime)
+
+
+def frames_of(path):
+    """One PHD2 guide log as guidelog.py and guidegraph.py read a run: {when guiding began, "HHMMSS": [a row a guide frame]},
+    errors in arcseconds with PHD2's own signs, a lost star without them. The frames PHD2 marks as settling are left out."""
+    import csv
+    found, run, scale, settling = {}, None, None, False
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if got := re.match(r"Guiding Begins at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", line):
+            began = time.mktime(time.strptime(got[1], "%Y-%m-%d %H:%M:%S"))
+            run, settling = found.setdefault(got[1][11:].replace(":", ""), []), False
+        elif line.startswith("Guiding Ends"):
+            run = None
+        elif got := re.match(r"Pixel scale = ([\d.]+)", line):
+            scale = float(got[1])
+        elif "SETTLING STATE CHANGE" in line:
+            settling = "started" in line
+        elif run is not None and line.startswith("Frame,Time,"):
+            columns = line.split(",")
+        elif run is not None and line[:1].isdigit() and not settling:
+            seen = dict(zip(columns, next(csv.reader([line])), strict=False))
+            row = {"time": {"mid": began + float(seen["Time"])}, "state": "lost", "run": time.strftime("%H%M%S", time.localtime(began)),
+                   "by": "PHD2"}
+            if seen["mount"] != "DROP":
+                pulse = [(1 if seen[way] in "WN" else -1) * float(seen[long] or 0) / 1000
+                         for way, long in (("RADirection", "RADuration"), ("DECDirection", "DECDuration"))]
+                row.update(state="guiding", ra_err=float(seen["RARawDistance"]) * (scale or 1), dec_err=float(seen["DECRawDistance"]) * (scale or 1),
+                           pulse_s=pulse, star={"snr": float(seen["SNR"] or 0)})
+            run.append(row)
+    return {name: rows for name, rows in found.items() if rows}
+
+
+def runs_of_night(day=None):
+    """frames_of every log of the night that began on `day` ("YYYYMMDD"), or of the newest log with guiding in it."""
+    out = {}
+    for path in reversed(own_logs()):
+        for name, rows in frames_of(path).items():
+            night = time.strftime("%Y%m%d", time.localtime(rows[0]["time"]["mid"] - 12 * 3600))
+            if day in (None, night):
+                out[name] = rows
+        if out and day is None:
+            break
+    return dict(sorted(out.items(), key=lambda item: item[1][0]["time"]["mid"]))
+
+
 def status(link=None):
     """What PHD2 says: its state, whether its equipment is connected, its
     pixel scale. Reads only."""
@@ -860,14 +911,20 @@ def _hidden_phd2(instance, settings, home_name):
     # profile, its last calibration with it (18 December 2026: a restart
     # cost a 7-minute calibration in a short gap).
     load = not profile.exists() or profile.read_text() != text
-    profile.write_text(text)
     # Its own X display, started here: on 17 December 2026 xvfb-run's
     # PHD2 showed its windows on the person's screen, and closing them
     # ended PHD2 mid-calibration.
-    display = f":{90 + instance}"
-    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    time.sleep(1)
+    # Xvfb picks a free display and says which: a fixed one was refused for good once a killed run had left its lock
+    # behind (31 December 2026).
+    said, saying = os.pipe()
+    xvfb = subprocess.Popen(["Xvfb", "-displayfd", str(saying), "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
+                            pass_fds=(saying,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    os.close(saying)
+    with os.fdopen(said) as told:
+        number = told.readline().strip()
+    if not number:
+        raise Fault("The hidden display PHD2 runs in did not start (Xvfb).")
+    display = f":{number}"
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "XAUTHORITY")}
     env.update(HOME=str(home), DISPLAY=display, QT_QPA_PLATFORM="xcb", GDK_BACKEND="x11")
     port = PORT + instance - 1
@@ -877,8 +934,14 @@ def _hidden_phd2(instance, settings, home_name):
     except OSError:
         pass
     if load:
-        subprocess.run(["phd2", "-i", str(instance), "-l", str(profile)],
-                       env=env, timeout=60, capture_output=True)
+        # Kept as the profile it has only once it has it: a load that failed was taken for done ever after (31 December 2026).
+        asked = home / "profile-asked.txt"
+        asked.write_text(text)
+        done = subprocess.run(["phd2", "-i", str(instance), "-l", str(asked)], env=env, timeout=60, capture_output=True)
+        if done.returncode:
+            xvfb.terminate()
+            raise Fault(f"PHD2 would not load its equipment profile: {done.stderr.decode(errors='replace').strip()[-200:]}")
+        asked.replace(profile)
     # PHD2 names its settings by the instance, all but the first (the demo's and the tests' are never the first).
     config = home / (".PHDGuidingV2" + (f"-instance{instance}" if instance > 1 else ""))
     if config.exists():

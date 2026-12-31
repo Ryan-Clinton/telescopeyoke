@@ -203,8 +203,6 @@ def score(fakes, ref_wcs, candidates):
 
 
 def run(args, say=print):
-    if config.DEMO:
-        raise interface.Refusal("DEMO_UNSUPPORTED", "Planting needs a real session and Gaia.")
     import mount
     import restack
     started = time.monotonic()

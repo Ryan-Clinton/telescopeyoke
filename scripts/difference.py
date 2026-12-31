@@ -42,7 +42,6 @@ from astropy.io import fits
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-import config
 import depth
 import interface
 import jobs
@@ -645,8 +644,6 @@ def curve(mags, found):
 
 
 def run(args, say=print):
-    if config.DEMO:
-        raise interface.Refusal("DEMO_UNSUPPORTED", "A difference needs two real stacks.")
     import filters
     import reference
     new_path = depth.find_stack(args.new)

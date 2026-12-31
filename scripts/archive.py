@@ -980,7 +980,14 @@ def main():
     ap.add_argument("star", nargs="*", help="dips: the star (KIC 8462852, Tabby); search: a file or a comma list")
     ap.add_argument("--json", action="store_true", help="answer in JSON")
     args = ap.parse_args()
-    interface.main("archive", lambda: jobs.run_as("archive", lambda: run(args)), args.json)
+
+    def work():
+        try:
+            return run(args)
+        except requests.RequestException as problem:
+            raise interface.Refusal("REMOTE_FAILED", "The public archive did not answer "
+                                    f"({getattr(problem.response, 'status_code', None) or type(problem).__name__}): try again later.") from None
+    interface.main("archive", lambda: jobs.run_as("archive", work), args.json)
 
 
 if __name__ == "__main__":

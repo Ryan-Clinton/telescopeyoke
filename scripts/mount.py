@@ -1849,8 +1849,12 @@ class Mount:
         if config.DEMO:
             import simulator
             from planning import pretendsky
-            pretendsky.fetch(target["id"], target["ra"], target["dec"], say=self.say)
-            simulator.set_sky(target=target["id"])     # the pretend sky shows this target's stars
+            from planning import pretendmoon
+            if target["id"] in pretendmoon.MAPS:
+                pretendmoon.fetch(target["id"], say=self.say)
+            else:
+                pretendsky.fetch(target["id"], target["ra"], target["dec"], say=self.say)
+            simulator.set_sky(target=target["id"], aim=list(aim_off), aimed_at=time.time())     # the pretend sky shows this target
         hour_angle, altitude = plan["hour_angle_hours"] * 15, plan["altitude_deg"]
         self.say(f"{target['id']} {target['name']}: altitude {altitude:.0f}°, "
                  f"hour angle {hour_angle / 15:+.2f} h ({plan['side_note']})")

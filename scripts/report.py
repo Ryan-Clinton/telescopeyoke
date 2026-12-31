@@ -198,6 +198,7 @@ def text(p):
     """An AT report's fields, in the order the TNS form asks, to paste."""
     miss = p["last_non_detection"]
     lines = [
+        *(["SIMULATED: found by the pretend telescope in a sky that was given a new star. Nothing to report to anyone."] if config.DEMO else []),
         f"Candidate {p['id']} ({p['object']} field), NOT YET SENT",
         f"RA (J2000)        {p['ra_hms']}  ({p['ra']:.6f} deg)",
         f"Dec (J2000)       {p['dec_dms']}  ({p['dec']:+.6f} deg)",

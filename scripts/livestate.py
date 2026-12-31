@@ -22,7 +22,6 @@ import threading
 import time
 from datetime import datetime, timezone
 
-import config
 import interface
 
 SATELLITE_S = 40 * 60       # clouds.evidence's own rule: an older picture is no verdict
@@ -164,7 +163,8 @@ def blocks(log, start, end):
 def last_session(now=None):
     """PHD2's newest guide log with guiding in it, its sessions in ten-minute blocks."""
     import companion
-    logs = sorted((config.DATA / "cache" / "phd2-home" / "PHD2").glob("PHD2_GuideLog_*.txt"), key=lambda p: p.stat().st_mtime)
+    import phd2
+    logs = phd2.own_logs()
     for path in reversed(logs):
         log = companion.GuideLog([path])
         if not log.steps:

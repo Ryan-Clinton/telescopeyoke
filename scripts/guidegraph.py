@@ -12,8 +12,8 @@ Each graph drawn is sent to the person's phone by Telegram (notify.py), with
 its run and RMS as the caption (12 November 2026: "make the script do that
 from now on"); --no-send keeps it here.
 
-The same picture PHD2 draws, from frames/guide/guide-DATE.jsonl (one line a
-frame, written by guider.guide): RA blue, Dec red, in arcseconds against
+The same picture PHD2 draws, from PHD2's own guide log (or, for a night before
+PHD2, frames/guide/guide-DATE.jsonl, written by our own guider): RA blue, Dec red, in arcseconds against
 minutes, + west and north; the pulses below as bars, in seconds; frames
 where the star was lost marked grey. The title gives the RMS of the whole
 run, so a graph can be posted for advice (12 November 2026: asked for by
@@ -170,7 +170,8 @@ def draw(rows, run_id, out, span=None):
     d.text((left, 46), f"RMS  RA {s['ra']:.2f}\"   Dec {s['dec']:.2f}\"   total {s['total']:.2f}\"",
            fill=(230, 230, 235), font=mid)
     legend = right
-    for name, colour in (("Dec (+ north)", DEC_COLOUR), ("RA (+ west)", RA_COLOUR)):
+    ours = rows[0].get("by") != "PHD2"      # PHD2's errors keep PHD2's own signs
+    for name, colour in (("Dec (+ north)" if ours else "Dec", DEC_COLOUR), ("RA (+ west)" if ours else "RA", RA_COLOUR)):
         wtext = d.textlength(name, font=mid)
         d.text((legend - wtext, 46), name, fill=colour, font=mid)
         legend -= wtext + 30
@@ -303,11 +304,14 @@ def main():
     logs = sorted(LOG_FOLDER.glob("guide-????????.jsonl"))
     if args.date:
         logs = [LOG_FOLDER / f"guide-{args.date.replace('-', '')}.jsonl"]
-    if not logs or not logs[-1].exists():
-        sys.exit(f"no guide frame log {'for ' + args.date if args.date else 'in ' + str(LOG_FOLDER)}")
-    found = runs(logs[-1])
+    import phd2
+    found, source = phd2.runs_of_night(args.date.replace("-", "") if args.date else None), "PHD2's log"
+    if not found:
+        if not logs or not logs[-1].exists():
+            sys.exit(f"no guiding is on record {'for ' + args.date if args.date else 'yet'}")
+        found, source = runs(logs[-1]), logs[-1].name
     if args.list:
-        print(f"{logs[-1].name}:")
+        print(f"{source}:")
         for run_id, rows in found.items():
             s = summary(rows)
             start = datetime.fromtimestamp(when(rows[0]))
@@ -318,7 +322,7 @@ def main():
     picked = [k for k in found if not args.run or k.startswith(args.run)]
     picked = [k for k in picked if summary(found[k])]
     if not picked:
-        sys.exit(f"no run {args.run or ''} with a star in {logs[-1].name}")
+        sys.exit(f"no run {args.run or ''} with a star in {source}")
     run_id = picked[-1]
     good = summary(found[run_id])
     if good["lost"] > good["frames"] / 2:

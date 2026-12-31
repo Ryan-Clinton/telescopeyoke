@@ -173,6 +173,14 @@ class Camera:
         return text
 
 
+def open_camera():
+    """The security camera; in the demo a pretend one, and never the real."""
+    if config.DEMO:
+        import pretendkit
+        return pretendkit.SecurityCamera()
+    return Camera()
+
+
 class Steering:
     """Hold the camera's pan, tilt and zoom for this process, or refuse at
     once (SystemExit) when another command holds them."""

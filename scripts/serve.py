@@ -258,10 +258,10 @@ GRAPH_S = 300
 def guide_graph(now=None):
     """PHD2's guiding graph for the page, from its guide log, or None when it is not guiding: the last GRAPH_S
     seconds as [seconds ago, RA, Dec] in arcseconds (None, None for a lost star), when it dithered, each axis's RMS."""
+    import phd2
     now = now or time.time()
     try:
-        logs = sorted((config.DATA / "cache" / "phd2-home" / "PHD2").glob("PHD2_GuideLog_*.txt"),
-                      key=lambda p: p.stat().st_mtime)
+        logs = phd2.own_logs()
         if not logs or now - logs[-1].stat().st_mtime > 60:
             return None
         begun, at, scale, points, dithers = None, None, None, [], []

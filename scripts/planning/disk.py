@@ -31,6 +31,8 @@ def archive(settings=None):
     if settings is None:
         settings = config.load() if config.FILE.exists() and not config.DEMO else config.example()
     folder = (settings.get("storage") or {}).get("archive")
+    if config.DEMO and not folder:
+        folder = config.DATA / "pretend-storage-disk"       # a folder beside the demo's own frames
     return Path(folder).expanduser() if folder else None
 
 

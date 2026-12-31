@@ -782,6 +782,9 @@ def flash(room, colour="Green", dry_run=False, say_it=print, bridge=None):
     """Pulse only the lights in one room of the Hue app, and say nothing on
     the speaker: the call for when other people are in the house."""
     s = settings()
+    if config.DEMO and bridge is None:       # no lights of the house's from a pretend telescope
+        say_it(f"The pretend telescope flashes nobody's lights: on a real one, the {room}'s would have pulsed {colour.lower()} now.")
+        return
     bridge = bridge or Bridge(s.get("hue_address"), s.get("hue_key"))
     chosen = room_lights(bridge, room)
     if not chosen:

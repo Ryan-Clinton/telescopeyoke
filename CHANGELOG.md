@@ -13,6 +13,13 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
   chat closed. Both have run whole nights on the simulated telescope ([what has been shown](docs/chat.md#what-has-been-shown)). On a real telescope a chat still only reads.
 - **The pretend camera sees real fields**: a target's own stars from Gaia and its galaxy from the DSS2 survey, with noise, hot pixels, dim corners
   and dust, so its darks, bias and flats have something to correct. A night on the simulator now ends in a Siril picture. With no network it shows made-up stars, as before.
+- **The pretend telescope has the rest of its kit**: a filter wheel, a motor focuser, a security camera, roofs and a lamp for landmarks and the skyline,
+  slack in its Dec gears, mirrors slightly out of line, and the Moon and Jupiter from NASA's maps as they are at that hour. Autofocus and the bolt guide
+  run as Ekos's own on INDI's simulators, guiding as PHD2's on its own. A new star can be put in the sky (`./ty simulator sky --nova 13.5`) and the real
+  patrol finds it. The camera's cooler is not simulated.
+- **`./ty guidelog` and `./ty guidegraph` read PHD2's own log.** They had read only the guider PHD2 replaced, so every night since had no answer.
+- `./ty landmark check` crashed on every use; it turns to the landmark again. `./ty restack M31/20261231-015238` and the like find the run named.
+- PHD2 started by TelescopeYoke no longer fails to start for good after a run that was killed.
 - **Finished pictures**: a newly installed Siril works (it saved under another file ending than was looked for); a colour camera's sky is no longer
   washed out; and a picture asked for as a run ends waits until its frames are judged, instead of leaving out the unjudged ones.
 - **One list of the software and one of the services** (`./ty software`, `./ty services`), read by the installer, `./ty doctor`,

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """What the guide logs say about how well the guider is doing, run by run.
 
-Reads frames/guide/guide-DATE.jsonl (one line per guide frame, written by
-the guider) and, for each guiding run, says:
+Reads the guide log PHD2 keeps (or, for a night before PHD2, our own guider's
+frames/guide/guide-DATE.jsonl) and, for each guiding run, says:
 
 - the steady offset (mean error) and the scatter about it (SD), RA and Dec:
   an offset moves the stars but does not blur them; the scatter blurs them;
@@ -14,7 +14,7 @@ the guider) and, for each guiding run, says:
 
 Read-only: it never touches the camera, the mount or the guider's settings.
 
-    ./ty guidelog              tonight's runs
+    ./ty guidelog              the newest runs
     ./ty guidelog --date 20261110
     ./ty guidelog --json
 """
@@ -37,8 +37,12 @@ FEW = 20        # frames: fewer in a run and it is not judged
 def runs(date):
     """{run: [frames]} for the guide log of `date` (YYYYMMDD), in order."""
     path = LOG_FOLDER / f"guide-{date}.jsonl"
-    if not path.exists():
-        raise interface.Refusal("NO_SESSION", f"No guide log for {date} ({path}).")
+    if not date or not path.exists():
+        import phd2
+        found = phd2.runs_of_night(date)
+        if not found:
+            raise interface.Refusal("NO_SESSION", f"No guiding is on record {'for the night of ' + date if date else 'yet'}.")
+        return found
     found = {}
     for frame in records.lines(path):
         found.setdefault(frame.get("run") or "?", []).append(frame)
@@ -125,15 +129,15 @@ def show(answers):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--date", default=datetime.now().strftime("%Y%m%d"), help="YYYYMMDD (default: today)")
+    parser.add_argument("--date", help="the night's date, YYYYMMDD (default: the newest guiding)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     def work():
         answers = [a for a in (judge(f) for f in runs(args.date).values()) if a]
         if not args.json:
-            show(answers) if answers else print(f"No run on {args.date} guided {FEW} frames or more.")
-        return {"date": args.date, "runs": answers}
+            show(answers) if answers else print(f"No run guided {FEW} frames or more.")
+        return {"date": args.date or "newest", "runs": answers}
 
     interface.main("guidelog", work, args.json)
 

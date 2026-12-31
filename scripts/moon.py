@@ -265,7 +265,7 @@ def colour_videos(s, cam, stamp, args, exposure, shape, matrix, white, say):
 @activity.during("Imaging the Moon", "{args.frames} frames")
 def run(args, scope=None, cam=None, site=None, say=print):
     import shoot
-    site = site or config.load()["site"]
+    site = site or (config.example() if config.DEMO else config.load())["site"]
     _rig = shoot.hold_the_rig("Moon")
     from broadcast import director
     white = 2 ** config.hardware()["camera"]["bit_depth"] - 1
@@ -330,6 +330,8 @@ def run(args, scope=None, cam=None, site=None, say=print):
         close = getattr(cam, "close", None)
         if close:
             close()
+        import mount
+        mount.release()         # the stacking needs no mount, and takes minutes: another command may move it
     if args.mineral:
         notes["colour_videos"] = [c["video"] for c in colours]
     if args.no_stack:
@@ -347,7 +349,7 @@ def run(args, scope=None, cam=None, site=None, say=print):
 def parse(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--frames", type=int, default=1000, help="frames in the whole video")
+    ap.add_argument("--frames", type=int, default=80 if config.DEMO else 1000, help="frames in the whole video")
     ap.add_argument("--bursts", type=int, default=4, help="the video in this many parts, re-centred between")
     ap.add_argument("--exposure", type=float, help="seconds a frame (default: set from the Moon's brightness)")
     ap.add_argument("--gain", type=int, default=100)

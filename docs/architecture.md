@@ -218,7 +218,7 @@ and the checks and repairs of INDI's own drivers (`indicam.py`, `indimount.py`, 
 | How the window gets its buttons | `console.py`, `console/index.html` |
 | Steering by hand from a browser | `steer.py`, `console/steer.html` |
 | How settings are read and checked | `config.py`: `SETTINGS` |
-| How the demo pretends | `simulator.py`, `planning/pretendsky.py`, `planning/demo.py` |
+| How the demo pretends | `simulator.py`, `pretendkit.py`, `planning/pretendsky.py`, `planning/pretendmoon.py`, `planning/pretendland.py`, `planning/demo.py` |
 
 ## A command's way to the hardware
 
@@ -575,6 +575,9 @@ a missed one fails only when that line runs.
 | **Simulation and project tools** | |
 | [`simulator.py`](../scripts/simulator.py) | Pretend mount, camera and sky |
 | [`planning/pretendsky.py`](../scripts/planning/pretendsky.py) | What the pretend camera sees: a target's real stars (Gaia) and its light from the DSS2 survey, fetched once and kept in the demo |
+| [`planning/pretendmoon.py`](../scripts/planning/pretendmoon.py) | The Moon and Jupiter for the pretend camera, from NASA's maps, as they are at that hour |
+| [`planning/pretendland.py`](../scripts/planning/pretendland.py) | The roofs, wall and lamp round the pretend telescope: landmarks, a skyline, the Dec slack |
+| [`pretendkit.py`](../scripts/pretendkit.py) | The demo's filter wheel, motor focuser and security camera |
 | [`planning/demo.py`](../scripts/planning/demo.py) | Made-up data |
 | [`tour.py`](../scripts/tour.py) | Records the README's tour |
 | [`release.py`](../scripts/release.py) | Makes a release |

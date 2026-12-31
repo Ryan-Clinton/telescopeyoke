@@ -178,8 +178,6 @@ def bands_of(rows):
 
 
 def run(args, say=print):
-    if config.DEMO:
-        raise interface.Refusal("DEMO_UNSUPPORTED", "Forced photometry needs real stacks.")
     say(f"RA {args.ra:.5f} Dec {args.dec:+.5f} in every measured stack of {args.name}:")
     rows = history(args.name, args.ra, args.dec, say, subtract=args.difference)
     if not rows:

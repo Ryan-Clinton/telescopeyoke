@@ -128,7 +128,6 @@ def variables(ra, dec, radius_deg, get=None):
     (1 November 2026: VizieR down, the night's search stopped)."""
     import time
 
-    import config
     get = get or requests.get
     store = config.DATA / "cache" / "vsx"
     text = None
@@ -493,8 +492,6 @@ def classify(evidence, session, ref, fwhm):
 
 
 def run(args, say=print):
-    if config.DEMO:
-        raise interface.Refusal("DEMO_UNSUPPORTED", "Vetting needs real candidates.")
     import restack
     session = restack.find_session(args.session)
     found = session / "candidates.json"

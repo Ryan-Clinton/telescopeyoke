@@ -27,6 +27,8 @@ refused as the new night.
 import argparse
 import json
 import shutil
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -223,7 +225,14 @@ def make(name, source=None, force=False, solver=None, deepest=False, say=print):
     chosen_by = None
     if source:
         stack = depth.find_stack(source)
-        chosen = next((c for c in candidates if Path(c["stack"]).resolve() == stack.resolve()), None)
+        def measured():
+            return next((c for c in candidates if Path(c["stack"]).resolve() == stack.resolve()), None)
+        chosen = measured()
+        if chosen is None:
+            say(f"measuring how deep {stack} reaches first, with planted stars")
+            subprocess.run([sys.executable, str(config.SRC / "depth.py"), str(stack), "--plant"], stdout=sys.stderr, check=False)
+            candidates = measured_stacks(name)
+            chosen = measured()
         if chosen is None:
             raise interface.Refusal("INVALID_REQUEST", f"{stack} has no depth measurement with planted stars: "
                                     f"run ./ty depth {stack} --plant first.")

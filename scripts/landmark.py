@@ -4485,13 +4485,13 @@ def run(args):
             if not args.mark or axes_px() is None:
                 raise interface.Refusal("INVALID_REQUEST", "--from-logs needs --mark RA DEC and a kept mapping.")
             entries = map_from_logs(name, args.from_logs, tuple(args.mark), axes_px())
-            check = map_check(name, entries)
+            agrees = map_check(name, entries)
             # Looks the others place more than 40 px from where they were are
             # left off: a wrong position or a false match.
-            bad = set(check["disagree"])
+            bad = set(agrees["disagree"])
             added = map_add(name, [e for e in entries if e["file"] not in bad])
             print(f"{added} looks added to {name}'s map; {len(bad)} left off as disagreeing")
-            return {"added": added, "check": check}
+            return {"added": added, "check": agrees}
         if args.check:
             return map_check(name)
         if args.check_by_light:

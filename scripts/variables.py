@@ -619,8 +619,6 @@ def compare_bands(name, say=print):
 
 
 def run(args, say=print):
-    if config.DEMO:
-        raise interface.Refusal("DEMO_UNSUPPORTED", "Light curves need real frames.")
     if getattr(args, "compare_bands", False):
         return compare_bands(args.name, say)
     import stacking

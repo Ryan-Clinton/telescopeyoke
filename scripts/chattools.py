@@ -49,9 +49,7 @@ SERVICES = {"rain_watch": ("rainwatch", ["rain", "--watch", "--every", "5", "--u
             "mount_link": ("eqmod", ["indimount", "serve"]), "cloud_watch": ("skycam", ["skycam", "watch"]),
             "imaging_watch": ("watch-run", ["runwatch", "--follow"]), "transient_watch": ("transients", ["brokers", "--watch"]),
             "live_stream": ("stream", ["stream", "watch", "--tonight"])}
-NOT_PRETEND = {"rain_watch", "camera_cooling", "focuser", "mount_link", "cloud_watch", "live_stream",      # services, then tools:
-               "move_focuser", "look_with_security_camera", "point_security_camera", "set_security_camera_lights",
-               "record_security_camera", "help_turn_bolts", "free_disk_space"}
+NOT_PRETEND = {"rain_watch", "camera_cooling", "focuser", "mount_link", "cloud_watch", "live_stream"}      # services
 WATCHES = {"rain_watch", "cloud_watch", "imaging_watch", "transient_watch"}     # they look and warn, and use nothing: never held for arming
 DURING = {"tell_imaging_run", "start_service"}      # of use to a night that is running
 
@@ -438,7 +436,7 @@ TOOLS = {
                             "was left out.", {"target": text("a target imaged here")}, ["target"], lambda a: ["inventory", target(a).replace(" ", "")], "answer"),
     "get_instrument": ("read", "What this equipment's measurements are good for tonight: scale, each filter's darks, flats and focus, and which science is ready.",
                        {}, [], ["instrument", "--json"], "answer"),
-    "review_guiding": ("read", "How well a night's guiding went, run by run, for nights guided by TelescopeYoke's own guider. PHD2's is get_guiding, as it runs.", {"night": text("YYYY-MM-DD; today without it", r"^\d{4}-\d\d-\d\d$")}, [],
+    "review_guiding": ("read", "How well a night's guiding went, run by run, from PHD2's own log. As it runs: get_guiding.", {"night": text("the evening's date, YYYY-MM-DD; the newest without it", r"^\d{4}-\d\d-\d\d$")}, [],
                        lambda a: ["guidelog", "--json", *(["--date", a["night"].replace("-", "")] if a.get("night") else [])], "answer"),
     "draw_guiding": ("work", "The guiding graph of the latest run, or its calibration, to look at with get_picture guiding.",
                      {"calibration": yes("the last calibration in place of a run")}, [], lambda a: ["guidegraph", "--no-send", *options(a, calibration="--calibration")],
@@ -463,10 +461,13 @@ TOOLS = {
     "find_transients": ("work", "New novae, supernovae and outbursts bright enough for this telescope and up tonight.", {"days": number("found in the last", 1, 30, True)}, [],
                         lambda a: ["brokers", *options(a, days="--days")], "task"),
     "find_transits": ("work", "Exoplanet transits that are whole and in the dark here tonight.", {}, [], ["transits", "tonight"], "task"),
-    "measure_transit": ("work", "An exoplanet's transit measured from a run.", {"run": RUN}, ["run"], lambda a: ["transits", "measure", a["run"]], "task"),
+    "measure_transit": ("work", "An exoplanet's transit measured from a run of its star.", {"run": RUN, "planet": text("as find_transits names it, e.g. HAT-P-32 b")}, ["run", "planet"],
+                        lambda a: ["transits", "measure", a["run"], "--planet", a["planet"]], "task"),
     "patrol_field": ("move", "A discovery patrol now: a programme's field imaged and searched against its reference.",
-                     {"programme": text("e.g. m31-novae", ID), "minutes": number("how long", 1, 240)}, ["programme"],
+                     {"programme": text("e.g. m31-novae, or any target's name, e.g. M81", ID), "minutes": number("how long", 1, 240)}, ["programme"],
                      lambda a: ["patrol", a["programme"], *options(a, minutes="--minutes")], "dry task"),
+    "make_reference": ("work", "Keep a run's stack as what later patrols of its field are searched against: a deep, clean night with nothing new in it.",
+                       {"run": RUN}, ["run"], lambda a: ["reference", a["run"].split("/")[0], "--make", "--from", a["run"]], "task"),
     "watch_star": ("move", "Follow a watched star's brightness now, such as Tabby's star. Any other star: image its field, then measure_star.", {"star": STAR, "minutes": MINUTES}, ["star"],
                    lambda a: ["starwatch", star(a), *options(a, minutes="--minutes")], "dry task"),
     "measure_star": ("work", "One star measured in every frame of a run against comparison stars.", {"run": RUN, "star": STAR}, ["run"],
@@ -484,7 +485,7 @@ WHY_NOT = {
     "Offered by mcp_server.py, as reading and as running a night": "agent tonight nightplan nightorder emergencypark livestate situation mcp_server chattools",
     "Another way to see or press the same things: a window, a page or a server": "app console serve liveview steer live alpaca watch focusdial tour tabbypage companion bigwindows",
     "Run by the commands and services that are offered, never asked for alone": (
-        "activity records existing runwatch nightafter ekos difference depth reference realbogus forced compare solve refocus guidecam usbpower stitch cameras "
+        "activity records existing runwatch nightafter ekos difference depth realbogus forced compare solve refocus guidecam usbpower stitch cameras "
         "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners "
         "process ladder dispatch objective obligations usbguard rain"),
     "Software development and its tests, which the owner left out": (

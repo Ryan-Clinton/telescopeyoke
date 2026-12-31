@@ -46,6 +46,9 @@ class WheelError(Exception):
 def names(cfg=None):
     """The filters' names by position, from [filterwheel] filters; "" for a gap."""
     text = (cfg or config.hardware()).get("filterwheel", {}).get("filters", "")
+    if config.DEMO and not str(text).strip(", "):
+        import pretendkit
+        text = pretendkit.FILTERS
     return [name.strip() for name in str(text).split(",")]
 
 
@@ -129,6 +132,9 @@ class Wheel:
 
     @classmethod
     def open(cls, hid=None):
+        if config.DEMO:
+            import pretendkit
+            return cls(pretendkit.WheelDevice(), _claim())
         if config.hardware().get("filterwheel", {}).get("backend") == "alpaca":
             # Another maker's wheel through its ASCOM driver (alpaca.py).
             import alpaca

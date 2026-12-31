@@ -70,7 +70,7 @@ def blocked(args):
     if getattr(args, "no_refocus", False):
         return "--no-refocus"
     if config.DEMO:
-        return "the demo has no pretend focuser"      # it would turn the real one
+        return "not in the demo, where autofocus is its own simulators'"
     if getattr(args, "hold", None):
         return "--hold keeps the stars on the same pixels for photometry"
     if getattr(args, "focus_fixed", None):

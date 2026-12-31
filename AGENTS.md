@@ -62,9 +62,9 @@ command) is the full demo: a pretend mount, camera and sky from
 `simulator.py`, with the real imaging and centring code and the hand-focus aid
 running on them and every file kept under `demo/`. A guided run in it goes
 through PHD2's own simulator, where PHD2 is installed; `./ty simulator sky
---cloud on`, `--unplugged on` and `--focus N` make the faults. Not in it: `focus.py --auto`
-(refused there, as it would hand over the real camera and focuser; Ekos has its
-own Simulators profile) and EQMod
+--cloud on`, `--unplugged on` and `--focus N` make the faults, and `--nova 13.5` a new star to find. It has a filter wheel, a
+motor focuser, a security camera, roofs and a lamp to use as landmarks, and the Moon and Jupiter as they are that night;
+autofocus and the bolt guide run as Ekos's own, on INDI's simulators, sealed off. Not in it: the camera's cooler and EQMod
 (`./ty indimount sim`).
 
 ## Setting up someone's telescope

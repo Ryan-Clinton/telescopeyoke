@@ -273,8 +273,11 @@ BEST_FOCUS = 1.5                  # star width in pixels at best focus
 HOME_ERROR = (1.5, -1.0)          # how far a home position set by eye leaves the axes off: RA, Dec (degrees)
 POLAR_ERROR = (1.4, 0.8)          # the pretend mount's polar axis: degrees east of north, degrees too high
 SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0,
-       "cap": False, "panel": False,
+       "cap": False, "panel": False, "dec_tube": None, "nova": None, "target": "demo", "aim": [0.0, 0.0], "aimed_at": 0.0,
+       "filter": 1, "filter_there_at": 0.0, "seccam_view": 0, "seccam_light": False, "seccam_ir": "Auto",       # pretendkit.py
        "polar": list(POLAR_ERROR), "home": list(HOME_ERROR)}
+DOUGHNUTS = 4.5                   # turns of the knob from focus beyond which a star is a doughnut
+SHADOW = (0.36, 0.07)             # the secondary's shadow and how far off the middle it sits, shares of the ring: slightly out of collimation
 DEMO_SCOPE = None                 # the simulated mount in this program, if one has been opened
 
 
@@ -331,7 +334,7 @@ def set_sky(**changes):
     def put(kept):
         state = dict(SKY, **kept)
         state.update(changes)
-        state["focus"] = max(-12, min(12, int(state["focus"])))
+        state["focus"] = max(-12, min(12, round(float(state["focus"]), 3)))
         kept.clear()
         kept.update(state)
         return state
@@ -343,6 +346,15 @@ def set_sky(**changes):
 def recentred():
     """The mount has just been aimed afresh: the target is back in the middle."""
     set_sky(offset=[0.0, 0.0])
+
+
+def doughnut(radius):
+    """A star far out of focus, `radius` pixels: the mirror's disc with the secondary's shadow in it, its light adding up to 1."""
+    import numpy as np
+    side = int(radius) + 2
+    y, x = np.mgrid[-side:side + 1, -side:side + 1]
+    ring = ((np.hypot(y, x) < radius) & (np.hypot(y - SHADOW[1] * radius, x) > SHADOW[0] * radius)).astype(np.float32)
+    return ring / ring.sum()
 
 
 def star_field(name, count=140):
@@ -413,22 +425,29 @@ class SimulatedCamera:
 
     close = __exit__
 
-    def exposed(self, state, offset, seconds, n):
+    def exposed(self, state, offset, seconds, n, region=None):
         """The sensor's reading of the pretend sky, each pixel with noise of its own: the target's real field where it
         has been fetched (planning/pretendsky.py), else made-up stars; dimmer at the corners; a black level and hot
         pixels, which are all there is with the cap on; or an even light, for flats."""
         import numpy as np
 
         from planning import pretendsky
+        from planning import pretendmoon
         rows, columns = SHAPE
         dim, hot = sensor()
         rng = np.random.default_rng(n)
+        from planning import pretendland
+        ground = None if state["cap"] or state["panel"] else pretendland.view(state, seconds, SHAPE)
+        if pretendmoon.ready(state["target"]) and not state["cap"] and not state["panel"] and pretendland.tube() is None:
+            shape = pretendmoon.MOON_SHAPE if state["target"] == "Moon" else SHAPE
+            return self.read_out(pretendmoon.seen(state, seconds, self.gain, shape, n, region), rng) + BLACK
         planes = np.zeros((3, rows, columns), np.float32)
         light = min(seconds, 4.0) / 2 * (0.25 if state["cloud"] else 1.0)
         if state["panel"]:
             planes = dim * np.array([0.8, 1.0, 0.9], np.float32)[:, None, None] * 24000.0 * seconds
         elif not state["cap"]:
-            blur = 0.45 * abs(state["focus"])
+            far = abs(state["focus"]) > DOUGHNUTS
+            blur = 0 if far else 0.45 * abs(state["focus"])
             field = pretendsky.load(state.get("target", "demo"))
             if field is None:
                 xy, flux = star_field(state.get("target", "demo"))
@@ -437,15 +456,40 @@ class SimulatedCamera:
                 from scipy.ndimage import gaussian_filter, shift
                 m = pretendsky.MARGIN
                 stars = field["stars"] + np.array([offset[0] - m, offset[1] - m, 0, 0, 0], np.float32)
+                if state["nova"] is not None:       # a new star in it, for the searches to find: 2.6' from the middle
+                    shine = pretendsky.ZERO * 10 ** (-0.4 * (state["nova"] - 10))
+                    stars = np.vstack([stars, [columns / 2 + 95 + offset[0], rows / 2 - 70 + offset[1], shine, shine, shine]])
                 planes = light * np.array([shift(gaussian_filter(g, blur) if blur else g, (offset[1], offset[0]), order=1)
                                            [m:m + rows, m:m + columns] for g in field["glow"]])
             planes = dim * (planes + spots(stars[:, :2], stars[:, 2:] * light, BEST_FOCUS + blur)
                             + SKY_LEVEL * min(seconds, 4.0) / 2)
-        mosaic = np.empty((rows * 2, columns * 2), np.float32)
+            if far:                             # the mirror's shape in every star, its shadow a little off the middle
+                from scipy.signal import fftconvolve
+                ring = doughnut(2.6 * abs(state["focus"]))
+                planes = np.array([fftconvolve(p, ring, mode="same") for p in planes])
+            if ground is not None:
+                planes = np.where(ground[1], 0, planes) + ground[0] * 4
+        return self.read_out(planes / 4, rng) + BLACK + hot * min(seconds, 60.0)
+
+    @staticmethod
+    def read_out(planes, rng):
+        """The three colours' light as the sensor's RGGB pixels, each with noise of its own."""
+        import numpy as np
+        mosaic = np.empty((planes.shape[1] * 2, planes.shape[2] * 2), np.float32)
         for (row, column), plane in zip(((0, 0), (0, 1), (1, 0), (1, 1)), (0, 1, 1, 2), strict=True):
-            mosaic[row::2, column::2] = planes[plane] / 4
-        noise = np.sqrt(READ_NOISE ** 2 + GRAIN * np.maximum(mosaic, 0)) * rng.standard_normal(mosaic.shape, np.float32)
-        return mosaic + noise + BLACK + hot * min(seconds, 60.0)
+            mosaic[row::2, column::2] = planes[plane]
+        return mosaic + np.sqrt(READ_NOISE ** 2 + GRAIN * np.maximum(mosaic, 0)) * rng.standard_normal(mosaic.shape, np.float32)
+
+    def video(self, seconds, count, roi=None, timeout=5.0):
+        """As altair.Camera.video, of the Moon or Jupiter: (mosaic, seconds since the first, frame number). A frame takes the
+        time it takes to make, which is slower than a real camera sends them."""
+        import numpy as np
+        began = time.perf_counter()
+        for n in range(1, count + 1):
+            state = sky()
+            mosaic = self.exposed(state, state["offset"], seconds, state["frames"] + n, roi)
+            yield np.clip(mosaic, 0, 4095).astype(np.uint16), time.perf_counter() - began, n
+        set_sky(frames=state["frames"] + count)
 
     def frame(self, seconds):
         import numpy as np
@@ -521,14 +565,22 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
         return None                      # no stars through cloud, as for real
     # Per pixel of the picture given, as a real solve's: 1.32"/px on the
     # unbinned frame's 2x2 pixels (SHAPE), twice that on a binned one's.
-    scale = 1.32 * SHAPE[1] / image.shape[1]
+    # A stack is a little smaller than its frames: cut, not shrunk.
+    scale = 1.32 * max(1, round(SHAPE[1] / image.shape[1]))
     answer = {"rotation": 0.0, "scale": scale, "seconds": 0.4,
               "cd": [[-scale / 3600, 0.0], [0.0, scale / 3600]]}
     scope = DEMO_SCOPE
     if scope is None:
         if ra_hint is None:
             return None
-        return dict(answer, ra=ra_hint % 360, dec=dec_hint)
+        # A kept frame or stack, with no pretend mount to ask: its stars are the real ones (planning/pretendsky.py), so the
+        # real solver finds where it is; made-up stars, or no solver here, are taken to be where they were aimed.
+        from solve import astap
+        try:
+            found = astap(image, ra_hint, dec_hint, min(radius, 1), round(image.shape[0] * scale / 3600, 3), 45)
+        except Exception:       # noqa: BLE001 - not installed, or its star database is not
+            found = None
+        return found or dict(answer, ra=ra_hint % 360, dec=dec_hint)
     import json
 
     from astropy import units as u
@@ -689,6 +741,7 @@ def main(argv=None):
     for key in ("cloud", "unplugged", "drift"):
         sk.add_argument(f"--{key}", choices=("on", "off"))
     sk.add_argument("--focus", type=int, help="turns from best focus, -12 to 12 (0: in focus)")
+    sk.add_argument("--nova", type=float, metavar="MAG", help="a new star of this magnitude in the target's field, for the searches to find; 99 takes it away")
     sk.add_argument("--polar", type=float, nargs=2, metavar=("EAST", "HIGH"), help="the polar axis's error in degrees: 0 0, the bolts turned right")
     sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
     sub.add_parser("restart", help="switch the pretend handset off and on: where the tube is becomes its home")
@@ -702,6 +755,8 @@ def main(argv=None):
     changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift") if getattr(args, k)}
     if args.focus is not None:
         changes["focus"] = args.focus
+    if args.nova is not None:
+        changes["nova"] = None if args.nova >= 30 else args.nova
     if args.polar is not None:
         changes["polar"] = args.polar
     if args.home is not None:

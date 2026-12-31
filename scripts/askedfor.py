@@ -43,10 +43,20 @@ LEAST = 30                   # minutes of an event worth going for, when the req
 SHOULDER = 30                # minutes of steady light wanted either side of an event (as transits.BASELINE)
 ENOUGH = 0.6                 # share of a baseline visit's minutes that must be good exposure: some goes on read-out
 
+PRETEND = {"version": 1, "id": "pretend-tcrb", "from": "the demo", "status": "open", "name": "T CrB", "ra": 239.8757, "dec": 25.9202, "g": 9.8,
+           "why": "Made up for the pretend telescope: a recurrent nova watched for the night it goes off.", "source": "the demo itself",
+           "baseline": {"nights": 5, "minutes": 10}}
+
 
 def folder(cfg=None):
-    """The shared folder, or None when there is none (or in the demo)."""
-    if config.DEMO or not config.FILE.exists():
+    """The shared folder, or None when there is none. The demo has one of its own, with one made-up request in it."""
+    if config.DEMO:
+        base = config.DATA / "pretend-requests"
+        if not (base / "requests").exists():
+            (base / "requests").mkdir(parents=True)
+            records.write(base / "requests" / "pretend-tcrb.json", PRETEND)
+        return base
+    if not config.FILE.exists():
         return None
     named = ((cfg or config.load()).get("plan") or {}).get("requests")
     path = Path(named).expanduser() if named else None

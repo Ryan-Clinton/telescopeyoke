@@ -54,6 +54,8 @@ def find_session(name):
     path = Path(name)
     if path.is_dir():
         return path
+    if len(path.parts) == 2 and not path.is_absolute() and (inside := config.DATA / "frames" / path).is_dir():
+        return inside               # "M31/20261231-015238", as a night's results name it
     sessions = all_sessions(name)
     if not sessions:
         raise interface.Refusal("NO_SESSION", f"No saved session for {name}. shoot.py keeps "

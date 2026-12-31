@@ -165,6 +165,12 @@ class Focuser:
         NEMA 17's firmware answers :F1 and changes nothing. With [focuser]
         backend = "alpaca", another maker's focuser through its ASCOM driver
         (alpaca.Focuser), answering the same."""
+        if config.DEMO:
+            import pretendkit
+            pretend = cls(pretendkit.FocuserLink(), reversed=False)
+            if ms:
+                pretend.speed(ms)
+            return pretend
         if config.hardware().get("focuser", {}).get("backend") == "alpaca":
             import alpaca
             return alpaca.Focuser.open(port, full, ms)

@@ -42,6 +42,8 @@ import reolink
 TRY_S = 5                       # a stream is tried for this long
 ENOUGH = 0.8                    # of the pictures it should have sent in that time
 STALL_S = 20                    # no more bytes for this long: the link has dropped
+# The camera's own stream is kept as it came; the demo's pretend picture has to be made into one.
+COPIED = ["-c", "copy"] if not config.DEMO else ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac"]
 FULL_FPS = {"main": 15, "sub": 10}      # at the least, when a stream arrives whole
 
 
@@ -54,14 +56,16 @@ def ffmpeg(*args):
 
 
 def source(cam, stream):
+    if config.DEMO:
+        return cam.source(stream)
     return ["-rtsp_transport", "tcp", "-timeout", "15000000", "-i", cam.rtsp_url(stream)]
 
 
 def tried(cam, stream):
     """What a stream really delivers in TRY_S: {"frames", "whole", "sound" (its loudest, dB, or None for no sound)}."""
     try:
-        got = subprocess.run(ffmpeg(*source(cam, stream), "-t", str(TRY_S), "-map", "0:v", "-c", "copy", "-f", "null", "-",
-                                    "-map", "0:a?", "-t", str(TRY_S), "-af", "volumedetect", "-f", "null", "-"),
+        got = subprocess.run(ffmpeg(*source(cam, stream), "-t", str(TRY_S), "-map", "0:v", *([] if config.DEMO else ["-c", "copy"]), "-f", "null", "-",
+                                    "-map", "1:a" if config.DEMO else "0:a?", "-t", str(TRY_S), "-af", "volumedetect", "-f", "null", "-"),
                              capture_output=True, text=True, timeout=TRY_S + 12).stderr
     except subprocess.TimeoutExpired:
         return {"frames": 0, "whole": False, "sound": None}
@@ -130,14 +134,14 @@ def card(cam):
 def restart():
     """Restarts the camera, which looks for its card only then, and waits until it answers. Its figures for the card are the old one's
     until it does (28 December 2026)."""
-    with reolink.Camera() as cam:
+    with reolink.open_camera() as cam:
         cam._call("Reboot", {})
     say("restarting the camera")
     time.sleep(25)
     end = time.monotonic() + 150
     while time.monotonic() < end:
         try:
-            with reolink.Camera() as cam:
+            with reolink.open_camera() as cam:
                 say("it is back")
                 say("\n".join(card(cam)))
                 return True
@@ -273,7 +277,7 @@ def film(cam, out, secs, light=False, stream="main", laptop=True):
         while not state["stop"] and end - time.time() > 1:
             n = len(kept["files"]) + 1
             path = out / ("original.mkv" if n == 1 else f"original-{n}.mkv")
-            run = subprocess.Popen(ffmpeg("-loglevel", "error", "-y", *source(cam, stream), "-t", f"{end - time.time():.0f}", "-c", "copy",
+            run = subprocess.Popen(ffmpeg("-loglevel", "error", "-y", *source(cam, stream), "-t", f"{end - time.time():.0f}", *COPIED,
                                           "-flush_packets", "1", str(path)), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
             kept["files"].append({"file": path.name, "asked": time.time()})
             size, grew, told_at, looked = 0, time.time(), time.time(), time.time()
@@ -331,7 +335,7 @@ def record(args):
     out = config.DATA / "gearcam" / args.name
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} already has a film: give another name")
-    with reolink.Camera() as cam:
+    with reolink.open_camera() as cam:
         stream, got = choose(cam, args.stream)
         if got["sound"] is None and not args.silent:
             raise SystemExit("the picture comes with NO SOUND, so nothing was filmed: turn on Record Audio in the Reolink app, or --silent")
@@ -342,7 +346,7 @@ def record(args):
             cam.set_lights(spotlight=False, ir="Auto")      # night vision: less washed out than the spotlight (the owner, 28 December 2026)
         if reolink.LOCK.exists():
             say("its light and night vision stay OFF: locked for imaging (./ty seccam lights unlock)")
-        kept = film(cam, out, args.minutes * 60, light=light, stream=stream)
+        kept = film(cam, out, args.minutes * 60, light=light, stream=stream, laptop=not config.DEMO)
         if light:
             cam.set_lights(spotlight=False)
     for f in kept["files"]:
@@ -376,7 +380,7 @@ def main(argv=None):
     if args.cmd == "record":
         return record(args)
     if args.cmd == "focus":
-        with reolink.Camera() as cam:
+        with reolink.open_camera() as cam:
             cam.focus_at(args.place)
             time.sleep(4)
             say(json.dumps(cam.zoom_focus()))
@@ -387,7 +391,7 @@ def main(argv=None):
         reolink.LOCK.unlink(missing_ok=True)
     if args.cmd == "lights" and args.to == "lock":
         reolink.LOCK.write_text("the telescope is imaging: no spotlight or infrared.\n")
-    with reolink.Camera() as cam:
+    with reolink.open_camera() as cam:
         if args.cmd == "look":
             say(str(picture(cam)))
         elif args.cmd == "card" and args.fetch:

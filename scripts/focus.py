@@ -1069,6 +1069,28 @@ def sweep_step(args):
     return ekos.step_for(last.get("hfr"))
 
 
+def pretend_ekos(args):
+    """--auto in the demo: Ekos itself focuses INDI's pretend camera and focuser, in a network of its own (ekospolar.sealed), and
+    the pretend telescope's focuser is then put at best focus. Ekos's figures are of INDI's simulated stars, not the demo's."""
+    import simulator
+    if args.dry_run:
+        return {"would": "have Ekos focus on INDI's own simulators, then put the pretend focuser at best focus"}
+    progress("Ekos focuses on its own simulated camera and focuser: about 2 minutes")
+    # Its KStars is the simulators' own, kept with the others under cache/: the demo's folder has none.
+    ekos_run = subprocess.Popen([sys.executable, str(config.SRC / "ekossim.py"), "autofocus"], stdout=subprocess.PIPE, text=True,
+                                env={key: value for key, value in os.environ.items() if key != "TY_DEMO"})
+    result = {}
+    for line in ekos_run.stdout:
+        if line.startswith("RESULT "):
+            result = json.loads(line[7:])
+        else:
+            progress(line.rstrip())
+    if ekos_run.wait() or not result.get("verified"):
+        raise interface.Refusal("FOCUS_UNKNOWN", "Ekos did not verify a focus on its simulators: the pretend focus is left as it was.")
+    simulator.set_sky(focus=0)
+    return dict(result, note="Ekos's own run on INDI's simulated camera and focuser; the pretend telescope is now at best focus")
+
+
 def run_ekos(args):
     """--auto: Ekos focuses (ekos.with_camera: the camera handed over
     cold, and back). Our own focusing engines were retired on 18 December 2026, once
@@ -1076,8 +1098,7 @@ def run_ekos(args):
     Verified focus, or FOCUS_UNKNOWN: a run that only finished is not focus."""
     import ekos
     if config.DEMO:     # the handover stops the real keeper and drives the real focuser
-        raise interface.Refusal("DEMO_UNSUPPORTED", "--auto hands the real camera and focuser to Ekos; in the demo, "
-                                "Ekos's own Simulators profile is the way to watch it focus.")
+        return pretend_ekos(args)
     ekos.SETTINGS["focusTicks"] = step = sweep_step(args)
     progress(f"sweep: {step} counts a step, {ekos.SETTINGS['focusOutSteps']} steps out")
     if args.dry_run:

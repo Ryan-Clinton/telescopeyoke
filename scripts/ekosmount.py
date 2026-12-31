@@ -1263,6 +1263,17 @@ def main():
         aside = mine.rename(mine.with_name(time.strftime("mypolaralignbolts-%Y%m%d-%H%M%S.json")))
     if args.command in ORDERS:
         sys.exit(order(home_folder(args.sim), args.command))
+    if config.DEMO and args.command == "bolts" and not args.sim:        # the pretend telescope's bolts are the simulators'
+        import re
+
+        import simulator
+        done = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], "--sim"], stdout=subprocess.PIPE, text=True,
+                                env={key: value for key, value in os.environ.items() if key != "TY_DEMO"})
+        for line in done.stdout:
+            say(line.rstrip())
+            if turned := re.search(r"bolts turned to ([-+][\d.]+)', ([-+][\d.]+)'", line):
+                simulator.set_sky(polar=[round(float(n) / 60, 3) for n in turned.groups()])     # its axis is there from now on
+        sys.exit(done.wait())
     if not args.sim:
         try:
             code = real(args, say)

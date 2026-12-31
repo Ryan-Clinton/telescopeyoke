@@ -699,5 +699,4 @@ investigated and fixed in PHD2 (its Guide Assistant, calibration review and logs
 - Custom focusing, weather prediction, guiding algorithms or finished-picture processing (AGENTS.md,
   "Established solutions first").
 - Restacking kept data for a change of finish, or comparing processing tools.
-- A pretend focuser for `--auto` in the demo (job 16): it refuses there instead (`DEMO_UNSUPPORTED`).
 - The ST4 cable (the owner, 17 December 2026: `owner-rig.md`).

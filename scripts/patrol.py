@@ -1499,8 +1499,6 @@ def finish_later(session, say=print, begun=None):
     Its lines in the session's patrol.log; its job's ID added to `begun`, for
     what must wait for the picture."""
     session = Path(session)
-    if config.DEMO:
-        return None
     job_id = background(f"finish-{session.parent.name}", session, 10)
     if begun is not None:
         begun.append(job_id)
@@ -1512,10 +1510,10 @@ def finish_later(session, say=print, begun=None):
 def search_later(session, say=print, start=None):
     """Search a session just stacked, in the background at low priority so
     the next target is not kept waiting: patrol.py --analyse, its lines in
-    the session's patrol.log. Not in the demo, nor for a session the
+    the session's patrol.log. Not for a session the
     patrol itself is imaging (it searches its own)."""
     session = Path(session)
-    if config.DEMO or os.environ.get("TY_PATROL") or not searchable(session):
+    if os.environ.get("TY_PATROL") or not searchable(session):
         return None
     background(f"search-{session.parent.name}", session, 19)
     say(f"Searching {session.parent.name} {session.name} for anything new, in the background: "

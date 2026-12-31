@@ -698,8 +698,6 @@ def sweep_stacks(paths, seconds_list, say=print):
 
 
 def run(args, say=print):
-    if config.DEMO:
-        raise interface.Refusal("DEMO_UNSUPPORTED", "Measuring depth needs a real stack and Gaia.")
     stack = find_stack(args.target)
     stacking.require_stack(stack, "A depth measurement")
     name = args.near or object_name(stack)

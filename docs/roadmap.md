@@ -425,7 +425,7 @@ idle after each. It has no cooling and no binning of its own. Where the table na
 | `shoot.py` | the night's frames | works ([below](#ekos-capture-on-simulators)) | |
 | `calibrate.py` | darks, bias, flats | darks taken at the frames' own settings, and the next frames find the master. Bias refused for this camera, as before. Flats through a filter not run through `calibrate.py` itself | `ekoscapture.calibration` takes a set as one sequence |
 | `mount.py` (centring, sync), `solve.py` | one frame to solve | works, before and in the middle of a run | Ekos's Align |
-| `focus.py`, `refocus.py` | focusing | Ekos's Focus in the KStars already open, the camera not handed over; `--check` works. `focus.py --auto` whole: not run there, as it is refused on pretend devices | in use |
+| `focus.py`, `refocus.py` | focusing | Ekos's Focus in the KStars already open, the camera not handed over; `--check` works. `focus.py --auto` whole: runs in the demo on Ekos's own simulators | in use |
 | `snap.py`, `liveview.py`, `skywatch.py`, `corners.py`, `collimation.py` | a look | works | |
 | `planet.py` | short frames in a burst | works, about a second a frame: too slow for a sharp planet | a video, below |
 | `camera_test.py` | timing, gain sweep | works. Its tests of the cooler, the offsets and the readout speeds are refused in words | |
