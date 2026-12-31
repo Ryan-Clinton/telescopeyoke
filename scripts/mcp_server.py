@@ -111,7 +111,7 @@ NIGHT_TOOLS = {
             "through_cloud": {"type": "boolean", "description": "wait for a gap when cloud comes, for as long as its minutes last; without it "
                               "cloud ends this target and the night goes on to the next"},
             "kind": {"type": "string", "enum": ["image", "patrol", "star_watch", "darks"], "description": "image (the usual); patrol: target is a "
-                     "discovery programme, e.g. m31-novae; star_watch: target is a star to follow, 15 minutes or more; darks: the camera's, cap on"}},
+                     "discovery programme, e.g. m31-novae; star_watch: target is a star to follow, 20 minutes or more; darks: the camera's, cap on"}},
             "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),
     "start_night": (
         "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "

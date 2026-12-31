@@ -82,7 +82,14 @@ its own code, and that it can always be stopped.
 - `scripts/relay-server/check.py`, from outside through Cloudflare, as a reviewer: sign-in, refusals, and every tool that reads. With `--act`, an evening on the
   pretend telescope through the public door: setup's questions, moves, focus, a polar measurement, pictures, and a night started, paused, resumed and ended.
   On 31 December, on the live server through Cloudflare (registration closed), and before that on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
-  home. The other 48 have been asked for through the private door, by real chats, and not yet through this one.
+  home. With `--rest`, the other 48: the setup's longer measurements, guiding, the science, the finished pictures.
+- **Every tool through the MCP Inspector** (`check.py --inspector PROGRAM`, version 2.21, 31 December 2026), at the public address: all 102 answered, each
+  acting tool's task run to its end. Three failed in the first pass (joining nights, finishing a picture, the star watch), were put right and passed.
+  Its strict check of what the tools say of themselves: no errors; its one warning, a value of several types, was put right.
+- What asking for them there found, each put right the same day: the stacking's worker processes left behind when a task was stopped, and a memory
+  limit of 1.5 GB that a stack passed (now 3 GB, 1.9 GB used at the most); autofocus and the bolt guide without KStars; a night's setup stopped by star
+  catalogues that were down; Siril newly installed looking for the wrong files, and fetching its catalogue from outside; a star
+  watch accepted for one minute, too short to give anything; a patrol refused by day under a pretend sky.
 - The telescope left pointing by a chat: on the pretend mount, with the two hours cut to under a minute for the trial, it was sent home by itself.
 - On the author's own records: `check_equipment` gave the site's name, a town. The name is now taken out of every answer.
 

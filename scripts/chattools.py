@@ -302,7 +302,7 @@ def start_service(a):
 STAR = text("the star, as in its programme or a catalogue, e.g. KIC 8462852")
 RUN = text("an imaging run, as get_night_results names it, e.g. M31 or M31/20261231-015238", SESSION)
 MINUTES = number("how long", 1, 600)
-WATCHED = number("how long", 15, 600)        # shorter, there are not the five points a look has to have (starwatch.MIN_BATCHES)
+WATCHED = number("how long", 20, 600)        # shorter, there are not the five points a look has to have (starwatch.MIN_BATCHES)
 TURNS = "turns of the bolts made since the last measurement, signed as it asked"
 
 # name: (level, what it does, its values, those required, its command's words or a function here, how it is run)

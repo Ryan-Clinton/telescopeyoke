@@ -73,7 +73,7 @@ SETUP = [
     ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
     ("make_reference", {"run": "STAR"}),
     ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "UP"}), ("help_turn_bolts", {}),
-    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 15}),
+    ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 20}),
     ("survey_skyline", {}), ("set_up_night", {}), ("prepare_night", {"targets": [{"target": "UP", "minutes": 5}]}), ("start_night", {"plan": "PLAN"}),
     ("prepare_night", {"targets": [{"target": "UP", "minutes": 6}]}), ("change_night", {"plan": "PLAN"}), ("park_now", {}), ("get_mount_position", {}, "at home"),
 ]
