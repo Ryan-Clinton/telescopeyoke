@@ -139,6 +139,23 @@ def first_reading(client, cam, clock=time.monotonic):
         client.pump(0.5)
 
 
+def open_at_once(name):
+    """(client, name) the moment its temperature can be asked for, as Ekos may do: before the first reading, so none is waited for."""
+    no_fault("not connected")
+    client = indi.Indi("127.0.0.1", PORT)
+    if client.get(name, "CONNECTION", "CONNECT") == "On":
+        client.close()
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", f"{name} is connected already: this start begins with its connection")
+    client.set(name, "CONNECTION", CONNECT="On")
+    ends = time.monotonic() + 30
+    while not (client.get(name, "CCD_TEMPERATURE") and client.get(name, "CCD_TEMP_RAMP")):
+        if time.monotonic() > ends:
+            client.close()
+            raise interface.Refusal("CAMERA_NOT_CONNECTED", f"{name} did not connect within 30 s")
+        client.pump(0.02)
+    return client, name
+
+
 def temperature(client, cam):
     client.pump(0.2)
     return float(client.get(cam, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE"))

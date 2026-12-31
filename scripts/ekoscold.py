@@ -5,7 +5,8 @@
   ./ty ekoscold bench --dry-run     what the run on the real camera would do, and how long
   ./ty ekoscold bench               on the 183M and the filter wheel, after C7 and C8
   ./ty ekoscold starts --times 3    the cooler started again and again as a night starts it, each second kept; --exposing: while it
-                                    takes pictures. A few minutes each, never far below the room (cooler-plunge.md)
+                                    takes pictures; --at-once: asked for before the camera's first reading, as Ekos may.
+                                    A few minutes each, never far below the room (cooler-plunge.md)
   ./ty ekoscold hand                the filter wheel's driver with someone beside it, told aloud what to do (INDI asks for a person)
   ./ty ekoscold look FOLDER         a run's pictures opened again: whole, no two alike, and the good ones after each loss
 
@@ -22,7 +23,9 @@ only names: no slew, focus, centring or guiding. Bench needs the camera's INDI s
 """
 import argparse
 import contextlib
+import itertools
 import json
+import math
 import os
 import re
 import shutil
@@ -147,11 +150,11 @@ class Rig:
     """The camera on our INDI server, watched and cooled by us, whoever asks for its frames."""
     cards = True        # its frames say their readout speed and set temperature: the Altair driver from 2.14 on
 
-    def __init__(self, names, target, say, stop_driver=None):
+    def __init__(self, names, target, say, stop_driver=None, at_once=False):
         self.names, self.target, self.say, self.kept = names, target, say, []
-        self.client, self.cam = indicam.open_camera()
+        self.client, self.cam = indicam.open_at_once(names["camera"]) if at_once else indicam.open_camera()
         self.guard = indicam.Guard(self.client, self.cam, stop_driver=stop_driver)
-        self.looked, self.start = 0.0, indicam.temperature(self.client, self.cam)
+        self.looked, self.start = 0.0, 0.0 if at_once else indicam.temperature(self.client, self.cam)      # 0: one_start has it
 
     def connected(self):
         return self.client.get(self.cam, "CONNECTION", "CONNECT") == "On"
@@ -607,7 +610,8 @@ def one_start(rig, exposing=0, clock=time.monotonic):
     """The camera connected and its target asked for at once, as Ekos does, then every half second kept until its ramp has been
     seen or START_LIMIT_S is up. The driver gives the target once the kept power is gone, and says so."""
     client, cam, began, rows, said = rig.client, rig.cam, clock(), [], []
-    heard, given = len(client.messages), None
+    heard, given, step = len(client.messages), None, None
+    unread = rig.sensor() == 0          # what the camera says until its first real reading
     client.set(cam, "CCD_TEMP_RAMP", RAMP_SLOPE=indicam.SLOPE, RAMP_THRESHOLD=0.2)
     indicam.aim(client, cam, rig.target)
     while clock() - began < (START_LIMIT_S if given is None else given + RAMP_SEEN_S):
@@ -620,18 +624,42 @@ def one_start(rig, exposing=0, clock=time.monotonic):
         for line in indicam.told(client, heard):
             said.append((at, line))
             rig.say(f"  {at:.0f} s, driver: {line}")
-            if given is None and "Set CCD temperature to" in line:
-                given = at
+            if given is None and (told := re.search(r"Set CCD temperature to (-?[\d.]+)", line)):
+                given, step = at, float(told[1])
         heard = len(client.messages)
         rows.append((at, rig.sensor(), (client.props.get((cam, "CCD_TEMPERATURE")) or {}).get("state"),
                      client.get(cam, "CCD_COOLER", "COOLER_ON"), indicam.power(client, cam)))
+        if not rig.start:       # opened at once: where the warm-up at the end goes back to
+            rig.start = rig.sensor() or 0.0
     if exposing:
         client.set(cam, "CCD_ABORT_EXPOSURE", ABORT="On")
-    known = [(at, now) for at, now, *_ in rows if now is not None]
+    known = [(at, now) for at, now, *_ in itertools.dropwhile(lambda row: not row[1], rows) if now is not None]
+    begun = known[0][0] if known else math.inf
+    # the reading its first target was given from: the last one before it
+    given_from = next((now for at, now in reversed(known) if given is not None and at <= given), None)
     fall = max((was - now for n, (at, now) in enumerate(known) for then, was in known[:n] if at - then <= 60), default=0.0)
     return {"exposing_s": exposing, "given_after_s": given, "first_c": known[0][1] if known else None,
             "lowest_c": min((now for _, now in known), default=None), "fastest_fall_c_min": round(fall, 1),
-            "cooled": given is not None and rows[-1][2:4] == ("Busy", "On"), "driver_said": said, "rows": rows}
+            "cooled": given is not None and rows[-1][2:4] == ("Busy", "On"), "asked_unread": unread,
+            "read_after_s": known[0][0] if known else None, "first_target_c": step, "given_from_c": given_from,
+            "sent_unread": (given is not None and given < begun) or any(at < begun and used for at, *_, used in rows),
+            "driver_said": said, "rows": rows}
+
+
+STEP_BELOW_C = 3.0          # a first target further below the sensor than this is no gentle start: the ramp's step is 1, a reading jumps 1.3
+
+
+def at_once_wrong(got):
+    """Why a start asked for before the camera's first reading does not show what it should; "" when it does."""
+    if not got["asked_unread"]:
+        return "the camera had given a reading before it was asked: not shown"
+    if got["sent_unread"]:
+        return "the cooler was used, or a target given, before the first reading"
+    if got["first_target_c"] is None or got["given_from_c"] is None:
+        return "no target was given"
+    if got["first_target_c"] < got["given_from_c"] - STEP_BELOW_C:
+        return f"its first target was {got['first_target_c']} °C with the sensor at {got['given_from_c']}"
+    return ""
 
 
 def starts(args):
@@ -650,7 +678,7 @@ def starts(args):
                 job.reading(str(line))
             for n in range(1, args.times + 1):
                 fresh(REAL["camera"], say)
-                rig = Rig(REAL, args.target, say)
+                rig = Rig(REAL, args.target, say, at_once=args.at_once)
                 try:
                     if not indicam.watched():
                         raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
@@ -661,7 +689,11 @@ def starts(args):
                     rig.client.close()
                 kept.append({"driver": rig.client.get(rig.cam, "DRIVER_INFO", "DRIVER_VERSION"), **got})
                 records.write(out / "record.json", {"camera": rig.cam, "target_c": args.target, "starts": kept}, stamp=True)
-                good = got["cooled"] and got["fastest_fall_c_min"] <= indicam.FASTEST_AT_START
+                late = at_once_wrong(got) if args.at_once else ""
+                good = got["cooled"] and got["fastest_fall_c_min"] <= indicam.FASTEST_AT_START and not late
+                if args.at_once:
+                    say(f"first reading {got['read_after_s']} s after it was asked; first target {got['first_target_c']} °C "
+                        f"from {got['given_from_c']} °C{': ' + late if late else ''}")
                 say(f"{'ok  ' if good else 'FAIL'} start {n}, driver {kept[-1]['driver']}: from {got['first_c']} °C, target given after "
                     f"{got['given_after_s']} s, lowest {got['lowest_c']} °C, at most {got['fastest_fall_c_min']} °C in a minute")
                 wrong += [] if good else [f"start {n}"]
@@ -1132,6 +1164,7 @@ def main():
     parser.add_argument("--wheel-driver", type=Path, help="bench, wheel, hand: this program for the wheel, and not started again after a power cut")
     parser.add_argument("--times", type=int, default=3, help="starts: how many")
     parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
+    parser.add_argument("--at-once", action="store_true", help="starts: the target asked for as the camera connects, before its first reading")
     parser.add_argument("--heat", type=float, default=0, metavar="MIN", help="starts: so many minutes of pictures with the cooler off before each, "
                         "so it begins warmer than it settles")
     parser.add_argument("folder", type=Path, nargs="?", help="look: the run's folder in cache/ekoscold")
@@ -1147,6 +1180,8 @@ def main():
     parser.add_argument("--after-fault", action="store_true", help="firstturn: the kept cooler fault cleared first, on the owner's word")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.at_once and args.heat:
+        parser.error("--at-once is a start from the connection: not with --heat")
     if args.command == "look":
         if not (args.folder and (args.folder / "record.json").exists()):
             parser.error("look needs a run's folder, with its record.json")

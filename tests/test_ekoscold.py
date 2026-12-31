@@ -1,6 +1,11 @@
 """ekoscold.py's losses and its judging, without KStars or a camera."""
+import contextlib
 import json
+import os
+import socket
 import sqlite3
+import subprocess
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -204,7 +209,7 @@ def test_a_start_that_gives_no_target_has_not_cooled(monkeypatch, gives, cooled)
             return {"COOLER_ON": "On" if gives else "Off", "COOLER_POWER": "3"}.get(element)
     client = Client()
     monkeypatch.setattr(ec.indicam, "aim", lambda *a: None)
-    rig = SimpleNamespace(client=client, cam="cam", target=-5, say=lambda line: None, guard=lambda: None,
+    rig = SimpleNamespace(client=client, cam="cam", target=-5, start=24.0, say=lambda line: None, guard=lambda: None,
                           sensor=lambda: 24.0 - (clock[0] - gives) / 60 if gives and clock[0] > gives else 24.0)
     got = ec.one_start(rig, exposing=30, clock=lambda: clock[0])
     assert (got["cooled"], got["given_after_s"], got["first_c"]) == (cooled, gives, 24.0) and client.exposed
@@ -310,3 +315,76 @@ def test_a_sensor_is_heated_by_pictures_with_the_cooler_left_alone():
     rig = SimpleNamespace(client=Client(), cam="cam", say=lambda line: None, guard=lambda: None, sensor=lambda: 24 + clock[0] / 300)
     got = ec.heated(rig, 10, clock=lambda: clock[0])
     assert got == {"from_c": 24.0, "to_c": 26.0, "minutes": 10} and set(sent) == {"CCD_EXPOSURE", "CCD_ABORT_EXPOSURE"}
+
+
+def start_as_told(**changed):
+    return {"asked_unread": True, "sent_unread": False, "first_target_c": 22.5, "given_from_c": 23.5, **changed}
+
+
+@pytest.mark.parametrize("changed, wrong", [
+    ({}, ""), ({"asked_unread": False}, "not shown"), ({"sent_unread": True}, "before the first reading"),
+    ({"first_target_c": None}, "no target"), ({"first_target_c": -1.0}, "its first target was -1.0")])
+def test_a_start_asked_for_at_once_is_judged_by_what_the_cooler_was_given(changed, wrong):
+    said = ec.at_once_wrong(start_as_told(**changed))
+    assert wrong in said and bool(said) == bool(wrong)
+
+
+BUILDS = Path.home() / "kstars-dev/toupbase-build"
+MENDED, FAKE = BUILDS / "candidate-09c42da-core-ef5eb63-lib62/indi_altaircam_ccd", BUILDS / "w-three/libfake_altaircam.so"
+
+
+@pytest.mark.skipif(not (MENDED.exists() and FAKE.exists()), reason="the driver and its fake camera are built apart from this project")
+@pytest.mark.parametrize("late_s, wrong", [(5, ""), (0, "not shown")])
+def test_the_real_driver_on_its_fake_camera_starts_from_the_first_reading(monkeypatch, tmp_path, late_s, wrong):
+    """The driver itself, on a pair of sockets for a server, its camera's library answered by the fake: no camera is reached."""
+    comes_c = 23.5
+
+    def camera(degrees):
+        (tmp_path / "state.new").write_text(f"temperature {round(degrees * 10)}\ncameras 1\n")
+        (tmp_path / "state.new").replace(tmp_path / "state")
+
+    def sent():
+        return (tmp_path / "calls").read_text().splitlines()
+    camera(0 if late_s else comes_c)
+    (tmp_path / "calls").touch()
+    ours, its = socket.socketpair()
+    driver = subprocess.Popen([MENDED], stdin=its, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={
+        **os.environ, "HOME": str(tmp_path), "INDICONFIG": str(tmp_path / "config.xml"), "FAKE_CAMERA": str(tmp_path), "LD_PRELOAD": str(FAKE)})
+
+    def server():
+        """What indiserver does with a driver's lines: passed on without their XML declarations."""
+        with contextlib.suppress(OSError):
+            for line in driver.stdout:
+                if not line.startswith(b"<?xml"):
+                    its.sendall(line)
+    threading.Thread(target=server, daemon=True).start()
+    monkeypatch.setattr(socket, "create_connection", lambda *a, **k: ours)
+    monkeypatch.setattr(ec.indicam, "fault_latched", lambda: None)
+    monkeypatch.setattr(ec.indicam, "AIM_FILE", tmp_path / "aim.json")
+    monkeypatch.setattr(ec, "RAMP_SEEN_S", 3.0)
+    monkeypatch.setattr(ec, "START_LIMIT_S", 40.0)
+    before = []
+
+    def comes():
+        before.extend(sent())
+        camera(comes_c)
+    timer = threading.Timer(late_s + 3, comes)        # INDI's client listens for 2 s before it connects anything
+    try:
+        timer.start()
+        rig = ec.Rig({"camera": "Altair Fake"}, -5, print, at_once=True)
+        if not late_s:
+            rig.client.pump(3)
+        monkeypatch.setattr(rig, "guard", lambda: None)
+        got = ec.one_start(rig)
+    finally:
+        timer.cancel()
+        driver.kill()
+        driver.wait()
+        ours.close()
+        its.close()
+    said = ec.at_once_wrong(got)
+    assert wrong in said and bool(said) == bool(wrong) and got["cooled"] and rig.start == comes_c
+    if late_s:
+        assert not [one for one in before if one != "cooler 0"], "something was sent to the cooler before the first reading"
+        assert sent()[0] == "target 400" and "cooler 1" in sent()       # 20 °C above the sensor, at most 40: the kept power let go first
+        assert got["first_target_c"] == comes_c - 1 and got["first_c"] == comes_c and got["read_after_s"] >= 2
