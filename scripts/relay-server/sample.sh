@@ -34,7 +34,7 @@ rows = json.loads((run / "frames.json").read_text())
 (run / "restack.json").unlink(missing_ok=True)
 PY
 done
-for one in candidates/M81.json landmarks/chimney.jpg landmarks/chimney.json landmarks/chimney.npy landmarks/lamp.jpg landmarks/lamp.json landmarks/lamp.npy; do
+for one in candidates/M81.json landmarks/lamp.jpg landmarks/lamp.json landmarks/lamp.npy; do
     [ ! -f "$from/$one" ] || (cd "$from" && cp --parents "$one" "$here/")
 done
 [ ! -d "$from/calibration" ] || (mkdir -p "$to/calibration" && find "$from/calibration" -maxdepth 1 -type f -exec cp {} "$to/calibration/" \;)
