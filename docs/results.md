@@ -19,6 +19,16 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Can software recover the mount when its server dies in a slew? 31 December 2026
+
+- **Evidence:** instrument characterisation, on the real mount, camera and focuser indoors, cap on.
+- **Question:** if the program driving the mount dies part way through a move, can the telescope still be stopped and taken home with nobody touching it?
+- **Done with:** the EQ3 Pro on EQMod, 10° moves from home, the server killed as each began; then the same on a pretend board with `./ty eqmodcrash`.
+- **Result:** at first no: the motors finished the move by themselves and the server would not start again away from home. After the mend, yes, once each way: started
+  again where it stood and taken home to 0.00°; and stopped half way by `./ty mount stop`, then home. The focuser and a part-way cooling were stopped cleanly the same night.
+- **Does not show:** the laptop itself restarting in a slew, or any of it on a night outside.
+- **Record:** [validation](validation.md).
+
 ## Does one word park the telescope when it rains? 29 December 2026
 
 - **Evidence:** instrument characterisation, on the real mount outside.

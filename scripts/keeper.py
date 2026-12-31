@@ -414,6 +414,10 @@ def serve(cam, say=print, job=None):
     KEY.write_bytes(secrets.token_bytes(32))
     os.chmod(KEY, 0o600)
     listener = Listener(address(), family="AF_UNIX", authkey=key())
+    # start() removes the socket itself once the camera is closed; Python removing it again as it exits ended every night's log in a traceback.
+    unlink = getattr(getattr(listener, "_listener", None), "_unlink", None)
+    if unlink is not None:
+        unlink.cancel()
 
     def accept():
         # Answers until the camera is closed, the warm-up included: a ping,
