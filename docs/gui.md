@@ -17,7 +17,7 @@ Ubuntu or anywhere else. So:
   Targets, Imaging, Focus, Mount), Equipment (Camera, Telescope, Plate
   solver, Webcam), Tools (Horizon, Calibration, Camera testing, Processing)
   and System (Rig knowledge, Rigs, Doctor, Settings, Logs, About). When something the telescope
-  needs is missing it opens on a Welcome screen that says what, with a
+  needs is missing it opens on a Welcome screen (which also links, permits and arms a Claude or ChatGPT chat, on Linux) that says what, with a
   button to the screen that deals with it. Below that are the telescope, camera and focuser
   in the settings, to confirm ("This is mine") or change, what was found on this computer (USB devices,
   KStars/Ekos profiles), and what the person wants. It moves nothing, and a first frame or the

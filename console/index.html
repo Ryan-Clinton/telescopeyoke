@@ -199,6 +199,15 @@
         <div class="buttons"><button type="submit" class="primary" id="welcome-connect-try">Try it and keep it</button>
           <button type="button" id="welcome-connect-close">Close</button></div>
       </form>
+      <h2>Work it from Claude or ChatGPT</h2>
+      <p class="quiet">An ordinary chat in a browser, on an account that allows connectors. No coding program is needed.</p>
+      <div id="welcome-chat"></div>
+      <p id="welcome-chat-code" class="notice" hidden></p>
+      <form id="welcome-chat-relay" hidden autocomplete="off">
+        <label><span>The relay's address </span><input type="text" name="url" placeholder="https://" spellcheck="false"></label>
+        <label><span>This telescope's key </span><input type="password" name="key" autocomplete="off"></label>
+        <div class="buttons"><button type="submit" class="primary">Link it</button></div>
+      </form>
       <h2>What would you like to do?</h2>
       <div class="buttons" id="welcome-goal"></div>
       <h2>How much should be explained?</h2>

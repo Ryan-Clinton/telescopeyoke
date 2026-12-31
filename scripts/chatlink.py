@@ -363,6 +363,22 @@ def turn_on(url, key):
     return {"rig": name, "url": url + "/mcp"}
 
 
+def described():
+    """For the window's Welcome screen: whether this telescope is linked, its chats, and what each may do. Never the key."""
+    import nightorder
+    kept = settings()
+    if sys.platform != "linux":
+        return {"joined": False, "chats": [], "not_here": "Linking a chat works on Linux only so far."}
+    armed = nightorder.state()
+    got = {"joined": bool(kept), "running": bool(kept) and systemctl("is-active", SERVICE).stdout.strip() == "active", "chats": [],
+           "armed": {k: armed.get(k) for k in ("armed", "armed_for_a_trial", "camera_armed", "why_not")}}
+    if kept:
+        links = told(kept, "links")
+        allowed = set(records.read(PERMITTED, empty=None) or [])
+        got |= {"name": links["name"], "url": links["url"], "chats": [{**{k: one[k] for k in ("id", "client", "used")}, "permitted": one["id"] in allowed} for one in links["links"]]}
+    return got
+
+
 def new_code(kept):
     """A one-time code. The relay is given only its digest: it cannot be read there."""
     code = "".join(secrets.choice(LETTERS) for _ in range(12))

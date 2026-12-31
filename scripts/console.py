@@ -942,6 +942,13 @@ class Reader:
                 "warnings": kept.get("warnings", []), "in_use": cfg["horizon"]["use_survey"],
                 "panorama": panorama.describe(panorama.state() if ours else {"pictures": []})}
 
+    def chat(self):
+        """How an ordinary Claude or ChatGPT chat is linked to this telescope, for the Welcome screen. The key is never in it."""
+        import chatlink
+        if self.mode != "app":
+            raise interface.Refusal("INVALID_REQUEST", "Setting up is done in the TelescopeYoke application.")
+        return chatlink.described()
+
     def read(self, name, query):
         import agent
         import doctor
@@ -965,6 +972,7 @@ class Reader:
             "settings": (self.settings, 0),
             "onboard": (self.onboard, 0),
             "services": (self.services, 0),
+            "chat": (self.chat, 0),
             "system": (self.system, 10),
             "gallery": (self.gallery, 10),
             "rigs": (agent.rigs, 5),
@@ -1178,6 +1186,45 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(f"That failed on this computer ({type(problem).__name__}); nothing typed was kept.", 500, "INTERNAL_ERROR")
         return dict(self.reader.services(), did={k: did.get(k) for k in ("id", "ok", "detail")})
 
+    def save_chat(self, params):
+        """What a person does at the telescope's own computer before a chat can reach it, pressed instead of typed: join, a code, permit that
+        one chat, arm. Only the application's window may; no chat reaches this server."""
+        import chatlink
+        import nightorder
+        self.jobs.allowed_here("open-settings")
+        if self.jobs.demo:
+            raise Refused("The demo is not linked to a chat from here: docs/chat.md, \"Work the pretend telescope\".", code="DEMO_UNSUPPORTED")
+        does, link = params.get("do"), params.get("chat")
+        said, extra = None, {}
+        if sys.platform != "linux":
+            raise Refused("Linking a chat works on Linux only so far.")
+        try:
+            if does == "join" and params.get("url"):
+                said = f"Linked, as {chatlink.turn_on(str(params['url']).strip(), str(params.get('key') or ''))['rig']}."
+            elif does == "join":
+                said = f"Linked, as {chatlink.join(chatlink.PUBLIC_RELAY, None)['rig']}."
+            elif does == "code":
+                extra = {"code": chatlink.new_code(chatlink.joined())}
+            elif does in ("permit", "forbid"):
+                if link not in [c["id"] for c in chatlink.described()["chats"]]:
+                    raise Refused("That chat is not connected now: look again.")
+                chatlink.permit(link, does == "permit")
+            elif does == "arm":
+                nightorder.arm()
+            elif does == "camera":
+                nightorder.arm(indoors=True)
+            elif does == "trial":
+                nightorder.arm(trial=True)
+            elif does == "disarm":
+                nightorder.disarm()
+            else:
+                raise Refused("That cannot be done from this screen.")
+            return dict(chatlink.described(), said=said, **extra)
+        except interface.Refusal as refusal:
+            raise Refused(str(refusal))
+        except (ValueError, KeyError, OSError) as problem:      # its kind only: its words could hold the key
+            raise Refused(f"That failed on this computer ({type(problem).__name__}).", 500, "INTERNAL_ERROR")
+
     def open_settings(self):
         """Open config.toml in the system's own editor, making it from the
         example first if there is none. Only the application's window may."""
@@ -1228,6 +1275,8 @@ class Handler(BaseHTTPRequestHandler):
                 data = self.save_onboard(params)
             elif name == "services":
                 data = self.save_services(params)
+            elif name == "chat":
+                data = self.save_chat(params)
             elif name == "stop":
                 data = jobs.stop()
             elif name == "finish":

@@ -16,6 +16,8 @@ point the telescope, see its pictures, change your mind, and park. The telescope
 
 ## Connect it
 
+The application's Welcome screen has a button for each command below, under "Work it from Claude or ChatGPT".
+
 1. On the telescope's computer: `./ty chatlink join`. It makes a key for this telescope and starts the link. Nothing is opened on your home network.
 2. In Claude or ChatGPT, add TelescopeYoke. A page opens and asks for a one-time code.
 3. On the telescope's computer: `./ty chatlink code`. Type the code it shows into that page, within ten minutes.

@@ -90,6 +90,9 @@ It is on the `main` branch, not in release 0.5.0.
 
 ## Connect a chat
 
+On Ubuntu, the application's Welcome screen (`./ty app`, "Work it from Claude or ChatGPT") does this page's link, code, permission and arming with
+buttons. The same by command:
+
 1. On the telescope's computer: `./ty chatlink on https://YOUR-RELAY`. It asks for this rig's key, which whoever runs
    the relay gives you.
 2. In the chat, add a custom connector (Claude: Settings, Connectors, Add custom connector; ChatGPT: Plugins, Add, Add custom MCP

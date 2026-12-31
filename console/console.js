@@ -761,6 +761,48 @@ function drawServices() {
   }));
 }
 
+async function askChat(what) {
+  const reply = await ask("/api/chat", what);
+  if (!reply.ok) { notice(reply.errors[0].message, "failed"); return false; }
+  seen.chat = reply.data;
+  if (what && what.do === "join") $("welcome-chat-relay").hidden = true;
+  const code = reply.data.code;
+  $("welcome-chat-code").hidden = !code;
+  $("welcome-chat-code").textContent = code ? `${code.code}   Good once, for ${code.minutes} minutes. Type it only on the page your own chat has just opened.` : "";
+  if (reply.data.said) notice(reply.data.said);
+  drawChat();
+  return true;
+}
+
+function drawChat() {
+  // The three things a person does here before a chat can act: link, permit that chat, arm. A chat can do none of them.
+  const chat = seen.chat;
+  if (!chat) return;
+  const press = (text, what, first) => el("button", { type: "button", class: first ? "primary" : "", text,
+    on: { click: (event) => { event.target.disabled = true; askChat(what).finally(() => { event.target.disabled = false; }); } } });
+  const line = (name, text, done, buttons) => el("div", { class: "step" }, el("span", { class: `mark ${done ? "good" : ""}`, text: done ? "✓" : "·" }),
+    el("span", { class: "name", text: name }), el("span", { class: "what", text }), buttons);
+  if (chat.not_here) return fill($("welcome-chat"), chat.not_here);
+  if (!chat.joined) {
+    return fill($("welcome-chat"), line("1. Link", "This telescope is not linked to a chat. Nothing is opened on your home network: this computer dials out.", false,
+      [press("Link it", { do: "join" }, true), el("button", { type: "button", text: "I have a relay of my own", on: { click: () => { $("welcome-chat-relay").hidden = false; } } })]));
+  }
+  const allowed = chat.chats.some((c) => c.permitted), arming = chat.armed, armed = arming.armed || arming.camera_armed;
+  fill($("welcome-chat"), [
+    line("1. Link", chat.running ? `Linked, as ${chat.name}` : "Linked, but the link is not running: ./ty chatlink status", chat.running),
+    line("2. Connect", `In Claude or ChatGPT, add a custom connector with the address ${chat.url}. It opens a page that asks for a code.`, chat.chats.length > 0, press("Show a code", { do: "code" }, !chat.chats.length)),
+    ...chat.chats.map((c) => line("3. Permit", `${c.client}: ${c.permitted ? "may set up and work this telescope, once it is armed" : "can only look"}`, c.permitted,
+      press(c.permitted ? "Only let it look" : "Let it work the telescope", { do: c.permitted ? "forbid" : "permit", chat: c.id }))),
+    allowed ? line("4. Arm", armed ? `Armed: a chat you have permitted may use the camera${arming.armed ? " and move the mount, within the limits" : arming.armed_for_a_trial ? " and make single moves, for an hour at most" : "; the mount stays still"}` : `Not armed: ${arming.why_not}`, armed,
+      armed ? press("Disarm", { do: "disarm" }) : [press("Arm for tonight", { do: "arm" }), press("Camera only, indoors", { do: "camera" }), press("Small moves indoors, I am beside it", { do: "trial" })]) : null]);
+}
+$("welcome-chat-relay").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const typed = Object.fromEntries(new FormData(event.target));
+  event.target.reset();      // the key is not left on the page
+  askChat({ do: "join", ...typed });
+});
+
 let told = 0;       // an answer read before the person's last press is out of date: not drawn over it
 async function tellOnboard(what) {
   told += 1;
@@ -789,8 +831,8 @@ function drawOnboard() {
     setup.about.equipment ? line("You said", setup.about.equipment, true) : null,
     line("Telescope", `${scope.aperture_mm} mm aperture, ${scope.focal_length_mm} mm focal length${why("telescope")}`, step("telescope").done, [mine("telescope"), change()]),
     line("Camera", `${cam.camera}: ${cam.width} x ${cam.height} pixels of ${cam.pixel_size_um} µm${why("camera")}`, step("camera").done, [mine("camera"), change()]),
-    line("Focuser", motor === null ? "not known" : motor ? "the project's motor focuser" : "turned by hand", motor !== null,
-         [focuser("By hand", "manual-focuser"), focuser("The project's motor focuser", "motor-focuser")]),
+    line("Focuser", motor === null ? "not known" : motor ? "the project's motor focuser" : "by hand, or a motor not driven from here", motor !== null,
+         [focuser("By hand", "manual-focuser"), focuser("The project's motor focuser", "motor-focuser"), focuser("Another motor", "other-focuser")]),
     line("Location", step("site").done ? "your own" : "still the example's", step("site").done, change())]);
   const seenHere = [
     ...setup.found.running.map((name) => ["Running now", `${name}: leave its camera and mount alone until it has finished`]),
@@ -1371,6 +1413,7 @@ async function refresh() {
   if (task === "welcome") {
     const before = told, reply = await ask("/api/onboard");
     if (reply.ok && told === before) seen.onboard = reply.data;
+    if (!seen.chat && !seen.state.demo) ask("/api/chat").then((got) => { if (got.ok && !seen.chat) { seen.chat = got.data; drawChat(); } });     // it asks the relay: not waited for
     draw();
   }
   await Promise.all(wanted.map(load));

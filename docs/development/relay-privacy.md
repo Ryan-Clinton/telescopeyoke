@@ -20,7 +20,8 @@ memory for as long as that takes, 90 seconds at most, and are not written down.
 - **The answer** can hold: the state of your telescope and what is plugged in; the sky over it; whether you have recorded it as indoors or outside;
   tonight's plan; your imaging runs, guiding, schedule and results, with the names you gave them; and your telescope's pictures.
 - **For a chat you have permitted to act**, answers also hold: how a task is going, in the telescope's own words; the devices plugged in to its computer
-  and the programs on it; its settings for the optics, camera and imaging; what you said when setting it up; its measured skyline; and pictures of
+  and the programs on it; its settings for the optics, camera and imaging; what you said when setting it up; the equipment profiles KStars/Ekos has on that computer, by the names
+  you gave them, with where they differ from TelescopeYoke's settings; its measured skyline; and pictures of
   what is round it, where you asked for them. The service adds nothing to your telescope's own record of what was done.
 
 It is encrypted on the way, but not from end to end: whoever runs the service could technically read what passes. It is not read, recorded or used for

@@ -144,6 +144,19 @@ def test_how_the_setup_goes_is_told_without_what_is_near_the_telescope(monkeypat
     assert json.loads(text(at_the_door("get_setup_progress"))) == {"done": 1, "of": 2, "steps": [{"step": "site", "done": True, "detail": "set"}]}
 
 
+def test_a_permitted_chat_is_told_the_equipment_kstars_has_and_not_where(monkeypatch, log):  # noqa: F811
+    monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)
+    train = {"name": "Primary", "telescope": "Sky-Watcher 150P", "sample": False, "aperture_mm": 150, "focal_length_mm": 750, "reducer": .9, "camera": "Altair 183M",
+             "filterwheel": "SX CCD", "gain": 800, "filters": [{"name": "Ha", "focus_offset": 3, "exposure_s": 60}]}
+    found = {"usb": ["x"], "programs": [{"program": "KStars/Ekos", "place": {"name": "SECRET"}, "skylines": [{"name": "SECRET wall"}],
+                                         "profiles": [{"profile": "Back garden", "in_use": True, "guiding": "PHD2", "elsewhere": "SECRET.local", "trains": [train]}]}]}
+    monkeypatch.setattr(chattools, "answered", lambda *_, **__: {"done": 1, "of": 2, "steps": [], "found": found, "kept_elsewhere": ["SECRET"]})
+    said = text(at_the_door("get_setup_progress"))
+    assert "SECRET" not in said
+    assert json.loads(said)["kept_elsewhere"] == [{"program": "KStars/Ekos", "profile": "Back garden", "in_use": True, "guiding": "PHD2", "equipment": [
+        {"telescope": "Sky-Watcher 150P", "aperture_mm": 150, "focal_length_mm": 750, "reducer": .9, "camera": "Altair 183M", "filterwheel": "SX CCD", "filters": ["Ha"]}]}]
+
+
 @pytest.mark.parametrize("said, sent", [
     ("free on /mnt/storage/x: 338 GB", "free on (folder): 338 GB"), ("opened /dev/serial/by-id/usb-FTDI_AB12-if00-port0", "opened (folder)"),
     ("mail a.person@example.org now", "mail (address) now"), ("api_key=abcd1234efgh", "api_key (hidden)"), ("Authorization: Bearer abc123def456", "Authorization: Bearer (hidden)"),

@@ -429,12 +429,26 @@ def without_trace(lines):
     return out
 
 
+def _kept_elsewhere(found):
+    """The equipment KStars/Ekos keeps on that computer, for a chat to go over with its owner: each profile's name and its parts, and no more. Not
+    where KStars says it is, another computer's address, the skylines' names, or how the camera was last set."""
+    out = []
+    for program in found.get("programs") or []:
+        for p in program.get("profiles") or []:
+            parts = [some(t, "aperture_mm", "focal_length_mm", "reducer", "mount", "camera", "focuser", "filterwheel", "guider")
+                     | ({} if t.get("sample") else some(t, "telescope")) | ({"filters": [f["name"] for f in t["filters"]]} if t.get("filters") else {})
+                     for t in p.get("trains") or []]
+            out.append({"program": program["program"], **some(p, "profile", "in_use", "guiding"), "equipment": [e for e in parts if e]})
+    return out
+
+
 def _setup(a):
-    """How far the setup is. The programs, devices and outside services it lists beside that are more than was asked, and a service's own words
-    name the nearest airport."""
+    """How far the setup is, and the equipment another program here already has settings for. The programs, devices and outside services it lists
+    beside that are more than was asked, and a service's own words name the nearest airport."""
     import chattools
     got = chattools.answered(chattools.argv("get_setup_progress", a), asking=True)
-    return {**some(got, "done", "of", "next", "kit", "about", "equipment"), "steps": [some(s, "step", "done", "how_known", "detail", "next") for s in got["steps"]]}
+    return {**some(got, "done", "of", "next", "kit", "about", "equipment", "differs"), **some({"kept_elsewhere": _kept_elsewhere(got.get("found") or {})}, "kept_elsewhere"),
+            "steps": [some(s, "step", "done", "how_known", "detail", "next") for s in got["steps"]]}
 
 
 # Those of ACTS that answer with less here than at the owner's own door.
