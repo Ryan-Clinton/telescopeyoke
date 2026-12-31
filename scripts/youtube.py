@@ -536,9 +536,11 @@ def upload(video, title, description, tags=(), privacy="private", thumbnail=None
     return found
 
 
-def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, post=requests.post):
+def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, post=requests.post, altered=False):
     """A video made public, unlisted or private: read back from YouTube, True
-    when it is so. Nothing is ever deleted: private keeps its views and its link."""
+    when it is so. Nothing is ever deleted: private keeps its views and its link.
+    YouTube does not say how its AI question was answered, and forgets a Yes that is not
+    sent again: `altered` sends it."""
     auth = {"Authorization": f"Bearer {_access(post)}"}
 
     def now():
@@ -548,9 +550,10 @@ def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, p
     if status is None:
         say(f"{video} is not on this channel.")
         return False
-    keep = {k: status[k] for k in ("license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids",
-                                      "containsSyntheticMedia")
+    keep = {k: status[k] for k in ("license", "embeddable", "publicStatsViewable", "selfDeclaredMadeForKids")
             if k in status}
+    if altered:
+        keep["containsSyntheticMedia"] = True
     reply = put(f"{API}/videos", params={"part": "status"}, headers=auth, timeout=30,
                 json={"id": video, "status": dict(keep, privacyStatus=privacy)})
     after = (now() or {}).get("privacyStatus")
@@ -559,7 +562,8 @@ def set_privacy(video, privacy, say=print, get=requests.get, put=requests.put, p
     return after == privacy
 
 
-def set_details(video, title, description, tags=(), say=print, get=requests.get, put=requests.put, post=requests.post):
+def set_details(video, title, description, tags=(), say=print, get=requests.get, put=requests.put, post=requests.post,
+                language="en"):
     """The title, description and tags of a video already up: read back from YouTube, True when they are so."""
     auth = {"Authorization": f"Bearer {_access(post)}"}
 
@@ -571,7 +575,7 @@ def set_details(video, title, description, tags=(), say=print, get=requests.get,
         return False
     want = {"title": title[:TITLE_MOST], "description": description[:DESCRIPTION_MOST], "tags": list(tags)}
     reply = put(f"{API}/videos", params={"part": "snippet"}, headers=auth, timeout=30,
-                json={"id": video, "snippet": dict(want, categoryId=SCIENCE, defaultLanguage="en")})
+                json={"id": video, "snippet": dict(want, categoryId=SCIENCE, defaultLanguage=language, defaultAudioLanguage=language)})
     after = now() or {}
     done = after.get("title") == want["title"] and after.get("description") == want["description"]
     say(f"{video} is now {after.get('title')!r}" + ("" if done else f": YouTube did not take it all ({reply.status_code} {reply.text[:200]})"))
@@ -585,6 +589,7 @@ def main(argv=None):
     ap.add_argument("what", nargs="?", help="upload: the video file; details and privacy: the video's ID")
     ap.add_argument("privacy", nargs="?", choices=["public", "unlisted", "private"], help="with privacy")
     ap.add_argument("--details", help="with upload and details: a JSON file with title, description, tags and thumbnail, altered (made or changed with AI) and language")
+    ap.add_argument("--altered", action="store_true", help="with privacy: its scenes were made or changed with AI")
     args = ap.parse_args(argv)
     if args.action == "upload":
         if not args.what or not args.details:
@@ -597,11 +602,12 @@ def main(argv=None):
         if not args.what or not args.details:
             ap.error("details ID --details FILE.json")
         d = json.loads(Path(args.details).read_text(encoding="utf-8"))
-        return 0 if set_details(args.what, d["title"], d["description"], d.get("tags", ())) else 1
+        return 0 if set_details(args.what, d["title"], d["description"], d.get("tags", ()),
+                                  language=d.get("language", "en")) else 1
     if args.action == "privacy":
         if not args.what or not args.privacy:
             ap.error("privacy ID public|unlisted|private")
-        return 0 if set_privacy(args.what, args.privacy) else 1
+        return 0 if set_privacy(args.what, args.privacy, altered=args.altered) else 1
     if args.action == "open":
         return 0 if ensure_broadcast("TelescopeYoke: live from the telescope",
                                      "Live from a 150 mm telescope in a back garden.") else 1
