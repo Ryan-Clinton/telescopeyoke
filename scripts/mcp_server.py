@@ -126,7 +126,7 @@ NIGHT_TOOLS = {
         "Hold the night: the frame going is finished, then the telescope stops and waits; the picture is stacked meanwhile. It is ended and parked if nobody resumes "
         "it within two hours.", {}, [], lambda a, by: _order().pause(by), False),
     "resume_night": (
-        "Go on with a paused night, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), False),
+        "Go on with a night that is paused, or that stopped because of a fault once the fault is put right, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), False),
     "stop_night": (
         "End the night now: observing stops, the telescope parks and its camera warms. Always allowed.",
         {}, [], lambda a, by: _order().stop(by), True),

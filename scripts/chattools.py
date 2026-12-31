@@ -495,7 +495,7 @@ def allowed(name):
         if why:
             refuse(f"Not started: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
     night = nightorder.state()["running"] if level in ("camera", "move") and name not in DURING else None
-    if night and not night["paused"]:
+    if night and not night["paused"] and not night.get("stopped"):
         refuse("A night is running and has the mount and the camera: pause it, change it or stop it first.", "NIGHT_RUNNING")
 
 

@@ -229,6 +229,27 @@ def test_another_nights_pause_holds_nothing(night, monkeypatch):
     assert runner(monkeypatch, None) == [True]
 
 
+def test_a_night_stopped_by_a_fault_goes_on_with_what_failed(night):
+    """31 December 2026: the pretend camera unplugged; the schedule stopped for hands, and no chat could take it up again."""
+    begin(plan("M81", "M51"), night)
+    steps = schedule.load()["steps"]
+    schedule.mark_id(steps[0]["id"], status="done", finished=time.time())
+    schedule.mark_id(steps[1]["id"], status="failed", started=time.time(), finished=time.time())
+    later = time.time() + 120               # the runner long gone
+    assert nightorder.state(later)["running"]["stopped"] and nightorder.current(later) is None
+    night["launched"].clear()
+    nightorder.resume("a chat", now=later, launch=night["launch"])
+    assert night["launched"] == [("schedule", "run")] and nightorder.current(later)
+    assert [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"] == ["M81 (again)", "M51", "Night's end"]
+
+
+def test_a_fresh_plan_takes_the_place_of_a_night_stopped_by_a_fault(night):
+    begin(plan("M81"), night)
+    schedule.mark_id(schedule.load()["steps"][0]["id"], status="failed", finished=time.time())
+    nightorder.start(plan("M51"), "a chat", now=time.time() + 120, launch=night["launch"])
+    assert [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"] == ["Setup", "M51", "Night's end"]
+
+
 # From a chat
 
 def ask(name, link="abc", /, **arguments):

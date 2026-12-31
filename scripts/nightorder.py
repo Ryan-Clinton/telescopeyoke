@@ -229,7 +229,17 @@ def current(now=None):
     except OSError:
         going = False
     # The runner takes a moment to come up; one long gone (stopped for hands, a restart) is no night running.
-    return kept if going or (now or time.time()) - kept["started"] < 60 else None
+    return kept if going or (now or time.time()) - (kept.get("resumed") or kept["started"]) < 60 else None
+
+
+def halted(now=None):
+    """The night this started whose schedule has stopped for a person's hands with steps still to come, or None. resume() goes on
+    with it, as an agent at the computer does with ./ty schedule run; start() puts another plan in its place."""
+    import schedule
+    kept = records.read(RUNNING, empty=None) or {}
+    if not kept or current(now) or schedule.night_ended_since(kept["started"]):
+        return None
+    return kept if any(s["status"] in OPEN for s in schedule.load()["steps"]) else None
 
 
 def away(name, *words, kind="finite"):
@@ -267,7 +277,7 @@ def start(number, by="this computer", now=None, launch=None):
             refuse("Another plan is running tonight: change it, or stop it first.", "NIGHT_RUNNING")
         need_arming()
         plan = kept_plan(number, now)
-        if any(s["status"] in OPEN for s in schedule.load()["steps"]):
+        if any(s["status"] in OPEN for s in schedule.load()["steps"]) and not halted(now):
             refuse("The schedule already has steps of its own tonight, made at the telescope's computer. They are left as they are.",
                    "NIGHT_RUNNING")
         held = using()
@@ -322,15 +332,37 @@ def pause(by="this computer", now=None):
     return dict(state(now), said=said)
 
 
-def resume(by="this computer", now=None):
+def resume(by="this computer", now=None, launch=None):
     import schedule
     now = now or time.time()
+    if not current(now) and halted(now):
+        return go_on(by, now, launch)
     if not current(now):
         refuse("No night started this way is running.")
     need_arming()
     said = schedule.resume()
     tell(f"The night was resumed by {by}.")
     return dict(state(now), said=said)
+
+
+def go_on(by, now, launch=None):
+    """A night stopped by a fault, its cause put right: the step that failed goes again for what it is still owed, then the rest."""
+    import schedule
+    with records.locked(RUNNING):
+        need_arming()
+        held = using()
+        if held:
+            refuse(f"{held} is still using the telescope: resume when it has ended, or stop it first.", "MOUNT_IN_USE")
+        on, steps_ = records.read(RUNNING), schedule.load()["steps"]
+        failed = [s for s in steps_ if s["status"] == "failed" and (s.get("finished") or 0) >= on["started"]]
+        first = next((i for i, s in enumerate(steps_) if s["status"] == "queued"), len(steps_))
+        again = failed[-1] if failed and steps_.index(failed[-1]) == first - 1 else None
+        if again:
+            schedule._requeue(again, first, f"the night was resumed by {by}")
+        records.write(RUNNING, dict(on, resumed=now))
+        (launch or away)("schedule", "schedule", "run")
+    tell(f"The night was resumed by {by}" + (f", {again['label']} first." if again else "."))
+    return dict(state(now), said="going on" + (f", with {again['label']} again first" if again else ""))
 
 
 def stop(by="this computer", launch=None):
@@ -359,11 +391,13 @@ def tell(words):
 def state(now=None):
     import schedule
     now = now or time.time()
-    why, on = unarmed(now), current(now)
+    why, stopped = unarmed(now), halted(now)
+    on = current(now) or stopped
     kept = {} if why else records.read(ARMED, {})
     return {"armed": why is None, "why_not": why, "camera_armed": unarmed(now, moving=False) is None,
             "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept else None,
             "running": on and {"plan": on["plan"], "by": on["by"], "paused": bool(schedule.load().get("paused")),
+                               **({"stopped": "a fault needed hands (get_task schedule says which): put it right, then resume"} if stopped else {}),
                                "steps": [{"what": s["label"], "minutes": s["minutes"], "status": s["status"],
                                           **({"why": s["why"]} if s.get("why") else {})}
                                          for s in schedule.load()["steps"]
