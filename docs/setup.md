@@ -396,8 +396,8 @@ Python included (its y/n question has not been seen answered). The rest of this 
    Mounts, cameras, focusers and filter wheels with an ASCOM driver: install [ASCOM Remote](https://github.com/ASCOMInitiative/ASCOMRemote),
    which answers for them on this computer, and choose alpaca with its address in Settings (tried on ASCOM's simulator only: [Mounts](mounts.md)).
    **Guiding** is PHD2's, from <https://openphdguiding.org/downloads/>, with your own profile in it. Turn on Tools > Enable Server once.
-   TelescopeYoke starts PHD2 when a guided run needs it; with more than one profile, say in Settings which is this telescope's. Written on
-   31 December 2026 and not yet tried on Windows.
+   TelescopeYoke starts PHD2 when a guided run needs it; with more than one profile, say in Settings which is this telescope's. Tried on
+   Windows on PHD2's own simulator only (31 December 2026).
    **Rain warnings** (UK): `.\install.ps1 -Weather`. First tried that evening: the libraries went in and one would not load, as a clean Windows has not got Microsoft's Visual C++ runtime. It now fetches that from Microsoft first (Windows asks), and with it the rain watch, the airports and the nowcast answered there the same evening ("Rain and cloud" above).
 5. **Plate solver.** Install ASTAP's command-line program, `astap_cli.exe`,
    and the D20 star database, both into `C:\Program Files\astap`. To keep

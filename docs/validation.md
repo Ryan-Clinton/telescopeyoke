@@ -216,6 +216,14 @@ On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of
 The setup was left out of it, as that pretend rig has no motor focuser, and the guard's looks were called with the clock put forward, not waited for. It does
 not show a real restart, or a mount that lost its power with the computer: that one is not gone on with.
 
+### 31 December 2026: PHD2 and the guard's timer on Windows
+
+The same clean Windows 11, no telescope. `.\ty phd2 sim` started PHD2 2.6.14 on its own simulator, calibrated and guided (57 s), gave figures for a 20 s
+frame (16 frames, RMS 0.88"), dithered and settled in 11 s, stopped for a move, guided again and ended PHD2. The first try had ended at the dither: a file lock
+that only Unix has. `.\ty schedule guard --install` had been refused on every install whose data is in a folder of its own, Ubuntu's too; mended, the task went in,
+and one never run, turned off or deleted was each said as it was. **Not shown:** the guard's own look on Windows, as its task runs only while its owner is signed
+in and nobody was; a real camera or mount guided there.
+
 ### 31 December 2026: rain, cloud and plate solving on Windows
 
 A clean Windows 11, no telescope. `install.ps1 -Weather` first put in all its libraries and one would not load: a clean Windows has not got Microsoft's
