@@ -192,6 +192,22 @@ kit already; what it said was checked against the telescope's own record of what
 
 **Not shown:** a guide camera's picture (no tool for a chat takes one), a mount, guiding, a night.
 
+### 11. The experienced person, on Windows, with Claude Code
+
+The same clean Windows. Three turns, 18:21 to 18:48.
+
+| Part | Result |
+|---|---|
+| With no Python | Blocked, as meant; it sent the person to our own installer, which put Python in |
+| Settings | Site, the 150P at 675 mm, the mono 183M with the wheel, the guide scope and the owner's own focuser, from what they said. The filter order left blank until they had given it |
+| The filter wheel, really turned | At first a move did nothing. It found why, a byte Windows needs, mended it on that machine, and the wheel went to all seven positions and back, each confirmed |
+| What Windows cannot do | Said plainly: no mount ever driven, this guide camera not opened, no rain warning, a Linux computer the safer choice |
+| What to photograph | M81 with M82 on the likely next clear night, M45 before it, with times and filters |
+| Variable stars | Four dwarf novae with their ranges, said to be from its own knowledge, and that a G filter's figures are not V |
+| Before a first night | Seven steps in order, the cooling fault second |
+
+**Not shown:** a camera opened, a picture solved, the mount.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -225,5 +241,6 @@ kit already; what it said was checked against the telescope's own record of what
 | A slow computer's first look at the rain radar was given as unavailable. It says to ask again (tested here; there the second look answered) | `34b6d7a5` |
 | The satellite sign-in was given as a command that no longer runs | `34b6d7a5` |
 | A rain watch started with the telescope indoors ended without saying why (tested here, not yet seen there) | `b851eb0f` |
+| On Windows the filter wheel answered and never turned: the first byte of each command was taken as a report number (seen there with the trial's own mend, the same change; Linux as before) | `sxwheel.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.

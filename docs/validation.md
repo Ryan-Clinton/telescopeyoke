@@ -216,6 +216,12 @@ On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of
 The setup was left out of it, as that pretend rig has no motor focuser, and the guard's looks were called with the clock put forward, not waited for. It does
 not show a real restart, or a mount that lost its power with the computer: that one is not gone on with.
 
+### 31 December 2026: the filter wheel turned on Windows
+
+A clean Windows 11 with the real Starlight Xpress wheel, indoors. A status had answered and a move did nothing; with the report number Windows' HID library
+wants in front of each command, `./ty sxwheel move` went to all seven positions by name and back to the first, each confirmed by the wheel.
+**Not shown:** the wheel in an imaging run there, or beside a camera. **Record:** [the set-up trials](development/set-up-trials-2026-12-31.md), run 11.
+
 ### 31 December 2026: a real telescope set up from a browser chat
 
 ChatGPT, in an ordinary chat on another computer, 17:36 to 18:04, with real kit indoors on a test computer (Ubuntu 26.04, the newest KStars): the 183M, the

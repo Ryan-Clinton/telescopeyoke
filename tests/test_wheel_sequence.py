@@ -69,3 +69,19 @@ def test_filters_change_in_sequence_through_the_real_wheel_code(monkeypatch, tmp
     assert all(s[0] == s[2] for s in seen)
     assert wheel.moves == [2, 3, 4, 1]          # L to L is no move
     assert (tmp_path / "cache" / "sxwheel.lock").exists()     # one process at a time, through its claim
+
+
+def test_on_windows_the_report_number_goes_first(monkeypatch):
+    sent = []
+
+    class Device(PretendWheel):
+        def write(self, data):
+            sent.append(list(data))
+            return len(data)
+    monkeypatch.setattr(sxwheel, "_claim", lambda: None)
+    monkeypatch.setattr(sxwheel.Wheel, "_device", staticmethod(lambda hid: Device()))
+    monkeypatch.setattr(sxwheel.config, "DEMO", False)
+    for system, wanted in (("win32", [0, 0x81, 0]), ("linux", [0x81, 0])):
+        monkeypatch.setattr(sxwheel.sys, "platform", system)
+        sxwheel.Wheel.open(hid=object())._say(0x81)
+        assert sent[-1] == wanted

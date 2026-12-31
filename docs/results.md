@@ -29,6 +29,15 @@ yet found anything new.
 - **Does not show:** a real mount, a real restart, or Windows. A mount that lost its power as well is not gone on with: the phone is told.
 - **Record:** [validation](validation.md#31-december-2026-a-pretend-night-killed-part-way).
 
+## Does the filter wheel work on Windows? 31 December 2026
+
+- **Evidence:** instrument characterisation, indoors.
+- **Question:** does the Starlight Xpress wheel turn from TelescopeYoke on Windows, as it does on Ubuntu?
+- **Done with:** the real wheel on a clean Windows 11, `sxwheel.py`.
+- **Result:** not at first: it answered and never turned. With one byte added that Windows needs, all seven positions by name, each confirmed.
+- **Does not show:** an imaging run with filters there.
+- **Record:** [validation](validation.md#31-december-2026-the-filter-wheel-turned-on-windows).
+
 ## Can an ordinary chat set up a real telescope? Indoors, 31 December 2026
 
 - **Evidence:** controlled software validation, with real kit and no sky; the owner was played by us.

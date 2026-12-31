@@ -125,6 +125,22 @@ def _claim(wait=BUSY_WAIT, sleep=time.sleep, clock=time.monotonic):
             sleep(POLL)
 
 
+class Numbered:
+    """The wheel's device as Windows wants it written to: the report number first, 0 as this wheel has none. Without it the first
+    byte of a command was taken for the number: a status still answered, and a move did nothing (31 December 2026)."""
+    def __init__(self, device):
+        self.device = device
+
+    def write(self, data):
+        return self.device.write([0, *data])
+
+    def read(self, size, ms):
+        return self.device.read(size, ms)
+
+    def close(self):
+        self.device.close()
+
+
 class Wheel:
     def __init__(self, device, claim=None):
         self.device = device
@@ -145,7 +161,8 @@ class Wheel:
         hid = hid or _hid()
         claim = _claim()
         try:
-            return cls(cls._device(hid), claim)
+            device = cls._device(hid)
+            return cls(Numbered(device) if sys.platform == "win32" else device, claim)
         except BaseException:
             claim.close()
             raise
@@ -202,7 +219,7 @@ class Wheel:
 
     def _say(self, a, b=0):
         """Two bytes out, and the wheel's (current, total) back. Written
-        as INDI writes them, with no report number in front."""
+        as INDI writes them, with no report number in front (Windows: Numbered)."""
         if self.device.write([a, b]) < 0:
             raise WheelError("the filter wheel would not take a command")
         reply = self.device.read(2, READ_MS)
