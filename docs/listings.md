@@ -14,12 +14,13 @@ it, and how far it is proven:
 
 | Page | For | Proven |
 |---|---|---|
-| [Home page](https://ryanclinton.uk/projects/telescopeyoke/) | anyone | links to the three below near the top |
+| [Home page](https://ryanclinton.uk/projects/telescopeyoke/) | anyone | links to those below |
+| [Operate it by conversation](https://ryanclinton.uk/projects/telescopeyoke/operate-by-conversation/) | someone who wants to run a telescope from an ordinary Claude or ChatGPT chat | whole nights by real chats on a simulated telescope; a real one can only be asked |
 | [NINA and PHD2 night analysis](https://ryanclinton.uk/projects/telescopeyoke/nina-phd2-night-analysis/) | someone whose nights NINA (or SGP, APT, Ekos) and PHD2 already run | the companion's full report on another observatory's published NINA 3.2 and PHD2 night (read offline); never yet live beside anyone else's observatory |
 | [SynScan automation](https://ryanclinton.uk/projects/telescopeyoke/synscan-automation/) | someone with a Sky-Watcher SynScan mount | one EQ3 Pro, through its handset, the Wi-Fi adapter and an EQDIR lead |
 | [ASCOM Alpaca](https://ryanclinton.uk/projects/telescopeyoke/ascom-alpaca/) | someone with ASCOM drivers | ASCOM's own simulator only; no real device |
 
-**All four are published and live** on ryanclinton.uk, TelescopeYoke's
+**All five are published and live** on ryanclinton.uk, TelescopeYoke's
 only public home (7 December 2026: the copies GitHub Pages served from
 `docs/` were switched off). Publishing them, and the site's own upkeep (its
 sitemap, indexing, Search Console), is done with the rest of the author's
@@ -27,13 +28,14 @@ site, not in this repository.
 
 ## GitHub
 
-The repository's description names the SynScan observatory, the established
-programs it works with (KStars/Ekos, INDI, PHD2, Siril) and the read-only
-companion for NINA and PHD2 nights. Its 20 topics include
+The repository's description leads with operating the telescope through
+conversation (a coding agent on real nights, an ordinary chat on a simulated
+telescope so far) and names the SynScan mounts and the established programs it
+works with (KStars/Ekos, INDI, PHD2, Siril). Its 20 topics include
 `astrophotography`, `synscan`, `skywatcher`, `eq3`, `telescope-mount`,
 `plate-solving`, `observatory-automation`, `astronomy-software`, `indi`,
 `nina`, `phd2`, `ascom-alpaca`, `autoguiding`, `claude-code` and
-`model-context-protocol` (the MCP server is read-only). EQ5, HEQ5 and EQ6
+`model-context-protocol` (read-only on a real telescope). EQ5, HEQ5 and EQ6
 are not topics: nobody has tried them. `python`, `linux` and `windows` are
 left out: GitHub shows the language, and the README the systems.
 
