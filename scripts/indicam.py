@@ -1596,7 +1596,11 @@ def night(args):
                 kept.update(at=now, sensor_c=rig.sensor() if state != "ended" else kept.get("sensor_c"), **more)
                 records.write(NIGHT_FILE, kept)
         controls(rig.client, rig.cam, args.gain, args.offset, args.speed)
-        hold(rig, clocked, note, begin, lambda: bool(ekos.ours()), lambda: ekos.stop(anyone=True))
+        try:
+            hold(rig, clocked, note, begin, lambda: bool(ekos.ours()), lambda: ekos.stop(anyone=True))
+        except SystemExit:
+            if not kept.get("warmed"):      # told to end and warmed is how a good night ends, not a failure
+                raise
 
 
 def look():

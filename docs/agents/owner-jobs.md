@@ -123,9 +123,9 @@ repository without the owner's word.
 
 | Step | Session | Next |
 |---|---|---|
-| 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure and C9 passed 30 December; next C12, then a night |
+| 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure and C9 passed 30 December, and C12 but for `./ty readiness` looked at while it is held; next a night |
 | 2. The mount's limits | "Ekos Capture migration and camera ownership" | written and passed on simulators, both in INDI's own telescope class ([what it does](../development/offering-to-indi.md#the-mounts-limits)); next C11 on the mount, no stars needed |
-| 3. Ekos Capture | the same | written, and passed on simulators ([what it showed](../roadmap.md#ekos-capture-on-simulators)); next C12 indoors, then S12 in clear gaps |
+| 3. Ekos Capture | the same | written, and passed on simulators ([what it showed](../roadmap.md#ekos-capture-on-simulators)); darks through Ekos passed on the cold camera (C12, 30 December); next S12 in clear gaps |
 | 4. Ekos Scheduler | "Ekos Scheduler migration" | waits for 1 to 3, then S10, with PHD2 and Auto star set in the rig's KStars profile first. Its [lost-device change for KStars](../development/offering-to-kstars.md#where-each-piece-stands) waits for the owner's own try and their word |
 | 5. A whole night on it, then our code for each goes | "Ekos-sky-test" the night; each step's session its own code | waits for 1 to 4 |
 

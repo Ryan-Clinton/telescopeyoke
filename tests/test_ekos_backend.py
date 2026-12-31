@@ -102,3 +102,27 @@ def test_the_hold_cools_a_camera_that_came_back_opens_a_kstars_that_ended_and_al
                      lambda: opened.append(1), lambda: rig.looks != 7, lambda: sys.exit("KStars would not close"), over)
     assert rig.did == ["cool", "cool", "warm", "let go"] and len(opened) == 2
     assert states == [("cooling",), ("ready",), ("the camera is away",), ("cooling",), ("ready",), ("warming",), ("ended", True)]
+
+
+@pytest.mark.parametrize("warmed", [True, False])
+def test_a_night_told_to_end_is_a_failure_only_if_it_was_not_warmed(monkeypatch, tmp_path, warmed):
+    import types
+    import ekoscold
+    import keeper
+    monkeypatch.setattr(indicam, "NIGHT_FILE", tmp_path / "night.json")
+    monkeypatch.setattr(keeper, "running", lambda: False)
+    monkeypatch.setattr(indicam, "watched", lambda: True)
+    monkeypatch.setattr(indicam, "controls", lambda *a: None)
+    monkeypatch.setattr(indicam.signal, "signal", lambda *a: None)
+    monkeypatch.setattr(ekoscold, "Rig", lambda *a: types.SimpleNamespace(client=None, cam="cam", sensor=lambda: 22.5))
+
+    def told_to_end(rig, say, note, *rest):
+        note("ended", warmed=warmed)
+        raise SystemExit(143)
+    monkeypatch.setattr(indicam, "hold", told_to_end)
+    args = types.SimpleNamespace(target=-5, gain=800, offset=50, speed=3)
+    if warmed:
+        indicam.night(args)
+    else:
+        with pytest.raises(SystemExit):
+            indicam.night(args)

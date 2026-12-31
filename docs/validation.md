@@ -195,6 +195,12 @@ The experiments listed when most of the code had met only a simulated sky.
 
 ## Night by night, newest first
 
+### 30 December 2026: the cooled camera held on Ekos for 75 minutes, darks and all
+
+Indoors, cap on, 22:44 to midnight, once; driver 2.23, KStars 3.8.6 as released, `./ty indicam night`. The 183M went from 25 to -5 °C in 33 minutes, `./ty calibrate dark` took five 60 s darks
+through Ekos (the sensor -5.4 to -4.9 °C, two frames left out by our rule), and `night-end` closed Ekos and warmed it from -4.6 to 22.5 °C in 29 minutes, the cooler off. The darks' headers hold the gain, offset, readout speed and set temperature
+they are matched by. **Not shown:** `./ty readiness` calling the camera ready meanwhile (not looked at), a night's length, stars. Record: `183m/calibration/dark-60s-g800-o50-b1-s3-t-5-v2.fits`, [C12](development/ekos-sky-test.md).
+
 ### The evening of 29 December 2026: `./ty emergency-park` on the real mount, four times
 
 On the owner's word "rain", with the tube away from home: 17:35:38 to 17:36:03, 18:44:03 to 18:44:34, 20:06, and 23:19:46 to 23:19:52, parked at home each time.

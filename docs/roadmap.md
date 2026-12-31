@@ -41,7 +41,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    starts by itself after a power cut: three starts of three were gentle, down to -5 °C and back (29 December). Two hours cold, with Ekos opened and closed half way, came next: every frame arrived, but the first was 0.1 °C outside the limit, so it is not a pass.
    The camera's USB lead, pulled and put back by hand while warm, passed. Then Ekos itself took the pictures for two hours: all 120 arrived, the sensor within 0.4 °C of -5 °C
    at each, though 0.6 °C out at times between and just after them. Not a full pass: the frames did not say their readout speed or set temperature, which darks are matched by ("What the frames say", below). The driver writes both from version 2.14, and the first real frames have them; every frame of a full run is C9's to show.
-   Ekos's Scheduler with the camera lost part way passed on 30 December (C9 in [the outstanding tests](development/ekos-sky-test.md)). Next is a whole evening indoors (C12), then a night.
+   Ekos's Scheduler with the camera lost part way passed on 30 December (C9 in [the outstanding tests](development/ekos-sky-test.md)). So did 75 minutes held cold on Ekos, with darks taken and a slow warm-up (C12, the same night; `./ty readiness` was not looked at). Next is a night.
 2. *The mount's limits, beside it*: the gaps in the table below, on simulators first. What any mount needs goes to INDI
    or Ekos; what is this observatory's own stays here.
 3. *Ekos Capture*, developed on simulators now and not waiting for 1; only switching the night over waits. A pretend night
