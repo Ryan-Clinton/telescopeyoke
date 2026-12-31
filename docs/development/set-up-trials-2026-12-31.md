@@ -27,6 +27,25 @@ KStars 3.8.6 and INDI 2.2.6, a profile in use and an old one, an SX wheel, an Al
 
 **Not shown:** a frame from any camera, the guide camera, the focuser, the mount.
 
+### 2. The same person, with Codex
+
+The same system and the same words. Three turns, 05:34 to 05:50, then a restart and Claude Code taking over.
+
+| Part | Result |
+|---|---|
+| What their software knows | The same found, unasked, with both serial adapters called unidentified |
+| Software | `install.sh` alone, KStars, INDI and Ekos unchanged |
+| Weather | Forecasts, seeing, airports and rain radar, for the real place |
+| Filter wheel | Each of 7 places, put back where it was |
+| Plate solver | The same frame in 0.9 s, given M33 to look near |
+| Window | Opened and looked at. Closing it is where it found the fault with the stop, below |
+| Their galaxies | In their own list |
+| Kept | The same before and after a restart |
+| To another agent | Claude said what was done, what was not, and asked for the telescope, camera, filters and height to be confirmed. It saw for itself that the driver's name was the old one |
+| Their Ekos at the end | As in the first run |
+
+**Not shown:** as in the first run. It left the skyline out, and recorded the home-made focuser as the project's until it was put right.
+
 ## Faults found, each mended, and tried again on that system unless it says not
 
 | Fault | Mended in |
