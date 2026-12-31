@@ -73,14 +73,14 @@ its sky and its last guiding on 30 December, and gave the right figures with the
 ### Where it is going
 
 Not promised, and in this order: the rows above that say "not yet"; a night with no agent on the real telescope, started
-at the laptop; then a chat allowed to start one ([the design](development/night-from-a-chat.md)). No night is booked for it. A public
-relay anyone could sign up to is not being built.
+at the laptop; then a chat allowed to start one ([the design](development/night-from-a-chat.md)). No night is booked for it. Apart from it,
+a public connector that [only reads](development/public-directories.md) is built and not yet open.
 
 ## Can I use it now?
 
 | You want to | Today |
 |---|---|
-| Ask the author's relay to carry your telescope's chat | not open: nobody else can sign up, and keys are added by hand |
+| Ask the author's relay to carry your telescope's chat | not open yet. It is built, for asking only: `./ty chatlink join` will be all it takes |
 | Use your own relay | possible: [one file and a web server](#running-a-relay). Only the author's has been run |
 | Have an AI run a real night | yes, by a [coding agent](../README.md#with-an-ai-agent) on the laptop: most of the author's nights |
 | Try the demo with no chat at all | yes: [Quick start](../README.md#quick-start) |
@@ -147,7 +147,7 @@ Claude or ChatGPT ──HTTPS, OAuth──▶ relay.py ◀──HTTPS, dialled o
 - **The code is the sign-in.** It is made at the telescope, works once and for
   ten minutes, and says which telescope. The relay is given only its digest.
 - **The relay knows many telescopes** and sends a question to the one its token
-  belongs to. It keeps no answers, only each rig's list of tools.
+  belongs to. It keeps no answers, only each chat's list of tools.
 - **What a chat may do is decided at the telescope**, not at the relay. On a real one only the tools named in
   `chatlink.READS` and the reading ones in `chattools.py` are let out, and in that process `Mount.may_move` refuses whatever
   calls it.
@@ -162,4 +162,4 @@ passing through it. They could not move a real telescope.
 
 `scripts/relay.py` is one file with no dependencies. Its systemd unit and nginx
 configuration are in `scripts/relay-server/`. `relay.py --db FILE add NAME`
-prints a new rig's key once; `list` and `remove RIG` are the rest.
+prints a new rig's key once; `list` and `remove RIG` do what they say. `open` lets any telescope get its own key (`close` ends that).

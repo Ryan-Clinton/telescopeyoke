@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "telescopeyoke": {
+      "type": "streamable-http",
+      "url": "https://relay.ryanclinton.uk/read",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://relay.ryanclinton.uk/oauth/authorize",
+            "tokenUrl": "https://relay.ryanclinton.uk/oauth/token",
+            "registrationUrl": "https://relay.ryanclinton.uk/oauth/register",
+            "resource": "https://relay.ryanclinton.uk/read",
+            "defaultScopes": [
+              "telescope.read"
+            ],
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

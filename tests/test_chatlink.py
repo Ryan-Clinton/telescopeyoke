@@ -568,11 +568,22 @@ def test_a_public_answer_does_not_say_where_the_telescope_is(monkeypatch, log):
     assert "idle" in said and "ann" not in said and "ty " not in said
 
 
-def test_a_public_refusal_is_in_words_and_values_are_checked(log):
+def test_a_public_refusal_is_in_words_and_values_are_checked(log, monkeypatch):
     got = at_the_public_door("get_target", name="No Such Thing")
     assert got["result"]["isError"] and "No Such Thing" in text(got) and "schema_version" not in text(got)
     assert at_the_public_door("get_target")["result"]["isError"] and at_the_public_door("list_targets", limit=500)["result"]["isError"]
     assert at_the_public_door("get_status", run="rm")["result"]["isError"]
+    monkeypatch.setattr(chattools, "answered", lambda *_, **__: chattools.refuse('Traceback (most recent call last):\n  File "x.py", line 1'))
+    assert "Traceback" not in text(at_the_public_door("get_night_results")) and "get_night_results failed" in text(at_the_public_door("get_night_results"))
+
+
+def test_what_is_missing_is_an_answer(monkeypatch, log):
+    said = {"ok": False, "errors": [{"code": "NOT_READY", "message": "x"}], "data": {"ready": {"camera": False}, "components": {
+        "camera": [{"status": "ok", "message": "fine"}, {"status": "fail", "message": "no camera found"}]}}}
+    monkeypatch.setattr(chattools.subprocess, "run", lambda *_, **__: type("Done", (), {"stdout": json.dumps(said), "stderr": ""})())
+    monkeypatch.setattr(mcp_server.agent, "status", lambda: {"camera": {"state": "disconnected"}})
+    got = at_the_public_door("check_equipment")
+    assert not got["result"]["isError"] and json.loads(text(got))["wrong"] == {"camera": ["no camera found"]}
 
 
 def test_joining_and_leaving(site, monkeypatch, tmp_path, log):

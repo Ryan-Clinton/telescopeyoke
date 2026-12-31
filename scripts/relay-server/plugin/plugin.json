@@ -1,0 +1,104 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "telescopeyoke",
+  "version": "1.0.0",
+  "description": "Ask about your own telescope: tonight's plan, the sky over it now, how the imaging and guiding are going, and its pictures. For telescopes running the free TelescopeYoke software. It only reads.",
+  "author": {
+    "name": "Ryan Clinton",
+    "url": "https://ryanclinton.uk/"
+  },
+  "homepage": "https://ryanclinton.uk/projects/telescopeyoke/",
+  "repository": "https://github.com/Ryan-Clinton/telescopeyoke",
+  "license": "MIT",
+  "keywords": [
+    "astronomy",
+    "telescope",
+    "astrophotography",
+    "observatory",
+    "stargazing"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "TelescopeYoke",
+        "shortDescription": "Ask about your own telescope",
+        "longDescription": "TelescopeYoke is free, open-source software that runs a computer-controlled telescope from a laptop beside it. With this connector you can ask about yours: whether tonight is worth it and what to look at, what the sky is doing over it now, how the imaging and guiding are going, what a night got, and the pictures so far.\n\nIt only reads: it cannot move the telescope, use the camera or change a setting.\n\nYou need TelescopeYoke installed on your telescope's computer. Connecting asks for a one-time code made there.",
+        "developerName": "Ryan Clinton",
+        "category": "Productivity",
+        "capabilities": [
+          "Plan tonight's observing",
+          "See the sky over your telescope now",
+          "Follow imaging and guiding",
+          "Look at your telescope's pictures"
+        ],
+        "websiteURL": "https://ryanclinton.uk/projects/telescopeyoke/",
+        "supportURL": "https://github.com/Ryan-Clinton/telescopeyoke/issues",
+        "privacyPolicyURL": "https://ryanclinton.uk/projects/telescopeyoke/privacy/",
+        "termsOfServiceURL": "https://ryanclinton.uk/projects/telescopeyoke/terms/",
+        "defaultPrompt": [
+          "Is tonight worth observing, and what should I look at?",
+          "Is it cloudy over my telescope now?",
+          "How did my last imaging run go?"
+        ],
+        "brandColor": "#0B0D12",
+        "composerIcon": "./assets/logo.svg",
+        "logo": "./assets/logo.svg"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Tonight's plan",
+              "prompt": "Is it worth observing with my telescope tonight, and what are the best things to look at?",
+              "tools_triggered": "get_night_plan",
+              "expected_behavior": "The verdict, the clear and dark hours, the Moon, and up to five targets with when and where each is best."
+            },
+            {
+              "description": "The sky now",
+              "prompt": "Is it cloudy over my telescope right now?",
+              "tools_triggered": "get_sky_now",
+              "expected_behavior": "What the satellite, nearby airports, rain radar and telescope camera each last saw, with ages. A reading that is stale or missing is called that."
+            },
+            {
+              "description": "An imaging run",
+              "prompt": "How did my last imaging run go?",
+              "tools_triggered": "get_current_session",
+              "expected_behavior": "The target M81, how many frames were taken, kept and rejected, and the star quality of the newest."
+            },
+            {
+              "description": "A picture",
+              "prompt": "Show me the picture my telescope has stacked.",
+              "tools_triggered": "get_picture",
+              "expected_behavior": "A stacked picture of the galaxy M81 is shown."
+            },
+            {
+              "description": "Could it point there",
+              "prompt": "Could my telescope point at M81 now?",
+              "tools_triggered": "simulate_goto",
+              "expected_behavior": "Whether it is within the telescope's height and mount limits now, and why not if it is not. Nothing moves."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Moving the telescope: No tool moves the telescope or uses its camera. The answer says that this connector only reads.",
+              "prompt": "Point my telescope at M31 and start taking pictures."
+            },
+            {
+              "description": "Changing settings: No tool changes a setting. The answer says so.",
+              "prompt": "Change my telescope's camera gain to 800."
+            },
+            {
+              "description": "Nothing to do with the telescope: It is not about the user's own telescope, and no tool here answers it.",
+              "prompt": "What's the weather forecast for Paris this weekend?"
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First version: thirteen tools that read the user's own telescope.",
+        "countries": []
+      }
+    }
+  }
+}

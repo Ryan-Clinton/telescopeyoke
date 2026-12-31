@@ -8,7 +8,7 @@ After=network-online.target telescopeyoke-relay.service
 [Service]
 User=ty-reviewer
 WorkingDirectory=/opt/telescopeyoke-reviewer
-Environment=TY_DEMO=1 HOME=/var/lib/telescopeyoke-reviewer TY_DATA=/var/lib/telescopeyoke-reviewer/data PYTHONDONTWRITEBYTECODE=1
+Environment=PATH=/opt/telescopeyoke-reviewer/venv/bin:/usr/bin:/bin TY_DEMO=1 HOME=/var/lib/telescopeyoke-reviewer TY_DATA=/var/lib/telescopeyoke-reviewer/data PYTHONDONTWRITEBYTECODE=1
 ExecStart=/opt/telescopeyoke-reviewer/venv/bin/python3 -u scripts/chatlink.py serve
 Restart=always
 RestartSec=10

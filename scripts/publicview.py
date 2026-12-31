@@ -127,7 +127,9 @@ def call(name, given):
     result = interface.run(name, lambda: (HOW.get(name) or _plain(name))(checked(name, given)))
     if not result["ok"]:
         said = " ".join(filter(None, (clean(e.get(k), place()) for e in result["errors"] for k in ("message", "advice"))))
-        return {"content": [{"type": "text", "text": said or "There is no answer, and no reason was given."}], "isError": True}
+        if not said or "Traceback" in said or 'File "' in said:      # a fault in the program: for its own computer, not a stranger's chat
+            said = f"{name} failed on the telescope's computer. The rest can still be asked for."
+        return {"content": [{"type": "text", "text": said}], "isError": True}
     data = result["data"]
     image = data.pop("_image", None)
     data = clean(data, place())

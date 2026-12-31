@@ -369,8 +369,8 @@ Later, if people ask for them:
 - Raspberry Pi or other small computer strapped to the telescope.
 - Controls on the web page, behind a login.
 - Other people's rigs joining a relay by themselves, from the Welcome screen. A chat asking a real telescope is built and used
-  ([how](chat.md)); keys are still added by hand, and no public relay is planned. What one would need, to be listed in
-  Claude's and ChatGPT's directories: [looked into](development/public-directories.md).
+  ([how](chat.md)); the public, reading-only way in is built and closed: a telescope will get its own key with
+  `./ty chatlink join`. Next: opened, then submitted to [Claude's and ChatGPT's directories](development/public-directories.md).
 - A whole night on a **real** telescope begun from an ordinary chat, no coding agent running ([the design](development/night-from-a-chat.md), agreed 30
   December 2026): built, and done whole from Claude and ChatGPT in a browser on the pretend telescope
   ([31 December](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). On a real telescope it stays switched off; what it
@@ -397,7 +397,7 @@ Given cold to a fresh Claude Code in a clean container on 30 December 2026, it r
 | Step | Waits for |
 |---|---|
 | The same indoors with a real telescope and a screen, on a clean computer: an Ekos owner first, whose KStars must be as it was afterwards ([the plan](development/set-up-on-real-kit.md)) | the owner's kit free; for the Ekos owner, a kept system with KStars set up; for Windows, its clean system |
-| Asking about the telescope from an ordinary AI chat ([`./ty chatlink`](chat.md)), offered in the services list and on the Welcome screen | a new person being able to get their rig's key by themselves (today it is added by hand on the relay). Real Claude and ChatGPT chats have used it since 30 December |
+| Asking about the telescope from an ordinary AI chat ([`./ty chatlink`](chat.md)), offered in the services list and on the Welcome screen | the public relay being opened (a telescope can then get its own key: `./ty chatlink join`). Real Claude and ChatGPT chats have used it since 30 December |
 | Someone else's telescope | someone willing; offered to the public only after the two above and the move to Ekos |
 | Ekos the one place their equipment is kept: its telescope, camera, filters and skyline used as they stand there, not copied into `config.toml` (today they are read, offered, and a difference is said) | the [move to Ekos](#handing-work-to-established-software) |
 | Ekos profiles made or chosen for them, and the checks that still ask for a SynScan handset or Altair's library asking INDI instead | the [move to Ekos](#handing-work-to-established-software): written before, it would be written twice |

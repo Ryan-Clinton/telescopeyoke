@@ -200,6 +200,16 @@ def finish(a):
             *(["--on", host] if host else [])]
 
 
+def equipment(a):
+    """doctor.py's checks, whether or not all is ready: what is missing is the answer, not a failure to answer."""
+    done = subprocess.run([str(config.ROOT / "ty"), "doctor", "--offline", "--skip-handset", "--json"], cwd=config.ROOT, capture_output=True,
+                          text=True, timeout=ANSWER_S, stdin=subprocess.DEVNULL)
+    try:
+        return json.loads(done.stdout)["data"]
+    except (ValueError, KeyError):
+        refuse(f"The equipment could not be checked: {done.stderr.strip()[-300:]}", "INTERNAL_ERROR")
+
+
 def shown(path):
     from PIL import Image
     if not path.exists():
@@ -277,7 +287,7 @@ TOOLS = {
                            "Start here with someone new.", {}, [], ["onboard", "--json"], "answer"),
     "find_equipment": ("read", "The mount, camera and other devices plugged in now, and what each is known to be. The pretend telescope's own parts are not on USB: check_equipment has them.", {}, [], ["newhardware", "--json"], "answer"),
     "check_equipment": ("read", "Whether each part answers and what is wrong with it: camera, mount lead, solver, star database.", {}, [],
-                        ["doctor", "--offline", "--skip-handset", "--json"], "answer"),
+                        equipment, "here"),
     "check_software": ("read", "The programs TelescopeYoke uses and which are missing. The person installs them at the computer: ./install.sh.",
                        {}, [], ["software", "--json"], "answer"),
     "check_services": ("read", "Weather, satellite, phone and other outside services: which are set up. The person types keys at the computer: ./ty services connect.",

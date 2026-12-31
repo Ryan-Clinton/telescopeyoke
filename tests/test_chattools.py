@@ -64,7 +64,7 @@ def test_every_command_is_the_projects_own_and_reaches_no_further_than_its_level
 
 def test_every_command_of_the_project_is_reached_or_has_its_reason():
     reached = {(policy.ty_script(its) or "agent.py") for _, its in commands()} | {
-        policy.ty_script(c) for _, c in chattools.SERVICES.values()} | {"seccam.py", "config.py", "jobs.py", "keeper.py"}
+        policy.ty_script(c) for _, c in chattools.SERVICES.values()} | {"seccam.py", "config.py", "jobs.py", "keeper.py", "doctor.py"}
     excused = {f"{n}.py" for which in chattools.WHY_NOT.values() for n in which.split()}
     # Every script that can be run, not only those policy.py lists: picture.py, which makes the finished pictures, was in neither.
     runnable = {p.name for p in config.SRC.glob("*.py") if "__main__" in p.read_text(encoding="utf-8")}

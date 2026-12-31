@@ -57,6 +57,9 @@ A chat answers when spoken to: it does not wake for an alert or watch a run.
 So a night started from one has to run, stop and park by the schedule and
 the local guards alone, with the chat or the internet gone.
 
+**The public connector** is the relay's `/read`: thirteen reading tools of its own, answered by `publicview.py`, with none of the
+project's procedures or briefings ([design](../development/public-directories.md)).
+
 ## Web API
 
 Served by `serve.py` beside the status page, GET only:
