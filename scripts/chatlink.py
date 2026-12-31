@@ -301,6 +301,110 @@ def systemctl(*words):
     return subprocess.run(["systemctl", "--user", *words], capture_output=True, text=True)
 
 
+# Windows has no systemd: this user's own start-up list starts keep(), which runs the service and starts it again if it ends. No administrator is needed.
+KEEPER = config.DATA / "cache" / "chatlink-keeper"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = f"TelescopeYoke chat link{' ' + config.RIG if config.RIG else ''}"
+
+
+def supported():
+    return sys.platform in ("linux", "win32")
+
+
+def hold_keeper():
+    """The keeper's lock, held for as long as its process lives: the open file, or None where another has it."""
+    KEEPER.parent.mkdir(parents=True, exist_ok=True)
+    file = open(KEEPER.with_suffix(".lock"), "a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        file.close()
+        return None
+    return file
+
+
+def keep_running(child=None, again=10):
+    """Run the service, and start it again when it ends: the one thing systemd does for it on Linux."""
+    lock = hold_keeper()
+    if lock is None:
+        return
+    KEEPER.with_suffix(".pid").write_text(str(os.getpid()), encoding="utf-8")
+    log = KEEPER.with_suffix(".log")
+    python = Path(sys.executable).with_name("python.exe") if sys.platform == "win32" else Path(sys.executable)
+    quiet = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 0
+    while True:
+        with open(log, "ab" if log.exists() and log.stat().st_size < LOG_MOST else "wb") as said:
+            subprocess.run(child or [str(python), "-u", str(config.SRC / "chatlink.py"), "serve"], cwd=config.ROOT, stdin=subprocess.DEVNULL, stdout=said, stderr=said,
+                           creationflags=quiet)
+        time.sleep(again)
+
+
+def windows_start():
+    """Started now, and at each sign-in."""
+    import winreg
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    words = [str(pythonw), str(config.SRC / "chatlink.py"), "keep", *(f"{k}={os.environ[k]}" for k in ("TY_DATA", "TY_RIG") if os.environ.get(k))]
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+        winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(words))
+    subprocess.Popen(words, cwd=config.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+    for _ in range(20):
+        if running():
+            return ""
+        time.sleep(0.5)
+    return "it did not start in ten seconds"
+
+
+def windows_stop(for_good):
+    import winreg
+    if for_good:
+        with contextlib.suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.DeleteValue(key, RUN_NAME)
+    if running():               # only while the lock is held is the number there the keeper's
+        subprocess.run(["taskkill", "/T", "/F", "/PID", KEEPER.with_suffix(".pid").read_text(encoding="utf-8").strip()], capture_output=True)
+        for _ in range(20):
+            if not running():
+                break
+            time.sleep(0.25)
+
+
+def running():
+    if sys.platform != "win32":
+        return systemctl("is-active", SERVICE).stdout.strip() == "active"
+    lock = hold_keeper()
+    if lock:
+        lock.close()
+    return lock is None
+
+
+def service(does):
+    """start (now and at each sign-in), stop (and stay off), or again (only where it runs). What went wrong, or nothing."""
+    if sys.platform == "win32":
+        on = running()
+        if does == "stop" or on:
+            windows_stop(does == "stop")
+        return windows_start() if does == "start" or does == "again" and on else ""
+    if does == "stop":
+        systemctl("disable", "--now", SERVICE)
+    elif does == "again":
+        systemctl("try-restart", SERVICE)
+    else:
+        place = Path.home() / ".config" / "systemd" / "user" / SERVICE
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(unit(), encoding="utf-8")
+        systemctl("daemon-reload")
+        systemctl("enable", SERVICE)
+        done = systemctl("restart", SERVICE)
+        return done.stderr.strip() or "systemd refused it" if done.returncode else ""
+    return ""
+
+
 def address(url):
     url = url.rstrip("/").removesuffix("/mcp").removesuffix("/telescope")
     if not url.startswith("https://"):
@@ -334,14 +438,14 @@ def keep(kept):
 def new_key():
     kept = joined()
     keep(dict(kept, key=told(kept, "rekey")["key"]))
-    systemctl("try-restart", SERVICE)
+    service("again")
     return {"changed": True}
 
 
 def delete():
     """Off the relay for good: its records of this telescope, the key here, the permissions and the log."""
     told(joined(), "delete")
-    systemctl("disable", "--now", SERVICE)
+    service("stop")
     for path in (KEPT, LOG, PERMITTED, DONE):
         path.unlink(missing_ok=True)
     return {"deleted": True}
@@ -352,14 +456,8 @@ def turn_on(url, key):
     url = kept["url"]
     name = told(kept, "links")["name"]              # before anything is kept: the key is good
     keep(kept)
-    place = Path.home() / ".config" / "systemd" / "user" / SERVICE
-    place.parent.mkdir(parents=True, exist_ok=True)
-    place.write_text(unit(), encoding="utf-8")
-    systemctl("daemon-reload")
-    systemctl("enable", SERVICE)
-    done = systemctl("restart", SERVICE)
-    if done.returncode:
-        raise interface.Refusal("REMOTE_FAILED", f"The service did not start: {done.stderr.strip()}")
+    if why := service("start"):
+        raise interface.Refusal("REMOTE_FAILED", f"The service did not start: {why}")
     return {"rig": name, "url": url + "/mcp"}
 
 
@@ -367,10 +465,10 @@ def described():
     """For the window's Welcome screen: whether this telescope is linked, its chats, and what each may do. Never the key."""
     import nightorder
     kept = settings()
-    if sys.platform != "linux":
-        return {"joined": False, "chats": [], "not_here": "Linking a chat works on Linux only so far."}
+    if not supported():
+        return {"joined": False, "chats": [], "not_here": "Linking a chat works on Linux and Windows only."}
     armed = nightorder.state()
-    got = {"joined": bool(kept), "running": bool(kept) and systemctl("is-active", SERVICE).stdout.strip() == "active", "chats": [],
+    got = {"joined": bool(kept), "running": bool(kept) and running(), "chats": [],
            "armed": {k: armed.get(k) for k in ("armed", "armed_for_a_trial", "camera_armed", "armed_until", "why_not")}}
     if kept:
         links = told(kept, "links")
@@ -388,13 +486,22 @@ def new_code(kept):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("do", choices=("on", "off", "code", "status", "log", "revoke", "permit", "forbid", "serve", "join", "newkey", "delete"))
+    ap.add_argument("do", choices=("on", "off", "code", "status", "log", "revoke", "permit", "forbid", "serve", "keep", "join", "newkey", "delete"))
     ap.add_argument("what", nargs="?", help="on, join: the relay's address; revoke, permit, forbid: one connection's ID")
+    ap.add_argument("more", nargs="*", help=argparse.SUPPRESS)
     ap.add_argument("--name", help="join: what to call this telescope, as its own chats' list shows it")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if args.do == "serve":
         return stay()
+    if args.do == "keep":           # Windows' start-up list cannot hold an environment: it comes as words, and config.py reads it as it is imported
+        words = dict(w.split("=", 1) for w in (args.what, *args.more) if w and w.startswith(("TY_DATA=", "TY_RIG=")))
+        if any(os.environ.get(k) != v for k, v in words.items()):
+            subprocess.Popen([sys.executable, str(config.SRC / "chatlink.py"), "keep"], cwd=config.ROOT, env={**os.environ, **words})
+            return
+        return keep_running()
+    if args.more:
+        ap.error(f"what is {args.more[0]!r}?")
 
     def work():
         say = (lambda *_: None) if args.json else print
@@ -414,9 +521,9 @@ def main(argv=None):
             got = delete()
             say("Gone from the relay, with its chats' connections. The key and the log here are deleted too.")
         elif args.do == "off":
-            systemctl("disable", "--now", SERVICE)
-            got = {"on": systemctl("is-active", SERVICE).stdout.strip() == "active"}
-            say("STILL RUNNING: systemctl --user status " + SERVICE if got["on"] else
+            service("stop")
+            got = {"on": running()}
+            say("STILL RUNNING" + ("" if sys.platform == "win32" else ": systemctl --user status " + SERVICE) if got["on"] else
                 "Off: no chat can reach this telescope. (./ty chatlink revoke also ends their connections.)")
         elif args.do == "code":
             got = new_code(joined())
@@ -432,7 +539,7 @@ def main(argv=None):
                 + ("" if got["relay_told"] else " The relay was not reached: the chat's list of tools is put right when this telescope next connects."))
         elif args.do == "status":
             kept = settings()
-            got = {"joined": bool(kept), "running": systemctl("is-active", SERVICE).stdout.strip() == "active"}
+            got = {"joined": bool(kept), "running": running()}
             if kept:
                 got |= told(kept, "links")
             say("Not joined to a relay." if not kept else

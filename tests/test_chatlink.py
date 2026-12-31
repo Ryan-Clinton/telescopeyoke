@@ -659,6 +659,21 @@ def test_joining_and_leaving(site, monkeypatch, tmp_path, log):
     assert not chatlink.settings() and not site.store.all("SELECT * FROM rigs")
 
 
+def test_without_systemd_one_keeper_starts_the_service_again_when_it_ends(monkeypatch, tmp_path):
+    monkeypatch.setattr(chatlink, "KEEPER", tmp_path / "keeper")
+    starts = []
+
+    def rest(seconds):
+        starts.append(chatlink.hold_keeper())           # asked while it runs: another has it
+        if len(starts) == 2:
+            raise KeyboardInterrupt
+    monkeypatch.setattr(chatlink.time, "sleep", rest)
+    with pytest.raises(KeyboardInterrupt):
+        chatlink.keep_running(child=["sh", "-c", "echo started"])
+    assert starts == [None, None] and (tmp_path / "keeper.log").read_text() == "started\nstarted\n"
+    assert (tmp_path / "keeper.pid").read_text() == str(chatlink.os.getpid())
+
+
 def test_every_tool_has_a_title_and_all_its_hints():
     tools = mcp_server.tool_list() + mcp_server.night_tool_list() + chattools.listing(True)
     for tool in tools:

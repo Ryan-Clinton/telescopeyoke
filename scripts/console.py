@@ -1196,8 +1196,8 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused("The demo is not linked to a chat from here: docs/chat.md, \"Work the pretend telescope\".", code="DEMO_UNSUPPORTED")
         does, link = params.get("do"), params.get("chat")
         said, extra = None, {}
-        if sys.platform != "linux":
-            raise Refused("Linking a chat works on Linux only so far.")
+        if not chatlink.supported():
+            raise Refused("Linking a chat works on Linux and Windows only.")
         try:
             if does == "join" and params.get("url"):
                 said = f"Linked, as {chatlink.turn_on(str(params['url']).strip(), str(params.get('key') or ''))['rig']}."
