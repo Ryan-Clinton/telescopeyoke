@@ -17,6 +17,11 @@ Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation]
   slack in its Dec gears, mirrors slightly out of line, and the Moon and Jupiter from NASA's maps as they are at that hour. Autofocus and the bolt guide
   run as Ekos's own on INDI's simulators, guiding as PHD2's on its own. A new star can be put in the sky (`./ty simulator sky --nova 13.5`) and the real
   patrol finds it. The camera's cooler is not simulated.
+- **Dark bands beside a galaxy in the quick stacks are about a third of what they were.** Levelling the camera's rows took some of the galaxy's faint
+  outskirts for stripes. Siril's pictures never had this. A second star measured in one folder is no longer given the first one's comparison
+  stars, and a bright new star is no longer put down to the specks beside it ([what it touched](docs/validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
+- **A night's results say what went wrong** (`./ty outcome`): the camera stopping and coming back, a step that failed and was done later.
+- Siril's working files go to a storage disk when the data's own disk is short of room.
 - **`./ty guidelog` and `./ty guidegraph` read PHD2's own log.** They had read only the guider PHD2 replaced, so every night since had no answer.
 - `./ty landmark check` crashed on every use; it turns to the landmark again. `./ty restack M31/20261231-015238` and the like find the run named.
 - PHD2 started by TelescopeYoke no longer fails to start for good after a run that was killed.

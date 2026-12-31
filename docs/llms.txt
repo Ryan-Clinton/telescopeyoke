@@ -8,7 +8,7 @@ It is not a replacement for KStars/Ekos but the layer above it: TelescopeYoke ch
 
 For someone who only wants to know why a night run by NINA and PHD2 went wrong: the companion reads their frames and logs, connects to nothing, and needs no AI agent.
 
-Operating it through conversation: an ordinary Claude or ChatGPT chat in a browser, with no coding agent, has run whole nights on the simulated telescope (setup, imaging, cloud, a fault, changes of plan, parking; 31 December 2026: https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/chat.md). The night is a schedule on the telescope's computer and goes on with the chat closed. On a real telescope such a chat can only ask; not physically tested, and nobody else can join the author's relay.
+Operating it through conversation: an ordinary Claude or ChatGPT chat in a browser, with no coding agent, has run whole nights on the simulated telescope (setup, guided imaging, cloud, a fault, changes of plan, a finished picture, a hidden new star found and questioned, parking; 31 December 2026: https://github.com/Ryan-Clinton/telescopeyoke/blob/main/docs/chat.md). The night is a schedule on the telescope's computer and goes on with the chat closed. On a real telescope such a chat can only ask; not physically tested, and nobody else can join the author's relay.
 
 How an AI agent works with it: a coding agent on the computer beside the telescope runs its local commands (Claude Code and OpenAI's Codex have run real nights; Gemini and DeepSeek untried). On a real telescope the MCP server and web API only read. Code, not the agent, decides what may move.
 

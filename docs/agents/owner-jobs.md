@@ -611,15 +611,13 @@ and `./ty focus --auto` run in it (job 33).
 
 ### An ordinary chat working the telescope: what is still to be shown (from 31 December 2026)
 
-- **A picture finished by Siril from a chat**: waits for Siril on this laptop (the owner's yes to `./install.sh --pictures`), and for darks, flats
-  and a bad-pixel map made on the pretend telescope. The pretend M81 also shows no galaxy and has banding: mend that for the film.
 - **The keeper getting the camera back by itself after its USB is lost**: its retry was called off on 31 December. Waits for the kept cooler fault to be cleared on the owner's word.
 - **On the real telescope**: nothing. A chat stays reading only there, and no night is given up to try it.
 
 ### A film of a night run from an ordinary chat (from 31 December 2026)
 
-Starts only once the chat's tools (`docs/development/night-from-a-chat.md`) are built, tested through real Claude and ChatGPT chats, and the
-README, website and guides are updated (the owner's order). No real night is needed.
+Made, and **waiting for the owner to watch and approve it**: `~/telescopeyoke-logs/film/telescopeyoke-conversation.mp4` (its sources beside it,
+`./draw.sh OUT.mp4` draws it again). On their yes: YouTube, then the pages named below. Until then no page says it is out.
 
 - **Source**: the simulated nights those tests ran, built on what was asked for on real nights: a good one, one of cloud and faults, one of science
   with changing priorities and processing. Keep each chat's words, the tool calls and answers, the simulator's events and the pictures as they happen.

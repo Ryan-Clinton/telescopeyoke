@@ -24,9 +24,9 @@ yet found anything new.
 - **Evidence:** controlled software validation, on the simulator. No telescope and no sky; the chats and the connection were real.
 - **Question:** can someone with only a Claude or ChatGPT chat in a browser set the telescope up, run a night through faults and changes of mind, and park it?
 - **Done with:** `chatlink.py`, `chattools.py` and `nightorder.py` on `TY_DEMO=1`, with requests modelled on what was asked on three real December nights.
-- **Result:** yes, on the simulator: two whole nights and an evening's setup. An unplugged camera, cloud, a changed plan, soft focus, a polar axis over a degree
-  out and a wrong home were each met. Five faults in our own tools were found by it and mended the same night.
-- **Does not show:** the real telescope, where a chat may only read; guiding, cooling, filters or a motor focuser; a picture finished by Siril.
+- **Result:** yes, on the simulator: whole nights by both, guided and unguided, with a Siril picture at the end. An unplugged camera, cloud, a changed plan, soft focus, a polar axis over a degree
+  out, a wrong home and a hidden new star were each met. Faults in our own tools were found by it and mended, two of them in how light is measured.
+- **Does not show:** the real telescope, where a chat may only read; the camera's cooling; a transit measured.
 - **Record:** [validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats).
 
 ## Can software recover the mount when its server dies in a slew? 31 December 2026

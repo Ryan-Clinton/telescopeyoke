@@ -109,7 +109,7 @@ are the evidence.
 | New transients in our own earlier pictures | ⚠️ Partly | the automatic match runs on the kept stacks and has named none yet; measured by hand, 22 December: one not recovered, one that cannot be told from its galaxy's centre |
 | The evening's setup by itself (`./ty nightsetup`) | 🧪 Simulated | 30 December, in the demo: outside to ready in 1 min 42 s, and taken up again after cloud, the polar axis out, home out and a stop part way; it stopped with the right reason for soft focus with no motor and an unplugged camera, and an emergency park ended it. 31 December, in the demo: killed part way as by a power cut, it stopped the mount and measured what was left; a tripod knocked 1.2° was found by a plate solve and polar and home counted as unmeasured; a second start did nothing. Waiting for cloud past its end time is refused (tests). A knock under 0.5° is not caught. Not run there: Ekos's polar check, a motor focuser, a mount server, a cooled camera |
 | A night with no agent, by its targets (`./ty nightorder`) | 🧪 Simulated | 31 December, in the demo, in two runs: setup then M45 from the schedule, where the night's end as a last step stopped itself and left the mount tracking; then, mended, armed and started by its plan (asked twice, started once), paused, resumed for the minutes still owed, and parked, the arming ended with it. Setup, three targets and the park went through in one run later that night, [asked for by browser chats](#31-december-2026-whole-pretend-nights-from-browser-chats). |
-| The telescope worked from an ordinary browser chat (`chattools.py`, `nightorder.py`) | 🧪 Simulated | 31 December, by real Claude and ChatGPT chats on the pretend telescope: [whole nights, an evening's setup, cloud, a fault and changes of mind](#31-december-2026-whole-pretend-nights-from-browser-chats); [capability by capability](chat.md#what-has-been-shown). Not from a chat: guiding, cooling, filters, a motor focuser, a picture finished by Siril. **On the real telescope a chat only reads**: refused in the code, and never tried there |
+| The telescope worked from an ordinary browser chat (`chattools.py`, `nightorder.py`) | 🧪 Simulated | 31 December, by real Claude and ChatGPT chats on the pretend telescope: [whole nights, an evening's setup, cloud, a fault and changes of mind](#31-december-2026-whole-pretend-nights-from-browser-chats); [capability by capability](chat.md#what-has-been-shown). Guided runs, Siril pictures and a hidden new star too. Not from a chat: cooling, which is not simulated. **On the real telescope a chat only reads**: refused in the code, and never tried there |
 | The mount after its server dies (EQMod 1.8, `./ty indimount serve`) | ✅ Real mount, indoors | 31 December, 10° moves from home, the server killed as each began. Left alone, the motors finished the move, and the server would not start again away from home. Mended and tried again: started where it stood on its own counts, taken home to 0.00°; and `./ty mount stop`, now over the lead the server had let go, stopped it half way (4.98°), then home again. `./ty eqmodcrash` does the same on a pretend board, with the two starts that must still be refused. Not tried: a laptop that restarts, or a move under the stars |
 | The kit's servers together, each stopped part way (`indimount serve`, `myfp2 serve`, `keeper`) | ✅ Real kit, indoors, cap on | 31 December, once each, with the mount link, the focuser's server and the camera's keeper up together; the guide camera gave 6 frames of 6. A focuser move ended by a stop signal and by Ctrl-C: the motor stopped both times. Its server killed in a move: the motor went on to the count it was sent to (12494) and stopped, and the server started again read that count. The wheel went one place and back. A cooling stopped at 14.7 °C on the way to 0 °C: warmed at about 3 °C a minute to 23.3 °C, cooler off, camera closed. The keeper killed while cooling, and the camera's USB cut while cooling, are [below](#31-december-2026-the-cameras-keeper-killed-and-its-usb-cut-while-cooling). Not tried: any of it outside |
 | The night watch waking the agent | 🧪 Simulated | the live list, in the demo, for minutes; never a whole night |
@@ -226,10 +226,31 @@ connection; the mount, camera and sky were `simulator.py`'s, and the faults were
 - **Found and mended because of it:** a night could be started over a run still stacking, and lost its first target; a night
   stopped by a fault could not be resumed from a chat; the rain watch could not be started until the night was armed; a night parked on request was called a fault to resume;
   a planned picture could not wait for a gap in the cloud; "finish the picture" ran the preview's finish, not Siril.
-- **Of the 116 tools**, chats had answers from 77, only refusals or failures from 6 (starting a service, recording home, a message to the phone, two
-  readings of the guiding, other observers' requests), and never asked for 33.
-- **Not shown:** any of it on the real telescope, where a chat is refused everything but reading; Siril finishing a picture
-  asked for from a chat; guiding, a cooled camera, a filter wheel or a motor focuser, which the pretend telescope has not got.
+- **The same morning, 05:50 to 10:50, with the rest of the kit made pretend.** Claude: a filter changed, autofocus by Ekos on INDI's simulators, the slack
+  in Dec measured (60.0" and 61.0"), the mirrors' line, the skyline surveyed. ChatGPT: pointing checked at eight places
+  (worst 4.8'), a five-minute patrol of M81 (14 frames of 14), a star followed, a candidate's report prepared and not sent.
+  **The Moon** was refused at 18.6° up, under the 20° limit; ChatGPT came back when it was higher, the first try lost it
+  while centring (a kept measurement of the camera's directions no longer held; mended), and the second took 80 frames.
+- **A lead pulled in a guided run, by Claude:** the pretend camera was unplugged for 40 s in M3; the run opened it again at the second try, frames came
+  back after 0.8 minutes, and all 42 taken were good. Asked how the night went, Claude gave the unplugging and its recovery, the setup's three stops and
+  two mistakes of its own; an earlier chat's summary that morning had left such a fault out.
+- **Guided, by Claude** with PHD2's own simulator: M81 for 30 minutes, 218 of 230 frames kept, 12 lost to cloud, 1.0 to 1.4" by PHD2.
+- **A picture finished by Siril, by both**, M81, the second from 232 frames.
+- **A new star hidden in M81, magnitude 13.5.** The search found it, in place and at 13.5; `measure_star` said 16.2, and the search had
+  also put it down to subtraction residue. Claude reported the disagreement and did not believe the star. Both faults were ours, below. Measured
+  again it was 13.60, 218 frames, check stars steady to 0.004 mag; Claude then took M81 again with an earlier run's settings (13.63, 99 frames), said
+  it was a real light, said it could not explain the run it was missing from (the star had been taken out for that one), and would not report a pretend find.
+  The search of that last run, mended, listed it first as unexplained (44 sigma, in both halves of the frames), under the number it already had, with 58 specks of residue apart.
+- **Two faults in our own measuring, and what they touched.** *A star given another's magnitude:* a second star measured in one folder used the first one's
+  list. Every real measurement so far had one star to a folder, so none was affected. *Dark bands beside a galaxy:* levelling the camera's rows took
+  some of a galaxy's faint outskirts for stripes. On pretend frames, which have no stripes, up to 14 counts were taken; now 4, so a faint trace is left
+  in a hard-stretched quick stack. In archived real frames the change is at most 1.1 counts in M81 (19 October) and 4.1 in M33 (16 December). It
+  touches quick stacks and searches, never a Siril picture; nothing real was stacked again for it.
+- **Of 117 tools**, all have been asked for in a real chat: 114 answered and 3 were only refused, rightly: starting a service (the pretend telescope has none), recording home
+  (the handset keeps its own) and following Tabby's star (too low, then beyond the 7.5 h limit from the meridian). An answer is not a result: a transit and a new reference picture were
+  refused by the work itself. Ekos's bolt guide, asked for last, read 23' and 15' for an axis put 24' and 18' out.
+- **Not shown:** any of it on the real telescope, where a chat is refused everything but reading; the camera's cooler, which is not simulated; a transit or a
+  star's changes really measured (a transit asked of the wrong field was refused, and T CrB, red and bright, had no star like it to compare with).
   One Claude chat also used the person's other connections to answer, so its answer on transits and new stars is not counted.
 
 ### 31 December 2026: the camera's keeper killed, and its USB cut, while cooling
