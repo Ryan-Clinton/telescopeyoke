@@ -5,6 +5,78 @@ The films of tests put on the channel [@TelescopeYoke](https://www.youtube.com/@
 A film of a fix to other people's software is planned with the finding ([bug-hunting.md](agents/bug-hunting.md), "What we can show"): the fault, in
 simulation where it could move the mount wrongly; the mended software on the telescope; a check that is not the driver's own; the test and the link upstream.
 
+## ChatGPT runs a night
+
+- Address: https://youtu.be/5XQP1QO0dFA
+- Public since: 31 December 2026
+- Title: Run Your Telescope with ChatGPT — A Full Astrophotography Night
+- Tags: astrophotography automation, telescope control, ChatGPT telescope control, AI astrophotography, automated astrophotography, ChatGPT, MCP connector, deep sky imaging, telescope software, KStars, Ekos, INDI, Sky-Watcher, PHD2, Siril, Andromeda Galaxy, Triangulum Galaxy, open source astronomy, TelescopeYoke
+- An edited demonstration on the simulator, not a test. AI use: Yes. Playlist: https://www.youtube.com/playlist?list=PLNRZtknDWhXY
+- Description:
+
+> What if you could run an entire astrophotography night just by talking to ChatGPT?
+>
+> TelescopeYoke connects an ordinary ChatGPT conversation to your telescope. Check the weather, choose galaxies, get help with focusing and polar alignment, plan an imaging session, change targets, wait out clouds and automatically park when the night is finished.
+>
+> 🔭 Explore TelescopeYoke, free and open-source astronomy software:
+> https://ryanclinton.uk/projects/telescopeyoke/
+>
+> ▶ Can Claude find a star I hid in a galaxy? https://youtu.be/ipQSZJKLrsA
+>
+> No coding agent is needed to operate the telescope from the chat, and the imaging schedule runs on the telescope's own computer, with the chat open or closed. It works with established astronomy tools including KStars, Ekos, INDI, PHD2 and Siril.
+>
+> This is an edited demonstration using the TelescopeYoke simulator and my own astrophotography: the Andromeda Galaxy (146 frames of 15 seconds) and the Triangulum Galaxy (80 frames of 16 seconds). So far chats have run nights on the simulator, not on a real telescope. The public browser connector is being prepared.
+>
+> 0:00 A whole night from ChatGPT
+> 0:11 Is tonight any good?
+> 0:27 Choosing a target
+> 0:53 Focusing by ear
+> 1:08 Polar alignment
+> 1:23 The whole night in one message
+> 1:59 The first pictures
+> 2:20 Checking in, and cloud
+> 2:49 Changing the plan
+> 3:09 The finished pictures
+>
+> Not made or endorsed by OpenAI.
+>
+> #Astrophotography #ChatGPT #Astronomy
+
+## Claude hunts a hidden star
+
+- Address: https://youtu.be/ipQSZJKLrsA
+- Public since: 31 December 2026
+- Title: I Hid a Star in a Galaxy. Could Claude AI Find It?
+- Tags: Claude AI astronomy, Claude AI, supernova search, supernova hunting, AI astronomy, transient detection, M81, Bode's Galaxy, telescope control, astrophotography automation, MCP connector, photometry, PHD2, Siril, KStars, Ekos, Sky-Watcher, open source astronomy, TelescopeYoke
+- An edited demonstration on the simulator, not a test. AI use: Yes. Playlist: https://www.youtube.com/playlist?list=PLNRZtknDWhXY
+- Description:
+
+> Could Claude AI find a new star that I hid in a galaxy?
+>
+> Using TelescopeYoke, Claude plans an observing session, operates the telescope, captures images of M81, searches for new objects, measures their brightness and investigates a promising candidate. Then it says how far it believes it, and what to do on the next clear night.
+>
+> 🔭 Explore TelescopeYoke, free and open-source astronomy software:
+> https://ryanclinton.uk/projects/telescopeyoke/
+>
+> ▶ ChatGPT runs a full astrophotography night https://youtu.be/5XQP1QO0dFA
+>
+> TelescopeYoke brings AI-powered telescope control, automated imaging and astronomical analysis into an ordinary browser conversation.
+>
+> This is an edited demonstration using a telescope simulator and my own image of Bode's Galaxy, with an artificial star added for Claude to find. So far chats have run nights on the simulator, not on a real telescope. The public browser connector is being prepared.
+>
+> 0:00 Hunting for a new star with Claude
+> 0:11 The forecast, the Moon and the skyline
+> 0:25 Choosing a galaxy
+> 1:02 Guiding and imaging
+> 1:36 119 spots: which can be trusted?
+> 2:09 The promising one
+> 2:37 A second look
+> 3:17 How far to believe it
+>
+> Not made or endorsed by Anthropic.
+>
+> #Astronomy #ClaudeAI #Astrophotography
+
 ## Polar aligning by ear
 
 - Address: https://youtu.be/p2TGYgYq55w

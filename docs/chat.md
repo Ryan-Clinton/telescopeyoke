@@ -16,6 +16,9 @@ Close the chat, or lose the internet, and it carries on and parks.
 
 ![Asked in a ChatGPT chat for M51 until there are 40 good frames, waiting for gaps in the cloud: it starts the night, says the chat can be closed, and later reports 42 kept, 26 lost to cloud, and the telescope parked](conversations/chat/chat-waits-for-cloud.png)
 
+**On film**, edited demonstrations on the telescope simulator: [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) ·
+[could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA)
+
 ## What to ask
 
 As you would a person. These were all typed into real chats on 31 December:

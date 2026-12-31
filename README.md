@@ -15,6 +15,12 @@ Sky-Watcher SynScan GoTo mounts, on Ubuntu. Proven on one EQ3 Pro so far.
 
 *Typed into real ChatGPT chats on 31 December 2026, which ran those nights on a simulated telescope.*
 
+**Watch it** (four minutes each, edited demonstrations on the telescope simulator, with the author's own galaxy pictures):
+
+| [![ChatGPT runs a full astrophotography night](docs/films/thumbnail-chatgpt.jpg)](https://youtu.be/5XQP1QO0dFA) | [![Claude hunts a star hidden in a galaxy](docs/films/thumbnail-claude.jpg)](https://youtu.be/ipQSZJKLrsA) |
+|---|---|
+| [ChatGPT runs a full astrophotography night](https://youtu.be/5XQP1QO0dFA) | [Could Claude find a star hidden in a galaxy?](https://youtu.be/ipQSZJKLrsA) |
+
 There are two ways to run it by talking to it:
 
 | | An ordinary Claude or ChatGPT chat | A coding agent |
