@@ -45,3 +45,11 @@ def test_two_galaxies_in_one_frame_are_in_the_outlook(monkeypatch, tmp_path):
     monkeypatch.setattr(pictures, "FILE", tmp_path / "pictures.toml")
     rep = {"targets": [dict(row, id=i) for i in ("M81", "M82", "M51")]}
     assert [p["id"] for p in agent.in_progress(rep, tmp_path)] == ["M81-M82", "M51"]
+
+
+def test_the_discovery_programmes_are_said_only_to_who_wants_them(monkeypatch):
+    import agent
+    import onboard
+    for goal, wanted in ((None, True), ("science", True), ("pictures", False), ("automate", False)):
+        monkeypatch.setattr(onboard, "kept", lambda goal=goal: {"about": {"goal": goal}} if goal else {})
+        assert agent.wants_science() is wanted

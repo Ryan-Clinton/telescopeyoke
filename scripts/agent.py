@@ -1163,6 +1163,12 @@ def tonight_event(n, darkness, now=None):
         return False
 
 
+def wants_science():
+    """False for someone who has said they came for something else: the discovery programmes are then not theirs to be told about."""
+    import onboard
+    return (onboard.kept().get("about") or {}).get("goal") in (None, "science")
+
+
 def outlook(demo=False, tonight=None, open_candidates=None):
     """Tonight's outlook as short plain text, for "what's interesting
     tonight?": what to look at through the telescope, from now. The plan
@@ -1192,7 +1198,7 @@ def outlook(demo=False, tonight=None, open_candidates=None):
         for w in inst.get("warnings") or []:
             out.append(f"  ! {w}")
         not_ready = [p for p in inst["programmes"] if p["state"] != "ready"]
-        if not_ready:
+        if not_ready and wants_science():
             # "blocked" stops the analysis, not the observing: frames taken tonight are
             # calibrated once the darks exist (12 December 2026: read as "no science tonight").
             out.append("  science: " + "; ".join(f"{p['programme']} {p['state']}" for p in not_ready)

@@ -27,14 +27,13 @@ KStars 3.8.6 and INDI 2.2.6, a profile in use and an old one, an SX wheel, an Al
 
 **Not shown:** a frame from any camera, the guide camera, the focuser, the mount.
 
-## Faults found, each mended and tried again on that system
+## Faults found, each mended, and tried again on that system unless it says not
 
 | Fault | Mended in |
 |---|---|
 | The outlook gave the author's nebulae as the new owner's pictures in progress, and the only place for their own was the author's file | `3ff1057b` |
 | INDI's Altair driver was called missing, and to be installed, when it was there under its newer name | `2077d9c8` |
+| The outlook listed the author's discovery programmes as "blocked" to someone who had said they came for something else (not yet tried again there) | `agent.py` |
 | A picture of two galaxies in one frame was in the plan and not in the outlook | `48b4a289` |
-
-Seen and not changed: the outlook also lists the author's discovery programmes as "blocked" to someone who has not asked for them.
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read.
