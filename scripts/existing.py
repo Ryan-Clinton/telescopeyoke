@@ -129,6 +129,8 @@ def ekos_profiles(book, in_use=None, indi=None):
                            "reducer": t.get("reducer"), **gear,
                            "gain": saved["gain"] if gain is None else gain,
                            "offset": saved["offset"] if offset is None else offset,
+                           # INDI's folder is one for the whole computer (KDE's Flatpak is let into it): not this KStars's own.
+                           "from_indi": [k for k, own in (("gain", gain), ("offset", offset)) if own is None and saved[k] is not None],
                            "temperature_c": _number(tab.get("cameraTemperatureN"), -49),       # -50, the lowest it offers, is one never set
                            "filters": _filters(gear["filterwheel"], rows["filter"], indi)})
         host = _named(p.get("host"))
@@ -366,7 +368,7 @@ def _light_path(t):
     if t["reducer"] and not t["sample"]:
         parts.append(f"reducer {t['reducer']:g}")
     parts += [t[k] for k in ("mount", "camera", "focuser", "filterwheel", "rotator") if t[k]]
-    parts += [f"{words} {t[k]:g}" for k, words in (("gain", "gain"), ("offset", "offset"), ("temperature_c", "cooled to"), ("pixel_size_um", "pixels of"))
+    parts += [f"{words} {t[k]:g}" + (" (INDI's, shared by every KStars here)" if k in t.get("from_indi", ()) else "") for k, words in (("gain", "gain"), ("offset", "offset"), ("temperature_c", "cooled to"), ("pixel_size_um", "pixels of"))
               if t.get(k) is not None]
     if t["filters"]:
         parts.append("filters " + " ".join(f["name"] for f in t["filters"]))

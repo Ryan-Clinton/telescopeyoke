@@ -55,6 +55,7 @@ def test_a_profile_with_all_it_says(tmp_path):
     assert (train["aperture_mm"], train["focal_length_mm"], train["reducer"], train["camera"]) == (80, 600, 0.85, "ZWO CCD ASI533MC")
     # Ekos's own gain first; its offset and temperature were never set, so the driver's, and none.
     assert (train["gain"], train["offset"], train["temperature_c"]) == (120, 70, None)
+    assert train["from_indi"] == ["offset"]
     assert [(f["name"], f["focus_offset"]) for f in train["filters"]] == [("Lum", 0), ("Dual", 40)]
     assert new["trains"][0]["sample"] and new["trains"][0]["focal_length_mm"] is None
     assert here["place"] == {"name": "Norwich", "latitude": 52.63, "longitude": 1.3}

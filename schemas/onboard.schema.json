@@ -366,6 +366,13 @@
                                 }
                               }
                             }
+                          },
+                          "from_indi": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Which of gain and offset came from INDI's saved settings, one folder for every KStars on the computer."
                           }
                         }
                       }
