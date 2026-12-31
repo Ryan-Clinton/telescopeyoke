@@ -24,10 +24,12 @@ A question the sheet does not answer is answered "I don't know". Anything seen, 
 
 Each is Claude Code, then Codex. A fault found is mended and that run repeated from the clean system before the next.
 
-1. Ekos owner, Ubuntu. Needs a second kept system, with KStars set up and working on this kit.
+1. Ekos owner, Ubuntu, the newest KStars (3.8.6 with INDI 2.2.6, from Flathub), which most of them are likely to have. Needs a second kept system, with KStars set up and working on this kit.
 2. Second-hand, Ubuntu.
 3. Experienced, Ubuntu.
-4. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
+4. Ekos owner again, on Ubuntu's own older KStars (3.6.2 with INDI 1.9.9), a third kept system. One run, not both agents: is everything in the older files found, are its
+   KStars and INDI left at their versions, and does Ekos work afterwards as it did? A second only if the first finds a fault.
+5. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
    ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`) and its equipment profile (`existing.py`, written from its source and not yet tried on a real one).
 
 Within a run: the camera and wheel, the mount's lead out; then, with the owner beside it, the focuser and the mount. The first part can be done with nobody there, and its result is kept apart:
