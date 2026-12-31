@@ -412,7 +412,21 @@ def _task(a):
     found = going.get(jobs.find(a["task"]))
     if not found or not ours(found, going):
         raise interface.Refusal("INVALID_REQUEST", "There is no such task of a chat's or the night's: get_tasks lists them.")
-    return chattools.task(a)
+    got = chattools.task(a)
+    return {**got, "lines": without_trace(got["lines"])}
+
+
+def without_trace(lines):
+    """A task's lines without where in a program a fault was: what it said of itself, the trace's last line, stays."""
+    out, inside = [], False
+    for line in lines:
+        if line.startswith("Traceback (most recent call last)") or line.lstrip().startswith('File "'):
+            inside = True
+        elif inside and line[:1] not in ("", " ", "\t"):
+            inside = False
+        if not inside:
+            out.append(line)
+    return out
 
 
 def _setup(a):

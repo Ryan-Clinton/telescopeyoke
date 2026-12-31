@@ -196,13 +196,16 @@ def prepare(name, used, work):
 
 
 def siril(work, step, lines):
+    words = software.siril()
+    if not words:
+        raise interface.Refusal("INVALID_REQUEST", "Joining nights' pictures needs Siril 1.3 or later, which this computer does not have.")
     script, settings = work / f"{step}.ssf", work / "siril.ini"
     # Siril keeps what a script sets: picture.py leaves 16 bits, and these stacks are 32. A copy of its settings here, so neither changes the other's.
     usual = sorted((Path.home() / ".config" / "siril").glob("config.*.ini"))
     if usual and not settings.exists():
         shutil.copy(usual[-1], settings)
     script.write_text("\n".join(["requires 1.3.0", "setmem 0.4", "set32bits", f"cd {work}", *lines]) + "\n", encoding="utf-8")
-    done = subprocess.run([*(software.siril() or ["siril-cli"]), *(["-i", str(settings)] if usual else []), "-d", str(work), "-s", str(script)],
+    done = subprocess.run([*words, *(["-i", str(settings)] if usual else []), "-d", str(work), "-s", str(script)],
                           capture_output=True, text=True, errors="replace")
     script.with_suffix(".log").write_text(done.stdout + done.stderr, encoding="utf-8")
     if done.returncode:

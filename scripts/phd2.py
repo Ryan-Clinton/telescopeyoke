@@ -901,6 +901,7 @@ def _hidden_phd2(instance, settings, home_name):
     the person's 4400), its own home folder under cache/ with its profile
     loaded from `settings`. Returns the process and its port."""
     import os
+    import shutil
     import subprocess
     import config as settings_of
     home = settings_of.DATA / "cache" / home_name
@@ -916,6 +917,9 @@ def _hidden_phd2(instance, settings, home_name):
     # ended PHD2 mid-calibration.
     # Xvfb picks a free display and says which: a fixed one was refused for good once a killed run had left its lock
     # behind (31 December 2026).
+    missing = [name for name in ("phd2", "Xvfb") if not shutil.which(name)]
+    if missing:
+        raise Fault(f"Guiding needs {' and '.join(missing)}, which this computer does not have.")
     said, saying = os.pipe()
     xvfb = subprocess.Popen(["Xvfb", "-displayfd", str(saying), "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
                             pass_fds=(saying,), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
