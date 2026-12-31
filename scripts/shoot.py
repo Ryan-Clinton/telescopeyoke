@@ -957,7 +957,7 @@ def night_over(name, site, when=None):
     from astropy.time import Time
     when = when or Time.now()
     sun = get_sun(when).transform_to(AltAz(obstime=when, location=mount.location(site))).alt.deg
-    if sun > DAWN_SUN:
+    if sun > DAWN_SUN and not config.DEMO:              # the pretend sky is a night's at any hour
         return f"the Sun is {sun:.0f}° up"
     return past_limit(name, site, when)
 

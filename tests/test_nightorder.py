@@ -36,6 +36,7 @@ def night(tmp_path, monkeypatch):
     monkeypatch.setattr(nightorder, "tell", kit["told"].append)
     kit["launch"] = lambda name, *words: kit["launched"].append(words)
     monkeypatch.setattr(nightorder, "away", kit["launch"])
+    monkeypatch.setattr(nightorder, "looked_after", lambda: nightorder.watched(lambda *a, **k: {}))
     nightorder.arm((time.strftime("%H:%M", time.localtime(time.time() + 7200))))
     return kit
 
@@ -52,6 +53,7 @@ def test_a_night_is_the_setup_the_targets_and_the_end(night):
     got = begin(plan("M33", "M31"), night)
     assert [s["what"] for s in got["running"]["steps"]] == ["Setup", "M33", "M31", "Night's end"]
     assert night["launched"] == [("schedule", "run")] and "a chat" in night["told"][0]
+    assert nightorder.left() and not nightorder.left().get("closed")        # watched over from here, whatever becomes of the night
     assert schedule.is_end(schedule.load()["steps"][-1]) and schedule.is_setup(schedule.load()["steps"][0])
 
 

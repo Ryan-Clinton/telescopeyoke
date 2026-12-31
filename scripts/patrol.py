@@ -167,7 +167,7 @@ def sky_now(p, when=None):
                                 f"{plan['hour_angle_hours']:+.1f} h, {plan['pier_side']} side"})
     except interface.Refusal as refused:
         items.append({"what": "field", "ok": False, "stops": True, "kind": "inferred", "detail": refused.message})
-    sun = sky.sun_now(site, when)[0]
+    sun = -90 if config.DEMO else sky.sun_now(site, when)[0]        # the pretend sky is a night's at any hour
     items.append({"what": "darkness", "ok": sun < DARK, "stops": sun > DAY, "kind": "inferred",
                   "detail": f"the Sun at {sun:.0f}°" + ("" if sun < DARK else
                                                        "; too light to patrol" if sun > DAY else "; twilight")})

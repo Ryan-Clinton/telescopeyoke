@@ -605,7 +605,7 @@ def allowed(name, given=None):
                    "computer settles that, by recording home with the tube there: ./ty mount sethome.", "MOUNT_NOT_MOVING")
     if name == "record_where_telescope_is" and given["where"] == "indoors" and nightorder.left() and not nightorder.left().get("closed"):
         import schedule
-        if (schedule.mount_state() or {}).get("state") != "stopped":
+        if nightorder.beginning() or (schedule.mount_state() or {}).get("state") != "stopped":
             refuse("Not recorded: the telescope was last pointed by a chat and the mount does not say it is still, so it is being watched over. "
                    "stop_mount or go_home first; or somebody records it indoors at the telescope's computer.", "MOUNT_NOT_MOVING")
     if name == "record_home":

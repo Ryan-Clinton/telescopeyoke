@@ -2179,6 +2179,9 @@ def tidy(say=print, wait_s=20, indoors=False):
     if guiding not in ("stopped", "not running"):
         tell(f"PHD2: guiding NOT confirmed stopped: {guiding}")
     import host
+    import nightorder
+    kept = nightorder.left()
+    watched = bool(kept) and not kept.get("closed")         # what sees it home asks and stops it through the mount's link
     found = []
     for pid, line in host.ours():       # Linux and Windows alike
         names = [Path(w.strip('"')).name for w in line]
@@ -2190,6 +2193,9 @@ def tidy(say=print, wait_s=20, indoors=False):
             continue
         if not indoors and any(n in OUTDOOR for n in names):
             tell(f"{next(n for n in names if n in OUTDOOR)} (process {pid}): left running, until the telescope is in")
+            continue
+        if "indimount.py" in names and watched:
+            tell(f"indimount.py (process {pid}): left running, as a telescope a chat pointed is still to be seen still")
             continue
         if "--stay" in line and any(n in ("skycam.py", "myfp2.py", "indimount.py") for n in names):
             continue                    # asked for with the kit in (28 December 2026: stopped 8 s after it began)
@@ -2662,7 +2668,7 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
         say(f"the rain watch could not be started: {problem}")
     try:                                    # a telescope a chat pointed, and what was to see it home gone
         import nightorder
-        if nightorder.hold_again():
+        if nightorder.guard_again():
             say("a telescope a chat left tracking is being watched over again")
     except (Exception, SystemExit) as problem:      # noqa: BLE001 - a refusal is a SystemExit; the guard goes on to end the night
         say(f"the watch over a chat's telescope could not be started: {problem}")

@@ -23,6 +23,7 @@ when the night ends, when the kit is no longer recorded out, when this computer 
 this command and the application make it; no tool a chat reaches does. Stopping and parking need none.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import math
@@ -46,7 +47,8 @@ ARMED_H = 16            # the longest one arming lasts
 HOLD_S, LOOK_S, JOBS_S = 2 * 3600, 120, 20      # a telescope left tracking by a chat: how long it may be, how often it is looked at, and the jobs
 AHEAD_S = 600           # it is sent home this long before a limit: four looks, any of which may fail, and the way home
 TOLD_AGAIN_S = 900      # one that cannot be stopped is told again after this, then after twice as long each time, up to four hours
-FAULTS = 5              # looks in a row that ended in a fault of our own before it is told
+FAULTY_S = 600          # no look possible for this long, for a fault of our own: it is stopped, and somebody told
+OTHERS_S = 600          # past a limit this long while a night, a job or a command has it: stopped all the same
 TRIAL_S = 3600          # a trial indoors, somebody beside it: the longest one arming lasts
 TRIAL = ("go_to", "point_at", "nudge_axis", "go_home")       # and all that may move it then
 SETTLE_S, LEFT_S = 120, 12 * 3600      # a move asked for is under way by then; one left longer ago than this is no longer the chat's
@@ -279,7 +281,7 @@ def current(now=None):
     if not kept or schedule.night_ended_since(kept["started"]):
         return None
     try:
-        going = schedule.alive(schedule.RUNNER.read_text(encoding="utf-8").strip())
+        going = bool(schedule.runner())
     except OSError:
         going = False
     # The runner takes a moment to come up; one long gone (stopped for hands, a restart) is no night running.
@@ -357,6 +359,13 @@ def using():
     return driver()[0]
 
 
+def looked_after():
+    """Before a night begins: the telescope is watched over from then until it is seen still, as after a chat's own move. The night parks it
+    at its end; one that gives up part way, or whose park fails, does not."""
+    import chattools
+    watched(chattools.begin)
+
+
 def start(number, by="this computer", now=None, launch=None):
     """Run a prepared plan. Asked again for the one running, it says so and starts nothing."""
     import schedule
@@ -375,6 +384,7 @@ def start(number, by="this computer", now=None, launch=None):
         held = using()
         if held:
             refuse(f"{held} is still using the telescope: start the night when it has ended, or stop it first.", "MOUNT_IN_USE")
+        looked_after()
         tonight = steps(plan) + [{"label": "Night's end", "minutes": END_MIN, "command": ["./ty", "schedule", "end"]}]
         if not ready():
             tonight.insert(0, {"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]})
@@ -402,6 +412,7 @@ def change(number, by="this computer", now=None):
         if on["plan"] == number:
             return dict(state(now), already=True)
         need_arming()
+        no_fault()
         plan = kept_plan(number, now)
         queued = [s for s in schedule.load()["steps"] if s["status"] == "queued"]
         first = [s["id"] for s in queued if schedule.is_setup(s)]
@@ -432,6 +443,7 @@ def resume(by="this computer", now=None, launch=None):
     if not current(now):
         refuse("No night started this way is running.")
     need_arming()
+    no_fault()
     said = schedule.resume()
     tell(f"The night was resumed by {by}.")
     return dict(state(now), said=said)
@@ -452,6 +464,7 @@ def go_on(by, now, launch=None):
         held = using()
         if held:
             refuse(f"{held} is still using the telescope: resume when it has ended, or stop it first.", "MOUNT_IN_USE")
+        looked_after()
         on, steps_ = records.read(RUNNING), schedule.load()["steps"]
         again, first = failed_step(on, steps_)
         if again:
@@ -519,8 +532,18 @@ FAULT_KEYS = ("problem", "problem_at", "silent")
 def left():
     try:
         return records.read(FOLDER / "left.json", empty=None) or {}
-    except ValueError:              # unreadable: taken as one to look after
-        return {"at": 0}
+    except (OSError, ValueError):   # unreadable: taken as one to look after, and as a fault, since one may have been kept in it
+        return {"at": 0, "problem": "what was kept of a chat's last move cannot be read"}
+
+
+def no_fault():
+    """Refused while a telescope a chat left could not be stopped: nothing new is asked of it, a night least of all."""
+    kept = left()
+    if kept.get("problem") and not kept.get("closed"):
+        refuse(f"Not moved: {kept['problem']}. stop_mount or go_home first, or somebody looks at it.", "MOUNT_NOT_MOVING")
+    if not (kept.get("closed") or not kept) and (FOLDER / "guard-fault.json").exists():
+        refuse("Not moved: the watch over the last move was lost and could not be started again. go_home first, or somebody looks at it.",
+               "MOUNT_NOT_MOVING")
 
 
 def watched(begin, going_home=False):
@@ -528,10 +551,10 @@ def watched(begin, going_home=False):
     then nothing would stop the telescope."""
     need_guard()
     with records.locked(FOLDER / "left.json"):
+        if not going_home:
+            no_fault()
         before = left()
         fault = {} if before.get("closed") else {k: before[k] for k in FAULT_KEYS if before.get(k)}
-        if fault and not going_home:
-            refuse(f"Not moved: {fault['problem']}. stop_mount or go_home first, or somebody looks at it.", "MOUNT_NOT_MOVING")
         records.write(FOLDER / "left.json", {"at": time.time(), **fault})
     for _ in range(20):
         got = begin("hold", ["nightorder", "hold"], kind="service")
@@ -553,7 +576,7 @@ def hold_again(launch=None, look=None):
     there = jobs.find("hold")
     if there and jobs.look(there)["phase"] in ("running", "waiting", "stalled", "queued"):
         return False
-    if time.time() - kept["at"] > LEFT_S or schedule.night_ended_since(kept["at"]):
+    if not kept.get("problem") and (time.time() - kept["at"] > LEFT_S or schedule.night_ended_since(kept["at"])):
         at = (look or schedule.mount_state)()
         if at and at["state"] == "stopped":
             let_go(kept["at"])
@@ -563,11 +586,35 @@ def hold_again(launch=None, look=None):
     return True
 
 
+def guard_again(launch=None, look=None):
+    """hold_again for the ten-minute guard. One that will not start is told to the phone, once an hour, and kept, so that nothing more is
+    moved from a chat meanwhile (need_guard)."""
+    fault = FOLDER / "guard-fault.json"
+    try:
+        again = hold_again(launch, look)
+    except (Exception, SystemExit) as problem:      # noqa: BLE001 - a refusal is a SystemExit
+        before = records.read(fault, empty=None) or {}
+        due = time.time() - (before.get("told") or 0) > 3600
+        if due:
+            tell(f"A telescope a chat left tracking is not being watched, and the watch could not be started ({problem}). Look at it. "
+                 "Switching the mount off stops it.")
+        records.write(fault, {"at": time.time(), "told": time.time() if due else before["told"], "why": str(problem)[:300]})
+        raise
+    fault.unlink(missing_ok=True)
+    return again
+
+
+def beginning():
+    """Whether a chat's move may be under way or about to be: the mount can look still, or not answer, and be about to turn."""
+    kept = left()
+    return bool(kept) and not kept.get("closed") and (time.time() - kept["at"] < SETTLE_S or bool(using()) or bool(homing()))
+
+
 def brought_in(look=None):
-    """The kit is said to be indoors: what a chat last pointed is over, unless the mount says it is still turning."""
+    """The kit is said to be indoors: what a chat last pointed is over, unless the mount says it is still turning, or may be about to."""
     import schedule
     kept = left()
-    if kept and not kept.get("closed"):
+    if kept and not kept.get("closed") and not beginning():
         at = (look or schedule.mount_state)()
         if not at or at["state"] == "stopped":
             let_go(kept["at"])
@@ -581,8 +628,27 @@ def let_go(at):
             records.write(FOLDER / "left.json", {**kept, "closed": True})
 
 
+def homing():
+    """The emergency park or a night's end asked for from a chat, while it runs: driver() does not count them, as nothing waits for them."""
+    import jobs
+    return next((j["name"] for j in jobs.look_all() if j["name"] in ("park", "night-stop") and j["phase"] in ("running", "waiting", "stalled", "queued")), None)
+
+
+def true_place(at):
+    """(RA, Dec) in degrees, the RA from where the axes are and the true time where the mount gives its axes: a handset's own RA is out by
+    its clock, and moves as the clock is set."""
+    import mount
+    ra = at["ra_hours"] * 15
+    if None not in (at.get("ra_axis_deg"), at.get("dec_axis_deg")):
+        site = (config.example() if config.DEMO else config.load())["site"]
+        ra = mount.true_sidereal(site) - (at["ra_axis_deg"] - mount.MERIDIAN_RA_AXIS + (180 if 90 < at["dec_axis_deg"] < 270 else 0))
+    return ra % 360, at["dec_deg"]
+
+
 class Hold:
-    """One telescope a chat has pointed, looked at until it is still, home, or somebody else's."""
+    """One telescope a chat has pointed, or started a night on, looked at until it is SEEN still, or somebody at its computer has plainly
+    moved it since. A night, a job or another command having it is no end: it is looked at through them, and stopped if one leaves it
+    past a limit."""
 
     def __init__(self, look, do, clock, sleep):
         self.look, self.do, self.clock, self.sleep = look, do, clock, sleep
@@ -590,14 +656,17 @@ class Hold:
         self.settled = 0
         self.since, self.next, self.unseen, self.busy = clock(), 0, 0, False
         self.failed, self.silent, self.tell_at, self.tell_after = bool(left().get("problem")), bool(left().get("silent")), 0, TOLD_AGAIN_S
-        self.blind, self.elsewhere = 0, None
+        self.blind, self.elsewhere, self.past = 0, None, None
 
     def done(self, words):
         """Ended, unless a chat has moved it again since this was looked at."""
-        with records.locked(FOLDER / "left.json"):
-            if left().get("at") != self.mark:
-                return None
-            records.write(FOLDER / "left.json", {"at": self.mark, "closed": True})
+        try:
+            with records.locked(FOLDER / "left.json"):
+                if left().get("at") != self.mark:
+                    return None
+                records.write(FOLDER / "left.json", {"at": self.mark, "closed": True})
+        except OSError:                 # it is over all the same: the guard asks the mount again
+            pass
         return words
 
     def still(self):
@@ -614,21 +683,27 @@ class Hold:
         for want of an answer from the mount."""
         self.failed, self.silent = True, silent
         self.place = None               # its own way home may have moved it part of the way
+        if now >= self.tell_at:         # told before it is kept: a full disk keeps nothing
+            tell(f"The telescope was left tracking by a chat and {why}: IT COULD NOT BE STOPPED. Look at it. Switching the mount off stops it.")
+            self.tell_at, self.tell_after = now + self.tell_after, min(2 * self.tell_after, 4 * 3600)
         with records.locked(FOLDER / "left.json"):
             kept = left()
             if kept.get("at") == self.mark:
-                records.write(FOLDER / "left.json", {**kept, "problem": f"{why}, and it could not be stopped", "problem_at": kept.get("problem_at") or time.time(),
-                                                           "silent": silent})
+                records.write(FOLDER / "left.json", {**{k: v for k, v in kept.items() if k != "place"}, "problem": f"{why}, and it could not be stopped",
+                                                     "problem_at": kept.get("problem_at") or time.time(), "silent": silent})
+
+    def unsafe_told(self, now):
+        """The phone told, whatever else cannot be done."""
         if now >= self.tell_at:
-            tell(f"The telescope was left tracking by a chat and {why}: IT COULD NOT BE STOPPED. Look at it. Switching the mount off stops it.")
+            tell("What watches over a telescope a chat left tracking has a fault: IT MAY NOT BE STOPPED. Look at it. Switching the mount off stops it.")
             self.tell_at, self.tell_after = now + self.tell_after, min(2 * self.tell_after, 4 * 3600)
 
     def mended(self, how):
         """What was told as a fault is over, and that is told too."""
         self.failed, self.silent, self.tell_at, self.tell_after = False, False, 0, TOLD_AGAIN_S
+        tell(f"The telescope a chat left tracking {how}.")
         with records.locked(FOLDER / "left.json"):
             records.write(FOLDER / "left.json", {k: v for k, v in left().items() if k not in FAULT_KEYS})
-        tell(f"The telescope a chat left tracking {how}.")
 
     def keep_place(self, here):
         """Kept, so that one started again after a fault or a restart knows it from where somebody has pointed the telescope since."""
@@ -637,6 +712,15 @@ class Hold:
             kept = left()
             if kept.get("at") == self.mark:
                 records.write(FOLDER / "left.json", {**kept, "place": here})
+
+    def stopped_for(self, why, now, who):
+        """Past a limit for ten minutes while a night, a job or a command has it: stopped where it is, and told. It is watched on."""
+        self.past = None
+        done, _ = self.do("mount", "stop")
+        if not (done and self.still()):
+            return self.unsafe(f"{why}, while {who} has it", now)
+        tell(f"The telescope was left tracking while {who} has it, and {why}: it has been stopped where it is.")
+        return None
 
     def step(self):
         """One look: why it is over, or None to look again."""
@@ -647,108 +731,130 @@ class Hold:
         now, kept = self.clock(), left()
         if kept.get("closed"):
             return "it has been let go"
-        if kept.get("at") != self.mark:             # a chat is moving it (again): from the start
+        if kept.get("at") == 0 and self.mark:       # it cannot be read: put back from what is known here, if it can be
+            with contextlib.suppress(OSError):
+                records.write(FOLDER / "left.json", {"at": self.mark, **({"problem": "it could not be stopped", "silent": self.silent} if self.failed else {})})
+        elif kept.get("at") != self.mark:           # a chat is moving it (again): from the start
             self.mark, self.since, self.place, self.next = kept.get("at"), now, kept.get("place"), 0
             self.settled = now + SETTLE_S
-        if chattools.schedule_running():            # a paused one lends it the mount, and has stopped it only once
-            if not schedule.lent():
-                return None if self.failed else self.done("a night is running: it parks at its end")
-        elif current(now):
+        night = chattools.schedule_running() and not schedule.lent()    # a paused one lends it the mount, and has stopped it only once
+        if not night and current(now):
             return None                             # a night just asked for: not there yet, and it may not come
         job, ours = driver()
-        if job and not ours:                        # it may only want the camera: whether it took the telescope anywhere is seen when it has ended
-            self.since, self.next = now, 0
-            return None
-        if self.busy and not job:
-            self.next = 0                           # just ended: this is where the chat left it
-        if job:
-            self.since, self.place = now, None
-        self.busy = bool(job)
-        if now < self.next or (not job and now < self.settled):
+        if not job and (name := homing()):
+            job, ours = name, True
+        has_it = "the night" if night else job
+        if self.busy and not has_it:
+            self.next = 0                           # just ended: this is where it was left
+        if has_it:
+            self.since = now
+            if night or ours:                       # anybody else's may only want the camera: whether it took the telescope anywhere is seen when it has ended
+                self.place = None
+        self.busy = bool(has_it)
+        if now < self.next or (not has_it and now < self.settled):
             return None                             # until then the move may be still to begin, or have been too quick to be seen
         self.next = now + LOOK_S
         at = self.look()
-        why, can_go = None, True
+        why, can_go, limit = None, True, False
         if not at:
             self.unseen += 1
-            if self.unseen < UNSEEN:
+            if self.unseen < UNSEEN or has_it and self.unseen * LOOK_S < HOLD_S:        # the lead may be that job's
                 return None
             why, can_go = "it has stopped answering", False
         else:
             self.unseen = 0
             if at["state"] == "stopped":
+                self.past = None
                 if self.failed:
                     self.mended("is still now")
-                return None if job else self.done("the telescope is still")
+                return None if has_it else self.done("the telescope is still")
             if at["state"] == "slewing":
                 self.turning = self.turning or now
-                if job or now - self.turning < TURNING_S:
+                if has_it or now - self.turning < TURNING_S:
                     return None
                 why = "it has been turning for a quarter of an hour"
             else:
                 self.turning = None
                 try:
-                    why, self.blind = past_a_limit(at, 0 if job else AHEAD_S), 0
+                    why, self.blind = past_a_limit(at, 0 if has_it else AHEAD_S), 0
+                    limit = bool(why)
                 except (Exception, SystemExit) as problem:          # noqa: BLE001 - the settings cannot be read, say: that is no reason to let it go on
                     self.blind += 1
                     if self.blind >= UNSEEN:
                         why = f"where its limits are cannot be worked out ({type(problem).__name__})"
-                if not why and self.failed and not self.silent and not job:
+                if self.failed and self.silent and not why:
+                    self.mended("answers again, inside its limits. It is still watched over")
+                if has_it:                          # a fault stays one until it is seen still, whatever else goes on
+                    self.past = (self.past or now) if limit else None
+                    return self.stopped_for(why, now, has_it) if limit and now - self.past >= OTHERS_S else None
+                if not why and self.failed:
                     why = "it is still tracking"
-                if not job and at.get("ra_hours") is not None:
-                    here = at["ra_hours"] * 15, at["dec_deg"]
+                if not why and at.get("ra_hours") is not None:
+                    here = true_place(at)
                     if not self.place:
                         self.keep_place(here)
                     if (abs(mount.wrap(here[0] - self.place[0])) * math.cos(math.radians(min(89, abs(here[1])))) > 1
                             or abs(here[1] - self.place[1]) > 1):
                         return self.done("somebody has moved the telescope since: it is theirs")
-        if not why and (job or now - self.since < HOLD_S):
-            if self.failed:
-                self.mended("answers again, inside its limits. It is still watched over")
+                if not why and schedule.night_ended_since(self.mark):
+                    why = "the night has ended and it was not parked"
+        if not why and now - self.since < HOLD_S:
             return None
         why = why or f"nothing has been asked of it for {HOLD_S / 3600:g} hours"
-        if mount.owner():
-            return None                             # a command has it: that one's to stop, and looked at again
+        if mount.owner():                           # a command has it: that one's to stop, unless it leaves it past a limit
+            self.past = (self.past or now) if limit else None
+            return self.stopped_for(why, now, "another command") if limit and now - self.past >= OTHERS_S else None
+        self.past = None
         if can_go and not config.DEMO and kitwatch.status().get("state") != "out":
             can_go = False                          # covered or indoors: hands may be on it, so it is stopped and not turned
         went, said = self.do("mount", "home") if can_go else (False, "")
-        if not went and ("being commanded by" in said or "open in another command" in said):
+        if not went and not limit and self.others(said, now):
             return None
         stopped, words = (True, "") if went else self.do("mount", "stop")
-        if not stopped and ("being commanded by" in words or "open in another command" in words):
-            self.elsewhere = self.elsewhere or now
-            if now - self.elsewhere < HOLD_S:
-                return None                         # another program has the mount's lead: its own to stop, for as long as an evening's look
+        if not stopped and not limit and self.others(words, now):
+            return None                             # another program has the mount's lead: its own to stop, for as long as an evening's look
+        if not stopped and self.elsewhere:
             why += ", with another program holding the mount's lead"
-        elif stopped:
-            self.elsewhere = None
         if not (stopped and self.still()):
             return self.unsafe(why, now, silent=not at)
+        self.elsewhere = None
         tell(f"The telescope was left tracking by a chat and {why}: " + ("it has been sent home." if went else "it has been stopped where it is."))
         return self.done(f"{why}: {'sent home' if went else 'stopped'}")
+
+    def others(self, said, now):
+        """Whether a command was refused because another program has the mount, and has not had it for two hours yet."""
+        if "being commanded by" not in said and "open in another command" not in said:
+            return False
+        self.elsewhere = self.elsewhere or now
+        return now - self.elsewhere < HOLD_S
 
 
 def hold(say=print, sleep=time.sleep, look=None, do=ty, clock=time.time):
     """A chat points the telescope and is closed: nothing else would stop it tracking into the tripod, the ground or the morning's Sun
     (the night-end guard ends only a night that has imaged). Two hours with nothing more asked of it, or a limit reached, and it is sent
-    home. A night, or somebody at the computer, has it instead: this then ends."""
+    home. It ends when the telescope is seen still, or somebody at the computer has moved it since."""
     import schedule
     its = Hold(look or schedule.mount_state, do, clock, sleep)
-    faults = 0
+    faulty = None                               # since when no look has been possible
     while True:
         due = its.next
         try:
             over = its.step()
         except (Exception, SystemExit) as problem:  # noqa: BLE001 - a refusal is a SystemExit; whatever went wrong, the telescope is still to be seen home
             say(f"looked at again: {type(problem).__name__}: {problem}")
-            over, faults = None, faults + 1
-            if faults >= FAULTS:                # nothing else for ten minutes: somebody has to know
+            over, faulty = None, faulty or clock()
+            if clock() - faulty >= FAULTY_S:    # it cannot see: stopped if it will, and somebody has to know
                 try:
-                    its.unsafe("what watches over it has a fault of its own", clock(), silent=True)
+                    if do("mount", "stop")[0] and its.still():
+                        tell("What watches over a telescope a chat left has a fault of its own, so the telescope has been stopped where it is.")
+                        over = its.done("it could not be watched, and was stopped")
+                    else:
+                        its.unsafe("what watches over it has a fault of its own", clock(), silent=True)
                 except (Exception, SystemExit) as again:        # noqa: BLE001
                     say(f"and that could not be kept: {again}")
+                    its.unsafe_told(clock())
         else:
-            faults = faults if its.next == due else 0       # only a look that was made says it is well
+            faulty = faulty if its.next == due else None    # only a look that was made says it is well
         if over:
             say(over)
             return over

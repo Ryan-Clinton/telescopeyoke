@@ -156,7 +156,7 @@ def test_a_chats_work_that_moves_nothing_does_not_have_it(night):  # noqa: F811
     assert nightorder.driver() == (None, False)
 
 
-def test_somebody_elses_job_or_a_night_keeps_it(inside, monkeypatch):
+def test_somebody_elses_job_keeps_it(inside):
     now = [0.0]
 
     def then(clock):
@@ -164,11 +164,6 @@ def test_somebody_elses_job_or_a_night_keeps_it(inside, monkeypatch):
         inside["jobs"] = [job("test", "/x/ty mount findhome")] if 600 <= clock < 5 * 3600 else []
     why, did, hours = held(lambda: at(ra=5.0 if now[0] < 900 else 9.0), then=then)
     assert "somebody has moved" in why and not did
-    inside["jobs"] = []
-    monkeypatch.setattr(schedule, "runner", lambda: 7)
-    moved_by_a_chat(2.0)
-    why, did, _ = held([at()])
-    assert "a night is running" in why and not did
 
 
 def test_somebody_taking_darks_does_not_end_the_watch(inside):
@@ -200,15 +195,130 @@ def test_limits_that_cannot_be_worked_out_do_not_leave_it_tracking(inside, monke
     assert did == ["home"] and hours < 0.3
 
 
-def test_a_watch_that_only_ever_fails_is_told(inside):
-    now = [0.0]
+def failing(*_):
+    raise OSError("x")
 
-    def look():
-        if now[0] < 3600:
-            raise OSError("x")
-        return at("stopped")
-    held(look, then=lambda clock: now.__setitem__(0, clock))
-    assert "COULD NOT BE STOPPED" in inside["told"][0] and "still now" in inside["told"][-1]
+
+def test_a_watch_that_only_ever_fails_stops_it_and_tells(inside, monkeypatch):
+    monkeypatch.setattr(schedule, "lent", failing)
+    monkeypatch.setattr(schedule, "runner", lambda: 7)
+    _, did, hours = held([at()])
+    assert did == ["stop"] and hours < 0.3 and "has been stopped" in inside["told"][0] and nightorder.left()["closed"]
+
+
+def test_and_tells_when_it_cannot_be_stopped_or_kept(inside, monkeypatch):
+    """A full disk keeps nothing. The phone is still told."""
+    now, write = [0.0], nightorder.records.write
+    moved_by_a_chat()
+
+    def then(clock):
+        now[0] = clock
+        monkeypatch.setattr(nightorder.records, "write", failing if 60 < clock < 6 * 3600 else write)
+    held(lambda: at() if now[0] < 6 * 3600 else at("stopped"), home=(False, ""), stop=(False, ""), then=then)
+    assert any("NOT BE STOPPED" in t for t in inside["told"][:1]) and "still now" in inside["told"][-1]
+
+
+def by_hours(monkeypatch, inside, runner=lambda h: None, mount_at=lambda h: at(), limit=lambda h: None, jobs_at=lambda h: [], owner=lambda h: None, **more):
+    """hold() with what goes on around it given by the hour."""
+    now = [0.0]
+    monkeypatch.setattr(schedule, "runner", lambda: runner(now[0]))
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": []})
+    monkeypatch.setattr(nightorder, "past_a_limit", lambda seen, ahead=0: limit(now[0]))
+    monkeypatch.setattr(mount, "owner", lambda: owner(now[0]))
+
+    def then(clock):
+        now[0] = clock / 3600
+        inside["jobs"] = jobs_at(now[0])
+    return held(lambda: mount_at(now[0]), then=then, **more)
+
+
+def test_a_night_that_gives_up_leaves_it_watched(inside, monkeypatch):
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None)
+    assert did == ["home"] and 5 <= hours < 5.2
+    moved_by_a_chat(2.0)                    # and one that parks it ends the watch, seen still
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None, mount_at=lambda h: at() if h < 2.9 else at("stopped"))
+    assert did == [] and 3 <= hours < 3.2 and nightorder.left()["closed"]
+
+
+def test_a_night_ended_without_parking_is_sent_home_at_once(inside, monkeypatch):
+    monkeypatch.setattr(schedule, "night_ended_since", lambda t: True)
+    _, did, hours = by_hours(monkeypatch, inside, runner=lambda h: 7 if h < 3 else None)
+    assert did == ["home"] and hours < 3.2
+
+
+@pytest.mark.parametrize("has_it", [
+    {"runner": lambda h: 7 if h < 6 else None}, {"jobs_at": lambda h: [job("darks", "/x/ty calibrate dark")] if h < 6 else []},
+    {"jobs_at": lambda h: [job("chat-take-picture", "/x/ty snap")] if h < 6 else []}, {"owner": lambda h: {"pid": 1} if h < 6 else None}])
+def test_whatever_has_it_a_limit_is_kept(inside, monkeypatch, has_it):
+    """Past one for ten minutes, it is stopped where it is and the phone told; the one that has it goes on, and so does the watch."""
+    stopped = []
+    _, did, hours = by_hours(monkeypatch, inside, limit=lambda h: stopped.append(h) or "it is 7.6 hours from the meridian" if h > 1 else None, **has_it)
+    assert did == ["stop"] and 1.1 <= stopped[-1] < 1.3 and "stopped where it is" in inside["told"][0]
+
+
+def test_a_fault_is_not_mended_by_a_chats_own_job(inside, monkeypatch):
+    moved_by_a_chat(problem="it could not be stopped", silent=False)
+    _, did, _ = by_hours(monkeypatch, inside, jobs_at=lambda h: [job("chat-take-picture", "/x/ty snap")] if h < 1 else [])
+    assert did == ["home"] and not any("answers again" in t for t in inside["told"])
+
+
+def test_past_a_limit_a_busy_lead_is_told_at_once(inside, monkeypatch):
+    busy = (False, "The EQDIR lead is open in another command")
+    _, did, _ = by_hours(monkeypatch, inside, mount_at=lambda h: at() if h < 1 else at("stopped"), limit=lambda h: "it is low", home=busy, stop=busy)
+    assert did[:2] == ["home", "stop"] and "COULD NOT BE STOPPED" in inside["told"][0]
+
+
+def test_setting_the_handsets_clock_is_not_somebody_moving_it(inside, monkeypatch):
+    """Its own RA jumps by what the clock was out. Where the axes are does not."""
+    monkeypatch.setattr(nightorder.config, "DEMO", True)
+    monkeypatch.setattr(mount, "true_sidereal", lambda site: 100.0)
+    _, did, _ = by_hours(monkeypatch, inside, mount_at=lambda h: {**at(ra=5.0 if h < 1 else 5.4), "ra_axis_deg": 30.0, "dec_axis_deg": 40.0})
+    assert did == ["home"]
+
+
+def test_a_park_that_fails_part_way_is_not_somebody_elses_move(inside, monkeypatch):
+    _, did, _ = by_hours(monkeypatch, inside, mount_at=lambda h: at(ra=5.0 if h < 1 else 9.0),
+                         jobs_at=lambda h: [job("park", "/x/ty emergency-park")] if 0.98 < h < 1.05 else [])
+    assert did == ["home"]
+
+
+def test_nothing_new_is_asked_of_one_with_a_fault(night):  # noqa: F811
+    number = plan("M33")
+    moved_by_a_chat(problem="it could not be stopped")
+    for ask in (lambda: nightorder.start(number), lambda: nightorder.no_fault()):
+        with pytest.raises(interface.Refusal, match="stop_mount"):
+            ask()
+    assert not night["launched"]
+    (nightorder.FOLDER / "left.json").write_text("{")          # one that cannot be read may have had a fault in it
+    with pytest.raises(interface.Refusal):
+        nightorder.no_fault()
+
+
+def test_the_guard_never_gives_up_a_fault_and_tells_when_it_cannot_start_it(night, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(jobs, "find", lambda name: None)
+    launched = []
+    moved_by_a_chat(nightorder.time.time() - 13 * 3600, problem="it could not be stopped")
+    assert nightorder.guard_again(lambda *a, **k: launched.append(a), lambda: None) and launched
+    moved_by_a_chat(nightorder.time.time() - 60)
+    night["told"].clear()
+    for _ in range(2):
+        with pytest.raises(OSError):
+            nightorder.guard_again(lambda *a, **k: failing())
+    assert len(night["told"]) == 1 and "could not be started" in night["told"][0]
+    with pytest.raises(interface.Refusal, match="could not be started again"):
+        nightorder.no_fault()
+    assert nightorder.guard_again(lambda *a, **k: launched.append(a))
+    nightorder.no_fault()
+
+
+def test_indoors_is_not_believed_as_a_move_begins(inside, monkeypatch):
+    import chattools
+    moved_by_a_chat(nightorder.time.time())
+    monkeypatch.setattr(schedule, "mount_state", lambda: at("stopped"))
+    with pytest.raises(interface.Refusal, match="stop_mount"):
+        chattools.allowed("record_where_telescope_is", {"where": "indoors"})
+    nightorder.brought_in()
+    assert not nightorder.left().get("closed")
 
 
 def test_a_chat_cannot_end_its_own_watch_by_saying_it_is_indoors(inside, monkeypatch):
