@@ -53,6 +53,7 @@ OTHERS_S = 600          # past a limit this long while a night, a job or a comma
 TRIAL_S = 3600          # a trial indoors, somebody beside it: the longest one arming lasts
 TRIAL = ("go_to", "point_at", "nudge_axis", "go_home")       # and all that may move it then
 SETTLE_S, LEFT_S = 120, 12 * 3600      # a move asked for is under way by then; one left longer ago than this is no longer the chat's
+UNSEEN_S = 3600         # no answer for this long while something else has it: told
 TURNING_S, UNSEEN = 900, 3      # no slew takes this long; looks in a row with no answer before it is stopped
 TARGETS, MINUTES, WATCHED_MIN = 12, (5, 600), 15
 PICTURE = {"gain": (0, 10000), "exposure": (0.001, 600), "good_frames": (1, 5000)}      # what a picture may also be given
@@ -707,10 +708,10 @@ class Hold:
                 records.write(FOLDER / "left.json", {**{k: v for k, v in kept.items() if k != "place"}, "problem": f"{why}, and it could not be stopped",
                                                      "problem_at": kept.get("problem_at") or time.time(), "silent": silent})
 
-    def unsafe_told(self, now):
+    def unsafe_told(self, now, words=None):
         """The phone told, whatever else cannot be done."""
         if now >= self.tell_at:
-            tell("What watches over a telescope a chat left tracking has a fault: IT MAY NOT BE STOPPED. Look at it. Switching the mount off stops it.")
+            tell(words or "What watches over a telescope a chat left tracking has a fault: IT MAY NOT BE STOPPED. Look at it. Switching the mount off stops it.")
             self.tell_at, self.tell_after = now + self.tell_after, min(2 * self.tell_after, 4 * 3600)
 
     def mended(self, how):
@@ -774,7 +775,11 @@ class Hold:
         why, can_go, limit = None, True, False
         if not at:
             self.unseen += 1
-            if self.unseen < UNSEEN or has_it and self.unseen * LOOK_S < HOLD_S:        # the lead may be that job's
+            other = has_it or (mount.owner() and "another command")
+            if other and not night and self.unseen * LOOK_S >= UNSEEN_S:        # a night's own run keeps its limits
+                self.unsafe_told(now, f"The telescope a chat pointed has not answered for an hour while {other} has it: whether it is near a limit "
+                                      "cannot be seen. Look at it.")
+            if self.unseen < UNSEEN or other and self.unseen * LOOK_S < HOLD_S:         # the lead may be that one's
                 return None
             why, can_go = "it has stopped answering", False
         else:

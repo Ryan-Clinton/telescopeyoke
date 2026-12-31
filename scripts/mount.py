@@ -415,6 +415,44 @@ def top_speeds(settings):
 HANDSET_WAIT_S = 10     # how long a command waits for another to finish with the handset's lead: longer than one question of its state
 
 
+class HandsetLead:
+    """The handset's lead, one command's at a time, as an EQDIR lead is (direct.Serial): two would read each other's answers. One that has it
+    for hours lets go between its moves, and has it again as it next asks. A stop does not wait for its turn."""
+
+    def __init__(self, port, stopping=False):
+        self.port, self.alone = port, not stopping and not host.WINDOWS
+        self.link = None
+        self._open()
+
+    def _open(self):
+        import serial
+        until = time.monotonic() + HANDSET_WAIT_S
+        while True:
+            try:
+                self.link = serial.Serial(self.port, 9600, timeout=2, **({"exclusive": True} if self.alone else {}))
+                return
+            except serial.SerialException as problem:
+                if "exclusively lock" not in str(problem):
+                    raise
+                if time.monotonic() >= until:
+                    raise Refusal("MOUNT_IN_USE", f"The handset's lead ({self.port}) is open in another command: {problem}") from problem
+                time.sleep(0.1)
+
+    def let_go(self):
+        if self.link:
+            self.link.close()
+            self.link = None
+
+    close = let_go
+
+    def __getattr__(self, name):            # what is asked of the port itself: opened again if it was let go
+        if name.startswith("_") or name == "link":
+            raise AttributeError(name)
+        if self.link is None:
+            self._open()
+        return getattr(self.link, name)
+
+
 class Mount:
     @property
     def slew_timeout(self):
@@ -522,19 +560,9 @@ class Mount:
                               f"No serial port matches \"{match}\" (serial_match under "
                               f"[mount] in config.toml). Ports seen: {seen or 'none'}. "
                               "Plug in the handset's lead, or name the port with --port.")
-            until = time.monotonic() + HANDSET_WAIT_S
-            while True:
-                try:
-                    # One command's at a time, as an EQDIR lead is (direct.py): two would read each other's answers. A stop
-                    # does not wait for its turn.
-                    self.s = serial.Serial(port, 9600, timeout=2, **({} if stopping or host.WINDOWS else {"exclusive": True}))
-                    break
-                except serial.SerialException as problem:
-                    if "exclusively lock" in str(problem):
-                        if time.monotonic() < until:
-                            time.sleep(0.1)
-                            continue
-                        raise Refusal("MOUNT_IN_USE", f"The handset's lead ({port}) is open in another command: {problem}") from problem
+            try:
+                self.s = HandsetLead(port, stopping)
+            except serial.SerialException:
                 raise Refusal("MOUNT_NOT_CONNECTED", f"The handset's lead is not there ({port} cannot be "
                               "opened). Plug it in at both ends.")
         if self.ask(b"Kx") != b"x#":
@@ -783,7 +811,7 @@ class Mount:
         return math.copysign(steps / 4, rate) if steps else 0.0
 
     def let_go(self):
-        """The EQDIR lead free for another command (guiding and imaging take
+        """The lead free for another command (guiding and imaging take
         turns on it) until this one next asks the mount something."""
         let_go = getattr(self.s, "let_go", None)
         if let_go:

@@ -28,3 +28,18 @@ def test_one_command_at_a_time_but_a_stop_goes_in(monkeypatch):
         mount.Mount(port, stopping=True)
     assert asked
     had.close()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a pretend port is a Linux one")
+def test_one_that_keeps_its_mount_lets_go_of_the_lead_between_moves(monkeypatch):
+    monkeypatch.setattr(serial, "Serial", REAL)
+    monkeypatch.setattr(mount, "HANDSET_WAIT_S", 0.3)
+    far, lead = pty.openpty()
+    long_run = mount.HandsetLead(os.ttyname(lead))
+    with pytest.raises(interface.Refusal, match="open in another command"):
+        mount.HandsetLead(os.ttyname(lead))
+    long_run.let_go()
+    mount.HandsetLead(os.ttyname(lead)).close()
+    long_run.write(b"e")                    # and has it again when it asks
+    assert os.read(far, 1) == b"e"
+    long_run.close()

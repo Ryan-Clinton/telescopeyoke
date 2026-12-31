@@ -490,3 +490,9 @@ def test_a_handset_with_a_wrong_clock_does_not_hide_a_limit(monkeypatch):
     ra = (mount.true_sidereal(nightorder.config.example()["site"]) - turned) / 15 + 3
     now = {**at(ra=ra % 24, dec=80.0), "ra_axis_deg": mount.MERIDIAN_RA_AXIS + turned, "dec_axis_deg": 80.0}
     assert "7.7 hours from the meridian" in nightorder.past_a_limit(now)
+
+
+def test_one_kept_from_seeing_it_says_so(inside, monkeypatch):
+    """Something else has the mount and its lead for hours: never silent, and nothing is stopped for it."""
+    _, did, _ = by_hours(monkeypatch, inside, mount_at=lambda h: None if h < 6 else at("stopped"), owner=lambda h: {"pid": 1} if h < 6 else None)
+    assert did == [] and "has not answered for an hour" in inside["told"][0] and 2 <= len(inside["told"]) <= 6

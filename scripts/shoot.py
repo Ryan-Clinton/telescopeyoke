@@ -816,7 +816,11 @@ def hold_mover(name):
             if axis == mount.DEC:
                 print("  hold: the Dec creep is not known; a Dec move leaves the creep off", flush=True)
             creep = 0.0
-        return scope.pulse(axis, rate, seconds, creep=creep)
+        try:
+            return scope.pulse(axis, rate, seconds, creep=creep)
+        finally:
+            scope.let_go()          # re-centring, and whoever asks where it points, need the same lead
+    scope.let_go()
     return pulse
 
 

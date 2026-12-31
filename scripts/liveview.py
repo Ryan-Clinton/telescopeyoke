@@ -85,6 +85,7 @@ def hold_moon(scope, site, aim, matrix, mosaic, say=print):
         # The live view gives way to an imaging run, which must be able to
         # take the mount before its first frame: it is held only for the nudge.
         mount.release()
+        scope.let_go()
     say(f"{time.strftime('%H:%M:%S')}  Moon re-centred: {down:+.0f} px down, {right:+.0f} px right; "
         f"aim {aim[0]:+.1f}' east, {aim[1]:+.1f}' north")
     return aim
@@ -115,6 +116,7 @@ def main():
         if matrix is None:
             raise SystemExit("No measured picture directions for this side of the pier: run ./ty moon once first.")
         aim = last_moon_aim()
+        scope.let_go()                      # a park must be able to have it at any time
     held = time.monotonic()
     with Camera(gain=args.gain) as cam, activity.doing("Live view", f"{args.exposure:g} s every {args.every:g} s"):
         while time.monotonic() < end:
