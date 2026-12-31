@@ -163,5 +163,6 @@ agent, as the plan has it; 13:54 to 14:36, then a restart.
 | Beside this older KStars, `./ty software` gave a command for PHD2 and for the camera's driver that the installer turns down. It gives the reason instead (seen there) | `e7a28cf4` |
 | The Settings screen saved nothing on a new install: it sent back every row and refused two of its own, so a location could not be given there. Only what was changed is sent (seen there: the location was saved) | `007782bb` |
 | A link to a relay with its own key that failed cleared both boxes and left no word of why once the message had gone | `efd5b625` (the message not yet seen there) |
+| Windows with no Python: the safety checks rightly block everything, the guides included, and the agent could only send the person to python.org. The installer fetches Python itself, for them only and its signature checked, and the block's message names it (a clean Windows 11: from no Python to finished in 169 s; the y/n question not yet seen answered) | `993a8fc9` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
