@@ -8,7 +8,8 @@ The plugin's calls that move, start or change something are GETs like the
 ones that read (/equipment/mount/park is one), so a call is made only when
 it is in READS. The plugin has no password and answers the whole network:
 it is only ever asked on this computer (docs/development/nina.md). Written
-from its source at 2.2.15; not tried with a real N.I.N.A. yet.
+from its source at 2.2.15, and first read a real N.I.N.A. 3.2 on 31 December
+2026, with simulated equipment.
 """
 import argparse
 import http.client
@@ -80,11 +81,19 @@ def sequence(tree):
             "failed": [name for name, status, _ in found if status == "FAILED"]}
 
 
+UNSAID = ("CoolerPower", "Battery", "Gain")      # -1 where the camera does not say
+
+
+def said(info, fields):
+    """The figures N.I.N.A. really gives: not NaN, which it sends as a word, nor its -1."""
+    return {k: info[k] for k in fields if info.get(k) not in (None, "", "NaN") and info[k] == info[k]
+            and not (k in UNSAID and info[k] == -1)}
+
+
 def device(name, info):
     if not isinstance(info, dict) or not info.get("Connected"):
         return {"connected": False}
-    # N.I.N.A. sends NaN as a word where a device has no such figure
-    kept = {k: info[k] for k in FIELDS[name] if info.get(k) not in (None, "", "NaN") and info[k] == info[k]}
+    kept = said(info, FIELDS[name])
     if isinstance(kept.get("SelectedFilter"), dict):
         kept["SelectedFilter"] = kept["SelectedFilter"].get("Name")
     return {"connected": True, **kept}
@@ -101,7 +110,7 @@ def report(port=PORT):
     return {"answers": True, "plugin": plugin, "nina": str(ask("nina", port) or "").strip() or None,
             "equipment": {name: device(name, ask(name, port)) for name in EQUIPMENT},
             "sequence": sequence(ask("sequence", port)),
-            "last_picture": {k: last[k] for k in PICTURE if last.get(k) not in (None, "")} if last else None}
+            "last_picture": said(last, PICTURE) if last else None}
 
 
 def lines(data):

@@ -216,6 +216,13 @@ On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of
 The setup was left out of it, as that pretend rig has no motor focuser, and the guard's looks were called with the clock put forward, not waited for. It does
 not show a real restart, or a mount that lost its power with the computer: that one is not gone on with.
 
+### 31 December 2026: a running N.I.N.A. read on Windows
+
+N.I.N.A. 3.2 with its Advanced API plugin 2.2.15.4, on a clean Windows 11, no telescope. `.\ty nina` said nothing was connected when nothing was; then, with
+ASCOM's simulated camera, focuser and filter wheel connected and one 2 s picture taken, it gave each by name with its figures, and the picture's file, target,
+filter, stars and HFR. `.\ty existing` read the profile N.I.N.A. had just saved: the same three devices, the filters' names, PHD2 as its guider.
+**Not shown:** a mount, a guider or a sequence in it, real equipment, or TelescopeYoke changing anything there: it only reads.
+
 ### 31 December 2026: PHD2 and the guard's timer on Windows
 
 The same clean Windows 11, no telescope. `.\ty phd2 sim` started PHD2 2.6.14 on its own simulator, calibrated and guided (57 s), gave figures for a 20 s

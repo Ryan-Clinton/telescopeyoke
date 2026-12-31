@@ -19,13 +19,13 @@ SEQUENCE = [{"GlobalTriggers": []},
 ANSWERS = {
     "/version": "2.2.15.5",
     "/version/nina?friendly=true": "3.2",
-    "/equipment/camera/info": {"Connected": True, "Name": "Simulator", "IsExposing": True, "Temperature": "NaN"},
+    "/equipment/camera/info": {"Connected": True, "Name": "Simulator", "IsExposing": True, "Temperature": "NaN", "Battery": -1},
     "/equipment/mount/info": {"Connected": True, "Name": "Simulator", "TrackingEnabled": True, "SiteLatitude": 51.5},
     "/equipment/focuser/info": {"Connected": False},
     "/equipment/filterwheel/info": {"Connected": True, "Name": "Wheel", "SelectedFilter": {"Name": "Ha", "Id": 4}},
     "/equipment/guider/info": {"Connected": False},
     "/sequence/json": SEQUENCE,
-    "/image-history": [{"TargetName": "M33", "HFR": 2.1, "Stars": 340, "Filter": ""}],
+    "/image-history": [{"TargetName": "M33", "HFR": 2.1, "Stars": 340, "Filter": "", "Gain": -1}],
 }
 
 
@@ -58,7 +58,7 @@ def test_a_running_night_is_read(plugin):
     assert data["sequence"] == {"loaded": True, "running": True, "now": [{"step": "Smart Exposure", "in": ["Targets", "M33"]}],
                                 "steps": 4, "finished": 1, "failed": ["Center"]}
     assert data["equipment"]["filter wheel"]["SelectedFilter"] == "Ha"
-    assert "Temperature" not in data["equipment"]["camera"]
+    assert data["equipment"]["camera"] == {"connected": True, "Name": "Simulator", "IsExposing": True}
     assert data["last_picture"] == {"TargetName": "M33", "HFR": 2.1, "Stars": 340}
     assert "Targets > M33 > Smart Exposure" in "\n".join(nina.lines(data))
     assert set(asked) == {"/v2/api" + path for path in nina.READS.values()}
