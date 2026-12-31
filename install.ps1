@@ -57,7 +57,7 @@ if (Test-Path config.toml) {
         New-Item -ItemType Directory -Force -Path (Join-Path $data "cache") | Out-Null
         Move-Item "cache\onboard.json" $said
     }
-    Write-Host "config.toml: created in $data from the example. Edit it and put in your own location."
+    Write-Host "config.toml: created in $data from the example. Put in your own location on the application's Welcome screen, or in this file."
     Write-Host "Your frames, pictures and records will be kept beside it, apart from the program."
 }
 
@@ -100,8 +100,8 @@ Write-Host @"
 
 Done. Still to do by hand:
 
-  [ ] config.toml: your location. Write Windows paths with forward slashes,
-      such as "C:/Program Files/astap".
+  [ ] Your location, telescope and camera: on the Welcome screen of TelescopeYoke,
+      in the Start Menu (or  .\ty.cmd app ).
   [ ] Camera: download "Altair Camera SDK" from altairastro.help (you have
       to register there) and leave the zip in Downloads. Then plug the
       camera in and run:  .\ty.cmd camera_setup

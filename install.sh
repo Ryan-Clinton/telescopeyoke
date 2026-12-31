@@ -268,12 +268,17 @@ echo
 
 cat <<'NEXT'
 
-Done. Still to do by hand:
+Done. Next, open TelescopeYoke: it is in the applications menu, or
 
-  1. Edit config.toml: your location, your telescope, and your camera's driver and sensor.
-  2. Whatever is marked missing above, each with how to get it.
-  3. The rain watch and cloud mask, before leaving a telescope outside:
-     ./install.sh --weather (docs/setup.md, "Rain and cloud").
+    ./ty app
+
+Its Welcome screen shows what was found on this computer and what is left: your
+location, telescope and camera, anything still missing, the weather, and
+working it from a Claude or ChatGPT chat. No file needs editing.
+(With a coding agent, ask it to help you set up TelescopeYoke instead.)
+
+Before leaving a telescope outside, the rain watch and cloud mask:
+    ./install.sh --weather (docs/setup.md, "Rain and cloud")
 
 Then try, with nothing plugged in:
     ./ty tonight --demo
