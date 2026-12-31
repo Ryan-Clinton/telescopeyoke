@@ -99,6 +99,8 @@ A clean Ubuntu, 08:46 to 09:31. They know their kit, use N.I.N.A. elsewhere and 
 | Weather | All five that need no account |
 | Pretend telescope | The planner, a GoTo with centring, a run of 5 frames, PHD2 guiding on its simulator |
 | Sealed Ekos rehearsal | Refused by Ubuntu's own setting; it left the setting alone and said so |
+| Kept | The same before and after a restart |
+| To another agent | Codex gave what works, what is left and why, the camera and both serial leads left alone, and one next step: the handset's lead |
 | Told apart | A list of done, failed and left, with what needs the telescope, the camera's fault settled, or something built. It asked who had shut the main camera |
 
 **Not shown:** a frame from the main camera, guiding on the sky, the mount, the focuser.
