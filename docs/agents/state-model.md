@@ -64,6 +64,8 @@ Defined in `interface.py`; `schemas/errors.schema.json` lists them.
 | `NO_SESSION` | no | No imaging run recorded yet. |
 | `NO_SKY` | yes | The horizon survey saw no open sky high up, or too little light reached the camera for flats: cap, cloud or exposure; or the evening's setup had no stars by its time. |
 | `SETUP_STOPPED` | no | `./ty nightsetup` needs a person (the bolts, a lead, a fault twice over); the message says for what. The schedule does not try it again, tells the person and stops. |
+| `NOT_ARMED` | no | A night may not be started or changed by `nightorder.py`: not armed at the telescope's computer tonight, or that has ended (its hour, the night's end, the kit in, a restart). |
+| `NIGHT_RUNNING` | no | A night, or steps made at the telescope's computer, are already there: nothing was started. |
 | `REMOTE_FAILED` | yes | The other computer given to `--on` could not be reached, or the work failed there. |
 | `INVALID_REQUEST`, `INTERNAL_ERROR` | no | Bad arguments; unexpected failure. |
 

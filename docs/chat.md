@@ -53,6 +53,8 @@ Claude or ChatGPT ──HTTPS, OAuth──▶ relay.py ◀──HTTPS, dialled o
 - **Reading only is enforced at the telescope.** `chatlink.READS` names every
   tool let out, so one added to the MCP server later is refused until it is
   named; and in that process `Mount.may_move` refuses whatever calls it.
+  On the pretend telescope only, a chat permitted there can also run a night
+  ([design](development/night-from-a-chat.md)); on the real one that is refused.
 - **Nothing waits for it.** It is a process of its own, last in line for the
   processor. With the internet gone, the night goes on.
 

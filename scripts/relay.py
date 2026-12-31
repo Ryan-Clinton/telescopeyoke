@@ -295,7 +295,7 @@ class Switchboard:
     def here(self, rig):
         return time.monotonic() - self.seen.get(rig, -AWAY_S) < AWAY_S
 
-    def ask(self, rig, message, client, wait=None):
+    def ask(self, rig, message, client, wait=None, link=None):
         """The rig's answer, or 'away', 'busy' or 'slow'."""
         ident = secrets.token_hex(12)
         with self.changed:
@@ -303,7 +303,7 @@ class Switchboard:
                 return "away"
             if len(self.waiting[rig]) >= QUEUE:
                 return "busy"
-            work = {"id": ident, "message": message, "client": client}
+            work = {"id": ident, "message": message, "client": client, "link": link}
             held = self.open[ident] = {"rig": rig, "answer": None, "work": work, "given": None}
             self.waiting[rig].append(work)
             self.changed.notify_all()
@@ -377,7 +377,8 @@ def consent(ask, problem=""):
     host = e(urllib.parse.urlsplit(ask["redirect_uri"]).hostname or "")
     return PAGE.format(f"""<h1>Connect your telescope to a chat</h1>
 <p>An account at <b>{host}</b> asks to read your telescope: tonight's plan, the sky, guiding, the imaging run and what is plugged in.
-It can only read. It cannot move the telescope, use the camera or change anything.</p>
+It can only read. It cannot move the telescope, use the camera or change anything, unless someone at the telescope's computer
+separately permits this chat to run a night.</p>
 <p>On the telescope's computer, run <code>./ty chatlink code</code> and type the code it shows.</p>
 {f'<p class="bad" role="alert">{e(problem)}</p>' if problem else ''}
 <form method="post" action="/oauth/authorize">{hidden}<label for="pair">One-time code</label>
@@ -556,7 +557,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "ping":
             return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": {}})
         began = time.monotonic()
-        got = self.board.ask(link["rig"], message, f"{link['client']} at {link['host']}")
+        got = self.board.ask(link["rig"], message, f"{link['client']} at {link['host']}", link=link["id"])
         self.note(f"rig {link['rig']} {method}: {got if isinstance(got, str) else 'answered'} in {time.monotonic() - began:.1f} s")
         if isinstance(got, dict):
             if method in KEPT and "result" in got:

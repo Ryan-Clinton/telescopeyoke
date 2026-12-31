@@ -2,11 +2,11 @@
 
 [Ask from a chat](../chat.md) · [Safety](../agents/safety.md) · [Roadmap](../roadmap.md)
 
-**The owner's go was given on 30 December 2026, in the order below.** Step 1 is
-built and has run on the pretend telescope only. **A chat can still only read**
-(`AGENTS.md`, rule 2: what a chat elsewhere reaches has no motion); that rule
-changes with step 3, and stays off on the real telescope until a night with no
-agent (step 2) has worked.
+**The owner's go was given on 30 December 2026, in the order below.** Steps 1 to 3
+are built and have run on the pretend telescope only. **On the real telescope a
+chat can still only read** (`AGENTS.md`, rule 2): the permission is refused there
+in the code (`chatlink.runs_a_night`) until a night with no agent (step 2) has
+worked.
 
 **The aim:** say "tonight's imaging, M33 first, use the clear spells, park when
 finished" to Claude or ChatGPT on a phone, close it, and go to bed, with no
@@ -20,7 +20,7 @@ coding agent running at any point.
 | A plan run from step to step, with waits for cloud, and parked at the end | `schedule.py`, on real nights. Ekos's Scheduler has run on simulators only, and takes over the imaging steps in the [roadmap's order](../roadmap.md#handing-work-to-established-software) |
 | The evening's setup: mount link, clock, cooling, focus, polar measurement, home | `./ty nightsetup` does it, with the order, the checks and the second tries an agent used to make. On the pretend telescope only so far |
 | A step that fails, put right or passed over | partly: the schedule retries and goes on, but faults have been mended by an agent. The six steps marked failed on 26-27 December are explained [below](#the-six-failed-steps); their mends have not met a real night |
-| A chat's way to give, start, pause and stop a plan | not built |
+| A chat's way to give, start, pause and stop a plan | `nightorder.py`, and the tools below for a chat permitted at the laptop. On the pretend telescope only |
 
 So the chat's tools are the smaller part. Without the setup as one command, a
 chat could start a plan on a telescope that is not cooled, focused or aligned.
@@ -51,8 +51,12 @@ and the demo. Step 2 is what shows whether they hold.
    unplugged, the polar axis and home out, and an emergency park. Not yet on
    the real telescope.**
 2. **A night with no agent**, started at the laptop. This shows what an agent
-   has been putting right by hand, before a chat is added.
-3. **The chat's tools**, in the demo and then on the telescope indoors.
+   has been putting right by hand, before a chat is added. **Run in the demo
+   on 31 December, setup and park in separate runs** ([validation](../validation.md)): `./ty nightorder prepare`,
+   `arm` and `start`, or the schedule with `./ty nightsetup` first and
+   `./ty schedule end` last. Not yet on the real telescope.
+3. **The chat's tools**, in the demo and then on the telescope indoors. **Built, for
+   the demo.** The button in the application for arming is not.
 4. **The proof:** a whole night begun from a browser chat, with no Claude Code
    or Codex running: setup, imaging, cloud, a fault recovered from, and parked.
 
@@ -67,7 +71,8 @@ nothing to change in a chat or its connection.
 | `prepare_night` | takes targets, filters, minutes or good frames wanted, and order; answers with the plan in full and what was refused. Changes nothing. It checks as it goes, so there is no separate validate |
 | `start_night` | starts a prepared plan by its number; one that has changed or grown old is refused. Asked twice, it answers with the night already running and starts nothing |
 | `change_night` | swaps the steps still queued for a newly prepared plan |
-| `pause_night`, `resume_night` | ends the exposure cleanly and holds, tracking within the limits; the night's end still parks it |
+| `pause_night`, `resume_night` | ends the exposure cleanly, queues what the target is still owed and, once that run's picture is stacked (minutes, and up to half an hour), stops the mount's tracking, so a long hold brings it no nearer a limit. Not resumed within two hours, the night is ended and parked |
+| `get_night_state` | armed or not and why, and the night running, step by step |
 | `stop_night` | ends the night in the usual order: park, then warm the camera |
 | `park_now` | the emergency park, at once |
 
@@ -78,10 +83,11 @@ chat gives targets and amounts; the laptop makes the commands from those.
 ## Who may do what
 
 - **Off until turned on at the telescope's computer**, and a separate
-  permission: a chat connected to read stays reading only, and one that may run
-  the night is signed in again with a new code.
-- **Each night is armed by hand, at the laptop**, with the same button that says
-  the telescope is outside. Not armed: a plan can be prepared, not started. A
+  permission: a chat connected to read stays reading only until
+  `./ty chatlink permit ID` is run there for that one connection. It is kept and
+  checked on the laptop, so neither the chat nor the relay can give it.
+- **Each night is armed by hand, at the laptop** (`./ty nightorder arm`), once the
+  telescope is recorded outside. Not armed: a plan can be prepared, not started. A
   chat cannot arm it.
 - **Arming is a record of its own**, not the record that the kit is out: that one
   stays until the person says the kit is in, through a restart and the night's

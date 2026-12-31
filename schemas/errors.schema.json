@@ -39,6 +39,8 @@
         "NO_SESSION",
         "NO_SKY",
         "SETUP_STOPPED",
+        "NOT_ARMED",
+        "NIGHT_RUNNING",
         "NO_STARS",
         "NO_USABLE_FRAMES",
         "FRAMES_APART",

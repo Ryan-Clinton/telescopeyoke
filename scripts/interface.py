@@ -24,6 +24,8 @@ ERRORS = {
     "MOTION_LOCKED": (False, "A MOTION_LOCKED file blocks all movement; a person must remove it."),
     "HANDSET_NOT_ANSWERING": (True, "Check the handset is on, past its start-up screens, and the lead is in."),
     "HANDSET_NOT_SET_UP": (False, "Press ENTER through the handset's start-up screens, entering today's date."),
+    "NOT_ARMED": (False, "Someone at the telescope's computer arms it for tonight: ./ty nightorder arm."),
+    "NIGHT_RUNNING": (False, "Read the night's state; change or stop that night, not start another."),
     "SETUP_STOPPED": (False, "Do what the message says by hand, then ./ty nightsetup again: it goes on from there."),
     "HANDSET_NOT_SUPPORTED": (False, "This handset's firmware is not yet supported: see docs/mounts.md and report it."),
     "MOUNT_NOT_CONNECTED": (False, "Plug in the handset's serial lead."),

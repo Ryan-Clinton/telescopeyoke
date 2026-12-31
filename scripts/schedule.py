@@ -1089,6 +1089,60 @@ def is_setup(step):
     return _runs(step, ("nightsetup.py",))
 
 
+def is_end(step):
+    """The night's end as a step: the runner ends the night itself, in its own process, as it does in the morning. Started as
+    a step it stopped the runner, and so itself, before the park (31 December 2026, a pretend night left tracking)."""
+    import policy
+    command = policy.canonical(step.get("command") or [])
+    return [Path(w).name for w in command[:1]] == ["schedule.py"] and command[1:2] == ["end"]
+
+
+PAUSE_MAX_S = 2 * 3600     # a pause nobody ends: the night is ended then, and parked
+
+
+@transaction
+def _paused(value):
+    plan = load()
+    plan["paused"] = value
+    save(plan)
+
+
+@transaction
+def _pause_stopped(at):
+    """The mount has stopped for the pause made at `at`: not kept if that pause was ended meanwhile, which would bring it back."""
+    plan = load()
+    if (plan.get("paused") or {}).get("at") == at:
+        plan["paused"]["stopped"] = time.time()
+        save(plan)
+
+
+def pause(why=""):
+    """Hold the night: the run going finishes its frame and is queued again for what it is still owed, then the mount stops
+    tracking, so a hold of any length brings it no nearer a limit. A setup going is finished first."""
+    try:
+        runner = int(RUNNER.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        runner = 0
+    if not runner or not alive(str(runner)):
+        raise interface.Refusal("INVALID_REQUEST", "The schedule is not running: there is nothing to pause.")
+    if (load().get("paused") or {}).get("runner") == runner:
+        return "paused already"
+    # This runner's only (its number is kept through a restart with new code): a pause left by a night gone holds nothing.
+    _paused({"at": time.time(), "runner": runner, "why": why})
+    step = running_step()
+    if step and is_science(step):
+        here = next(i for i, x in enumerate(load()["steps"]) if x.get("id") == step["id"])
+        return defer(position=here + 2, why=why or "paused")
+    return f"paused once {step['label']} has finished" if step else "paused"
+
+
+def resume():
+    if not load().get("paused"):
+        return "not paused"
+    _paused(None)
+    return "going on"
+
+
 def setup_hold(step, stage=None):
     """Why this step may not start yet, or None: a science step (an imaging
     run, a patrol, a star watch) waits until readiness.stage says the setup is
@@ -1186,6 +1240,18 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
             return ran
         plan = load()
         steps = plan["steps"]
+        held = plan.get("paused") or {}
+        if held.get("runner") == os.getpid():
+            if time.time() - held["at"] > PAUSE_MAX_S:
+                say(f"{datetime.now():%H:%M} paused for {PAUSE_MAX_S / 3600:g} hours and not resumed: ending the night")
+                return end(say=say, asked=True)
+            if not held.get("stopped"):
+                done = start([sys.executable, str(config.SRC / "mount.py"), "stop"], env=dict(os.environ))
+                say(f"{datetime.now():%H:%M} paused; the mount " + ("has stopped" if done.returncode == 0 else "did NOT stop: trying again"))
+                if done.returncode == 0:
+                    _pause_stopped(held["at"])
+            sleep(5)
+            continue
         for step in steps:
             step.setdefault("id", step["label"])
         # A step this runner did not start, marked running with no process of
@@ -1214,7 +1280,8 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
             # Phases 3 and 4 (docs/observing-plan-spec.md): protected steps keep
             # their start, flexible ones are timed back from it, and with
             # dispatch the next agreed step is chosen by what it would get.
-            step, cut, hold = choose_step(pool, say)
+            last = next((s for s in pool if s["status"] == "queued" and is_end(s)), None)      # never chosen before a target
+            step, cut, hold = choose_step([s for s in pool if s is not last], say)
             if step is None and pool is not steps:
                 # It cannot go now (its target set or not up, a fixed start near): the rest of the queue is not held for it.
                 for s in steps:
@@ -1227,6 +1294,7 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
                     run.said_wait = time.time()
                 sleep(min(60, max(1, hold)))
                 continue
+            step = step or last
         if step is None:
             if ran:
                 if MORNING[0] <= datetime.now().hour < MORNING[1] and not busy():
@@ -1258,6 +1326,9 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
                 mark_id(step["id"], status="done", finished=time.time())
             ran = True     # a night that imaged, though another process ran it: it is ended in the morning too
             continue
+        if is_end(step) and not (step.get("not_before") and time.time() < not_before(step["not_before"], time.time())):
+            mark_id(step["id"], status="done", started=time.time(), finished=time.time())
+            return end(say=say, asked=True)
         if is_sky_step(step):
             # The rain watch, checked before each step under the sky and not only
             # at the runner's start (22 December 2026: two watches went in a
@@ -1314,6 +1385,8 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
                     say(f"{datetime.now():%H:%M} {disk.words()}")
         except Exception as problem:     # room is a help: the step runs all the same
             say(f"{datetime.now():%H:%M} disk not checked: {problem.__class__.__name__}: {problem}")
+        if (load().get("paused") or {}).get("runner") == os.getpid():      # asked while this step was being got ready
+            continue
         say(f"{datetime.now():%H:%M} starting {step['label']}")
         ran = True
         started_here.add(step["id"])
@@ -2403,6 +2476,7 @@ def close_steps(now, left=(), queued=True, why="the night was ended"):
             step.update(status="skipped", finished=now, interrupted=True, why=why)
         elif step["status"] == "queued" and queued:
             step.update(status="skipped", finished=now, why=f"not started: {why}")
+    plan.pop("paused", None)
     save(plan)
 
 

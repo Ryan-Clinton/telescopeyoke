@@ -1,0 +1,261 @@
+"""A night asked for by its targets (nightorder.py): who may start one, what a chat can put in it, and how it is held and ended."""
+import json
+import os
+import subprocess
+import time
+
+import pytest
+
+import chatlink
+import interface
+import jobs
+import kitwatch
+import mcp_server
+import nightorder
+import schedule
+
+
+@pytest.fixture
+def night(tmp_path, monkeypatch):
+    """An armed night with a pretend launcher: what was launched, and what the phone was told."""
+    kit = {"state": "out"}
+    monkeypatch.setattr(kitwatch, "status", lambda path=None: kit)
+    monkeypatch.setattr(jobs, "boot_id", lambda: kit.get("boot", "one"))
+    for name, at in (("FOLDER", tmp_path), ("ARMED", tmp_path / "armed.json"), ("RUNNING", tmp_path / "running.json")):
+        monkeypatch.setattr(nightorder, name, at)
+    monkeypatch.setattr(schedule, "FILE", tmp_path / "schedule.json")
+    monkeypatch.setattr(schedule, "NIGHTS", tmp_path / "nights")
+    monkeypatch.setattr(schedule, "ENDED", tmp_path / "night.ended")
+    monkeypatch.setattr(schedule, "RUNNER", tmp_path / "runner.pid")
+    monkeypatch.setattr(nightorder, "ready", lambda: False)
+    monkeypatch.setattr(nightorder, "filters_here", lambda: ["L", "Ha"])
+    monkeypatch.setattr(nightorder, "in_the_way", lambda targets, now: [])
+    kit["told"], kit["launched"] = [], []
+    monkeypatch.setattr(nightorder, "tell", kit["told"].append)
+    kit["launch"] = lambda name, *words: kit["launched"].append(words)
+    monkeypatch.setattr(nightorder, "away", kit["launch"])
+    nightorder.arm((time.strftime("%H:%M", time.localtime(time.time() + 7200))))
+    return kit
+
+
+def plan(*targets):
+    return nightorder.prepare({"targets": [{"target": t, "minutes": 60} for t in targets]})["plan"]
+
+
+def begin(number, night):
+    return nightorder.start(number, "a chat", launch=night["launch"])
+
+
+def test_a_night_is_the_setup_the_targets_and_the_end(night):
+    got = begin(plan("M33", "M31"), night)
+    assert [s["what"] for s in got["running"]["steps"]] == ["Setup", "M33", "M31", "Night's end"]
+    assert night["launched"] == [("schedule", "run")] and "a chat" in night["told"][0]
+    assert schedule.is_end(schedule.load()["steps"][-1]) and schedule.is_setup(schedule.load()["steps"][0])
+
+
+def test_started_twice_is_started_once(night):
+    number = plan("M33")
+    begin(number, night)
+    assert begin(number, night)["already"] and len(night["launched"]) == 1
+    with pytest.raises(interface.Refusal, match="Another plan"):
+        begin(plan("M31"), night)
+
+
+@pytest.mark.parametrize("change, why", [
+    (lambda k: nightorder.disarm(), "not been armed"),
+    (lambda k: k.update(state="in"), "not recorded outside"),
+    (lambda k: k.update(boot="two"), "restarted"),
+    (lambda k: schedule.ENDED.write_text(str(time.time() + 1)), "has ended"),
+    (lambda k: nightorder.records.write(nightorder.ARMED, {"at": 1, "until": 2, "boot": "one"}), "run out"),
+    (lambda k: nightorder.records.write(nightorder.ARMED, {"at": 1, "until": time.time() + 99, "boot": None}), "restarted")])
+def test_not_armed_starts_nothing_and_still_stops_and_parks(night, change, why):
+    number = plan("M33")
+    change(night)
+    with pytest.raises(interface.Refusal, match=why) as refused:
+        begin(number, night)
+    assert refused.value.code_name == "NOT_ARMED" and not night["launched"]
+    nightorder.stop(launch=night["launch"])
+    nightorder.park(launch=night["launch"])
+    assert night["launched"] == [("schedule", "end"), ("emergency-park",)]
+
+
+def test_not_armed_with_the_kit_in(night):
+    night["state"] = "in"
+    with pytest.raises(interface.Refusal, match="not recorded outside"):
+        nightorder.arm("07:00")
+
+
+@pytest.mark.parametrize("one", [
+    {"target": "--demo", "minutes": 60}, {"target": "M33; echo x", "minutes": 60}, {"target": "$(id)", "minutes": 60},
+    {"target": ["M33"], "minutes": 60}, {"target": "M33", "minutes": "60 --hold"}, {"target": "M33", "minutes": 1e9},
+    {"target": "M33", "minutes": True}, {"target": "M33", "minutes": float("nan")}, {"target": "M33", "minutes": 60, "filter": "--hold"},
+    {"target": "Nowhere 12", "minutes": 60}, "M33", None])
+def test_nothing_a_chat_gives_becomes_a_command(night, one):
+    got = nightorder.prepare({"targets": [one]})
+    assert got["plan"] is None and len(got["refused"]) == 1
+
+
+def test_a_step_is_only_what_this_makes(night):
+    number = nightorder.prepare({"targets": [{"target": "m33", "minutes": 90, "filter": "Ha", "command": ["echo"]}]})["plan"]
+    begin(number, night)
+    said = schedule.load()["steps"][1]["command"]
+    assert said[0].endswith("shoot.py") and said[1:6] == ["M33", "--minutes", "90", "--filter", "Ha"] and "echo" not in said
+
+
+@pytest.mark.parametrize("number", ["../../config", "0" * 10, None, 7])
+def test_only_a_plan_it_made(night, number):
+    with pytest.raises(interface.Refusal):
+        begin(number, night)
+    assert not night["launched"]
+
+
+def test_a_plan_from_another_night_is_refused(night):
+    number = plan("M33")
+    nightorder.records.write(nightorder.FOLDER / "plans" / f"{number}.json", {"targets": [], "made": time.time() - 13 * 3600})
+    with pytest.raises(interface.Refusal, match="another night"):
+        begin(number, night)
+
+
+def test_steps_made_at_the_telescope_are_left_alone(night):
+    schedule._replan([{"label": "Tabby", "minutes": 30, "command": ["./ty", "shoot", "M45"]}], "")
+    with pytest.raises(interface.Refusal, match="left as they are"):
+        begin(plan("M33"), night)
+    assert [s["label"] for s in schedule.load()["steps"]] == ["Tabby"] and not night["launched"]
+
+
+def test_a_runner_that_would_not_start_leaves_no_night(night):
+    def broken(*_):
+        raise interface.Refusal("INTERNAL_ERROR", "no")
+    with pytest.raises(interface.Refusal):
+        nightorder.start(plan("M33"), launch=broken)
+    assert nightorder.current() is None and not [s for s in schedule.load()["steps"] if s["status"] == "queued"]
+
+
+def test_a_change_keeps_the_setup_what_is_running_and_the_end(night):
+    begin(plan("M33", "M31"), night)
+    schedule.mark_id(schedule.load()["steps"][1]["id"], status="running")
+    nightorder.change(plan("M45"), "a chat")
+    assert [(s["label"], s["status"]) for s in schedule.load()["steps"] if s["status"] != "skipped"] == [
+        ("M33", "running"), ("Setup", "queued"), ("M45", "queued"), ("Night's end", "queued")]
+    nightorder.disarm()
+    with pytest.raises(interface.Refusal, match="not been armed"):
+        nightorder.change(plan("M31"), "a chat")
+
+
+# The runner
+
+def runner(monkeypatch, start, wait=lambda s: None):
+    for name in ("rain_guard", "keep_rain_watch"):
+        monkeypatch.setattr(schedule, name, lambda say=None: None)
+    monkeypatch.setattr(schedule, "outdoor_unready", lambda plan=None: None)
+    monkeypatch.setattr(schedule, "setup_hold", lambda step: None)
+    monkeypatch.setattr(schedule.disk, "words", lambda: None)
+    ended = []
+    monkeypatch.setattr(schedule, "end", lambda say=None, asked=False: ended.append(asked) or True)
+    schedule.run(say=lambda *_: None, sleep=wait, start=start, call=lambda words: pytest.fail(words))
+    return ended
+
+
+def two_steps():
+    schedule._replan([{"label": "Night's end", "minutes": 5, "command": ["./ty", "schedule", "end"]},
+                      {"label": "M33", "minutes": 5, "command": ["./ty", "shoot", "M33"]}], "")
+
+
+@pytest.mark.parametrize("chooses, ran", [(True, ["M33"]), (False, [])])
+def test_the_end_is_the_runners_own_and_never_chosen_before_a_target(night, monkeypatch, chooses, ran):
+    two_steps()
+    monkeypatch.setattr(schedule, "choosing", lambda cfg=None: chooses)
+    monkeypatch.setattr(schedule, "choose_step", lambda steps, say=None: (next((s for s in steps if s["status"] == "queued"), None), None, None))
+    monkeypatch.setattr(schedule, "achieved", lambda step, command: {})
+    started = []
+
+    def start(command, env):
+        started.append(env["TY_STEP_ID"])
+        return subprocess.CompletedProcess(command, 0)
+    assert runner(monkeypatch, start) == [True] and started == ran
+    assert any(s["label"] == "Night's end" and s["status"] == "done" for s in schedule.load()["steps"])
+
+
+def pause_with(monkeypatch, wait):
+    schedule._replan([{"label": "M33", "minutes": 5, "command": ["./ty", "shoot", "M33"]},
+                      {"label": "Night's end", "minutes": 5, "command": ["./ty", "schedule", "end"]}], "")
+    monkeypatch.setattr(schedule, "choosing", lambda cfg=None: False)
+    did = []
+
+    def start(command, env):
+        did.append("stop" if command[-1] == "stop" else "M33")
+        if did == ["M33"]:
+            schedule.pause("visitors")              # half way through the run
+        return subprocess.CompletedProcess(command, 0)
+    monkeypatch.setattr(schedule, "next_step", lambda tell=None: None)
+    monkeypatch.setattr(schedule, "achieved", lambda step, command: {})
+    return did, runner(monkeypatch, start, wait)
+
+
+def test_a_pause_stops_the_mount_and_the_target_is_taken_up_again(night, monkeypatch):
+    did, ended = pause_with(monkeypatch, lambda s: schedule.resume())
+    assert did == ["M33", "stop", "M33"] and ended == [True]
+
+
+def test_a_pause_nobody_ends_ends_the_night(night, monkeypatch):
+    def wait(s):
+        held = schedule.load()["paused"]
+        schedule._paused({**held, "at": held["at"] - 1800})
+    did, ended = pause_with(monkeypatch, wait)
+    assert did == ["M33", "stop"] and ended == [True]
+
+
+def test_a_pause_ended_while_the_mount_was_stopping_stays_ended(night):
+    schedule._paused({"at": 5, "runner": os.getpid()})
+    schedule.resume()
+    schedule._pause_stopped(5)
+    assert not schedule.load()["paused"]
+
+
+def test_another_nights_pause_holds_nothing(night, monkeypatch):
+    two_steps()
+    schedule._paused({"at": 1, "runner": os.getpid() + 1})
+    monkeypatch.setattr(schedule, "choosing", lambda cfg=None: False)
+    assert runner(monkeypatch, None) == [True]
+
+
+# From a chat
+
+def ask(name, link="abc", **arguments):
+    return chatlink.answer({"id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}, "Claude at claude.ai", link)
+
+
+@pytest.fixture
+def chat(night, tmp_path, monkeypatch):
+    monkeypatch.setattr(chatlink, "LOG", tmp_path / "log.jsonl")
+    monkeypatch.setattr(chatlink, "PERMITTED", tmp_path / "permitted.json")
+    monkeypatch.setattr(chatlink.config, "DEMO", True)
+    return night
+
+
+def test_a_permitted_chat_runs_a_night(chat):
+    chatlink.permit("abc", True)
+    number = json.loads(ask("prepare_night", targets=[{"target": "M33", "minutes": 60}])["result"]["content"][0]["text"])["data"]["plan"]
+    assert not ask("start_night", plan=number)["result"]["isError"] and chat["launched"] == [("schedule", "run")]
+
+
+def test_a_chat_that_only_reads_is_neither_shown_nor_given_them(chat):
+    chatlink.permit("abc", True)
+    for link in ("another", None):
+        names = {t["name"] for t in chatlink.answer({"id": 1, "method": "tools/list"}, "x", link)["result"]["tools"]}
+        assert names == chatlink.READS
+        assert all("error" in ask(name, link) for name in mcp_server.NIGHT_TOOLS)
+    chatlink.permit("abc", False)
+    assert "error" in ask("park_now") and not chat["launched"]
+
+
+def test_no_chat_may_on_the_real_telescope(chat, monkeypatch):
+    chatlink.permit("abc", True)
+    monkeypatch.setattr(chatlink.config, "DEMO", False)
+    assert "error" in ask("start_night", plan="x") and "error" in ask("park_now") and not chat["launched"]
+    with pytest.raises(interface.Refusal, match="real telescope"):
+        chatlink.permit("def", True)
+
+
+def test_no_tool_arms_a_night():
+    assert not [n for n in mcp_server.NIGHT_TOOLS if "arm" in n] and not set(mcp_server.NIGHT_TOOLS) & set(mcp_server.TOOLS)

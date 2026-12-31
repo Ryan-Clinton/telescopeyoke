@@ -94,6 +94,62 @@ RESOURCES = {
 }
 
 
+_PLAN = {"plan": {"type": "string", "description": "the number prepare_night gave"}}
+
+# What runs a night (nightorder.py). Apart from TOOLS, which only read: chatlink.py offers these, and only to a chat permitted
+# at the telescope's computer. (description, properties, required, function given the arguments and who asks, ends something)
+NIGHT_TOOLS = {
+    "prepare_night": (
+        "Make a plan for tonight from targets in order; changes nothing at the telescope. Answers with the plan, its number, what was "
+        "refused and what stands in the way. The setup before it and parking after it are added by the telescope. Show it to the person.",
+        {"targets": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "object", "properties": {
+            "target": {"type": "string", "description": "a catalogue name, e.g. M33"},
+            "minutes": {"type": "number", "minimum": 5, "maximum": 600},
+            "filter": {"type": "string", "description": "only where the telescope has a filter wheel, e.g. L or Ha"}},
+            "required": ["target", "minutes"]}}}, ["targets"], lambda a, by: _order().prepare(a), False),
+    "start_night": (
+        "Start a prepared plan: the telescope sets itself up, images each target and parks. Only on a night armed at the telescope's "
+        "computer. Asked again for the same plan it starts nothing more. It goes on by itself when this chat is closed.",
+        _PLAN, ["plan"], lambda a, by: _order().start(a["plan"], by), False),
+    "change_night": (
+        "Swap the targets still to come tonight for a prepared plan's. What is being imaged now goes on.",
+        _PLAN, ["plan"], lambda a, by: _order().change(a["plan"], by), False),
+    "get_night_state": (
+        "Whether a night may be started from a chat now, and why not; and the night running, step by step.",
+        {}, [], lambda a, by: _order().state(), False),
+    "pause_night": (
+        "Hold the night: the frame going is finished and its picture stacked (minutes), then the telescope stops and waits. It is ended and parked if nobody resumes "
+        "it within two hours.", {}, [], lambda a, by: _order().pause(by), False),
+    "resume_night": (
+        "Go on with a paused night, with what each target was still owed.", {}, [], lambda a, by: _order().resume(by), False),
+    "stop_night": (
+        "End the night now: observing stops, the telescope parks and its camera warms. Always allowed.",
+        {}, [], lambda a, by: _order().stop(by), True),
+    "park_now": (
+        "Emergency park: everything stops and the telescope goes home at once. Always allowed; use it the moment the person asks.",
+        {}, [], lambda a, by: _order().park(by), True),
+}
+
+
+def _order():
+    import nightorder
+    return nightorder
+
+
+def night_tool_list():
+    return [{"name": name, "description": description,
+             "inputSchema": {"type": "object", "properties": properties, "required": required, "additionalProperties": False},
+             "annotations": {"readOnlyHint": name in ("prepare_night", "get_night_state"), "destructiveHint": ends,
+                             "idempotentHint": True, "openWorldHint": False}}
+            for name, (description, properties, required, _, ends) in NIGHT_TOOLS.items()]
+
+
+def call_night_tool(name, arguments, by):
+    given = arguments if isinstance(arguments, dict) else {}
+    result = interface.run(name, lambda: NIGHT_TOOLS[name][3]({k: given.get(k) for k in NIGHT_TOOLS[name][1]}, by))
+    return {"content": [{"type": "text", "text": json.dumps(result, default=interface.jsonable)}], "isError": not result["ok"]}
+
+
 def _night(demo=False):
     """agent.night() without the papers' own text: that was 73,000 of its 131,000 characters, over what
     Claude Code takes from a tool and close to claude.ai's limit. How many are unread is in `research`."""

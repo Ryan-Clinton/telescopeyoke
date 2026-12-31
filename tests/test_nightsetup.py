@@ -413,14 +413,13 @@ def night_of(monkeypatch, tmp_path, code):
                              for n, c in (("Setup", ["./ty", "nightsetup"]), ("M45", ["./ty", "shoot", "M45"]),
                                           ("End", ["./ty", "schedule", "end"]))]})
     ran, said, called = [], [], []
+    # The end is the runner's own act: as a step it stopped the runner, and itself, before the park.
+    monkeypatch.setattr(schedule, "end", lambda say=None, asked=False: ran.append("End") or True)
 
     def start(command, env):
         if env["TY_STEP_ID"] == "Setup":
             assert command[command.index("--why") + 3] == sys.executable        # never by the file's own mode
         ran.append(env["TY_STEP_ID"])
-        if ran[-1] == "End":
-            (tmp_path / "night.ended").write_text(str(time.time() + 60))
-            return subprocess.CompletedProcess(command, 0)
         monkeypatch.setenv(nightsetup.interface.REFUSAL_FILE, env[nightsetup.interface.REFUSAL_FILE])
         nightsetup.interface.note_refusal(nightsetup.interface.Refusal(code, "the bolts need turning"))
         return subprocess.CompletedProcess(command, 1)

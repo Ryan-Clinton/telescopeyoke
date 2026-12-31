@@ -348,6 +348,7 @@ a missed one fails only when that line runs.
 | [`kitwatch.py`](../scripts/kitwatch.py) | Where the kit is: `--out` at the setup's first step, `--in` on the person's word (and then stops the outdoor watchers), and nothing else |
 | [`realsnapshot.py`](../scripts/realsnapshot.py) | The real install's files noted before a test run and checked after, from outside it |
 | [`readiness.py`](../scripts/readiness.py) | Is it ready to be left: each check read from what runs and what tonight's steps kept (outside, rain watch, clock, camera, focus, polar, darks, schedule, frames, then the streams) |
+| [`nightorder.py`](../scripts/nightorder.py) | A night asked for by its targets: arming, the plan made from them, started, changed, paused and ended through the schedule. What a permitted chat's tools call |
 | [`nightsetup.py`](../scripts/nightsetup.py) | The evening's setup from outside to ready, by itself: does what `readiness.py` finds missing, waits for cloud, tries again only when something changed, stops with the reason |
 | [`companion.py`](../scripts/companion.py) | Reads another observatory's night |
 | **Mount and pointing** | |

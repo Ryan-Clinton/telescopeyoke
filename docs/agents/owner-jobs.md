@@ -369,6 +369,8 @@ the commands are in that README.
   way back to EQMod 1.2 run on that.
 
 - `./ty nightsetup` (30 December 2026: the setup as one resumable command) on the real telescope: needs the kit outside and a clear spell, an agent only watching. Not yet met: Ekos's polar check and True home from it, the focuser, the mount server started by it. Then its row in `setup-times.md`, aiming at about 10 minutes, and its line in `validation.md`. After it, a night with no agent (`docs/development/night-from-a-chat.md`, step 2).
+- `./ty nightorder pause`: the mount goes on tracking until the paused run has stacked its picture (31 December, in the demo: minutes). `shoot.py` could let go of the mount as its last frame closes, and the pause stop it then.
+- After a power cut or a kill during a slew, nothing stops the mount until `./ty nightsetup` is started again (it stops it first). On the real mount: does EQMod's going down stop the motors?
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.

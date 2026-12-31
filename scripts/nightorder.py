@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""A night asked for by its targets, and whether a chat elsewhere may start one tonight.
+
+    ./ty nightorder arm [--until HH:MM]    a permitted chat may start and change tonight's plan, until then (07:00)
+    ./ty nightorder disarm                 no longer, from now; a night already running goes on
+    ./ty nightorder status                 armed or not, and the night it is running
+    ./ty nightorder prepare FILE           the plan for {"targets": [{"target", "minutes", "filter"}]}, and what is refused
+    ./ty nightorder start PLAN             run it: the setup, each target in turn, parked at the end
+    ./ty nightorder change PLAN            swap what is still queued for that plan
+    ./ty nightorder pause                  finish the frame, stop tracking and hold, two hours at most (then it is ended)
+    ./ty nightorder resume                 go on, with what was still owed
+    ./ty nightorder stop                   end the night: park, then warm the camera
+    ./ty nightorder park                   the emergency park, at once
+
+What a chat gives is targets, minutes and filters. Nothing it gives is ever a command: this makes those, so a chat can ask
+for nothing the schedule's own steps would not do. How a night is run is behind prepare(), start(), change(), pause(), resume(),
+stop() and state(): schedule.py today, and Ekos's Scheduler for the imaging later, with nothing to change in a chat.
+
+Arming (docs/development/night-from-a-chat.md) is a record of its own, apart from where the kit is. It ends at its hour,
+when the night ends, when the kit is no longer recorded out, when this computer restarts, and when it is turned off. Only
+this command and the application make it; no tool a chat reaches does. Stopping and parking need none.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta
+
+import config
+import interface
+import records
+
+FOLDER = config.DATA / "cache" / "nightorder"
+ARMED, RUNNING = FOLDER / "armed.json", FOLDER / "running.json"
+PLAN_S = 12 * 3600      # a plan older than this was made for another sky
+ARMED_H = 16            # the longest one arming lasts
+TARGETS, MINUTES = 12, (5, 600)
+SETUP_MIN, END_MIN = 90, 5
+OPEN = ("queued", "running")
+
+
+def refuse(words, code="INVALID_REQUEST"):
+    raise interface.Refusal(code, words)
+
+
+# Arming
+
+def arm(until="07:00", now=None):
+    import jobs
+    import kitwatch
+    now = now or time.time()
+    if kitwatch.status().get("state") != "out":
+        refuse("The telescope is not recorded outside: ./ty kitwatch --out first.")
+    try:
+        hour, minute = map(int, until.split(":"))
+        end = datetime.fromtimestamp(now).replace(hour=hour, minute=minute, second=0, microsecond=0)
+    except ValueError:
+        refuse(f"{until!r} is not a time: HH:MM")
+    end = (end + timedelta(days=end.timestamp() <= now)).timestamp()
+    if end - now > ARMED_H * 3600:
+        refuse(f"{until} has passed: a later time, for a night that starts now.")
+    records.write(ARMED, {"at": now, "until": end, "boot": jobs.boot_id()})
+    return state(now)
+
+
+def disarm():
+    ARMED.unlink(missing_ok=True)
+    return state()
+
+
+def unarmed(now=None):
+    """Why no chat may start or change a night now, or None: it may."""
+    import jobs
+    import kitwatch
+    import schedule
+    now = now or time.time()
+    try:
+        kept = records.read(ARMED, empty=None) or {}
+    except ValueError:
+        kept = {}
+    if not kept.get("until"):
+        return "the telescope's computer has not been armed for tonight"
+    if now >= kept["until"] or now < kept["at"]:
+        return "tonight's arming has run out"
+    if not kept.get("boot") or kept["boot"] != jobs.boot_id():
+        return "the telescope's computer has restarted since it was armed"
+    if kitwatch.status().get("state") != "out":
+        return "the telescope is not recorded outside"
+    if schedule.night_ended_since(kept["at"]):
+        return "the night it was armed for has ended"
+    return None
+
+
+def need_arming():
+    why = unarmed()
+    if why:
+        refuse(f"Not started: {why}. Someone at the telescope's computer arms it: ./ty nightorder arm.", "NOT_ARMED")
+
+
+# Plans
+
+def filters_here():
+    import filters
+    import sxwheel
+    return [n for n in sxwheel.names() if n] if filters.wheel_in_train() else []
+
+
+def prepare(want, now=None):
+    """The plan in full, what was refused and why, and its number. Changes nothing but the plan kept."""
+    import mount
+    now = now or time.time()
+    asked = want.get("targets") if isinstance(want, dict) else None
+    if not isinstance(asked, list) or not asked:
+        refuse('Give the targets in order: {"targets": [{"target": "M33", "minutes": 90}]}')
+    if len(asked) > TARGETS:
+        refuse(f"At most {TARGETS} targets a night.")
+    have, good, refused = filters_here(), [], []
+    for one in asked:
+        one = one if isinstance(one, dict) else {}
+        name, minutes, filt = one.get("target"), one.get("minutes"), one.get("filter")
+        try:
+            if not isinstance(name, str) or not re.fullmatch(r"[\w][\w .+'-]{0,39}", name):
+                refuse("not a target's name")
+            target = mount.find_target(name)
+            if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or not MINUTES[0] <= minutes <= MINUTES[1]:
+                refuse(f"minutes is a number from {MINUTES[0]} to {MINUTES[1]}")
+            if filt is not None and filt not in have:
+                refuse(f"the filters here are {', '.join(have)}" if have else "this telescope has no filter wheel")
+        except interface.Refusal as why:
+            refused.append({"target": str(name)[:40], "why": why.message})
+            continue
+        good.append({"target": target["id"], "minutes": round(float(minutes), 1), **({"filter": filt} if filt else {})})
+    if not good:
+        return {"plan": None, "targets": [], "refused": refused, "warnings": []}
+    plan = {"targets": good, "made": now}
+    number = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:10]
+    records.write(FOLDER / "plans" / f"{number}.json", plan)
+    return {"plan": number, "targets": good, "refused": refused, "warnings": in_the_way(good, now)}
+
+
+def in_the_way(targets, now):
+    """What stands before each target at about the time it would be imaged, a setup before the first."""
+    import schedule
+    said, at = [], now + (0 if ready() else 30 * 60)
+    for one in targets:
+        end = at + one["minutes"] * 60
+        words = schedule.path_words(schedule.path({"command": command(one), "start": at, "end": end}, schedule.settings()))
+        said += [words] if words else []
+        at = end
+    return said
+
+
+def ready():
+    import readiness
+    return readiness.stage()["ready"]
+
+
+def command(one):
+    """The imaging run for one target."""
+    import readiness
+    words = ["./ty", "shoot", one["target"], "--minutes", f"{one['minutes']:g}"]
+    if one.get("filter"):
+        words += ["--filter", one["filter"]]
+    if not config.DEMO and readiness.check_guider()["state"] == "ok":
+        words += ["--guide", "--exposure", "ladder"]
+    return words
+
+
+def steps(plan):
+    named = [f"{t['target']} {t['filter']}" if t.get("filter") else t["target"] for t in plan["targets"]]
+    return [{"label": label, "minutes": t["minutes"], "command": command(t)} for label, t in zip(named, plan["targets"])]
+
+
+def kept_plan(number, now):
+    if not isinstance(number, str) or not re.fullmatch(r"[0-9a-f]{10}", number):
+        refuse("That is not a plan's number: prepare one first.")
+    plan = records.read(FOLDER / "plans" / f"{number}.json", empty=None)
+    if not plan:
+        refuse("There is no such plan: prepare one first.")
+    if now - plan["made"] > PLAN_S:
+        refuse("That plan is from another night: prepare it again.")
+    return plan
+
+
+# Running one
+
+def current(now=None):
+    """The night this started and that is still going, or None."""
+    import schedule
+    kept = records.read(RUNNING, empty=None) or {}
+    if not kept or schedule.night_ended_since(kept["started"]):
+        return None
+    try:
+        going = schedule.alive(schedule.RUNNER.read_text(encoding="utf-8").strip())
+    except OSError:
+        going = False
+    # The runner takes a moment to come up; one long gone (stopped for hands, a restart) is no night running.
+    return kept if going or (now or time.time()) - kept["started"] < 60 else None
+
+
+def away(name, *words):
+    """A job of its own, outside whatever asked for it: the chat link's service may stop or restart, and its share of the
+    processor and memory is last in line, neither of which is the night's."""
+    job = [sys.executable, str(config.SRC / "jobs.py"), "bg", name, "--new", "asked for through nightorder.py", "--",
+           str(config.ROOT / "ty"), *words]
+    if os.environ.get("INVOCATION_ID") and shutil.which("systemd-run"):     # in a systemd service
+        env = [f"--setenv={k}={os.environ[k]}" for k in ("TY_DATA", "TY_RIG", "TY_DEMO", "TY_DEMO_FAST", "PATH") if os.environ.get(k)]
+        job = ["systemd-run", "--user", "--collect", "--quiet", "-p", "KillMode=process", f"--working-directory={config.ROOT}", *env, *job]
+    done = subprocess.run(job, cwd=config.ROOT, capture_output=True, text=True, timeout=60)
+    if done.returncode:
+        refuse(f"{name} could not be started: {(done.stderr or done.stdout).strip()[-300:]}", "INTERNAL_ERROR")
+
+
+def start(number, by="this computer", now=None, launch=None):
+    """Run a prepared plan. Asked again for the one running, it says so and starts nothing."""
+    import schedule
+    now = now or time.time()
+    with records.locked(RUNNING):
+        on = current(now)
+        if on and on["plan"] == number:
+            return dict(state(now), already=True)
+        if on:
+            refuse("Another plan is running tonight: change it, or stop it first.", "NIGHT_RUNNING")
+        need_arming()
+        plan = kept_plan(number, now)
+        if any(s["status"] in OPEN for s in schedule.load()["steps"]):
+            refuse("The schedule already has steps of its own tonight, made at the telescope's computer. They are left as they are.",
+                   "NIGHT_RUNNING")
+        tonight = steps(plan) + [{"label": "Night's end", "minutes": END_MIN, "command": ["./ty", "schedule", "end"]}]
+        if not ready():
+            tonight.insert(0, {"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]})
+        schedule.resume()               # nothing of an earlier night's pause
+        schedule._replan(tonight, "")
+        records.write(RUNNING, {"plan": number, "started": now, "by": by})
+        try:
+            (launch or away)("schedule", "schedule", "run")
+        except BaseException:
+            schedule._replan([], "it could not be started")
+            RUNNING.unlink(missing_ok=True)
+            raise
+    tell(f"Tonight's plan was started by {by}: {', '.join(s['label'] for s in tonight)}.")
+    return dict(state(now), already=False)
+
+
+def change(number, by="this computer", now=None):
+    """The targets still queued swapped for a prepared plan's; what is running, the setup and the night's end stay."""
+    import schedule
+    now = now or time.time()
+    with records.locked(RUNNING):
+        on = current(now)
+        if not on:
+            refuse("No night started this way is running: start the plan instead.")
+        if on["plan"] == number:
+            return dict(state(now), already=True)
+        need_arming()
+        plan = kept_plan(number, now)
+        queued = [s for s in schedule.load()["steps"] if s["status"] == "queued"]
+        first = [s["id"] for s in queued if schedule.is_setup(s)]
+        last = [s["id"] for s in queued if s["label"] == "Night's end"]
+        if not last:
+            refuse("The night is already ending.")
+        schedule._replan([*first, *steps(plan), *last], f"changed by {by}")
+        records.write(RUNNING, dict(on, plan=number))
+    tell(f"Tonight's plan was changed by {by}: now {', '.join(s['label'] for s in steps(plan))}.")
+    return dict(state(now), already=False)
+
+
+def pause(by="this computer", now=None):
+    import schedule
+    now = now or time.time()
+    if not current(now):
+        refuse("No night started this way is running.")
+    said = schedule.pause(f"paused by {by}")
+    tell(f"The night was paused by {by}. It is ended and parked if nobody resumes it within {schedule.PAUSE_MAX_S / 3600:g} hours.")
+    return dict(state(now), said=said)
+
+
+def resume(by="this computer", now=None):
+    import schedule
+    now = now or time.time()
+    if not current(now):
+        refuse("No night started this way is running.")
+    need_arming()
+    said = schedule.resume()
+    tell(f"The night was resumed by {by}.")
+    return dict(state(now), said=said)
+
+
+def stop(by="this computer", launch=None):
+    """End the night. Needs no arming."""
+    tell(f"The night is being ended, asked by {by}.")
+    (launch or away)("night-stop", "schedule", "end")
+    return {"asked": "the night's end: park, then warm the camera", "note": "read the state again in two minutes to see it parked"}
+
+
+def park(by="this computer", launch=None):
+    """The emergency park. Needs no arming."""
+    (launch or away)("park", "emergency-park")
+    tell(f"An emergency park was asked by {by}.")
+    return {"asked": "the emergency park", "note": "read the state again in two minutes to see it parked"}
+
+
+def tell(words):
+    """To the phone. A message lost never loses the act it tells of."""
+    import notify
+    try:
+        notify.send(words, say=lambda *_: None)
+    except Exception as problem:            # noqa: BLE001
+        print(f"the phone was not told: {problem}", file=sys.stderr)
+
+
+def state(now=None):
+    import schedule
+    now = now or time.time()
+    why, on = unarmed(now), current(now)
+    kept = {} if why else records.read(ARMED, {})
+    return {"armed": why is None, "why_not": why,
+            "armed_until": datetime.fromtimestamp(kept["until"]).astimezone().isoformat(timespec="minutes") if kept else None,
+            "running": on and {"plan": on["plan"], "by": on["by"], "paused": bool(schedule.load().get("paused")),
+                               "steps": [{"what": s["label"], "minutes": s["minutes"], "status": s["status"],
+                                          **({"why": s["why"]} if s.get("why") else {})}
+                                         for s in schedule.load()["steps"]
+                                         if s["status"] in OPEN or (s.get("finished") or 0) >= on["started"]]}}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("do", choices=("arm", "disarm", "status", "prepare", "start", "change", "pause", "resume", "stop", "park"))
+    ap.add_argument("what", nargs="?", help="prepare: a JSON file; start and change: a plan's number")
+    ap.add_argument("--until", default="07:00", metavar="HH:MM")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+
+    def work():
+        if args.do in ("prepare", "start", "change") and not args.what:
+            refuse(f"{args.do} what? ./ty nightorder --help")
+        if args.do == "prepare":
+            with open(args.what, encoding="utf-8") as f:
+                got = prepare(json.load(f))
+        else:
+            got = {"arm": lambda: arm(args.until), "disarm": disarm, "status": state, "start": lambda: start(args.what),
+                   "change": lambda: change(args.what), "pause": pause, "resume": resume, "stop": stop, "park": park}[args.do]()
+        if not args.json:
+            print(json.dumps(got, indent=1, ensure_ascii=False))
+        return got
+    interface.main(f"nightorder {args.do}", work, args.json)
+
+
+if __name__ == "__main__":
+    main()
