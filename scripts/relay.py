@@ -2,17 +2,24 @@
 """The relay between an ordinary AI chat and someone's telescope.
 
     relay.py --db FILE serve --port 8099 --origin https://relay.example
-    relay.py --db FILE add NAME        a new rig: prints its key, once
+    relay.py --db FILE add NAME        a new rig: prints its key, once (--pretend: a pretend telescope)
     relay.py --db FILE list | remove RIG
+    relay.py --db FILE open | close    whether a telescope may get its own key (closed until opened)
+    relay.py --db FILE reviewer RIG LOGIN      a directory reviewer's sign-in, to a pretend telescope only: prints its password, once
+    relay.py --db FILE challenge TOKEN         OpenAI's proof of the address
 
 It runs on a web server, not beside a telescope. A chat (Claude, ChatGPT)
 reaches it at /mcp; each rig dials out to it (chatlink.py), so a rig needs
 no open port, address or account on the server. It knows many rigs: every
 token belongs to one, and a question goes to that one and no other.
 
-It holds no telescope's data and no way to act on one. It passes on seven
-MCP methods; what may be asked is decided again on the rig, which offers
-only what reads.
+It holds no telescope's data and no way to act on one. What may be asked is
+decided again on the rig. There are two doors, and a sign-in at one is no
+good at the other:
+
+    /mcp    a person's own connector: what each chat may do is the rig's to say
+    /read   the public one, for the directories: the tools in PUBLIC and no others, whatever the rig offers. The
+            relay says what they are itself, so every telescope's are the same and none is told of a tool it lacks
 
     GET  /.well-known/oauth-protected-resource[/mcp]    RFC 9728
     GET  /.well-known/oauth-authorization-server        RFC 8414
@@ -22,8 +29,9 @@ only what reads.
                              (./ty chatlink code): that is the sign-in, and says which rig
     POST /oauth/token        PKCE S256; an access token for an hour, a refresh token used once
     POST /oauth/revoke       RFC 7009
-    POST /mcp                JSON-RPC over Streamable HTTP, answered as plain JSON
-    POST /rig/next, /rig/answer, /rig/code, /rig/links, /rig/revoke      a rig, with its key
+    POST /mcp, /read         JSON-RPC over Streamable HTTP, answered as plain JSON
+    POST /rig/register       a new telescope's key, while registration is open
+    POST /rig/next, /rig/answer, /rig/code, /rig/links, /rig/revoke, /rig/offers, /rig/rekey, /rig/delete      a rig, with its key
 
 Codes, keys and tokens are kept only as SHA-256. Standard library only, and
 nothing of TelescopeYoke's is imported: this one file is what is deployed.
@@ -54,6 +62,11 @@ ORIGINS = ("https://claude.ai", "https://claude.com", "https://chatgpt.com")
 SCOPE = "telescope.read"
 METHODS = ("initialize", "ping", "tools/list", "tools/call", "resources/list", "resources/read")
 KEPT = ("initialize", "tools/list", "resources/list")       # the same whoever asks: told while the rig is away
+READING = ("initialize", "ping", "tools/list", "tools/call")        # at /read
+PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
+PRIVACY = "https://ryanclinton.uk/projects/telescopeyoke/privacy/"
+A_DAY, RIGS_MOST = 40, 2000             # new telescopes: in a day, and in all
+UNUSED_S, SILENT_S = 7 * 86400, 180 * 86400     # one that registered itself goes: no chat in a week, or not heard from in this long
 CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}")
 CODE_S, PAIR_S, ACCESS_S, REFRESH_S = 300, 600, 3600, 60 * 86400
 REUSE_S = 60            # a refresh asked for again this soon is a lost answer, not a stolen token
@@ -68,9 +81,70 @@ CREATE TABLE IF NOT EXISTS pairs (code TEXT PRIMARY KEY, rig TEXT NOT NULL, expi
 CREATE TABLE IF NOT EXISTS links (id TEXT PRIMARY KEY, rig TEXT NOT NULL, client TEXT, host TEXT, made REAL, used REAL);
 CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, link TEXT NOT NULL, client TEXT, redirect TEXT, challenge TEXT, expires REAL);
 CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, kind TEXT NOT NULL, link TEXT NOT NULL, client TEXT, expires REAL, spent REAL);
-CREATE TABLE IF NOT EXISTS kept (rig TEXT, method TEXT, answer TEXT, PRIMARY KEY (rig, method));
+DROP TABLE IF EXISTS kept;
+CREATE TABLE IF NOT EXISTS lists (link TEXT, method TEXT, answer TEXT, PRIMARY KEY (link, method));
 CREATE TABLE IF NOT EXISTS secret (one INTEGER PRIMARY KEY CHECK (one = 1), value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reviewers (login TEXT PRIMARY KEY, password TEXT NOT NULL, rig TEXT NOT NULL);
 """
+# Added to records that were there before: `own`, it registered itself; `offers`, a digest of who may do what there.
+ADDED = {"rigs": ("own INTEGER NOT NULL DEFAULT 0", "pretend INTEGER NOT NULL DEFAULT 0", "offers TEXT"),
+         "links": ("door TEXT NOT NULL DEFAULT 'mcp'",)}
+
+
+def number(what, low, high):
+    return {"type": "integer", "description": what, "minimum": low, "maximum": high}
+
+
+# The public door's tools: name: (what it does, its values, those required, reaches the public internet).
+# chatlink.py answers them through publicview.py, which keeps the answers short and leaves out where the telescope is.
+# A description says what a tool returns, and never what the AI should do: Anthropic's policy, 2F.
+PUBLIC = {
+    "get_status": ("The state of the user's telescope: mount, camera, imaging run and plate solver, each as a fixed word such as idle or capturing.",
+                   {}, [], False),
+    "get_sky_now": ("The sky over the user's telescope as observed now, not forecast: satellite, the three nearest airports' cloud reports, rain radar and "
+                    "the telescope's own camera. Each is live, stale or unavailable, with its age in seconds.", {}, [], True),
+    "get_night_plan": ("Tonight at the user's telescope, from forecasts: whether it is worth observing, the clear and dark hours, the Moon and the five best "
+                       "targets.", {"detail": {"type": "boolean", "description": "also the notes behind the verdict, and twelve targets"}}, [], True),
+    "list_targets": ("Objects to observe tonight from the user's site, best first, with when and where in the sky each is best.",
+                     {"limit": number("how many; 10 without it", 1, 30), "now_only": {"type": "boolean", "description": "only those up now"},
+                      "kind": {"type": "string", "description": "e.g. galaxy, planet, globular, nebula", "maxLength": 30}}, [], True),
+    "get_target": ("One astronomical object: where it is in the user's sky now, and whether the telescope could point at it.",
+                   {"name": {"type": "string", "description": "e.g. M27, NGC 7000, Ring Nebula, Vega", "minLength": 1, "maxLength": 60}}, ["name"], False),
+    "simulate_goto": ("Whether the telescope could be pointed at a target now, within its height and mount limits, and why not. A calculation: nothing moves.",
+                      {"target": {"type": "string", "description": "e.g. M27", "minLength": 1, "maxLength": 60}}, ["target"], False),
+    "get_current_session": ("The newest imaging run: its target, the frames taken, kept and rejected with the reasons, and the newest frame's star quality.",
+                            {}, [], False),
+    "get_guiding": ("How the autoguiding is going, from PHD2: its state now, and its newest session's error in arcseconds, ten minutes at a time.", {}, [], False),
+    "get_schedule": ("The night's observing steps in order, with their times and how each went.", {}, [], False),
+    "get_night_results": ("What one night's observing got, run by run.",
+                          {"night": {"type": "string", "description": "YYYY-MM-DD; last night without it", "pattern": r"^\d{4}-\d\d-\d\d$"}}, [], False),
+    "get_light_collected": ("How much light a target has had over all nights: each session's frames and minutes taken and kept, its filter and gain.",
+                            {"target": {"type": "string", "description": "e.g. M31", "minLength": 1, "maxLength": 60}}, ["target"], False),
+    "get_picture": ("A picture from the user's telescope: its newest frame, the stack so far, or a finished picture of a target.",
+                    {"which": {"type": "string", "enum": ["newest_frame", "stack", "finished"], "description": "which picture"},
+                     "target": {"type": "string", "description": "for finished: its target", "minLength": 1, "maxLength": 60}}, ["which"], False),
+    "check_equipment": ("Which parts of the telescope answer (mount, camera, plate solver, planner) and what is wrong with any that do not.", {}, [], False),
+}
+
+
+def public_tools():
+    named = {name: name.replace("_", " ").capitalize() for name in PUBLIC}
+    return [{"name": name, "title": named[name], "description": what,
+             "inputSchema": {"type": "object", "properties": values, "required": needed, "additionalProperties": False},
+             "annotations": {"title": named[name], "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": online}}
+            for name, (what, values, needed, online) in PUBLIC.items()]
+
+
+def public_answer(method, params):
+    """What the public door says without asking the telescope."""
+    if method == "tools/list":
+        return {"tools": public_tools()}
+    asked = params.get("protocolVersion")
+    return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},
+            "serverInfo": {"name": "telescopeyoke", "title": "TelescopeYoke", "version": "1.0"},
+            "instructions": "Readings from the user's own telescope, through the TelescopeYoke software on its computer. Nothing here moves the "
+                            "telescope or changes anything. Live readings carry a state and an age. Times ending in Z are UTC."}
 
 
 def digest(text):
@@ -94,6 +168,11 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.lock = threading.RLock()
         self.db.executescript("PRAGMA journal_mode=WAL; PRAGMA secure_delete=ON;" + SCHEMA)
+        for table, columns in ADDED.items():
+            there = {row["name"] for row in self.db.execute(f"PRAGMA table_info({table})")}
+            for column in columns:
+                if column.split()[0] not in there:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
         self.db.execute("INSERT OR IGNORE INTO secret VALUES (1, ?)", (secrets.token_hex(32),))
         self.secret = self.one("SELECT value FROM secret")["value"].encode()
 
@@ -120,17 +199,69 @@ class Store:
             return self.db.execute(sql, values).rowcount
 
     # rigs
-    def add(self, name):
+    def add(self, name, own=False, pretend=False):
         rig, key = secrets.token_hex(8), "tyrig_" + secrets.token_urlsafe(32)
-        self.do("INSERT INTO rigs VALUES (?, ?, ?, ?, NULL)", rig, name, digest(key), time.time())
+        self.do("INSERT INTO rigs (id, name, key, added, own, pretend) VALUES (?, ?, ?, ?, ?, ?)", rig, name, digest(key), time.time(), own, pretend)
         return rig, key
 
+    def register(self, name):
+        """A new telescope's key, or why not."""
+        with self:
+            if not self.setting("open"):
+                return "closed"
+            self.sweep()
+            if (self.one("SELECT COUNT(*) AS n FROM rigs WHERE own AND added > ?", time.time() - 86400)["n"] >= A_DAY
+                    or self.one("SELECT COUNT(*) AS n FROM rigs")["n"] >= RIGS_MOST):
+                return "full"
+            return self.add(name, own=True)
+
+    def rekey(self, rig):
+        key = "tyrig_" + secrets.token_urlsafe(32)
+        self.do("UPDATE rigs SET key = ? WHERE id = ?", digest(key), rig)
+        return key
+
     def remove(self, rig):
+        """A telescope and everything kept of it."""
         with self:
             self.unlink(rig)
-            self.do("DELETE FROM pairs WHERE rig = ?", rig)
-            self.do("DELETE FROM kept WHERE rig = ?", rig)
+            for table in ("pairs", "reviewers"):
+                self.do(f"DELETE FROM {table} WHERE rig = ?", rig)
             return self.do("DELETE FROM rigs WHERE id = ?", rig)
+
+    def sweep(self):
+        """What is finished with: old codes and tokens, connections with no token left, telescopes that registered themselves and
+        were never used or have gone. One added by hand is never swept."""
+        now = time.time()
+        with self.lock:
+            for table in ("pairs", "codes", "tokens"):
+                self.do(f"DELETE FROM {table} WHERE expires < ?", now)
+            for row in self.all("SELECT id, rig FROM links WHERE made < ? AND id NOT IN (SELECT link FROM tokens)", now - 3600):
+                self.unlink(row["rig"], row["id"])
+            for row in self.all("SELECT id FROM rigs WHERE own AND ((added < ? AND id NOT IN (SELECT rig FROM links)) OR COALESCE(seen, added) < ?)",
+                                now - UNUSED_S, now - SILENT_S):
+                self.unlink(row["id"])
+                self.do("DELETE FROM pairs WHERE rig = ?", row["id"])
+                self.do("DELETE FROM rigs WHERE id = ?", row["id"])
+
+    def setting(self, name, value=None):
+        if value is not None:
+            self.do("INSERT OR REPLACE INTO settings VALUES (?, ?)", name, value)
+        row = self.one("SELECT value FROM settings WHERE name = ?", name)
+        return row["value"] if row else ""
+
+    def reviewer(self, rig, login):
+        """A login and password for a directory's reviewer, who has no telescope's computer to make a code on. To a pretend telescope only."""
+        if not self.one("SELECT id FROM rigs WHERE id = ? AND pretend", rig):
+            return None
+        password = secrets.token_urlsafe(18)
+        self.do("INSERT OR REPLACE INTO reviewers VALUES (?, ?, ?)", login, digest(password), rig)
+        return password
+
+    def offers(self, rig, now):
+        """Who may do what at a telescope has changed: what its chats were told they had is forgotten, never told again while it is away."""
+        with self:
+            if self.do("UPDATE rigs SET offers = ? WHERE id = ? AND offers IS NOT ?", now, rig, now):
+                self.do("DELETE FROM lists WHERE link IN (SELECT id FROM links WHERE rig = ?)", rig)
 
     def rig(self, key):
         return self.one("SELECT * FROM rigs WHERE key = ?", digest(key))
@@ -142,13 +273,13 @@ class Store:
             self.do("INSERT INTO pairs VALUES (?, ?, ?)", code, rig, time.time() + PAIR_S)
 
     def links(self, rig):
-        return [dict(r) for r in self.all("SELECT id, client, host, made, used FROM links WHERE rig = ? ORDER BY made", rig)]
+        return [dict(r) for r in self.all("SELECT id, client, host, made, used, door FROM links WHERE rig = ? ORDER BY made", rig)]
 
     def unlink(self, rig, link=None):
         """End one connection, or all a rig has: its tokens stop at once."""
         gone = [r["id"] for r in self.all("SELECT id FROM links WHERE rig = ? AND (? IS NULL OR id = ?)", rig, link, link)]
         for one in gone:
-            for table in ("tokens", "codes"):
+            for table in ("tokens", "codes", "lists"):
                 self.do(f"DELETE FROM {table} WHERE link = ?", one)
             self.do("DELETE FROM links WHERE id = ?", one)
         return len(gone)
@@ -158,8 +289,8 @@ class OAuth:
     def __init__(self, store, origin):
         self.store, self.origin, self.resource = store, origin, origin + "/mcp"
 
-    def resource_metadata(self):
-        return {"resource": self.resource, "authorization_servers": [self.origin], "scopes_supported": [SCOPE],
+    def resource_metadata(self, door="mcp"):
+        return {"resource": f"{self.origin}/{door}", "authorization_servers": [self.origin], "scopes_supported": [SCOPE],
                 "bearer_methods_supported": ["header"], "resource_name": "TelescopeYoke"}
 
     def server_metadata(self):
@@ -202,28 +333,35 @@ class OAuth:
         client = self.client(query.get("client_id", ""))
         if not client or query.get("redirect_uri") not in client["r"]:
             raise ValueError("not a chat this relay knows")
-        ask = {k: query[k] for k in ("client_id", "redirect_uri", "state", "code_challenge") if query.get(k)}
+        ask = {k: query[k] for k in ("client_id", "redirect_uri", "state", "code_challenge", "resource") if query.get(k)}
         if query.get("response_type") != "code":
             return None, self.back(ask, error="unsupported_response_type")
         if query.get("code_challenge_method") != "S256" or not CHALLENGE.fullmatch(query.get("code_challenge", "")):
             return None, self.back(ask, error="invalid_request")
-        if not self.ours(query.get("resource")):
+        door = self.door(query.get("resource"))
+        if not door:
             return None, self.back(ask, error="invalid_target")
-        return dict(ask, name=client["n"]), None
+        return dict(ask, name=client["n"], door=door), None
 
-    def ours(self, resource):
-        return not resource or resource.rstrip("/") in (self.resource, self.origin)
+    def door(self, resource):
+        """Which door a sign-in is for, or None for one that is not here."""
+        if not resource or resource.rstrip("/") in (self.resource, self.origin):
+            return "mcp"
+        return "read" if resource.rstrip("/") == self.origin + "/read" else None
 
-    def allow(self, ask, typed):
-        """Where to send the browser once a good one-time code is typed, or None."""
+    def allow(self, ask, typed, login="", password=""):
+        """Where to send the browser once a good one-time code is typed (or, at the public door, a reviewer's login), or None."""
         with self.store as s:
             pair = s.one("SELECT rig FROM pairs WHERE code = ? AND expires > ?", digest(tidy(typed)), time.time())
+            if pair:
+                s.do("DELETE FROM pairs WHERE rig = ?", pair["rig"])
+            elif ask["door"] == "read" and login:
+                pair = s.one("SELECT rig FROM reviewers JOIN rigs ON rigs.id = rig WHERE login = ? AND password = ? AND pretend", login, digest(password))
             if not pair:
                 return None
-            s.do("DELETE FROM pairs WHERE rig = ?", pair["rig"])
             link, code, now = secrets.token_hex(8), secrets.token_urlsafe(32), time.time()
-            s.do("INSERT INTO links VALUES (?, ?, ?, ?, ?, NULL)", link, pair["rig"], ask["name"],
-                 urllib.parse.urlsplit(ask["redirect_uri"]).hostname, now)
+            s.do("INSERT INTO links (id, rig, client, host, made, door) VALUES (?, ?, ?, ?, ?, ?)", link, pair["rig"], ask["name"],
+                 urllib.parse.urlsplit(ask["redirect_uri"]).hostname, now, ask["door"])
             s.do("DELETE FROM codes WHERE expires < ?", now)
             s.do("INSERT INTO codes VALUES (?, ?, ?, ?, ?, ?)", digest(code), link, ask["client_id"], ask["redirect_uri"],
                  ask["code_challenge"], now + CODE_S)
@@ -231,21 +369,27 @@ class OAuth:
 
     def token(self, form):
         bad = 400, {"error": "invalid_grant"}
-        if not self.ours(form.get("resource")):
+        door = self.door(form.get("resource"))
+        if not door:
             return 400, {"error": "invalid_target"}
         now, client = time.time(), form.get("client_id", "")
+
+        def elsewhere(s, held):
+            """The token is asked for the other door than the one signed in at."""
+            link = s.one("SELECT door FROM links WHERE id = ?", held["link"])
+            return not link or (form.get("resource") and link["door"] != door)
         with self.store as s:
             if form.get("grant_type") == "authorization_code":
                 held = s.one("SELECT * FROM codes WHERE code = ?", digest(form.get("code", "")))
                 s.do("DELETE FROM codes WHERE code = ?", digest(form.get("code", "")))      # once, right or wrong
                 challenge = b64(hashlib.sha256(form.get("code_verifier", "").encode()).digest())
                 if (not held or held["expires"] < now or held["client"] != client or held["redirect"] != form.get("redirect_uri")
-                        or not hmac.compare_digest(challenge, held["challenge"])):
+                        or not hmac.compare_digest(challenge, held["challenge"]) or elsewhere(s, held)):
                     return bad
                 return 200, self.issue(s, held["link"], client)
             if form.get("grant_type") == "refresh_token":
                 held = s.one("SELECT * FROM tokens WHERE token = ? AND kind = 'refresh'", digest(form.get("refresh_token", "")))
-                if not held or held["expires"] < now or held["client"] != client:
+                if not held or held["expires"] < now or held["client"] != client or elsewhere(s, held):
                     return bad
                 if held["spent"] and now - held["spent"] > REUSE_S:
                     # A spent token coming back is a copy in someone's hands: the whole connection ends (OAuth 2.1, 4.3.1).
@@ -271,14 +415,14 @@ class OAuth:
                 s.do("DELETE FROM tokens WHERE link = ?", held["link"])
                 s.do("DELETE FROM links WHERE id = ?", held["link"])
 
-    def holder(self, header):
-        """The connection a bearer token belongs to, its rig with it, or None."""
+    def holder(self, header, door="mcp"):
+        """The connection a bearer token belongs to, its rig with it, or None: also for a token of the other door."""
         scheme, _, token = (header or "").partition(" ")
         if scheme.lower() != "bearer":
             return None
-        row = self.store.one("SELECT links.*, rigs.name AS rig_name, rigs.seen FROM tokens JOIN links ON links.id = tokens.link "
-                             "JOIN rigs ON rigs.id = links.rig WHERE token = ? AND kind = 'access' AND expires > ?",
-                             digest(token.strip()), time.time())
+        row = self.store.one("SELECT links.*, rigs.name AS rig_name, rigs.seen, rigs.offers FROM tokens JOIN links ON links.id = tokens.link "
+                             "JOIN rigs ON rigs.id = links.rig WHERE token = ? AND kind = 'access' AND expires > ? AND door = ?",
+                             digest(token.strip()), time.time(), door)
         if row:
             self.store.do("UPDATE links SET used = ? WHERE id = ?", time.time(), row["id"])
         return row
@@ -295,7 +439,7 @@ class Switchboard:
     def here(self, rig):
         return time.monotonic() - self.seen.get(rig, -AWAY_S) < AWAY_S
 
-    def ask(self, rig, message, client, wait=None, link=None):
+    def ask(self, rig, message, client, wait=None, link=None, door="mcp"):
         """The rig's answer, or 'away', 'busy' or 'slow'."""
         ident = secrets.token_hex(12)
         with self.changed:
@@ -303,7 +447,7 @@ class Switchboard:
                 return "away"
             if len(self.waiting[rig]) >= QUEUE:
                 return "busy"
-            work = {"id": ident, "message": message, "client": client, "link": link}
+            work = {"id": ident, "message": message, "client": client, "link": link, "door": door}
             held = self.open[ident] = {"rig": rig, "answer": None, "work": work, "given": None}
             self.waiting[rig].append(work)
             self.changed.notify_all()
@@ -366,23 +510,30 @@ body{{background:#0b0f17;color:#e6e9ef;font:17px/1.5 system-ui,sans-serif;margin
 h1{{font-size:1.4rem}}input[name=pair]{{width:100%;box-sizing:border-box;font:1.5rem ui-monospace,monospace;letter-spacing:.1em;
 padding:.6rem;border-radius:.5rem;border:1px solid #55607a;background:#141a26;color:inherit;text-transform:uppercase}}
 button{{font:inherit;padding:.6rem 1.4rem;border-radius:.5rem;border:1px solid #55607a;margin:1rem .6rem 0 0;background:#141a26;color:inherit}}
-button[value=allow]{{background:#e6e9ef;color:#0b0f17}}code{{background:#141a26;padding:.1rem .3rem}}.bad{{color:#ff9d8a}}</style></head><body><main>
+button[value=allow]{{background:#e6e9ef;color:#0b0f17}}code{{background:#141a26;padding:.1rem .3rem}}.bad{{color:#ff9d8a}}a{{color:#9ec5ff}}</style></head><body><main>
 {}</main></body></html>"""
 
 
 def consent(ask, problem=""):
     e = html.escape
-    fields = {"response_type": "code", "code_challenge_method": "S256", **{k: v for k, v in ask.items() if k != "name"}}
+    fields = {"response_type": "code", "code_challenge_method": "S256", **{k: v for k, v in ask.items() if k not in ("name", "door")}}
     hidden = "".join(f'<input type="hidden" name="{e(k)}" value="{e(v)}">' for k, v in fields.items())
     host = e(urllib.parse.urlsplit(ask["redirect_uri"]).hostname or "")
+    public = ask["door"] == "read"
+    more = ("It can only read. It cannot move the telescope, use the camera or change anything." if public else
+            "It can only read. It cannot move the telescope, use the camera or change anything, unless someone at the telescope's computer "
+            "separately permits this chat to run a night.")
+    also = (f"""<details><summary>Sign in with a test account</summary><p>For reviewers. It opens a pretend telescope.</p>
+<label for="login">Login</label> <input id="login" name="login" autocomplete="off" maxlength="60">
+<label for="password">Password</label> <input id="password" name="password" type="password" autocomplete="off" maxlength="100"></details>
+<p>What passes through this service, and what it keeps: <a href="{PRIVACY}">privacy</a>.</p>""" if public else "")
     return PAGE.format(f"""<h1>Connect your telescope to a chat</h1>
-<p>An account at <b>{host}</b> asks to read your telescope: tonight's plan, the sky, guiding, the imaging run and what is plugged in.
-It can only read. It cannot move the telescope, use the camera or change anything, unless someone at the telescope's computer
-separately permits this chat to run a night.</p>
+<p>An account at <b>{host}</b> asks to read your telescope: tonight's plan, the sky, guiding, the imaging run, its pictures and what is plugged in.
+{more}</p>
 <p>On the telescope's computer, run <code>./ty chatlink code</code> and type the code it shows.</p>
 {f'<p class="bad" role="alert">{e(problem)}</p>' if problem else ''}
 <form method="post" action="/oauth/authorize">{hidden}<label for="pair">One-time code</label>
-<input id="pair" name="pair" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" autofocus>
+<input id="pair" name="pair" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" autofocus>{also}
 <button name="action" value="allow">Allow</button><button name="action" value="deny">Deny</button></form>
 <p><b>Only do this if you have just asked your own chat to connect.</b> If someone sent you this page, choose Deny: it would connect
 their account, not yours.</p>""")
@@ -460,14 +611,19 @@ class Handler(BaseHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
             return self.send(200, self.oauth.resource_metadata())
-        if path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp"):
+        if path == "/.well-known/oauth-protected-resource/read":
+            return self.send(200, self.oauth.resource_metadata("read"))
+        if path == "/.well-known/openai-apps-challenge":
+            token = self.oauth.store.setting("challenge")
+            return self.send(200, token, "text/plain") if token else self.send(404, {"error": "not_found"})
+        if path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/oauth-authorization-server/read"):
             return self.send(200, self.oauth.server_metadata())
         if path == "/oauth/authorize":
             got = urllib.parse.parse_qs(query, max_num_fields=30)
             return self.authorize({k: v[0] for k, v in got.items() if len(v) == 1})
-        if path == "/mcp":
+        if path in ("/mcp", "/read"):
             return self.send(405, {"error": "method_not_allowed"}, Allow="POST") if self.oauth.holder(
-                self.headers.get("Authorization")) else self.unauthorised()
+                self.headers.get("Authorization"), path[1:]) else self.unauthorised(path[1:])
         if path == "/health":
             return self.send(200, {"ok": True})
         if path == "/robots.txt":
@@ -481,8 +637,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.partition("?")[0]
-        if path == "/mcp":
-            return self.mcp()
+        if path in ("/mcp", "/read"):
+            return self.mcp(path[1:])
         if path.startswith("/rig/"):
             return self.rig(path[5:])
         if path == "/oauth/register":
@@ -518,27 +674,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, consent(ask), "text/html; charset=utf-8")
         if query.get("action") != "allow":
             return self.send(303, Location=self.oauth.back(ask, error="access_denied"))
-        back = self.oauth.allow(ask, query.get("pair", ""))
+        back = self.oauth.allow(ask, query.get("pair", ""), query.get("login", ""), query.get("password", ""))
         self.note(f"allow {'given' if back else 'refused: wrong or old code'}")
         if back:
             return self.send(303, Location=back)
         return self.send(403, consent(ask, "That code is not right, or its ten minutes are over. Make a new one and try again."),
                          "text/html; charset=utf-8")
 
-    def unauthorised(self):
+    def unauthorised(self, door="mcp"):
         had = ', error="invalid_token"' if self.headers.get("Authorization") else ""
         self.close_connection = True        # a body may not have been read
+        where = self.oauth.origin + "/.well-known/oauth-protected-resource" + ("/read" if door == "read" else "")
         self.send(401, {"error": "invalid_token" if had else "unauthorized"}, WWW_Authenticate=(
-            f'Bearer resource_metadata="{self.oauth.origin}/.well-known/oauth-protected-resource", scope="{SCOPE}"{had}'))
+            f'Bearer resource_metadata="{where}", scope="{SCOPE}"{had}'))
 
-    def mcp(self):
+    def mcp(self, door):
         origin = self.headers.get("Origin")
         if origin and origin not in ORIGINS:            # another site's page in someone's browser
             self.close_connection = True
             return self.send(403, {"error": "forbidden_origin"})
-        link = self.oauth.holder(self.headers.get("Authorization"))
+        link = self.oauth.holder(self.headers.get("Authorization"), door)
         if not link:
-            return self.unauthorised()
+            return self.unauthorised(door)
         fine, message = self.json_body()
         if not fine:
             return None
@@ -552,19 +709,28 @@ class Handler(BaseHTTPRequestHandler):
             return fail(-32600, "Invalid request")
         if ident is None or not isinstance(method, str):
             return self.send(202)                       # a notification, or an answer to nothing we asked
-        if method not in METHODS:
+        if method not in (READING if door == "read" else METHODS):
             return fail(-32601, "Method not found")
         if method == "ping":
             return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": {}})
+        if door == "read":
+            params = message.get("params") if isinstance(message.get("params"), dict) else {}
+            if method != "tools/call":
+                return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": public_answer(method, params)})
+            if not isinstance(params.get("name"), str) or params["name"] not in PUBLIC:
+                return fail(-32602, "There is no such tool.")
+            # Rebuilt, so that nothing else a chat sends goes on to a telescope.
+            message = {"jsonrpc": "2.0", "id": ident, "method": method, "params": {"name": params["name"], "arguments": params.get("arguments")}}
         began = time.monotonic()
-        got = self.board.ask(link["rig"], message, f"{link['client']} at {link['host']}", link=link["id"])
+        got = self.board.ask(link["rig"], message, f"{link['client']} at {link['host']}", link=link["id"], door=door)
         self.note(f"rig {link['rig']} {method}: {got if isinstance(got, str) else 'answered'} in {time.monotonic() - began:.1f} s")
         if isinstance(got, dict):
-            if method in KEPT and "result" in got:
-                self.oauth.store.do("INSERT OR REPLACE INTO kept VALUES (?, ?, ?)", link["rig"], method, json.dumps(got["result"]))
+            if method in KEPT and "result" in got:          # this chat's own, and only if what it may do has not changed meanwhile
+                self.oauth.store.do("INSERT OR REPLACE INTO lists SELECT links.id, ?, ? FROM links JOIN rigs ON rigs.id = links.rig "
+                                    "WHERE links.id = ? AND rigs.offers IS ?", method, json.dumps(got["result"]), link["id"], link["offers"])
             return self.send(200, dict(got, jsonrpc="2.0", id=ident))
         if method in KEPT:
-            kept = self.oauth.store.one("SELECT answer FROM kept WHERE rig = ? AND method = ?", link["rig"], method)
+            kept = self.oauth.store.one("SELECT answer FROM lists WHERE link = ? AND method = ?", link["id"], method)
             if kept:
                 return self.send(200, {"jsonrpc": "2.0", "id": ident, "result": json.loads(kept["answer"])})
         seen = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(link["seen"])) if link["seen"] else "never"
@@ -585,6 +751,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def rig(self, what):
         store = self.oauth.store
+        if what == "register":
+            return self.register()
         scheme, _, key = (self.headers.get("Authorization") or "").partition(" ")
         rig = store.rig(key) if scheme == "Bearer" and key else None
         if not rig:
@@ -595,6 +763,10 @@ class Handler(BaseHTTPRequestHandler):
             return None
         body = body if isinstance(body, dict) else {}
         store.do("UPDATE rigs SET seen = ? WHERE id = ?", time.time(), rig["id"])
+        if what in ("next", "offers") and re.fullmatch(r"[0-9a-f]{64}", str(body.get("offers"))) and body["offers"] != rig["offers"]:
+            store.offers(rig["id"], body["offers"])
+        if what == "offers":
+            return self.send(200, {"ok": True})
         if what == "next":
             work = self.board.next(rig["id"], run=str(body.get("run"))[:40], alive=self.connected)
             return self.send(200, work) if work else self.send(204)
@@ -613,7 +785,25 @@ class Handler(BaseHTTPRequestHandler):
                 gone = store.unlink(rig["id"], body.get("link"))
             self.note(f"rig {rig['id']} ended {gone} connection(s)")
             return self.send(200, {"ended": gone})
+        if what == "rekey":
+            return self.send(200, {"key": store.rekey(rig["id"])})
+        if what == "delete":
+            store.remove(rig["id"])
+            self.note(f"rig {rig['id']} deleted itself")
+            return self.send(200, {"deleted": True})
         return self.send(404, {"error": "not_found"})
+
+    def register(self):
+        """A telescope's own key, for whoever asks while registration is open. nginx limits how often one address may."""
+        fine, body = self.json_body()
+        if not fine:
+            return None
+        name = "".join(c for c in str((body if isinstance(body, dict) else {}).get("name") or "") if c.isprintable())[:40].strip() or "A telescope"
+        got = self.oauth.store.register(name)
+        self.note(f"new rig: {got if isinstance(got, str) else got[0]}")
+        if isinstance(got, str):
+            return self.send(403 if got == "closed" else 429, {"error": got})
+        return self.send(201, {"rig": got[0], "key": got[1], "name": name})
 
 
 class Server(ThreadingHTTPServer):
@@ -637,19 +827,45 @@ def main():
     s = does.add_parser("serve")
     s.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8099)))
     s.add_argument("--origin", required=True, help="this relay's own address, https://...")
-    does.add_parser("add").add_argument("name")
-    does.add_parser("list")
+    a = does.add_parser("add")
+    a.add_argument("name")
+    a.add_argument("--pretend", action="store_true", help="a pretend telescope: the only kind a reviewer's login opens")
+    for word in ("list", "open", "close"):
+        does.add_parser(word)
+    does.add_parser("challenge").add_argument("token")
+    v = does.add_parser("reviewer")
+    v.add_argument("rig")
+    v.add_argument("login")
     does.add_parser("remove").add_argument("rig")
     args = ap.parse_args()
     os.umask(0o077)
     store = Store(args.db)
     if args.do == "serve":
         print(f"relay for {args.origin} on 127.0.0.1:{args.port}", flush=True)
+
+        def sweeping():
+            while True:
+                with store:
+                    store.sweep()
+                time.sleep(3600)
+        threading.Thread(target=sweeping, daemon=True).start()
         server(store, args.origin, args.port).serve_forever()
     elif args.do == "add":
-        rig, key = store.add(args.name)
+        rig, key = store.add(args.name, pretend=args.pretend)
         print(f"rig {rig} ({args.name}). Its key, shown once:\n{key}")
+    elif args.do in ("open", "close"):
+        store.setting("open", "1" if args.do == "open" else "")
+        print("Anyone may join a telescope now." if args.do == "open" else "Closed: nobody new can join. Those here go on.")
+    elif args.do == "challenge":
+        store.setting("challenge", args.token)
+        print("Served at /.well-known/openai-apps-challenge")
+    elif args.do == "reviewer":
+        password = store.reviewer(args.rig, args.login)
+        if not password:
+            sys.exit("Only for a pretend telescope: add NAME --pretend")
+        print(f"login {args.login}, password shown once:\n{password}")
     elif args.do == "list":
+        print("Open: anyone may join." if store.setting("open") else "Closed: nobody new can join.")
         for r in store.all("SELECT * FROM rigs"):
             print(r["id"], r["name"], "seen " + time.strftime("%Y-%m-%d %H:%M", time.gmtime(r["seen"])) if r["seen"] else "never seen",
                   f"{len(store.links(r['id']))} connection(s)")

@@ -65,11 +65,11 @@ class Site:
         assert self.ask("POST", "/rig/code", {"code": relay.digest(code)}, Authorization=f"Bearer {key}")[0] == 200
         return code
 
-    def tokens(self, key, callback=BACK):
+    def tokens(self, key, callback=BACK, door="mcp"):
         """A whole sign-in: (client ID, the token answer)."""
         client = self.client(callback)
-        status, _, headers = self.ask("POST", "/oauth/authorize",
-                                      {**self.request(client, callback), "action": "allow", "pair": self.pair(key)})
+        status, _, headers = self.ask("POST", "/oauth/authorize", {**self.request(client, callback, resource=f"{self.origin}/{door}"),
+                                                                   "action": "allow", "pair": self.pair(key)})
         assert status == 303
         got = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(headers["Location"]).query))
         assert (got["state"], got["iss"]) == ("s1", self.origin) and headers["Location"].startswith(callback + "?")
@@ -84,8 +84,8 @@ class Site:
     def refresh(self, client, token):
         return self.ask("POST", "/oauth/token", {"grant_type": "refresh_token", "refresh_token": token, "client_id": client})
 
-    def mcp(self, token, method="tools/call", params=None, **headers):
-        return self.ask("POST", "/mcp", {"jsonrpc": "2.0", "id": 7, "method": method, "params": params or {}},
+    def mcp(self, token, method="tools/call", params=None, door="mcp", **headers):
+        return self.ask("POST", f"/{door}", {"jsonrpc": "2.0", "id": 7, "method": method, "params": params or {}},
                         Authorization=f"Bearer {token}", **headers)
 
 
@@ -289,8 +289,9 @@ def test_nothing_secret_is_kept(site):
     key = site.store.add("one")[1]
     _, got = site.tokens(key)
     site.pair(key)
-    kept = "".join(str(tuple(r)) for t in ("rigs", "pairs", "links", "codes", "tokens", "kept") for r in site.store.all(f"SELECT * FROM {t}"))
-    assert kept and not any(s in kept for s in (key, got["access_token"], got["refresh_token"], "ABCDEFGHJKMN"))
+    password = site.store.reviewer(site.store.add("two", pretend=True)[0], "reviewer")
+    kept = "".join(str(tuple(r)) for t in ("rigs", "pairs", "links", "codes", "tokens", "lists", "reviewers") for r in site.store.all(f"SELECT * FROM {t}"))
+    assert kept and not any(s in kept for s in (key, got["access_token"], got["refresh_token"], "ABCDEFGHJKMN", password))
 
 
 def test_a_restarted_relay_keeps_its_chats(site):
@@ -313,7 +314,7 @@ def test_a_rig_away_is_said_to_be_and_nothing_else(site):
     answer = site.mcp(token)[1]
     assert answer["result"]["isError"] and "not connected" in text(answer) and answer["id"] == 7
     assert "error" in site.mcp(token, "tools/list")[1]                      # never seen: nothing to go by
-    site.store.do("INSERT INTO kept VALUES (?, 'tools/list', ?)", rig, '{"tools": []}')
+    site.store.do("INSERT INTO lists VALUES (?, 'tools/list', ?)", site.store.links(rig)[0]["id"], '{"tools": []}')
     assert site.mcp(token, "tools/list")[1]["result"] == {"tools": []}      # so the chat keeps its connector
 
 
@@ -342,6 +343,175 @@ def test_what_is_refused_at_the_door(site):
         assert len(rig.got) == 1                                            # only the good one reached it
 
 
+# The public door, for the directories: reading only, whatever the telescope offers.
+
+class Offering(Rig):
+    """A telescope whose tools depend on the chat, as chatlink's do; `permitted` holds the chats that may do more."""
+    permitted, offers = (), "0" * 64
+
+    def run(self):
+        while self.going:
+            try:
+                status, work, _ = self.site.ask("POST", "/rig/next", {"offers": self.offers}, Authorization=f"Bearer {self.key}")
+                if status == 200:
+                    self.got.append(work)
+                    tools = [{"name": "get_status"}] + [{"name": "park_now"}] * (work["link"] in self.permitted)
+                    self.site.ask("POST", "/rig/answer", {"id": work["id"], "answer": {"id": 0, "result": {"tools": tools}}}, Authorization=f"Bearer {self.key}")
+            except OSError:
+                threading.Event().wait(0.02)
+
+
+def names(answer):
+    return [t["name"] for t in answer["result"]["tools"]]
+
+
+def away(site, rig):
+    site.server.RequestHandlerClass.board.seen.pop(rig.id, None)
+
+
+def test_a_chat_is_never_told_another_chats_tools(site):
+    with Offering(site, "one") as rig:
+        one, two, three = (site.tokens(rig.key, back)[1]["access_token"] for back in (BACK, GPT, BACK))
+        ids = [link["id"] for link in site.store.links(rig.id)]
+        rig.permitted = (ids[0],)
+        assert names(site.mcp(one, "tools/list")[1]) == ["get_status", "park_now"] and names(site.mcp(two, "tools/list")[1]) == ["get_status"]
+    away(site, rig)
+    assert names(site.mcp(one, "tools/list")[1]) == ["get_status", "park_now"] and names(site.mcp(two, "tools/list")[1]) == ["get_status"]
+    assert "error" in site.mcp(three, "tools/list")[1]          # never asked while it was there: told nothing, not another's
+
+
+def test_a_permission_taken_back_is_not_told_again_while_away(site):
+    with Offering(site, "one") as rig:
+        token = site.tokens(rig.key)[1]["access_token"]
+        rig.permitted = (site.store.links(rig.id)[0]["id"],)
+        assert "park_now" in names(site.mcp(token, "tools/list")[1])
+    auth = {"Authorization": f"Bearer {rig.key}"}
+    assert site.ask("POST", "/rig/offers", {"offers": "0" * 64}, **auth)[0] == 200
+    away(site, rig)
+    assert "park_now" in names(site.mcp(token, "tools/list")[1])            # nothing had changed
+    assert site.ask("POST", "/rig/offers", {"offers": "1" * 64}, **auth)[0] == 200
+    away(site, rig)
+    assert "error" in site.mcp(token, "tools/list")[1]
+    rig.permitted, rig.going, rig.offers = (), True, "1" * 64               # and back again
+    rig.thread = threading.Thread(target=rig.run, daemon=True)
+    with rig:
+        assert names(site.mcp(token, "tools/list")[1]) == ["get_status"]
+    away(site, rig)
+    assert names(site.mcp(token, "tools/list")[1]) == ["get_status"]
+
+
+def test_the_public_door_only_reads(site):
+    with Offering(site, "one") as rig:
+        token = site.tokens(rig.key, door="read")[1]["access_token"]
+        rig.permitted = (site.store.links(rig.id)[0]["id"],)                # even one somebody permitted
+        tools = site.mcp(token, "tools/list", door="read")[1]["result"]["tools"]
+        assert {t["name"] for t in tools} == set(relay.PUBLIC) and all(t["annotations"]["readOnlyHint"] and t["title"] for t in tools)
+        for name in ("park_now", "go_to", "get_procedure", "get_agent_context", None, ["get_status"]):
+            assert "error" in site.mcp(token, params={"name": name}, door="read")[1]
+        assert "error" in site.mcp(token, "resources/read", {"uri": "telescope://status"}, door="read")[1]
+        assert not rig.got                                                  # none of that reached the telescope
+        site.mcp(token, params={"name": "get_status", "arguments": {}, "_meta": {"x": "y"}}, door="read")
+        assert rig.got[0]["door"] == "read" and rig.got[0]["message"]["params"] == {"name": "get_status", "arguments": {}}
+    away(site, rig)
+    assert len(site.mcp(token, "tools/list", door="read")[1]["result"]["tools"]) == len(relay.PUBLIC)
+
+
+def test_a_sign_in_at_one_door_is_no_good_at_the_other(site):
+    key = site.store.add("one")[1]
+    client, read = site.tokens(key, door="read")
+    private = site.tokens(key)[1]
+    assert site.mcp(read["access_token"])[0] == 401 and site.mcp(private["access_token"], door="read")[0] == 401
+    status, _, headers = site.mcp("no", door="read")
+    assert status == 401 and headers["WWW-Authenticate"].count("/.well-known/oauth-protected-resource/read") == 1
+    assert site.ask("GET", "/.well-known/oauth-protected-resource/read")[1]["resource"] == site.origin + "/read"
+    ask = {"grant_type": "refresh_token", "refresh_token": read["refresh_token"], "client_id": client}
+    assert site.ask("POST", "/oauth/token", {**ask, "resource": site.origin + "/mcp"})[0] == 400
+    assert site.ask("POST", "/oauth/token", {**ask, "resource": site.origin + "/read"})[0] == 200
+
+
+def test_the_public_descriptions_describe_and_do_not_direct():
+    said = json.dumps(relay.public_tools()) + relay.public_answer("initialize", {})["instructions"]
+    for word in ("first", "must", "always", "never", "you ", "before ", "./ty", "ask the person", "call "):
+        assert word not in said.replace("best first", ""), word
+
+
+def signs_in(site, login, password, door="read"):
+    ask = {**site.request(site.client(), resource=f"{site.origin}/{door}"), "action": "allow", "pair": "", "login": login, "password": password}
+    return site.ask("POST", "/oauth/authorize", ask)[0] == 303
+
+
+def test_a_reviewer_signs_in_to_a_pretend_telescope_only(site):
+    real, pretend = site.store.add("real")[0], site.store.add("pretend", pretend=True)[0]
+    assert site.store.reviewer(real, "reviewer") is None
+    password = site.store.reviewer(pretend, "reviewer")
+    assert signs_in(site, "reviewer", password) and signs_in(site, "reviewer", password)        # as often as they like
+    assert not signs_in(site, "reviewer", password + "x") and not signs_in(site, "", "") and not signs_in(site, "reviewer", "")
+    assert not signs_in(site, "reviewer", password, "mcp")
+    assert len(site.store.links(pretend)) == 2 and not site.store.links(real)
+    site.store.do("UPDATE rigs SET pretend = 0")
+    assert not signs_in(site, "reviewer", password)
+
+
+def test_a_telescope_joins_by_itself_only_while_that_is_open(site, monkeypatch):
+    def joins(name="Ann's"):
+        return site.ask("POST", "/rig/register", {"name": name})
+    assert joins()[0] == 403 and not site.store.all("SELECT * FROM rigs")
+    site.store.setting("open", "1")
+    monkeypatch.setattr(relay, "A_DAY", 2)
+    status, got, _ = joins()
+    assert status == 201 and site.tokens(got["key"], door="read")[1]["access_token"]
+    assert joins("x" * 500)[1]["name"] == "x" * 40 and joins()[0] == 429
+    assert site.ask("POST", "/rig/register", "{")[0] == 400
+    site.store.setting("open", "")
+    assert joins()[0] == 403 and site.ask("POST", "/rig/links", {}, Authorization=f"Bearer {got['key']}")[0] == 200
+
+
+def test_a_new_key_ends_the_old_and_deleting_leaves_nothing(site):
+    rig, key = site.store.add("one", pretend=True)
+    site.store.reviewer(rig, "reviewer")
+    token = site.tokens(key)[1]["access_token"]
+    new = site.ask("POST", "/rig/rekey", {}, Authorization=f"Bearer {key}")[1]["key"]
+    assert site.ask("POST", "/rig/links", {}, Authorization=f"Bearer {key}")[0] == 401 and site.mcp(token)[0] == 200
+    site.pair(new)
+    assert site.ask("POST", "/rig/delete", {}, Authorization=f"Bearer {new}")[1] == {"deleted": True}
+    assert site.mcp(token)[0] == 401
+    assert not any(site.store.all(f"SELECT * FROM {t}") for t in ("rigs", "pairs", "links", "codes", "tokens", "lists", "reviewers"))
+
+
+def test_what_is_finished_with_is_swept(site):
+    day = 86400
+    kept = {n: site.store.add(n, own=n != "by hand") for n in ("by hand", "new", "unused", "used", "silent")}
+    for name in ("used", "silent"):
+        site.tokens(kept[name][1])
+    site.store.do("UPDATE rigs SET added = added - ?, seen = NULL WHERE name != 'new'", 200 * day)
+    site.store.do("UPDATE rigs SET seen = ? WHERE name = 'used'", time.time())
+    site.store.sweep()
+    assert {r["name"] for r in site.store.all("SELECT name FROM rigs")} == {"by hand", "new", "used"}
+    site.store.do("UPDATE tokens SET expires = 1")
+    site.store.do("UPDATE links SET made = 1")
+    site.store.sweep()
+    assert not site.store.all("SELECT * FROM links")            # no token left: the connection is over
+
+
+def test_records_from_before_are_kept(tmp_path):
+    import sqlite3
+    old = sqlite3.connect(tmp_path / "old.db")
+    old.executescript("CREATE TABLE rigs (id TEXT PRIMARY KEY, name TEXT NOT NULL, key TEXT UNIQUE NOT NULL, added REAL, seen REAL);"
+                      "CREATE TABLE links (id TEXT PRIMARY KEY, rig TEXT NOT NULL, client TEXT, host TEXT, made REAL, used REAL);"
+                      "CREATE TABLE kept (rig TEXT, method TEXT, answer TEXT, PRIMARY KEY (rig, method));"
+                      "INSERT INTO rigs VALUES ('r', 'mine', 'k', 1, 1); INSERT INTO links VALUES ('l', 'r', 'Claude', 'claude.ai', 1, 1);")
+    old.close()
+    for _ in range(2):
+        store = relay.Store(str(tmp_path / "old.db"))
+        assert store.links("r")[0]["door"] == "mcp" and store.one("SELECT own FROM rigs")["own"] == 0
+
+
+def test_the_proof_of_the_address(site):
+    assert site.ask("GET", "/.well-known/openai-apps-challenge")[0] == 404
+    site.store.setting("challenge", "tok-1")
+    assert site.ask("GET", "/.well-known/openai-apps-challenge")[1] == "tok-1"
+
+
 # The rig's own end: what may be asked is decided here, whatever the relay sends.
 
 @pytest.fixture
@@ -368,6 +538,63 @@ def test_only_named_reading_tools_from_outside(monkeypatch, log):
 
 def test_every_tool_offered_says_it_only_reads():
     assert all(t["annotations"]["readOnlyHint"] and not t["annotations"]["destructiveHint"] for t in mcp_server.tool_list())
+
+
+def at_the_public_door(tool, method="tools/call", /, **arguments):
+    return chatlink.answer({"id": 1, "method": method, "params": {"name": tool, "arguments": arguments}}, "a chat", "link", "read")
+
+
+def test_the_telescope_itself_keeps_the_public_door_to_reading(monkeypatch, log):
+    monkeypatch.setattr(chatlink, "runs_a_night", lambda link: True)            # even for a chat permitted here
+    for name in ("park_now", "start_night", "go_to", "get_procedure", "get_agent_context", "get_settings", None):
+        assert "error" in at_the_public_door(name)
+    assert "error" in at_the_public_door(None, "tools/list") and "error" in at_the_public_door(None, "resources/read")
+    assert set(relay.PUBLIC) <= set(mcp_server.TOOLS) | {n for n, t in chattools.TOOLS.items() if t[0] == "read"}
+
+
+def test_a_public_answer_does_not_say_where_the_telescope_is(monkeypatch, log):
+    import publicview
+    monkeypatch.setattr(publicview.config, "load", lambda: {"site": {"name": "Nowhere Town (back garden)"}})
+    monkeypatch.setattr(publicview.config, "example", lambda: {"site": {"name": "Nowhere Town (back garden)"}})
+    port = {"state": "live", "says": "few", "name": "Nowhere Intl", "direction": "N"}
+    monkeypatch.setattr(livestate, "sky", lambda: {"airports": [dict(port, km=k) for k in (90, 7, 30, 200)], "security_camera": {"sky": "cloud"},
+                                                   "radar": {"says": "rain at nowhere town", "detail": ["55.1 N"]}})
+    said = text(at_the_public_door("get_sky_now"))
+    assert "nowhere" not in said.lower() and "55.1" not in said and "security" not in said and '"direction"' not in said
+    assert [p["distance"] for p in json.loads(said)["nearby_airports"]] == ["within 25 km", "within 75 km", "over 75 km"]
+    monkeypatch.setattr(mcp_server.agent, "status", lambda: {"mount": {"state": "idle", "live_state_command": "ty mount"}, "folder": "/home/ann/x",
+                                                             "note": "Run it: /home/ann/frames, `./ty mount status`."})
+    said = text(at_the_public_door("get_status"))
+    assert "idle" in said and "ann" not in said and "ty " not in said
+
+
+def test_a_public_refusal_is_in_words_and_values_are_checked(log):
+    got = at_the_public_door("get_target", name="No Such Thing")
+    assert got["result"]["isError"] and "No Such Thing" in text(got) and "schema_version" not in text(got)
+    assert at_the_public_door("get_target")["result"]["isError"] and at_the_public_door("list_targets", limit=500)["result"]["isError"]
+    assert at_the_public_door("get_status", run="rm")["result"]["isError"]
+
+
+def test_joining_and_leaving(site, monkeypatch, tmp_path, log):
+    monkeypatch.setattr(chatlink, "KEPT", tmp_path / "chatlink.json")
+    monkeypatch.setattr(chatlink, "PERMITTED", tmp_path / "permitted.json")
+    monkeypatch.setattr(chatlink, "unit", lambda: "")
+    monkeypatch.setattr(chatlink.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(chatlink, "systemctl", lambda *w: type("Done", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    here = f"http://127.0.0.1:{site.port}"
+    monkeypatch.setattr(chatlink, "address", lambda url: here)
+    with pytest.raises(interface.Refusal, match="not open"):
+        chatlink.join(here, None)
+    assert not chatlink.settings()
+    site.store.setting("open", "1")
+    assert chatlink.join(here, "Ann's")["rig"] == "Ann's"
+    with pytest.raises(interface.Refusal, match="already"):
+        chatlink.join(here, None)
+    old = chatlink.settings()["key"]
+    chatlink.new_key()
+    assert chatlink.settings()["key"] != old and chatlink.told(chatlink.settings(), "links")["name"] == "Ann's"
+    chatlink.delete()
+    assert not chatlink.settings() and not site.store.all("SELECT * FROM rigs")
 
 
 def test_every_tool_has_a_title_and_all_its_hints():

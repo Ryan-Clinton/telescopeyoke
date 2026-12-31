@@ -1,0 +1,31 @@
+# The pretend telescope a directory's reviewer signs in to: /etc/systemd/system/telescopeyoke-reviewer.service on brokerblitzer.
+# TelescopeYoke's demo, joined to the relay like any other telescope. It has no hardware, and nothing of a real telescope's.
+# Its code is /opt/telescopeyoke-reviewer (git archive), its night and its key /var/lib/telescopeyoke-reviewer (sample.sh).
+[Unit]
+Description=TelescopeYoke: the pretend telescope for directory reviewers
+After=network-online.target telescopeyoke-relay.service
+
+[Service]
+User=ty-reviewer
+WorkingDirectory=/opt/telescopeyoke-reviewer
+Environment=TY_DEMO=1 HOME=/var/lib/telescopeyoke-reviewer TY_DATA=/var/lib/telescopeyoke-reviewer/data PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/telescopeyoke-reviewer/venv/bin/python3 -u scripts/chatlink.py serve
+Restart=always
+RestartSec=10
+MemoryMax=1500M
+CPUQuota=150%
+TasksMax=200
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/telescopeyoke-reviewer
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

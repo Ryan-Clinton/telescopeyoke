@@ -470,7 +470,7 @@ TOOLS = {
 
 # The commands no chat reaches, each with its reason. A new command is in a tool, or here: tests/test_chattools.py.
 WHY_NOT = {
-    "At the computer by design: who may ask, keys, installing and publishing are the person's own": "chatlink relay release offer youtube notify eumetsat_login",
+    "At the computer by design: who may ask, keys, installing and publishing are the person's own": "chatlink relay publicview release offer youtube notify eumetsat_login",
     "Offered by mcp_server.py, as reading and as running a night": "agent tonight nightplan nightorder emergencypark livestate situation mcp_server chattools",
     "Another way to see or press the same things: a window, a page or a server": "app console serve liveview steer live alpaca watch focusdial tour tabbypage companion bigwindows",
     "Run by the commands and services that are offered, never asked for alone": (
@@ -487,10 +487,12 @@ WHY_NOT = {
 }
 
 
-# What a chat is told of a tool beyond its level: that it replaces something kept (or sends what cannot be unsent), or goes online.
-OVERWRITES = {"record_answers", "change_setting", "record_home", "go_to_true_home", "dismiss_candidate", "message_phone"}
+# What a chat is told of a tool beyond its level, by its worst case: that it replaces something kept, or sends or shows the public what
+# cannot be taken back (start_service can go live on YouTube); and that it goes to the public internet.
+OVERWRITES = {"record_answers", "change_setting", "record_home", "go_to_true_home", "dismiss_candidate", "message_phone", "start_service"}
 ONLINE = {"get_outlook", "get_cloud_report", "get_cloud_history", "get_rain", "get_observing_requests", "find_transients", "find_transits",
-          "search_run", "search_star_archive", "get_new_papers", "message_phone"}
+          "measure_transit", "measure_star", "find_variables", "watch_star", "patrol_field", "report_candidate", "search_run", "search_star_archive",
+          "get_new_papers", "message_phone", "start_service"}
 
 
 def listing(permitted):
