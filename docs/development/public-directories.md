@@ -70,7 +70,7 @@ its own code, and that it can always be stopped.
   as one place.
 - `scripts/relay-server/check.py`, from outside through Cloudflare, as a reviewer: sign-in, refusals, and every tool that reads. With `--act`, an evening on the
   pretend telescope through the public door: setup's questions, moves, focus, a polar measurement, pictures, and a night started, paused, resumed and ended.
-  On 31 December, against a relay on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
+  On 31 December, on the live server through Cloudflare (registration closed), and before that on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
   home. The other 48 have been asked for through the private door, by real chats, and not yet through this one.
 - The telescope left pointing by a chat: on the pretend mount, with the two hours cut to under a minute for the trial, it was sent home by itself.
 - On the author's own records: `check_equipment` gave the site's name, a town. The name is now taken out of every answer.
