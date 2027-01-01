@@ -1,4 +1,5 @@
 """Faults a tester's chats met on 1 January 2027, each as the chat met it."""
+import contextlib
 import sys
 import time
 from datetime import datetime, timedelta
@@ -66,3 +67,15 @@ def test_a_step_ended_early_is_not_all_done(monkeypatch):
     schedule.show(said.append)
     assert "stopped" in said[0] and "100%" not in said[0] and "5 frames kept" in said[0]
     assert "done" in said[1] and "100%" in said[1]
+
+
+def test_a_watch_with_no_end_given_has_one_still_to_come(monkeypatch):
+    """Its end was 22:00 whatever the hour, so after ten at night it gave up before its first frame."""
+    import skywatch
+    asked = {}
+    monkeypatch.setattr(skywatch, "watch", lambda until, *a, **k: asked.update(until=until) or True)
+    monkeypatch.setattr(sys, "argv", ["ty skywatch"])
+    with contextlib.suppress(SystemExit):
+        skywatch.main()
+    ahead = (datetime.strptime(asked["until"], "%H:%M") - datetime.now().replace(year=1900, month=1, day=1)).total_seconds() % 86400
+    assert 2.9 * 3600 < ahead < 3.1 * 3600

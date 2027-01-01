@@ -1417,7 +1417,7 @@ def to_light_focus():
         # No motor focuser has ever been used on this rig: nothing to move, and
         # the person focuses on the light by hand (22 December 2026: every
         # landmark measurement was refused on a rig without one, the demo too).
-        progress("no motor focuser is known here: focus on the light by hand first")
+        progress("no focus run is on record here, so the focuser is left where it is: if the picture is soft, focus on the light first")
         return {"moved": 0, "why": "no motor focuser known: focused by hand"}
     if here is None or star is None or abs(here - star) > 1000:
         raise interface.Refusal("FOCUS_UNKNOWN", f"Not looking for a light: the focuser ({here}) is at neither a "

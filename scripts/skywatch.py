@@ -38,6 +38,7 @@ GO_NOW = ("Gaps in the cloud can be small. In live observation (anything past se
           "the handset) start the next step now: do not wait for the person to say go.")
 
 
+PATIENCE_H = 3       # how long a watch with no end given goes on
 OPENING_S = 10       # between frames for the few minutes after the security camera sees it start to clear
 BLURRED_ENOUGH = 3   # out-of-focus stars, in two frames running: the sky is clear
 
@@ -110,7 +111,8 @@ def main():
     except (AttributeError, ValueError):
         pass
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--until", default="22:00", help="give up at this time (HH:MM)")
+    ap.add_argument("--until", default=time.strftime("%H:%M", time.localtime(time.time() + PATIENCE_H * 3600)),
+                    help=f"give up at this time (HH:MM); without it, {PATIENCE_H} hours from now")
     ap.add_argument("--every", type=float, default=60, help="seconds between frames")
     ap.add_argument("--exposure", type=float, default=2.0)
     ap.add_argument("--guide-check", action="store_true",
