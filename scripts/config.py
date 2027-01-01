@@ -554,7 +554,7 @@ SETTINGS = (
      "follows. With EQMod, its driver runs through it fast at each change, for every program that moves the mount. Leave it empty when nobody "
      "has measured it.", {"min": 0, "max": 2, "optional": True}),
     ("mount", "hour_angle_measured", "Hours from the meridian measured clear of the tripod", "number", "Leave it empty for 6, which keeps the "
-     "counterweight below the tube. More only after ./ty mount point --clearance-test, with you beside the mount. 7.5 at most.", (1, 7.5)),
+     "counterweight below the tube. More only after ./ty mount point --clearance-test, with you beside the mount. 7.5 at most.", {"min": 1, "max": 7.5, "optional": True}),
     ("mount", "serial_match", "Serial lead's name contains", "text",
      "Part of the USB adapter's name: FTDI for the usual lead, Prolific for a handset's own USB socket.", {}),
     ("mount", "address", "Wi-Fi adapter's or Alpaca server's address", "text",

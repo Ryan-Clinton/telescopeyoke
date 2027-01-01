@@ -1272,7 +1272,8 @@ const settingIn = (input) => input.dataset.kind === "yesno" ? input.checked : in
 
 async function loadSettings() {
   const reply = await ask("/api/settings");
-  if (!reply.ok) return;
+  $("settings-wrong").hidden = reply.ok;
+  if (!reply.ok) { $("settings-wrong").textContent = `The settings could not be read: ${reply.errors[0].message}`; return; }
   const all = reply.data, form = $("settings-form"), parts = [];
   let section = null;
   for (const f of all.fields) {
