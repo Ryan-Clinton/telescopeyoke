@@ -692,17 +692,23 @@ def starts(args):
                     before = {"heated": heated(rig, args.heat)} if args.heat else {}
                     got = {**before, **one_start(rig, args.exposure if args.exposing else 0)}
                 finally:
-                    rig.warm()
+                    heard = len(rig.client.messages)
+                    warmed = rig.warm() or {}
+                    for line in (ended := indicam.told(rig.client, heard)):
+                        say(f"  at the end, driver: {line}")
                     rig.client.close()
-                kept.append({"driver": rig.client.get(rig.cam, "DRIVER_INFO", "DRIVER_VERSION"), **got})
+                kept.append({"driver": rig.client.get(rig.cam, "DRIVER_INFO", "DRIVER_VERSION"), **got,
+                             "most_power": max((row[4] or 0 for row in got["rows"]), default=0),
+                             "cooler_off": bool(warmed.get("cooler_off")), "driver_said_at_end": ended})
                 records.write(out / "record.json", {"camera": rig.cam, "target_c": args.target, "starts": kept}, stamp=True)
                 late = at_once_wrong(got) if args.at_once else ""
-                good = got["cooled"] and got["fastest_fall_c_min"] <= indicam.FASTEST_AT_START and not late
+                good = got["cooled"] and got["fastest_fall_c_min"] <= indicam.FASTEST_AT_START and not late and kept[-1]["cooler_off"]
                 if args.at_once:
                     say(f"first reading {got['read_after_s']} s after it was asked; first target {got['first_target_c']} °C "
                         f"from {got['given_from_c']} °C{': ' + late if late else ''}")
                 say(f"{'ok  ' if good else 'FAIL'} start {n}, driver {kept[-1]['driver']}: from {got['first_c']} °C, target given after "
-                    f"{got['given_after_s']} s, lowest {got['lowest_c']} °C, at most {got['fastest_fall_c_min']} °C in a minute")
+                    f"{got['given_after_s']} s, lowest {got['lowest_c']} °C, at most {got['fastest_fall_c_min']} °C in a minute, "
+                    f"at most {kept[-1]['most_power']:.1f}% power, cooler {'off' if kept[-1]['cooler_off'] else 'NOT confirmed off'} at the end")
                 wrong += [] if good else [f"start {n}"]
     finally:
         mine.release()
