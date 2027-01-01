@@ -431,11 +431,24 @@ def step_words(s):
             + (f"done later, by {clock(s['done_later'])}" if s["done_later"] else "not done later"))
 
 
+def unstackable(r):
+    """Whether no frame of a run that has no stack can ever be stacked: each was taken with the sensor off its target, so no dark fits it
+    (the night of 31 December 2026, its cooler dead: twelve such runs read as "pending" the next day)."""
+    import stacking
+    if r["stacked"] is not None or not (lights := sorted(Path(r["session"]).glob("light-*.fits"))):
+        return False
+    try:
+        return not stacking.on_target(lights, say=lambda *_: None)
+    except OSError:
+        return False
+
+
 def words(r):
     """One line for a person, then what limited it and what it leaves owed."""
     nums = (f"{r['requested'] or '?'} asked, {r['captured'] or 0} taken, "
-            f"{r['accepted'] if r['accepted'] is not None else '?'} accepted, "
-            f"{r['stacked'] if r['stacked'] is not None else 'pending'} stacked")
+            f"{r['accepted'] if r['accepted'] is not None else '?'} accepted, " +
+            ("none can be stacked (the sensor was not at its target temperature, so no dark fits)" if unstackable(r)
+               else f"{r['stacked'] if r['stacked'] is not None else 'pending'} stacked"))
     seconds = f", {r['integration_s']:.0f} s" if r["integration_s"] else ""
     deep = f", G {r['depth_g']:.2f}" if r["depth_g"] is not None else ""
     head = f"{Path(r['session']).name[9:13]} {r['field']}: {nums}{seconds}{deep}"

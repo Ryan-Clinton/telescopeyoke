@@ -101,3 +101,16 @@ def test_the_last_night_is_the_newest_with_a_session(tmp_path):
         (tmp_path / "frames" / "M81" / name / "session.json").write_text("{}")
     assert outcome.last_evening(date(2026, 12, 31), tmp_path) == date(2026, 12, 30)
     assert outcome.last_evening(date(2026, 12, 1), tmp_path) is None
+
+
+def test_a_run_taken_warm_is_not_said_to_be_waiting_for_its_stack(tmp_path):
+    import numpy as np
+    import outcome
+    from astropy.io import fits
+    run = {"session": str(tmp_path), "stacked": None}
+    assert not outcome.unstackable(run)                     # no frames kept here: nothing to say
+    for n, sensor in enumerate((3.2, 2.5), 1):
+        fits.HDUList([fits.PrimaryHDU(), fits.ImageHDU(np.zeros((2, 2)), fits.Header({"CCD-TEMP": sensor, "SET-TEMP": -5.0}))]).writeto(tmp_path / f"light-{n:04d}.fits")
+    assert outcome.unstackable(run) and not outcome.unstackable({**run, "stacked": 2})
+    fits.HDUList([fits.PrimaryHDU(), fits.ImageHDU(np.zeros((2, 2)), fits.Header({"CCD-TEMP": -5.1, "SET-TEMP": -5.0}))]).writeto(tmp_path / "light-0003.fits")
+    assert not outcome.unstackable(run)
