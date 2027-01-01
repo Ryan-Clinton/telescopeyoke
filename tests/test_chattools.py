@@ -292,6 +292,16 @@ def test_a_move_is_tried_dry_first_and_a_refusal_there_ends_it(ran, monkeypatch)
     assert refusal(ask("go_to", target="M31")) == "MOTION_LOCKED" and not ran["ran"]
 
 
+def test_true_home_is_set_by_the_command_the_mounts_link_takes(ran, monkeypatch):
+    """1 January 2027: through EQMod mount.py truehome refuses, and a chat was given nothing else."""
+    monkeypatch.setattr(config, "DEMO", False)
+    for link, runs in (("indi", [["ekosmount", "home"]]), ("wifi", [["mount", "truehome", "--dry-run"], ["mount", "truehome"]])):
+        monkeypatch.setattr(config, "hardware", lambda path=None, link=link: {"mount": {"link": link}})
+        ran["ran"].clear()
+        ask("go_to_true_home")
+        assert [its for its in ran["ran"] if its != ["nightorder", "hold"]] == runs
+
+
 def test_a_night_running_keeps_the_mount_and_a_paused_one_lends_it(ran, monkeypatch):
     night_ = {"paused": False}
     monkeypatch.setattr(nightorder, "state", lambda now=None: {"running": night_})

@@ -114,6 +114,13 @@ def polar(a):
     return ["polaralign", "--step", "20", *(["--turned", *(f"{t:g}" for t in turns)] if any(turns) else [])]
 
 
+def true_home(a):
+    """Through EQMod, mount.py truehome refuses: home is set by True home in our own KStars, which measures, goes there, sets and checks it."""
+    if config.hardware().get("mount", {}).get("link") == "indi" and not config.DEMO:
+        return ["ekosmount", "home"]
+    return ["mount", "truehome"]
+
+
 def change_schedule(a):
     do, step, value, why = a["change"], a.get("step"), a.get("value"), [a["why"]] if a.get("why") else []
     if do in ("skip", "move") and not step:
@@ -422,7 +429,7 @@ TOOLS = {
                          "do when a move is refused because where the telescope points is in doubt: if the stars agree, the doubt is over. It has to be pointing at open sky.",
                          {}, [], ["mount", "confirm"], "task"),
     "find_true_home": ("move", "Work out where home really is from eight plate solves. After polar alignment.", {}, [], ["mount", "findhome"], "dry task"),
-    "go_to_true_home": ("move", "Go to the home find_true_home measured and record it. When it was out by more than 0.3 degrees.", {}, [], ["mount", "truehome"], "dry task"),
+    "go_to_true_home": ("move", "Go to the home find_true_home measured and record it. When it was out by more than 0.3 degrees.", {}, [], true_home, "dry task"),
     "measure_pointing": ("move", "How far out the aim is at eight places, four each side of the meridian.", {}, [], ["mount", "pointing"], "dry task"),
     "get_skyline": ("read", "The measured skyline: how high the sky opens at each bearing.", {}, [], ["horizon", "--show", "--json"], "answer"),
     "survey_skyline": ("move", "Measure the skyline by looking at every bearing. Up to an hour, moving all round.", {"by_day": yes("by daylight")}, [],
@@ -774,7 +781,7 @@ def work(name, given):
         its = argv(name, given)
     except ValueError as problem:
         refuse(str(problem))
-    if "dry" in how:
+    if "dry" in how and its[0] != "ekosmount":      # it has no dry run: it checks every place against the limits before its first move
         answered([*its, "--dry-run"])
     if "task" not in how:
         return answered(its, asking=TOOLS[name][0] in ("read", "look"))
