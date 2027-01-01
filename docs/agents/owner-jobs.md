@@ -375,6 +375,9 @@ the commands are in that README.
   4. How N.I.N.A., Ekos and EQMod finish a GoTo and settle after a flip (a last approach always in tracking's direction may leave no slack to wait for), then choose.
   5. `until_following` (`fa70b281`) is one candidate, tested on functions only. The whole sequence passes on the pretend mount, home 2° out included, several times over.
   6. Then one run on the sky, to confirm it: pictures after a swing, guided and lined up with those before.
+  With it, the same slack taken for a mount that does not turn: `moved.solved` leaves out moves under 0.25°, "lost in the gears' slack", and this mount's is 0.3 to 0.4°. At 04:19 a correction of
+  15.2' (0.254°) after the swing from true home moved Dec by 2.1' and RA by 1.7', was called "does not seem to be turning", and the doubt it left refused all the rest of a chat's plan
+  (`cache/jobs/20270101-041854-step-M106-L-94c6f1`). The cut-off follows the slack measured, its words stop sending a person out, and a lead really out is still caught: try 3's moves are the test.
 - **From the night of 31 December 2026** ([the record](../nights/2026-12-31/ekos-imaging.md)), code, daylight: (1) `shoot.py` accepted four pictures far out of
   focus (FWHM 17, usually 6.6): judge a run's first frames against the usual, and say so; (2) the focuser's INDI server kept a dead connection after the focuser
   left USB for 6 s, still saying connected: notice it and connect again; (3) a frame marked not guided with full guide coverage and nothing lost (IC 405, 23:53,
