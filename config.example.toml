@@ -165,14 +165,12 @@ serial_match = "FTDI"
 # device = "USB2.0 PC CAMERA"
 
 # The motor focuser (docs/focuser.md). Ekos focuses it (./ty focus --auto);
-# how far Ekos may go is its own setting (ekos.py). travel: not read
-# since then.
+# how far Ekos may go is its own setting (ekos.py).
 [focuser]
 # Another maker's focuser through its ASCOM driver: backend = "alpaca",
 # address = "HOST:PORT", device = 0, and alpaca_steps, its steps to one
 # half-step of the project's own focuser (the kept filter offsets are in
 # those): to be found on the sky. Tried on ASCOM's simulator only.
-travel = 512
 # myFocuserPro2 through INDI (./ty myfp2 serve): backend = "indi", and
 # indi_scale, its counts to one half-step (-3.125 on the owner's rig). Ekos
 # focuses with KDE's KStars Flatpak when installed; ekos = "system" picks the

@@ -104,9 +104,7 @@ DEFAULTS = {
     "indi": {"port": 7624, "manage_server": False},
     # focus_tones: the focus run's tones in the live stream's sound (stream.Tones).
     "stream": {"focus_tones": True},
-    # travel: the furthest, in half-steps either way, a focus run may turn the
-    # motor from where it started.
-    "focuser": {"travel": 512},
+    "focuser": {},
     # filters: the Starlight Xpress wheel's filters, position 1 first (sxwheel.py).
     # None until someone has looked which filter sits in which slot: until
     # then the positions go by number, so no frame is named by a guess.
@@ -530,10 +528,6 @@ SETTINGS = (
      "myFocuserPro2 driver on INDI (Linux). Blank: TelescopeYoke's own focuser on its serial lead.",
      {"choices": ["alpaca", "indi"], "optional": True}),
     *_ALPACA("focuser"),
-    ("focuser", "travel", "Focuser: furthest a run turns", "whole",
-     "Half-steps either way from where a focus run starts, overshoot included; a move beyond it is refused. "
-     "The Sharpie line on the drawtube marks focus, so it is always close: on 23 October 2026 a sweep with "
-     "no limit left the drawtube about an inch out.", {"min": 64, "max": 8192}),
     ("filterwheel", "backend", "Filter wheel reached by", "choice", "alpaca: its ASCOM driver, through ASCOM Remote (address below). "
      "Blank: the Starlight Xpress wheel on USB.", {"choices": ["alpaca"], "optional": True}),
     *_ALPACA("filterwheel"),

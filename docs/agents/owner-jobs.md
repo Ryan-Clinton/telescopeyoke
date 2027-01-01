@@ -405,8 +405,6 @@ the commands are in that README.
 - Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
 - Ekos's measured filter offsets have no way into our store: they stay in KStars' own database. Until
   they are read from there, a filter with no usable offset is focused in its own right. No measuring of our own.
-- `[focuser] travel` is read by nothing since Ekos focuses: take the setting out of the application.
-
 - `tests/test_steer.py::test_steering_holds_the_mount_against_other_movers` passes alone and fails after the other
   hardware tests (19 December 2026, on fb3d34b too): something earlier leaves the mount held or its owner set.
 - The LED and landmark routines refuse until they work in the controller's own counts: the

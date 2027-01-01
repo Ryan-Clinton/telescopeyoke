@@ -176,7 +176,7 @@ def test_a_schedule_made_at_the_computer_keeps_the_mount(ran, monkeypatch):
 
 
 @pytest.mark.parametrize("section, key", [("skycam", "clearing_cool"), ("site", "latitude"), ("solver", "program"), ("camera", "driver"), ("mount", "link"), ("mount", "max_slew"),
-                                          ("focuser", "travel"), ("stream", "enabled"), ("webcam", "built_in"), ("indi", "port")])
+                                          ("focuser", "backend"), ("stream", "enabled"), ("webcam", "built_in"), ("indi", "port")])
 def test_what_protects_or_runs_something_is_not_set_from_a_chat(ran, monkeypatch, section, key):
     monkeypatch.setattr(config, "save", lambda *_: pytest.fail("written"))
     assert refusal(ask("change_setting", section=section, key=key, value=5)) == "INVALID_REQUEST"
