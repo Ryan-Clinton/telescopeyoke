@@ -95,6 +95,7 @@ def sessions(now=None):
 # What is in the files, and nothing about them: a Windows disk that WSL mounted without an owner refuses dates, groups and modes, and
 # rsync then leaves the file out (30 December 2026 to 1 January 2027). The index keeps each date. -c: never taken as there by date and size.
 COPY = ["rsync", "-rL", "-c"]
+TOOK = (0, 23)      # 23: some file or some permission refused, which rsync does not tell apart; the SHA-256 check after each copy does
 
 
 def store(folder, dest, host, root, say=print):
@@ -110,7 +111,7 @@ def store(folder, dest, host, root, say=print):
         raise RuntimeError(f"{dest}: already archived with different contents; left as it is, for a look")
     sh(host, f"mkdir -p {shlex.quote(stage)}")
     done = subprocess.run([*COPY, "--partial", f"{folder}/", f"{host}:{stage}/"])
-    if done.returncode:
+    if done.returncode not in TOOK:
         raise RuntimeError(f"{dest}: the copy failed (rsync exit {done.returncode}); the original is untouched")
     if manifest(folder) != rows:
         raise RuntimeError(f"{dest}: changed while it was being copied; tried again next time")
@@ -230,7 +231,7 @@ def library(host, root, say=print, step=lambda words: None):
         for base, names in by_base.items():     # a copy damaged on the archive has its old date and size: COPY's -c
             done = subprocess.run([*COPY, "--partial", "--backup", f"--backup-dir={old}", "--files-from=-",
                                    base, f"{host}:{root}/library/"], input="\n".join(names) + "\n", text=True)
-            if done.returncode:
+            if done.returncode not in TOOK:
                 wrong.append(f"the library: the copy failed (rsync exit {done.returncode}); the originals are untouched")
         bad = set(sums(host, root, hashes))
         for name, f, st in batch:           # changed while it was copied: not a fault, tried again next time

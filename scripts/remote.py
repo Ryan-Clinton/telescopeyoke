@@ -42,7 +42,12 @@ def ssh(host, command, **kwargs):
 def rsync(sources, target, *options):
     done = subprocess.run(["rsync", "-a", "--partial", *options, *map(str, sources), target])
     if done.returncode == 23:       # a Windows disk mounted without an owner refuses dates, groups and modes (1 January 2027): what is in the files, then
-        done = subprocess.run(["rsync", "-rl", "-c", "--partial", *options, *map(str, sources), target])
+        plain = ["rsync", "-rl", "-c", "--partial", *options, *map(str, sources), target]
+        done = subprocess.run(plain)
+        if done.returncode == 23:   # a mode refused gives 23 with every file there: looked at again, by contents, for any that is not
+            left = subprocess.run([*plain, "--dry-run", "--out-format=%n"], capture_output=True, text=True)
+            if not left.returncode and not [n for n in left.stdout.splitlines() if n and not n.endswith("/")]:
+                return
     if done.returncode:
         raise interface.Refusal("REMOTE_FAILED", f"Copying to or from {target.split(':')[0]} failed "
                                 f"(rsync exit {done.returncode}).")
