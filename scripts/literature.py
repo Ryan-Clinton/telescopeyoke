@@ -67,16 +67,16 @@ def read(text):
     return out
 
 
-def topic(name, get=requests.get):
+def topic(name, get=requests.get, saved=False):
     """A topic's newest papers, kept for KEEP_HOURS (feeds' cache, so its
-    freshness is said with the other feeds); None when arXiv cannot be had."""
+    freshness is said with the other feeds); None when arXiv cannot be had. `saved`: the kept copy, up to a month old, where somebody is waiting."""
     def fetch():
         r = get(ARXIV, params={"search_query": TOPICS[name], "sortBy": "submittedDate", "sortOrder": "descending",
                                "max_results": MOST}, timeout=feeds.TIMEOUT, headers=feeds.HEADERS)
         r.raise_for_status()
         return read(r.text)
     key = "arxiv_" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-    return feeds._cached(key, KEEP_HOURS, fetch)
+    return feeds._cached(key, 30 * 24 if saved else KEEP_HOURS, fetch)
 
 
 def _base(paper_id):
@@ -103,7 +103,7 @@ def mark_read(ids):
     return done
 
 
-def unread(now=None, get=requests.get, topics=None, days=NIGHT_DAYS):
+def unread(now=None, get=requests.get, topics=None, days=NIGHT_DAYS, saved=False):
     """Each topic's papers not yet marked read, however old (among its MOST
     newest), so a paper is listed until someone has read it rather than
     only in its first NIGHT_DAYS. Before anything is marked read, only the
@@ -113,7 +113,7 @@ def unread(now=None, get=requests.get, topics=None, days=NIGHT_DAYS):
     since = now - timedelta(days=days)
     out = []
     for name in topics or TOPICS:
-        papers = topic(name, get) or []
+        papers = topic(name, get, saved) or []
         if marked is None:
             left = [p for p in papers if datetime.fromisoformat(p["submitted"].replace("Z", "+00:00")) >= since]
         else:

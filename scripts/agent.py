@@ -435,7 +435,7 @@ def _report(demo=False):
     made, report = _night_cache.get(key, (0, None))
     if time.time() - made > 300:
         cfg = _site(demo)
-        report = tonight.build(cfg, demo=demo or not config.FILE.exists())
+        report = tonight.build(cfg, demo=demo or not config.FILE.exists(), saved_papers=True)     # arXiv took 16 s of a chat's first answer
         _night_cache[key] = (time.time(), report)
     return report
 

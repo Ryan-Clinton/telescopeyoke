@@ -841,3 +841,14 @@ def test_the_link_starts_again_when_its_scripts_are_newer(monkeypatch):
     monkeypatch.setattr(chatlink, "outdated", lambda since: True)
     monkeypatch.setattr(chatlink, "ask", lambda *a, **k: 1 / 0)     # no question is taken that would be lost
     assert chatlink.serve({"url": "x", "key": "y"}) is None
+
+
+def test_the_link_starts_itself_again_however_it_was_started(monkeypatch):
+    began = []
+    monkeypatch.setattr(chatlink, "joined", lambda: {})
+    monkeypatch.setattr(chatlink, "hands_off", lambda: None)
+    monkeypatch.setattr(chatlink, "serve", lambda kept, say=print: None)
+    monkeypatch.setattr(chatlink.sys, "platform", "linux")
+    monkeypatch.setattr(chatlink.os, "execv", lambda program, words: began.append(words))
+    chatlink.stay()
+    assert began[0][-1] == "serve" and began[0][-2].endswith("chatlink.py")

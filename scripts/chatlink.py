@@ -298,8 +298,8 @@ def serve(kept, say=print, sleep=time.sleep, once=False):
 
 
 def stay():
-    """The service: LINES of serve() together. One that ends in a fault ends them all, and systemd starts them again, as it does when
-    they have all ended because the scripts are newer."""
+    """The service: LINES of serve() together. One that ends in a fault ends them all, and systemd starts them again. When
+    they have all ended because the scripts are newer, it starts again by itself."""
     import mcp_server  # noqa: F401  (once, before the lines share it)
     kept = joined()
     hands_off()
@@ -317,6 +317,8 @@ def stay():
     for one in lines:       # a question another is still answering is answered first
         one.join()
     print("the scripts here are newer: starting again with them", flush=True)
+    if sys.platform != "win32":     # in this same process, so it is so however it was started; on Windows its keeper does it
+        os.execv(sys.executable, [sys.executable, "-u", str(config.SRC / "chatlink.py"), "serve"])
 
 
 def unit():

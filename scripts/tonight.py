@@ -441,11 +441,11 @@ def campaign_results(night, lat, lon, source=feeds, now=None, most=MOST_CAMPAIGN
     return out[:most]
 
 
-def literature_results():
+def literature_results(saved=False):
     """arXiv's papers not yet marked read on each topic watched
-    (literature.py), only the topics with any."""
+    (literature.py), only the topics with any. `saved`: from the kept copies, as someone is waiting."""
     import literature
-    return [t for t in literature.unread() if t["papers"]]
+    return [t for t in literature.unread(saved=saved) if t["papers"]]
 
 
 def supernova_results(night, source=feeds):
@@ -476,9 +476,10 @@ def transient_results(night, known, source=feeds):
     return out
 
 
-def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weather=True):
+def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weather=True, saved_papers=False):
     """The night's report; `most` is how many AAVSO stars to list (None: all).
-    Without `weather` no forecast is fetched (the night planner)."""
+    Without `weather` no forecast is fetched (the night planner); with
+    `saved_papers` the papers are the kept ones, as a chat is waiting."""
     # In demo mode the weather and sky brightness come from demo.py.
     source = feeds
     feeds.used.clear()
@@ -518,7 +519,7 @@ def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weathe
     supernovae = [] if offline else supernova_results(night, source)
     transients = [] if offline else transient_results(night, supernovae, source)
     campaigns = [] if offline else campaign_results(night, lat, lon, source, most=most)
-    papers = [] if offline or demo else literature_results()
+    papers = [] if offline or demo else literature_results(saved=saved_papers)
 
     now = datetime.now(night.tz)
     for t in results + supernovae + transients + campaigns:
