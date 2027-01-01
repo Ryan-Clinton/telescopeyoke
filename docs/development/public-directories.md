@@ -2,9 +2,12 @@
 
 [Operate from a chat: the guide](../chat.md) · [A night from a chat](night-from-a-chat.md) · [The directories' rules](directory-rules.md) · [Privacy](relay-privacy.md) · [Terms](relay-terms.md) · [Help](connector-help.md) · [The forms, answered](submission-answers.md)
 
-**Status, 31 December 2026: built and running, closed to new telescopes, nothing submitted.** The owner gave the go for a public relay that day.
-Opening it to anyone, publishing the privacy and terms pages, and each submission wait for a go of their own: **being ready is the work here, and when
+**Status, 1 January 2027: built and running, its help, privacy and terms pages published, closed to new telescopes, nothing submitted.**
+Opening it to anyone, and each submission, wait for a go of their own: **being ready is the work here, and when
 to submit is the owner's to decide.**
+
+**It is for anybody's telescope.** Each owner installs TelescopeYoke on their own computer, connects their own equipment and permits their own chat; the relay joins
+each chat to its own telescope and keeps them apart. The author's telescope is one installation, where it is tried for real; the reviewer's is another, simulated.
 
 The aim: someone finds TelescopeYoke inside the AI they already use, pairs their own telescope, asks about it and operates it, with no server of their own.
 The telescope does its whole night without the relay, and would if the relay went for good.
@@ -81,14 +84,16 @@ privacy page and the pairing page say so.
 
 Every rule of both, what meets it and what does not yet: [the directories' rules](directory-rules.md). Neither mentions telescopes, hardware or
 physical movement, for or against. That is not permission: a reviewer may ask, and the answer is the permission and arming at the telescope, the limits in
-its own code, and that it can always be stopped.
+its own code, and that a chat can stop it without arming, as can anyone at the telescope.
 
 ## What has been tried
 
 - **The real telescope, from ordinary ChatGPT and Claude chats**, 1 January 2027, [each thing asked](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats):
   targets centred, a move stopped, pictures guided and shown, focus, the polar measurement and true home. A plan left to run with the chat closed failed at
   its first aim. This was through the private door, `/mcp`. The tools and the code at the telescope are the same; the public door's own sign-in, list and
-  answers have been tried in the Inspector only, so the directories' try in Claude and in ChatGPT is still to do.
+  answers have been tried in the Inspector only, so the directories' try in Claude and in ChatGPT is still to do. ChatGPT twice said there that it could only read: the private
+  plugin's description, written when that was so, still said it could not move anything. Nothing the public door or the listing says does (looked through on 1 January); a new
+  ChatGPT chat at `/telescope` is the test of it.
 - `tests/test_chatlink.py`: one telescope's chat never reaching another's; two chats at one telescope with different permissions, the telescope
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
@@ -137,7 +142,8 @@ its own code, and that it can always be stopped.
 3. On the owner's own word, apart from step 1's: `relay.py open`, and the "not open yet" box off the three pages. Then a telescope that is not the author's
    joins and asks. Not a rule of either directory; the sensible test.
 4. **Anthropic:** claude.ai/directory/manage, Submit new, MCP connector: the address, listing words, links, compliance questions. No test
-   account in the form: a reviewer asks by email.
+   account in the form: a reviewer asks by email. It is scanned and, by default, approved by program; it is in the directory only once Publish is then selected, a second step of the
+   owner's.
 5. **OpenAI:** identity check; zip the inside of `scripts/relay-server/plugin/` with the recording's address added as
    `review.demo_recording_url`; platform.openai.com/plugins, Upload plugin; connect the server and prove the address; the reviewer's login goes in
    Review details, never in the zip. Field limits and the category list are to be checked against the form.

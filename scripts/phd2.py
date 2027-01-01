@@ -29,6 +29,7 @@ import contextlib
 import itertools
 import json
 import math
+import os
 import re
 import socket
 import sys
@@ -776,7 +777,7 @@ def star_now(wait=STAR_WAIT_S):
             link.close()
 
 
-SIM_INSTANCE = 2            # PHD2's instance 2 answers on 4401, never the real one's 4400
+SIM_INSTANCE = max(2, int(os.environ.get("TY_PHD2_INSTANCE") or 2))      # instance 2 answers on 4401, never the real one's 4400; another for a second demo beside it
 SIM_PROFILE = {             # PHD2's own simulated camera and mount (wx config types: 1 text, 3 whole number, 4 decimal)
     "/ConfigVersion": (3, 2001), "/currentProfile": (3, 1), "/ServerMode": (3, 1),
     "/profile/1/name": (1, "Simulator"), "/profile/1/camera/LastMenuChoice": (1, "Simulator"),

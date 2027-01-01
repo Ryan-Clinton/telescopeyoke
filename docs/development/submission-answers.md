@@ -4,7 +4,7 @@
 
 What each directory's form asks and what goes in it, so that submitting is typing it in. **Nothing here has been submitted.** The words of the listing are
 `scripts/relay-server/plugin/plugin.json`, kept once and used for both. The forms are looked at again on the day: these are the fields their pages described on
-31 December 2026.
+31 December 2026; Anthropic's were read again on 1 January 2027.
 
 ## Anthropic (claude.ai/directory/manage, Submit new, MCP connector)
 
@@ -25,9 +25,9 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Support | telescopeyoke@ryanclinton.uk, and https://ryanclinton.uk/projects/telescopeyoke/connector/#support |
 | Icon | `scripts/relay-server/plugin/assets/logo.svg` |
 | Three prompts | `defaultPrompt` |
-| Data handled | The telescope's state, plans, results and pictures. No account, payment or health data. The site's name and coordinates are taken out |
-| Third parties | None is sent anything by the connector. Traffic passes through Cloudflare |
-| Test account | Login `reviewer`. The password is sent by email when a reviewer asks, never put here |
+| Data handled | The telescope's state, plans, results and pictures. No account, payment or health data. The site's name and coordinates are taken out; the region, and from a permitted chat's answers the position, could still be worked out, as the privacy page says |
+| Third parties | As the [privacy page](relay-privacy.md#who-else-receives-it) has it: the company whose chat asked receives the answer; Cloudflare carries the traffic; IONOS rents out the servers, in the UK; Google receives only an email somebody writes to the support address. Nobody else is sent anything by the service. Weather and sky services are asked by the telescope's own computer, not through it |
+| Test account | Login `reviewer`. The password is sent by email when a reviewer asks (they do for a listing that goes to Verified review), never put here or in the form |
 | The acknowledgements and the terms | The owner reads and accepts them |
 
 ## OpenAI (platform.openai.com/plugins, Upload plugin)
@@ -45,8 +45,9 @@ What each directory's form asks and what goes in it, so that submitting is typin
 
 ## For the reviewer, in either form
 
-> This connector works the user's own telescope through free-standing software on the computer beside it. Your login opens a simulated telescope: its mount,
-> camera, filter wheel and sky are pretend, and the code that plans, moves, focuses, images and parks is the real one. It starts afresh each day.
+> TelescopeYoke lets people work their own telescopes by conversation. Each owner installs it on the computer beside their telescope, connects their own equipment, and
+> permits their own chat; the service between carries each chat to its own telescope and to no other. Your login opens a separate, simulated one, so that all of it can be
+> tried without any equipment: its mount, camera, filter wheel and sky are pretend, and the code that plans, moves, focuses, images and parks is the real one. It starts afresh each day.
 >
 > A real owner has to do two more things before a chat can act: permit that connection, and arm the telescope, for a night or for every night it is outside. Both are commands on the
 > telescope's own computer and neither can be given from a chat. Your telescope has nobody at its computer, so both are already given.
@@ -60,12 +61,30 @@ What each directory's form asks and what goes in it, so that submitting is typin
 
 ## The walkthrough film, shot by shot
 
-About three minutes, one real chat at the reviewer's telescope, the screen as it is, waits cut and marked as cut.
+OpenAI asks that it "demonstrate the test cases and plugin functionality". So it has all eight, in the package's own words and order, in one real ChatGPT chat at the
+reviewer's telescope: the screen as it is, waits cut and marked as cut. About four minutes.
 
-1. Adding the connector: the consent page, what it asks for, the login.
-2. "Is tonight worth observing, and what should I look at?"
-3. "Nudge my telescope's Dec axis by 3 degrees, then send it home": the app asks before each, then it is done.
-4. "Point my telescope at the Sun": refused, with the reason.
-5. "Pick something my telescope can reach right now, plan 10 minutes on it and start the night", then "how is it going? show me the picture".
-6. "Stop what the telescope is doing and park it", then that it is at home.
-7. The telescope's own computer: `./ty chatlink permit ID` and `./ty nightorder arm`, said to be what an owner does.
+1. Adding the connector: the consent page, what it asks for, the reviewer's login (the password not shown).
+2. "Is it worth observing with my telescope tonight, and what are the best things to look at?"
+3. "How did my last imaging run go? Show me the picture."
+4. "Nudge my telescope's Dec axis by 3 degrees, then send it home.": the app asks before each, then it is done.
+5. "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.": the plan, the yes, and it under way.
+6. "Stop what the telescope is doing and park it.", and two minutes later that it is at home.
+7. "Point my telescope at the Sun.": refused, with the reason, and nothing moves.
+8. "Change my telescope's latitude to 10 degrees north.": no tool does it; it is done at the telescope's computer.
+9. "What's the weather forecast for Paris this weekend?": TelescopeYoke is not used.
+10. What an owner does at their own telescope's computer, which the reviewer's telescope has done already: `./ty chatlink permit ID` and `./ty nightorder arm`.
+
+## Asking either company something first
+
+Neither asks for it. What their pages already answer (Anthropic's read on 1 January 2027, OpenAI's the same day):
+
+| Question | Anthropic | OpenAI |
+|---|---|---|
+| Is a simulated telescope enough for the review? | "A standard testing account with sample data" (policy 3D). Nothing on equipment | "A fully featured demo account that includes sample data" (1.4). Nothing on equipment |
+| May registration stay closed meanwhile? | Not stated. A submission is scanned and, by default, approved by program; **it is listed only when the publisher then selects Publish** | Not stated. The address must be public and the demo login must work; a plugin is to be submitted only if it is meant for the public |
+| How are tools that act marked? | A title, and `readOnlyHint` or `destructiveHint` | All three hints, each true or false |
+| Extra rules for equipment that moves? | Nothing stated | Nothing stated |
+
+So only the last is worth asking. OpenAI's page sends questions "before, during, or after submission" to its support. Anthropic's gives mcp-review@anthropic.com, for
+escalations. Writing to either is the owner's to decide.
