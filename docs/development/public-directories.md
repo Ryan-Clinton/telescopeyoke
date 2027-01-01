@@ -110,7 +110,12 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   Each tool in ChatGPT is still to do.
 - **The same prompts in a real Claude chat at `/telescope`**, 1 January 2027, from 19:25, signed in as `reviewer`. The plan, the nudge and home, a ten-minute night started, the Sun,
   the latitude and Paris each did what the package says; the picture was shown in the answer itself. Claude noticed that the sample's last run was at 09:44, in daylight:
-  `sample_last_run.py` now moves the sample's runs five hours back, into the night. A connector switched off in one Claude chat stays off in the next ones until it is switched on.
+  `sample_last_run.py` now moves the runs made by day five hours back, into the night. A connector switched off in one Claude chat stays off in the next ones until it is switched on.
+  The ten-minute night ran to its own end and parked by itself (M45, 88 frames kept); a second was stopped part way and parked when asked. That is all eight.
+- **Each tool in that chat**, asked for a table of what worked and what was odd: of the first 26, 25 worked, and ALeRCE was down for the other. What it found and was mended: seven of 26
+  questions asked at once were turned away (the relay's queue was 8, now 40); sentences broken where a command had been taken out; a version hidden as an address; darks with no
+  temperature recorded not counted; a storage disk never set up called missing; frames under the lowest height called clear of every limit; the last night's results empty early in an evening;
+  an order for an imaging run taken when none was going.
 - `tests/test_chatlink.py`: one telescope's chat never reaching another's; two chats at one telescope with different permissions, the telescope
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
