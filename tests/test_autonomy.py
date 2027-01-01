@@ -255,7 +255,7 @@ def test_windows_has_the_same_guard(monkeypatch, tmp_path):
     monkeypatch.setattr(schedule, "GUARDED", tmp_path / "guard.ran")
     task = subprocess.CompletedProcess([], 0, "<Task><Settings><Enabled>true</Enabled></Settings></Task>".encode("utf-16"), b"")
     monkeypatch.setattr(schedule.guard_fault_windows, "__defaults__", (None, lambda words, **k: task))
-    schedule.install_windows(lambda *_: None, lambda words, **k: ran.append(words) or subprocess.CompletedProcess(words, 0, "", ""))
+    schedule.install_windows(lambda *_: None, lambda words, **k: ran.append(words) or subprocess.CompletedProcess(words, 0, "", ""), wait=0)
     assert ran[0][:2] == ["schtasks", "/Create"] and ran[0][ran[0].index("/MO") + 1] == "10" and ran[0][-1].endswith("guard")
     assert schedule.guard_fault() == "it has never run"
     schedule.guarded(lambda: "not morning")
@@ -301,3 +301,18 @@ def test_a_program_that_has_ended_is_not_running_though_nobody_has_collected_it(
         time.sleep(0.02)
     assert one.returncode is None and not host.alive(one.pid)       # not yet waited for
     one.wait()
+
+
+def test_the_guard_put_in_on_windows_waits_for_its_first_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(schedule, "GUARDED", tmp_path / "guard.ran")
+    said = []
+
+    def run(words, works=True, **_):
+        if works and "/Run" in words:
+            schedule.GUARDED.write_text("1")
+        return subprocess.CompletedProcess(words, 0, "", "")
+    schedule.install_windows(said.append, lambda words, **k: run(words, works=False), wait=0)
+    assert "has not finished" in said[0]
+    said.clear()
+    schedule.install_windows(said.append, run)
+    assert len(said) == 1 and "every 10 minutes" in said[0]

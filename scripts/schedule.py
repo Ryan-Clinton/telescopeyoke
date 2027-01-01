@@ -2826,7 +2826,7 @@ def install(say=print, run=subprocess.run, home=None):
 TASK = "TelescopeYoke guard"
 
 
-def install_windows(say=print, run=subprocess.run):
+def install_windows(say=print, run=subprocess.run, wait=60):
     """The same guard, every 10 minutes, by Windows' own Task Scheduler, while its owner is signed in. Not yet beside a mount on Windows."""
     quiet = Path(sys.executable).with_name("pythonw.exe")       # no window every ten minutes
     words = subprocess.list2cmdline([str(quiet if quiet.exists() else sys.executable), str(config.SRC / "schedule.py"), "guard"])
@@ -2841,7 +2841,13 @@ def install_windows(say=print, run=subprocess.run):
     if mains.returncode:
         say("The guard will not run on battery: Windows did not take that setting. In Task Scheduler, the task's Conditions, "
             "untick 'Start the task only if the computer is on AC power'.")
+    began = time.time()
     run(["schtasks", "/Run", "/TN", TASK], capture_output=True, text=True)
+    # A night is refused until it has run once, and its first run takes some seconds (1 January 2027: a start 30 s after this was refused).
+    while not (ran := GUARDED.exists() and GUARDED.stat().st_mtime >= began - 1) and time.time() - began < wait:
+        time.sleep(1)
+    if not ran:
+        say("Its first run has not finished yet: nothing starts by itself until it has. Try again in a minute.")
     say(f'The guard runs every 10 minutes (Task Scheduler, "{TASK}"). Stop it: schtasks /Delete /TN "{TASK}"')
 
 
