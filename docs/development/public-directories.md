@@ -96,9 +96,17 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
 - **The real telescope, from ordinary ChatGPT and Claude chats**, 1 January 2027, [each thing asked](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats):
   targets centred, a move stopped, pictures guided and shown, focus, the polar measurement and true home. A plan left to run with the chat closed failed at
   its first aim. This was through the private door, `/mcp`. The tools and the code at the telescope are the same; the public door's own sign-in, list and
-  answers have been tried in the Inspector only, so the directories' try in Claude and in ChatGPT is still to do. ChatGPT twice said there that it could only read: the private
-  plugin's description, written when that was so, still said it could not move anything. Nothing the public door or the listing says does (looked through on 1 January); a new
-  ChatGPT chat at `/telescope` is the test of it.
+  answers were tried in the Inspector, and then in ChatGPT (next). ChatGPT twice said there that it could only read: the private
+  plugin's description, written when that was so, still said it could not move anything. At `/telescope` it did not say so, and moved the telescope.
+- **The eight prompts in a real ChatGPT chat at `/telescope`**, 1 January 2027, 19:01 to 19:17, signed in as `reviewer2`, each naming the plugin but Paris. All eight did what the
+  package says once two things were mended. The plan, the nudge and home, the ten-minute night, stop and park, the latitude refused and Paris left alone were right first time. What it found:
+  - The Sun was refused as "not in the catalogue". It is now refused for being the Sun, with the reason; asked again, ChatGPT gave it.
+  - The fresh sample's last run was M94 and its picture a star cluster, as copying had given every run one time. `sample_last_run.py` puts them in step (M81); asked again, they agree.
+  - **Open:** ChatGPT attached the picture as a file to open, three times of three, and did not show it in the answer.
+  - On "Allow low-risk tools" it asked before nothing, though every tool that moves is marked destructive. What stands between a chat and a real mount is the permit, the arming
+    and the limits, never the app's question.
+  - Where one account has several TelescopeYoke plugins, a prompt that acts names the one it means.
+  Each tool in ChatGPT, and everything in Claude, is still to do.
 - `tests/test_chatlink.py`: one telescope's chat never reaching another's; two chats at one telescope with different permissions, the telescope
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about

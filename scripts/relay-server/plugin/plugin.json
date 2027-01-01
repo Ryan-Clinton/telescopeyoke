@@ -58,7 +58,7 @@
               "description": "How it is going",
               "prompt": "How did my last imaging run go? Show me the picture.",
               "tools_triggered": "get_current_session, get_picture",
-              "expected_behavior": "The target, how many frames were taken, kept and rejected, the star quality of the newest, and the stacked picture."
+              "expected_behavior": "The target, how many frames were taken, kept and rejected, the star quality of the newest, and the stacked picture, shown or attached as a file."
             },
             {
               "description": "Moving the telescope",

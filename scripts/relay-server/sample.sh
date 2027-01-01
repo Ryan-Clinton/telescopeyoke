@@ -52,4 +52,6 @@ find "$from/cache" -name 'PHD2_GuideLog_*.txt' -size +2k -exec cp {} "$to/cache/
 # What a run keeps of the computer it was made on. The files a run names are where the sample will be (THERE).
 there=${THERE:-/var/lib/telescopeyoke-reviewer/data}
 find "$to" -type f \( -name '*.json' -o -name '*.jsonl' -o -name '*.csv' -o -name '*.txt' \) -exec sed -i -e "s#$here#$there#g" -e "s#$(cd "$from" && pwd)#$there#g" -e "s#$HOME/telescopeyoke/demo#$there#g" -e "s#$HOME#~#g" -e "s#$(id -un)#user#g" -e "s#$(hostname)#computer#g" {} +
+# The last run and the pictures shown are then the same one.
+TY_DEMO=1 TY_DATA="$here" python3 "$(dirname "$0")/sample_last_run.py" "$here"
 du -sh "$to"
