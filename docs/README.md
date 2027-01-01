@@ -108,7 +108,7 @@ Want to read or change the code: [Architecture](architecture.md).
 |---|---|---|
 | [For programs and AI agents](agents/README.md) | guide | `--json`, `--dry-run`, the `ty` command, the web API and the MCP server. |
 | [Commands for agents](agents/commands.md) | reference | Every `ty` command, classed by what it may do. |
-| [From a fault to something ready to send upstream](agents/upstream-submission.md) | guide | How `upstream-submitter` finds out whether a fault should go to INDI or KStars, and prepares it to their rules. |
+| [From a fault to something ready to send upstream](agents/upstream-submission.md) | guide | How `upstream-preparer` finds out whether a fault should go to INDI or KStars, and prepares it to their rules. |
 | [Safety](agents/safety.md) | specification | Why the language model never decides what may move. |
 | [Skills, agents and hooks](skills-and-agents.md) | specification | The Claude skills and specialist agents that hold the routines. |
 | [An AI-operated night](ai-operated-night.md) | guide | What the agent decides, the commands it has, and handing a night over. |

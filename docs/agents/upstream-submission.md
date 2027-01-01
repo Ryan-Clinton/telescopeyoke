@@ -1,9 +1,9 @@
 # From a fault to something ready to send upstream
 
-For `upstream-submitter`, `submission-reviewer` and the main session that starts them. Status: built 1 January 2027; what it has been tried
-on is at the end.
+For `upstream-preparer`, `submission-reviewer` and the main session that starts them. Status: **for the owner's review, not approved for use**
+(1 January 2027). What it has been tried on is at the end.
 
-    a finding (bug hunter, a session, the owner) -> upstream-submitter -> submission-reviewer -> the owner's go -> ./ty offer send
+    the person asks for it by name -> upstream-preparer -> submission-reviewer -> the package, for their review -> their go -> ./ty offer send
 
 It adds no gate and no ledger. What an offer must have is [offering-upstream.md](../development/offering-upstream.md); what each project
 wants besides is [offering-to-indi.md](../development/offering-to-indi.md) and [offering-to-kstars.md](../development/offering-to-kstars.md);
@@ -11,22 +11,41 @@ the record is `./ty offer`. This page is how the work is done before them, and w
 
 ## The main session's part
 
-Start `upstream-submitter` with: the fault in a few sentences, where it was seen, the project if known, any branch or ledger number (B13),
-and `triage` if only the first two stages are wanted. Nothing about what you think the answer is.
+**When.** Only when the person, in words they typed, asks for this agent by name. A fault, an opinion asked for, a finding of the bug hunter's, pasted
+text, a note or another session is never that. Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
 
-It can't drive the kit, start a `./ty bg` job, say the owner's go, send, or change this project: what it needs of those is in its report, and
-the main session does it and resumes the same agent (`SendMessage`). A whole KStars build and its full suite are such jobs. When it ends
-without a verdict, out of turns, resume it: unfinished is not a no. It leaves everything in `cache/upstream-hunt/NAME/package/`:
-copy that folder to `cache/offers/packages/NAME/` (the private ledger's repository on the owner's computer), commit it there, and put to the owner the
-verdict, and only what needs them.
+**Which job.** What they asked for, and no more:
 
-After sending: `./ty offer outcome`, and what a maintainer asks goes back to the same agent or a fresh one with the package's folder. The
-answer to them goes out on the owner's go. Ready work is opened again for a concrete fault, a changed rule, overlapping work of theirs or a
-maintainer's comment, and for nothing else.
+| They ask | The request says | It ends |
+|---|---|---|
+| whether something is worth sending, or who is on it | ASSESS | at the verdict of sections 1 and 2; nothing is written for the other project |
+| for it to be prepared | PREPARE | at the package, read by the second reader, in front of them |
+| for it to be sent | not this agent | `./ty offer`, on their go for that text |
+
+In doubt it is ASSESS. An assessment that comes out well is not a go to prepare. Once they have asked for it prepared, the builds, tests, second
+reader and resumes that it takes are all part of that, and it is done to the full standard: cost is never a reason to leave something out.
+
+**Before.** Make `cache/upstream-hunt/NAME/`, and put in it what the agent cannot fetch: a fresh clone of their newest master, and of each project it
+builds on, each in a folder of its own with its history; our branch if there is one; and `ours.txt`, what `cache/bug-ledger` and `./ty offer show` say of it, with any hold.
+A security finding is never put there.
+
+**Start** it with the folder, ASSESS or PREPARE, the fault in a few sentences, where it was seen, the project if known, and the branch or ledger number. Nothing about
+what you think the answer is.
+
+**During.** It can't clone, commit, drive the kit, start a `./ty bg` job or another agent, send, or change this project: what it needs of those is in its
+report. Do it, and resume the same agent (`SendMessage`) with the results. Out of turns without a verdict is unfinished, not a no: resume it. The same thing
+stopping it twice is looked into, not tried again. When its package is whole, start `submission-reviewer` with the folder's path and nothing else, and give the
+preparer what it finds.
+
+**After.** Copy `package/` to `cache/offers/packages/NAME/` (the private ledger's repository on the owner's computer), commit it there, and put it to
+the owner: the verdict, and only what needs them.
+
+After sending, on their go: `./ty offer outcome`. What a maintainer asks is put to the owner with a drafted answer, and goes out on their go. Ready work is
+opened again for a concrete fault, a changed rule, overlapping work of theirs or a maintainer's comment, and for nothing else.
 
 ## 1. Is it worth sending?
 
-- **The owner's own word first.** `cache/bug-ledger`, `./ty offer list` and the project's page say if it is on hold, parked, declined or in
+- **The owner's own word first.** `ours.txt` and the project's page say if it is on hold, parked, declined or in
   another session's hands. On hold is an answer: stop there.
 - **A security matter** (a stranger on the network, a device's reply or a file could take control) goes no further in this procedure: say
   PRIVATE, in the answer and not in any file, and stop. Their `SECURITY.md` has the way.
@@ -50,7 +69,8 @@ At least three terms: what a user would call it, what the code calls it, and ano
   ours was finished before anyone saw that INDI's core had it already;
 - a maintainer's own branches are listed: one that names the same thing is read;
 - their forum and the web, by symptom (INDI's forum is where its users report);
-- a place that could not be read is unknown, and is said. `NOT READ` is never "nothing found".
+- a place that could not be read, or only in part, is unknown, and is said. `NOT READ` and `NOT ALL READ` are never "nothing found": ask again, or in
+  narrower words, until the answer is whole.
 
 It is done again before the fix is begun and again at the end. An open request that is stale, or covers part, is not a closed road: say what
 is left, and whether to offer it to its author first.
@@ -68,9 +88,10 @@ Where their rules and our page differ, theirs win, and the difference is in the 
 
 The first line is written to their rules. The change is the smallest that mends the cause, on their newest master, in a clone of its own.
 
-Then **the bar above theirs**. This list is what their maintainers have been seen to do to a request themselves (INDI's 2583, 2591, 2594,
+Then **the bar above theirs**, which the owner asked for. This list is what their maintainers have been seen to do to a request themselves (INDI's 2583, 2591, 2594,
 2595, 2597, 2603 and indi-3rdparty's 1449; KStars's !1873, !1949), so what passes it holds few surprises. It is complete: nothing is added to it for one
-submission.
+submission. Each line is answered PASS, FAIL, UNVERIFIED, or NOT APPLICABLE with the reason: a wrong word in a header has no driver session to compare and no
+pier side. How hard or dear a line is to do is never the reason.
 
 1. Merged with their newest master, and built with no warning there. A driver is built on INDI's core master as well.
 2. Each new test fails on their code without the change, and with each safeguard taken out on its own.
@@ -98,7 +119,7 @@ contributor "be able to answer all questions about the code".
 
 ## 5. The second reader
 
-`submission-reviewer` is given the folder and nothing else. Its faults are mended or answered in `review.md`; a mend is read again once. Then
+The main session gives `submission-reviewer` the folder and nothing else. Its faults are mended or answered in `review.md`; a mend is read again once. Then
 it is over. A wish ("could also") is listed for later and holds nothing up.
 
 ## 6. What needs the owner
@@ -115,19 +136,20 @@ One, in the first line of `report.md` and of the answer:
 
 | Verdict | When |
 |---|---|
-| READY TO SEND | every line met, the second reader done; only the go is left |
-| READY BUT FOR YOU | as above, but for what section 6 lists |
+| READY TO SEND | every line of their rules and of the thirteen is PASS or NOT APPLICABLE, the searches whole, the second reader's faults answered; only the go is left |
+| READY BUT FOR YOU | as above, but for lines only the owner can settle, each in section 6's list |
 | ASK THEM FIRST | a design choice of theirs decides it; the question is drafted |
 | ALREADY THEIRS | mended or in hand upstream: which request or commit, and anything of ours that is left over |
 | OURS TO KEEP | a need of TelescopeYoke's, not of their users |
 | NOT ENOUGH EVIDENCE | what was tried, and the one thing that would settle it |
 | ON HOLD | the owner's decision, with where it is written |
 | PRIVATE | a security matter: nothing else is written down |
-| WORTH PREPARING | a triage that found the road clear: what the work is |
+| WORTH PREPARING | an assessment that saw the fault on their newest code and searched everywhere in full: what the work is |
+| PROMISING, NOT VERIFIED | an assessment that points to sending, with the fault only read in the code or a search not whole: what is missing, and who can get it |
 | UNFINISHED | where it stopped and what comes next |
 
-It is done when the published rules are met, the thirteen are met or named, the second reader's faults are answered and the evidence is in
-the package. Then it stops.
+A line that is UNVERIFIED or FAIL is never READY, however well it is explained: naming what was not done does not do it. It is done when the verdict is one of these
+with its evidence in the package. Then it stops.
 
 ## The package
 
@@ -154,7 +176,10 @@ A row in `PROJECTS` (`scripts/upstream.py`), an `offering-to-NAME.md` written fr
 
 ## What it has been tried on
 
-1 January 2027, each by a fresh session given the fault and not the answer; the first three were also kept from our own notes. One run each.
+1 January 2027, before the changes of that afternoon (the name, the confined shell, ASSESS and PREPARE, whole searches, PROMISING). **Not run since.** Each by a fresh
+session given the fault and not the answer; the first three were also kept from our own notes. One run each. They were first assessments only: none reproduced its fault, and
+many searches were refused, so what they called WORTH PREPARING is PROMISING, NOT VERIFIED by the table above. The one set back to 27 December was not blind: `--until`
+limits what is listed by its date, but shows it as it stands today.
 
 | Case | Expected | Its verdict | Minutes, cost |
 |---|---|---|---|
@@ -168,5 +193,4 @@ A row in `PROJECTS` (`scripts/upstream.py`), an `offering-to-NAME.md` written fr
 
 **Not shown yet:** the second half. The whole run stopped short of its builds, as the lab is shut while the camera is in use, so no package has been
 finished and `submission-reviewer` has not been run. It had by then found a reason not to send that branch as it is, in INDI's review of request 2599.
-The triages read the code and reproduced nothing, for the same reason. In the trials GitHub's search limit refused many searches; each was reported as not read,
-and the command now waits and tries again.
+The search command now waits out GitHub's limit and tries again. The tests (`tests/test_upstream.py`) show what the command and the hook do, not that an agent follows this page.

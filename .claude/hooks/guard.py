@@ -49,8 +49,9 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   (docs/development/offering-upstream.md, with what it can't see).
 - owner-only: no subagent records the owner's go, sends an offer, says what
   became of one, or marks a finding as the owner's choice.
-- submitter-places: upstream-submitter writes under cache/upstream-hunt/ and nowhere
-  else, and reads no settings, keys or private findings.
+- preparer-places: upstream-preparer reads docs/ and cache/upstream-hunt/, writes only
+  there and never in a .git folder, and its shell runs ./ty upstream and the two
+  things lab-only lets through. It reads strangers' pages, so nothing else is in reach.
 """
 import datetime
 import fnmatch
@@ -547,20 +548,23 @@ def upstream_only(payload):
     tool = payload.get("tool_name")
     if tool not in ("Read", "Grep", "Glob"):
         return
-    data = payload.get("tool_input") or {}
+    target, root = looked_at(payload), PROJECT.resolve()
+    if not (target == root / UPSTREAM or root / UPSTREAM in target.parents or target == root / HUNTING):
+        raise Refused(f"this agent reads {UPSTREAM}/ and {HUNTING} only: name a path inside them.")
+
+
+def looked_at(payload):
+    """Where a Read, Grep or Glob would look."""
+    tool, data = payload.get("tool_name"), payload.get("tool_input") or {}
     cwd = payload.get("cwd") or str(PROJECT)
-    asked = [data.get("file_path") if tool == "Read" else data.get("path") or cwd]
+    asked = data.get("file_path") if tool == "Read" else data.get("path") or cwd
     if tool == "Glob":      # its pattern may itself be a path
         pattern = data.get("pattern") or ""
         if ".." in pattern or "{" in pattern.split("/")[0]:
             raise Refused("a Glob pattern here has no .. and does not start with a { }.")
         if pattern.startswith(("/", "~")):
-            asked = [re.split(r"[*?\[{]", pattern)[0]]
-    root = PROJECT.resolve()
-    for path in asked:
-        target = resolved(path or "", cwd)
-        if not (target == root / UPSTREAM or root / UPSTREAM in target.parents or target == root / HUNTING):
-            raise Refused(f"astro-bug-hunter reads {UPSTREAM}/ and {HUNTING} only: name a path inside them.")
+            asked = re.split(r"[*?\[{]", pattern)[0]
+    return resolved(asked or "", cwd)
 
 
 # The command, and the procedure that says how to run it. Not for a dry
@@ -664,20 +668,41 @@ def owner_only(payload):
                               "say in the report what is ready, and the main session asks them.")
 
 
-KEPT_BACK = re.compile(r"(^|/)(config\.toml|\.env[^/]*|\.ssh|\.gnupg|\.config|\.netrc|bug-ledger-private)(/|$)|security-re(port|ply)")
+def upstream_look(command, cwd):
+    """One ./ty upstream with plain words, and what it keeps kept in the submission's folder."""
+    if re.search(r"[;&|<>$`\n\\]", command):
+        return False
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    if words[:2] != ["./ty", "upstream"] or words[2:3] not in (["projects"], ["rules"], ["search"]):
+        return False
+    for i, w in enumerate(words[3:], 3):
+        if w.startswith("-") and w not in ("--keep", "--file", "--until"):
+            return False
+        if w == "--keep" and (PROJECT / UPSTREAM).resolve() not in resolved((words[i + 1:] or [""])[0], cwd).parents:
+            return False
+    return True
 
 
-def submitter_places(payload):
+def preparer_places(payload):
     tool, data = payload.get("tool_name"), payload.get("tool_input") or {}
-    cwd = payload.get("cwd") or str(PROJECT)
-    asked = data.get("file_path") or data.get("notebook_path") or data.get("path")
+    cwd, root = payload.get("cwd") or str(PROJECT), PROJECT.resolve()
     if tool in EDIT_TOOLS:
-        target = resolved(asked or "", cwd)
-        if (PROJECT / UPSTREAM).resolve() not in target.parents:
-            raise Refused(f"upstream-submitter writes in {UPSTREAM}/ only. A change to this project goes in its report.")
+        target = resolved(data.get("file_path") or data.get("notebook_path") or "", cwd)
+        if root / UPSTREAM not in target.parents or ".git" in target.relative_to(root).parts:
+            raise Refused(f"upstream-preparer writes in {UPSTREAM}/ only, and not in a .git folder. A change to this project goes in its report.")
     elif tool in ("Read", "Grep", "Glob"):
-        if KEPT_BACK.search(str(resolved(asked or cwd, cwd))) or KEPT_BACK.search(asked or ""):
-            raise Refused("settings, keys and private findings are not read for a submission: it reads strangers' pages, and its text is published.")
+        target = looked_at(payload)
+        if not any(target == place or place in target.parents for place in (root / UPSTREAM, root / "docs")):
+            raise Refused(f"upstream-preparer reads {UPSTREAM}/ and docs/ only: name a path inside them. What else it needs, the main session puts in its folder.")
+    elif tool in SHELL_TOOLS:
+        command = data.get("command", "").strip()
+        if data.get("run_in_background") or not (lab_run(command) or lab_search(command) or upstream_look(command, cwd)):
+            raise Refused(f"upstream-preparer's shell runs three things, each alone on its line: ./ty upstream projects|rules|search (--keep inside {UPSTREAM}/), "
+                          f"./ty bughunt find {UPSTREAM}/FOLDER 'PATTERN', and ./ty bughunt lab {UPSTREAM}/FOLDER --why \"the question\" <<'END', the script, END. "
+                          f"Anything else goes in the report for the main session.")
 
 
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
@@ -685,8 +710,8 @@ RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "
          "read-only-bash": read_only_bash, "docs-only": docs_only, "upstream-only": upstream_only, "lab-only": lab_only,
          "tracked-jobs": tracked_jobs,
          "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first,
-         "upstream-gate": upstream_gate, "owner-only": owner_only, "submitter-places": submitter_places}
-AGENT_RULES = {"submitter-places", "read-only-bash", "docs-only", "upstream-only", "lab-only"}
+         "upstream-gate": upstream_gate, "owner-only": owner_only, "preparer-places": preparer_places}
+AGENT_RULES = {"preparer-places", "read-only-bash", "docs-only", "upstream-only", "lab-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",

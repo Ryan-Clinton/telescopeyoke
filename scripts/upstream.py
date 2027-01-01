@@ -6,8 +6,8 @@
     ./ty upstream search indi-3rdparty "guide pulse" "abort" [--file indi-eqmod/eqmodbase.cpp] [--keep FILE]
                                                     their requests, issues, bugs and commits, in every repository the fix could be in
 
-Reads only. A place that could not be read is said, and the exit code is then 1:
-nothing found there is never the same as nothing there. Another project is a row
+Reads only. A place that could not be read, or only in part, is said, and the exit
+code is then 1: nothing found there is never the same as nothing there. Another project is a row
 in PROJECTS and a page beside offering-to-indi.md.
 """
 import argparse
@@ -28,7 +28,8 @@ import config
 KEPT = config.DATA / "cache" / "upstream-rules"
 FILES = ("AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "README.md", "SECURITY.md", ".astyle-version", ".github/PULL_REQUEST_TEMPLATE.md",
          ".github/pull_request_template.md", ".gitlab/merge_request_templates/Default.md", "Tests/README.md")
-MOST = 30       # results shown of each search; the whole number is always said
+PAGE = 100      # the most either server gives at once
+MOST = 300      # results read of one search; with more than that the answer is called part read
 INDI = ("indilib/indi", "indilib/indi-3rdparty")
 KDE_PAGES = ("https://community.kde.org/Policies/Commit_Policy",
              "https://community.kde.org/Guidelines_and_HOWTOs/Maintainers_and_Contributions")      # AI tools, and who answers for the code
@@ -80,6 +81,32 @@ def kde(repo, path):
         raise Unread(f"{repo}: {problem}") from problem
 
 
+def pages(ask, most=MOST):
+    """(everything ask(page) gives, a page at a time; whether there was more than that)."""
+    got = []
+    for page in range(1, most // PAGE + 1):
+        more = ask(page)
+        got += more
+        if len(more) < PAGE:
+            return got, False
+    return got, True
+
+
+def gh_search(what, q):
+    """(how many there are, those read, why that is not all of them or None)."""
+    said = {}
+
+    def ask(page):
+        answer = gh("search/" + what, q=q, per_page=PAGE, page=page)
+        said["total"] = answer["total_count"]
+        said["cut"] = said.get("cut") or answer.get("incomplete_results")
+        return answer["items"]
+    got, _ = pages(ask)
+    if said["cut"]:
+        return said["total"], got, "GitHub stopped the search before it had looked everywhere: ask again"
+    return said["total"], got, f"{len(got)} of {said['total']} read: use narrower words" if said["total"] > len(got) else None
+
+
 # Their rules ----------------------------------------------------------------
 
 def newest(to):
@@ -114,7 +141,7 @@ def rules(name, keep=None):
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         jobs = [(f, pool.submit(rule_file, to, commit, f)) for f in FILES] + \
             [(u.rsplit("/", 1)[1] + ".txt", pool.submit(page_text, u)) for u in project["pages"]]
-    unread, read = [], []
+    unread, read, gone = [], [], []
     print(f"{to} at {commit}\n")
     for f, job in jobs:
         try:
@@ -123,6 +150,9 @@ def rules(name, keep=None):
             unread.append(f"{f}: {problem}")
             continue
         if got is None:
+            if (last / f.replace("/", "__")).is_file():
+                print(f"{f}: GONE since it was last read")
+                gone.append(f)
             continue
         text, url = got
         read.append((f, text))
@@ -139,7 +169,12 @@ def rules(name, keep=None):
         place.mkdir(parents=True, exist_ok=True)
         for f, text in read:
             (place / f.replace("/", "__")).write_text(text, encoding="utf-8")
-        (place / "COMMIT").write_text(commit + "\n", encoding="utf-8")
+        now = {f for f, _ in read}
+        for f, _ in jobs:       # a copy here is what was read at this commit, or it is not here
+            if f not in now and (f in gone or place != last):
+                (place / f.replace("/", "__")).unlink(missing_ok=True)
+        old = [f for f, _ in jobs if f not in now and (place / f.replace("/", "__")).is_file()]      # kept to compare with next time
+        (place / "COMMIT").write_text("\n".join([commit, *(f"NOT READ {u}" for u in unread), *(f"OLDER COPY {f}" for f in old)]) + "\n", encoding="utf-8")
     print(f"\nread them here: {places[-1]}")
     return said_unread(unread)
 
@@ -150,18 +185,21 @@ def line(at, state, title, url):
     return f"{at[:10]} {state}: {' '.join(title.split())[:140]}  {url}"
 
 
-def number(found, most):
-    return f"{len(found)}{' or more' if len(found) >= most else ''}"
+# Each gives (how many, a line for each, why that is not all of them or None).
+
+def counted(got, more):
+    return f"{len(got)}{' or more' if more else ''}", f"only the first {len(got)} read: use narrower words" if more else None
 
 
 def of_requests(repo, term, until):
     if repo.startswith(KDE):
-        got = kde(repo, f"merge_requests?state=all&per_page={MOST}&search={urllib.parse.quote(term)}" + (f"&created_before={until}" if until else ""))
-        return number(got, MOST), [line(r["updated_at"], r["state"], r["title"], r["web_url"]) for r in got]
-    got = gh("search/issues", q=f"{term} repo:{repo}" + (f" created:<={until}" if until else ""), per_page=MOST)
-    return got["total_count"], [line(r["updated_at"], ("request " if "pull_request" in r else "issue ") +
-                                     ("merged" if (r.get("pull_request") or {}).get("merged_at") else r["state"]), r["title"], r["html_url"])
-                                for r in got["items"]]
+        got, more = pages(lambda page: kde(repo, f"merge_requests?state=all&per_page={PAGE}&page={page}&search={urllib.parse.quote(term)}"
+                                           + (f"&created_before={until}" if until else "")))
+        count, part = counted(got, more)
+        return count, [line(r["updated_at"], r["state"], r["title"], r["web_url"]) for r in got], part
+    count, got, part = gh_search("issues", f"{term} repo:{repo}" + (f" created:<={until}" if until else ""))
+    return count, [line(r["updated_at"], ("request " if "pull_request" in r else "issue ") +
+                        ("merged" if (r.get("pull_request") or {}).get("merged_at") else r["state"]), r["title"], r["html_url"]) for r in got], part
 
 
 def a_commit(c):
@@ -169,35 +207,39 @@ def a_commit(c):
 
 
 def of_commits(repo, term, until):
-    got = gh("search/commits", q=f"{term} repo:{repo}" + (f" committer-date:<={until}" if until else ""), per_page=MOST)
-    return got["total_count"], [a_commit(c) for c in got["items"]]
+    count, got, part = gh_search("commits", f"{term} repo:{repo}" + (f" committer-date:<={until}" if until else ""))
+    return count, [a_commit(c) for c in got], part
 
 
 def of_bugs(product, term, until):
-    url = "https://bugs.kde.org/rest/bug?" + urllib.parse.urlencode(
-        {"product": product, "query_format": "advanced", "short_desc": term, "short_desc_type": "allwordssubstr", "limit": MOST,
-         "include_fields": "id,summary,status,resolution,creation_time,last_change_time"})
-    got = json.loads(web(url))["bugs"]
-    return number(got, MOST), [line(b["last_change_time"], f"bug {b['status']} {b.get('resolution', '')}".strip(), b["summary"], f"https://bugs.kde.org/{b['id']}")
-                               for b in got if not until or b["creation_time"][:10] <= until]
+    def ask(page):
+        return json.loads(web("https://bugs.kde.org/rest/bug?" + urllib.parse.urlencode(
+            {"product": product, "query_format": "advanced", "short_desc": term, "short_desc_type": "allwordssubstr", "limit": PAGE,
+             "offset": (page - 1) * PAGE, "order": "bug_id", "include_fields": "id,summary,status,resolution,creation_time,last_change_time"})))["bugs"]
+    got, more = pages(ask)
+    count, part = counted(got, more)
+    return count, [line(b["last_change_time"], f"bug {b['status']} {b.get('resolution', '')}".strip(), b["summary"], f"https://bugs.kde.org/{b['id']}")
+                   for b in got if not until or b["creation_time"][:10] <= until], part
 
 
 def of_file(repo, path, until):
-    """What was last changed in it, whatever words its authors used."""
+    """What was last changed in it, whatever words its authors used. The newest are what is wanted: older ones are said to be there, not missed."""
     if repo.startswith(KDE):
-        got = kde(repo, f"repository/commits?per_page=15&path={urllib.parse.quote(path)}" + (f"&until={until}T23:59:59Z" if until else ""))
+        got = kde(repo, f"repository/commits?per_page={PAGE}&path={urllib.parse.quote(path)}" + (f"&until={until}T23:59:59Z" if until else ""))
         found = [line(c["committed_date"], "commit " + c["id"][:9], c["title"], c["web_url"]) for c in got]
     else:
-        found = [a_commit(c) for c in gh(f"repos/{repo}/commits", path=path, per_page=15, **({"until": f"{until}T23:59:59Z"} if until else {}))]
+        found = [a_commit(c) for c in gh(f"repos/{repo}/commits", path=path, per_page=PAGE, **({"until": f"{until}T23:59:59Z"} if until else {}))]
     if not found:
         raise Unread(f"no commit has touched {path}: is the name right?")
-    return number(found, 15), found
+    return f"the newest {PAGE}, back to {found[-1][:10]}" if len(found) == PAGE else str(len(found)), found, None
 
 
 def of_fork(repo):
     """Branches a maintainer has in their own copy: work that is not a request yet."""
-    got = kde(repo, "repository/branches?per_page=100") if repo.startswith(KDE) else gh(f"repos/{repo}/branches", per_page=100)
-    return number(got, 100), [", ".join(b["name"] for b in got)]
+    got, more = pages(lambda page: kde(repo, f"repository/branches?per_page={PAGE}&page={page}") if repo.startswith(KDE)
+                      else gh(f"repos/{repo}/branches", per_page=PAGE, page=page))
+    count, part = counted(got, more)
+    return count, [", ".join(b["name"] for b in got)], part
 
 
 def search(name, terms, files=(), until=None, keep=None):
@@ -218,11 +260,13 @@ def search(name, terms, files=(), until=None, keep=None):
     out, unread = [f"searched for {name}" + (f", what was there by {until} (states are today's)" if until else "")], []
     for what, job in jobs:
         try:
-            count, found = job.result()
+            count, found, part = job.result()
         except (Unread, KeyError, ValueError) as problem:
             unread.append(f"{what}: {problem}")
             continue
         out += [f"\n## {what}: {count}"] + found
+        if part:
+            unread.append(f"{what}: PART READ, {part}")
     if to.startswith(KDE):
         out.append("\nKDE's server does not search commits without signing in: --file, and git log --grep and -S in a fresh clone, look at those.")
     print("\n".join(out))
@@ -233,7 +277,7 @@ def search(name, terms, files=(), until=None, keep=None):
 
 def said_unread(unread):
     for u in unread:
-        print(f"NOT READ, so nothing is known of it: {u}", file=sys.stderr)
+        print(f"NOT READ, so nothing is known of it: {u}" if "PART READ" not in u else f"NOT ALL READ, so more may be there: {u}", file=sys.stderr)
     return 1 if unread else 0
 
 

@@ -50,7 +50,7 @@ things: worth it for the ones that matter, not for all.
    an ordinary fault needs a test that says what should have happened.
    What should have happened comes from outside the finding (ERFA, a published example, the protocol's
    document): a test that carries the finding's own formula agrees with its mistake.
-4. The owner chooses what is taken further; `upstream-submitter` then takes it to a verdict ([how](upstream-submission.md)). How anything is offered is
+4. The owner chooses what is taken further. `upstream-preparer` takes it on only if they ask for it by name ([how](upstream-submission.md)). How anything is offered is
    [offering-upstream.md](../development/offering-upstream.md); what a project expects of a fix is in
    [offering-to-indi.md](../development/offering-to-indi.md) and
    [offering-to-kstars.md](../development/offering-to-kstars.md).

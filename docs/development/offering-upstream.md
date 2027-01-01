@@ -5,8 +5,8 @@ What holds for every project, and how it is enforced. What one project wants bes
 are now always win**, and an offer lapses when they change.
 
 A finding becomes a fix by way of [bug-hunting.md](../agents/bug-hunting.md), which also says how our own telescope can show it, and why that
-decides only between findings otherwise alike. Taking a finding from there to something ready to send is `upstream-submitter`'s work:
-[how](../agents/upstream-submission.md).
+decides only between findings otherwise alike. Where the owner asks for `upstream-preparer` by name, it takes a
+finding from there to something ready to send: [how](../agents/upstream-submission.md).
 
 ## Every offer
 The lines here and on the project's page are the checklist `./ty offer matrix` asks for, each with its evidence.

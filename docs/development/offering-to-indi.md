@@ -98,7 +98,9 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 ## The Inbuilt alignment plugin
 
 INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`a0ab1b2a9`) in `~/kstars-dev/indi-core/indi`, on their master
-`a08ee542`. **Not sent: the owner's go**, through `./ty offer` (`indi-inbuilt-plugin`, begun). The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
+`a08ee542`. **Not ready to send** (1 January 2027): INDI's maintainer showed on request 2599, 26 December, that `Initialise()` on the Inbuilt plugin with the
+same point twice can abort the driver, and this branch calls it at a new place. Read, not run, on ours. A version with the maintainer's own check added is in
+`cache/upstream-hunt/inbuilt-plugin` (`436d538ca`), neither built nor tested. The offer is `indi-inbuilt-plugin` in `./ty offer`, begun. The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
 repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
 
 - **What was wrong**: choosing the Inbuilt plugin gave it neither the mount's type nor the sync points, as every other plugin gets. In the installed EQMod's own simulation, with its Align Method on
