@@ -215,12 +215,12 @@ ACTS = {
     "prepare_night": "Makes a plan for tonight from targets in order, and returns it with its number, what was refused and what stands in the "
                      "way. The telescope adds its own setup ahead of the targets and parking after them. Nothing at the telescope changes.",
     "start_night": "Starts a prepared plan: the telescope sets itself up, images each target and parks. It runs on the telescope's own computer and "
-                   "goes on when the chat is closed. The answer's state is starting, running or failed; get_night_state says when a starting one is running. "
+                   "goes on when the chat is closed. A step that fails is tried again by itself. The answer's state is starting, running or failed; get_night_state says when a starting one is running. "
                    "Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
     "change_night": "Swaps the targets still to come tonight for those of a prepared plan. The one being imaged goes on. Needs the telescope armed.",
     "get_night_state": "Whether the telescope is armed and until when, why not if it is not; the night step by step, and whether it is starting, running, "
                        "waiting, paused, failed or stopped, and why; and whether a park asked for is requested, in progress, done, or failed and why.",
-    "pause_night": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed by the morning, the "
+    "pause_night": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits, its own second tries included, until resume_night. Not resumed by the morning, the "
                    "night is ended and the telescope parked.",
     "resume_night": "Goes on with a night that is paused, or that a fault stopped, for what each target was still owed. Moves the telescope; needs it armed.",
     "stop_night": "Ends the night: observing stops, the telescope parks and its camera warms slowly. Returns at once, not yet parked; get_night_state says when it is. "

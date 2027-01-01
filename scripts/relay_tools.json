@@ -84,7 +84,7 @@
   }
  },
  "start_night": {
-  "description": "Starts a prepared plan: the telescope sets itself up, images each target and parks. It runs on the telescope's own computer and goes on when the chat is closed. The answer's state is starting, running or failed; get_night_state says when a starting one is running. Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
+  "description": "Starts a prepared plan: the telescope sets itself up, images each target and parks. It runs on the telescope's own computer and goes on when the chat is closed. A step that fails is tried again by itself. The answer's state is starting, running or failed; get_night_state says when a starting one is running. Asked again for the same plan, it starts nothing more. Moves the telescope; needs it armed.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -146,7 +146,7 @@
   }
  },
  "pause_night": {
-  "description": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits. Not resumed by the morning, the night is ended and the telescope parked.",
+  "description": "Holds the night: the frame being taken is finished, then the telescope stops tracking and waits, its own second tries included, until resume_night. Not resumed by the morning, the night is ended and the telescope parked.",
   "inputSchema": {
    "type": "object",
    "properties": {},
@@ -1014,7 +1014,7 @@
     },
     "guide": {
      "type": "boolean",
-     "description": "autoguide, where there is a guider"
+     "description": "autoguide: done where there is a guider unless this is false"
     },
     "dither": {
      "type": "integer",
