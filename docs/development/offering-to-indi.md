@@ -111,8 +111,9 @@ repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
   after one; without it the place read jumped from Dec +60.0° to +79.6° with nothing moving, and no GoTo was sent.
 - **On the real mount**, 1 January 2027: passed (C10 of [the outstanding tests](ekos-sky-test.md)); INDI does not ask for it. Request 2599, still open, adds tests at the same place.
 
-## EQMod's backlash setting: a goto's direction forgotten (found 1 January 2027, not prepared)
+## EQMod's backlash setting: a goto's direction forgotten (found 1 January 2027, waiting to be prepared)
 
+- **Waiting for `upstream-preparer`** (the owner put it on the list, 1 January 2027, evening): not started; they start it, by name. Before it is sent: the real mount's test under *Shown*, and their go.
 - **What is wrong**: `StartMotor()` compensates when the new direction differs from `LastRunningStatus`, which only the stop functions set. A goto that ends by itself never passes through them, so as tracking
   goes on after one that ended backwards, the driver sees no change of direction and compensates nothing. Still so on INDI's master, 1 January; no issue or request about it found in `indi-3rdparty` or `indi`.
 - **The change**: one line at the end of `StartMotor()`, `LastRunningStatus[axis] = NewStatus[axis]` (`cd06d0c`, `~/kstars-dev/eqmod/next/slack`).
