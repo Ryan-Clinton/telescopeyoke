@@ -54,8 +54,8 @@ What each directory's form asks and what goes in it, so that submitting is typin
 > The limits are kept by the telescope's computer, not by the AI: nothing within 40° of the Sun, below 20° or beyond the mount's safe reach, and one
 > thing moving it at a time. To see one, ask it to point at the Sun. Stopping and parking need no arming.
 >
-> A few tools answer that there is nothing yet, or that a program or device is absent: a cooled camera, a motor focuser, the finishing of a picture by
-> other software, and N.I.N.A. (another observatory program, which two tools read and run where an owner uses it) are not on the simulated telescope. A move takes from seconds to about two minutes, as a real one does. A night can be ended at any time
+> A few tools answer that there is nothing yet, or that a program or device is absent: a cooled camera and N.I.N.A. (another observatory program, which two tools read and run where an owner uses it)
+> are not on the simulated telescope. Finishing a picture takes about five minutes. A move takes from seconds to about two minutes, as a real one does. A night can be ended at any time
 > by asking.
 
 ## The walkthrough film, shot by shot

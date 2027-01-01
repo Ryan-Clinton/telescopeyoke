@@ -47,7 +47,7 @@ calibration frames and a landmark, so that the tools that stack, measure, search
 and then; none has an answer written for it. Two things Ekos does on a real telescope are done by the demo's own code there, as its server has no
 KStars: the autofocus sweep and the numbers for the polar bolts. Each says so in its answer.
 
-It has no cooled camera, motor focuser, Siril or N.I.N.A., and the tools for those say so when asked; the note to the reviewer names them. `run_nina_sequence` is
+It has no cooled camera and no N.I.N.A., and the tools for those say so when asked; the note to the reviewer names them. `run_nina_sequence` is
 there a refusal in words, not a run: N.I.N.A. is a Windows program, and the sequence is the one its owner has open. What has been shown of it is on
 [N.I.N.A.'s own simulators](../validation.md#31-december-2026-a-pretend-night-through-nina), by commands and by a chat's messages with no chat behind them.
 
