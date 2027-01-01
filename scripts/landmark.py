@@ -49,6 +49,7 @@ import mount
 FOLDER = config.DATA / "landmarks"
 VIEW = config.DATA / "web" / "landmark.jpg"       # what the telescope sees now, marked up
 SQUARE = 512        # side of the central square the two views are compared over
+ON_THE_CROSS = 0.02  # degrees to one side that no turn of a bolt puts right
 SURE = 12.0         # how far the best match must stand above the rest (in their spread) to be believed
 
 
@@ -613,8 +614,9 @@ def check(name, scope, site, watch=0, cam_class=None, pause=3.0):
                 time.sleep(pause)
     last = seen[-1]
     if last["matched"]:
-        print(f"Turn the azimuth bolts until the landmark is back on the cross: it is {abs(last['right_deg']):.2f}° "
-              f"to the {'right' if last['right_deg'] > 0 else 'left'} of it. "
+        print(("The landmark is on the cross: leave the azimuth bolts alone. " if abs(last["right_deg"]) < ON_THE_CROSS else
+               f"Turn the azimuth bolts until the landmark is back on the cross: it is {abs(last['right_deg']):.2f}° "
+               f"to the {'right' if last['right_deg'] > 0 else 'left'} of it. ")
               + (f"It is also {abs(last['down_deg']):.2f}° {'low' if last['down_deg'] > 0 else 'high'}, which the "
                  "azimuth bolts will not change: the home position was set a little differently."
                  if abs(last["down_deg"]) > 0.1 else ""))

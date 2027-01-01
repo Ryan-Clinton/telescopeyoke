@@ -413,7 +413,7 @@ def tell(session, summary):
     """The finished picture to the person's phone, with what went into it."""
     import notify
     notify.stack_ready(f"{Path(session).parent.name}, {summary['stacked']} frames, "
-                       f"{summary['total_exposure_s'] / 60:.0f} min of light", Path(session) / "final.jpg")
+                       f"{notify.light(summary['total_exposure_s'])} of light", Path(session) / "final.jpg")
 
 
 def main():

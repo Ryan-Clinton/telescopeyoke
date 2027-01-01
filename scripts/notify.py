@@ -146,6 +146,11 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
     return sent
 
 
+def light(seconds):
+    """How much light went into a picture, in words: a short one's in seconds, never "0 min"."""
+    return f"{seconds:.0f} s" if seconds < 90 else f"{seconds / 60:.0f} min"
+
+
 def stack_ready(what, picture, say=print, post=requests.post, full=None):
     """A finished stack's picture to the person's phone (30 October 2026:
     "whenever the stacks finish send me the pics on Telegram"), to look at,

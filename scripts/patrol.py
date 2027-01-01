@@ -169,7 +169,7 @@ def sky_now(p, when=None):
         items.append({"what": "field", "ok": False, "stops": True, "kind": "inferred", "detail": refused.message})
     sun = -90 if config.DEMO else sky.sun_now(site, when)[0]        # the pretend sky is a night's at any hour
     items.append({"what": "darkness", "ok": sun < DARK, "stops": sun > DAY, "kind": "inferred",
-                  "detail": f"the Sun at {sun:.0f}°" + ("" if sun < DARK else
+                  "detail": ("the pretend sky is dark at any hour" if config.DEMO else f"the Sun at {sun:.0f}°") + ("" if sun < DARK else
                                                        "; too light to patrol" if sun > DAY else "; twilight")})
     # Would dawn or the mount's limit end the run before its time is up?
     start = when or Time.now()

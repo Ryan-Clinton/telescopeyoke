@@ -480,7 +480,7 @@ def tell(answer):
                 picture.thumbnail((2560, 2560))        # what Telegram shows
                 picture.save(look, quality=92)
         short = f", without {', '.join(answer['missing'][kind])}" if answer["missing"][kind] else ""
-        notify.stack_ready(f"{answer['name']}, every night ({kind}){short}, {minutes:.0f} min of light", look, full=Path(path))
+        notify.stack_ready(f"{answer['name']}, every night ({kind}){short}, {notify.light(minutes * 60)} of light", look, full=Path(path))
 
 
 def later(name, after=()):

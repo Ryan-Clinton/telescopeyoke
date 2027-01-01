@@ -2370,7 +2370,7 @@ def _plan(hour_angle, dec, altitude, label, limit=None):
     limit = max_hour_angle() if limit is None else limit
     if abs(hour_angle) > limit * 15:
         raise Refusal("TARGET_BEYOND_HOUR_ANGLE_LIMIT",
-                      f"{label} is {abs(hour_angle) / 15:.1f} h from the meridian, beyond the "
+                      f"{label} is {abs(hour_angle) / 15:.2f} h from the meridian, beyond the "
                       f"{limit} h limit; not slewing.")
     west = hour_angle > 0
     # From the plan alone the side the mount is on now is not known: a west
