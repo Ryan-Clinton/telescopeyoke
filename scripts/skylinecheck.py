@@ -192,6 +192,8 @@ def share(c):
 def verdict(counts):
     """What the frames say about the limits, in words."""
     said = []
+    if not any(c["frames"] for c in counts.values()):
+        return "no frames that night to check it by"
     sky, margin, clear = (counts[k] for k in ("skyline", "margin", "clear"))
     if sky["frames"]:
         if sky["kept"]:

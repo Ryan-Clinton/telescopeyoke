@@ -1498,6 +1498,7 @@ def stop(word, force=False):
     if j["phase"] not in ("running", "waiting", "stalled") or not j.get("pid"):
         return f"{j['name']} is {j['phase']}: nothing to stop"
     _tell_the_schedule(j)
+    records.write(folder(job_id) / "stop.json", {"asked": time.time()}, indent=None)    # its own file: process.json is the supervisor's
     os.kill(int(j["pid"]), signal.SIGTERM)
     return f"{j['name']} told to stop (PID {j['pid']}); its own ending runs"
 
@@ -1686,7 +1687,8 @@ def look(job_id, now=None, _again=True):
          "progress": g, "events": events, "holds": g.get("holds") or [], "heartbeat": beat,
          "last_output": max(filter(None, (logged, g.get("last_output"))), default=None),
          "last_progress": max(filter(None, (g.get("last_progress"), g.get("operation_since"))), default=None),
-         "stall": None, "log": str(log_path), "quiet_s": (_read(d / "quiet.json", {}) or {}).get("seconds")}
+         "stall": None, "log": str(log_path), "quiet_s": (_read(d / "quiet.json", {}) or {}).get("seconds"),
+         "stop_asked": (_read(d / "stop.json", {}) or {}).get("asked")}
     phase = p.get("phase")
     other_alive, other = _launcher_alive(p, d, now)
     alive = other_alive if other else running(p.get("pid"), p.get("pid_start"), p.get("boot"))

@@ -398,7 +398,7 @@ def main():
     ap.add_argument("--lesson", default="")
     ap.add_argument("--open", action="store_true", help="for trips: only those with no outcome")
     ap.add_argument("--json", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_intermixed_args()       # the words may come after an option, as a chat's do
     if args.action == "trip":
         if not args.words or not args.checked:
             ap.error('trip needs why, and --checked "what the diagnosis showed"')

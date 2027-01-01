@@ -41,7 +41,7 @@ def runs(date):
         import phd2
         found = phd2.runs_of_night(date)
         if not found:
-            raise interface.Refusal("NO_SESSION", f"No guiding is on record {'for the night of ' + date if date else 'yet'}.")
+            raise interface.Refusal("NO_SESSION", f"No guiding is on record {'for the night of ' + date + ' (its evening: the hours after midnight are the day before)' if date else 'yet'}.")
         return found
     found = {}
     for frame in records.lines(path):

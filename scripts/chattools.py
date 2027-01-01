@@ -151,10 +151,15 @@ def procedure(a):
 LIVE = ("queued", "running", "waiting", "stalled")
 
 
+def state(j):
+    """How a task stands. One ended because it was asked to has not failed."""
+    return "stopped" if j["phase"] == "failed" and j.get("stop_asked") else j["phase"]
+
+
 def tasks(a):
     import jobs
     rows = [j for j in jobs.look_all() if j["phase"] in LIVE or time.time() - (j.get("ended") or 0) < 12 * 3600]
-    return {"tasks": [{"task": j["id"], "name": j["name"], "state": j["phase"], "last_line": jobs._last_line(j["log"])}
+    return {"tasks": [{"task": j["id"], "name": j["name"], "state": state(j), "last_line": jobs._last_line(j["log"])}
                       for j in sorted(rows, key=lambda j: j.get("started") or 0, reverse=True)[:40]]}
 
 
@@ -174,7 +179,7 @@ def task(a):
     j = jobs.look(the_task(a))
     log = Path(j["log"])
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines() if log.exists() else []
-    return {"task": j["id"], "name": j["name"], "state": j["phase"], "exit_code": j.get("exit_code"), "lines": lines[-int(a.get("lines") or 40):]}
+    return {"task": j["id"], "name": j["name"], "state": state(j), "exit_code": j.get("exit_code"), "lines": lines[-int(a.get("lines") or 40):]}
 
 
 def stop_task(a):

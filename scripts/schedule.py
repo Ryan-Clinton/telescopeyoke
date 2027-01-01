@@ -339,9 +339,9 @@ def find(ref, plan):
     steps = plan["steps"]
     if str(ref).isdigit() and 1 <= int(ref) <= len(steps):
         return int(ref) - 1
-    for i, step in enumerate(steps):
-        if step.get("id", step["label"]) == ref or step["label"] == ref:
-            return i
+    named = [i for i, step in enumerate(steps) if ref in (step.get("id", step["label"]), step["label"])]
+    if named:       # a name is the step still to come, before one of that name already over, on an earlier night even
+        return next((i for i in named if steps[i].get("status") in ("queued", "running")), named[0])
     raise interface.Refusal("INVALID_REQUEST", f"No step {ref} in tonight's schedule.")
 
 
@@ -3056,7 +3056,13 @@ def path_words(checked):
 
 
 def settings():
-    return config.load() if config.FILE.exists() and not config.DEMO else config.example()
+    if config.FILE.exists() and not config.DEMO:
+        return config.load()
+    cfg = config.example()
+    if config.DEMO:         # the example has no skyline, but a pretend one may have been surveyed
+        from tylib import skyline
+        cfg["horizon"] = dict(cfg["horizon"], skyline=skyline.measured(config.skyline_file()).get("skyline", []))
+    return cfg
 
 
 FILL_GAP_S = 600       # a wait between steps shorter than this is not worth filling
@@ -3167,8 +3173,14 @@ def show(say=print, check=None):
             low = None
         if low:
             say(f"! {low}; ./ty storage --tidy moves finished Moon videos to the storage disk")
+    import outcome
+    night = tonight = outcome.evening_of()
     for i in seen["shown"]:
         s = steps[i]
+        of = outcome.evening_of(datetime.fromtimestamp(s["start"])) if s["start"] else night
+        if of != night:
+            say("tonight:" if of == tonight else f"the night of {of:%-d %B}:")
+            night = of
         when = lambda t: datetime.fromtimestamp(t).strftime("%H:%M") if t else "--:--"
         done = "" if s["progress"] is None else f" {round(100 * s['progress'])}%"
         # The number is its place in the plan, which skip, move and --at take.

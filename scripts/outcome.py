@@ -474,7 +474,9 @@ def run(args, say=print):
             say(f"Nothing imaged on the night of {evening} so far. The last night with any, {last}:")
             evening, records = last, [of_session(s) for s in night_sessions(last)]
         if not records:
-            say(f"No sessions on the night of {evening}.")
+            before = evening - timedelta(days=1)
+            say(f"No sessions on the night of {evening}."
+                + (f" A night has its evening's date: the runs of that morning are the night of {before}'s." if args.night and night_sessions(before) else ""))
         failed = failed_steps(evening)
     for r in records:
         for line in words(r):
