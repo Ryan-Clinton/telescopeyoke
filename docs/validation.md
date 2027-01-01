@@ -365,6 +365,8 @@ through closing and opening again, and a location was typed in Settings and save
 ran to its end in 9 minutes, and the radar with its nowcast and the forecast answered for that location.
 On the same Windows restored again, the project's zip was unpacked and `try-demo.cmd` opened as a double click opens it: it asked whether to fetch Python, and the demo's window was open about
 11 minutes after the yes. Its first suggestion, Jupiter, was refused as only 16° up: a planet's time now starts when the mount may go to it.
+Then, by clicking: Go to M81 stopped twice by its Stop button (3 s) and once left to arrive, and 20 pretend frames taken, none rejected, 12 stacked as they came and the final picture
+made by 15 minutes after the plan was confirmed. Mended on the way: a silent-camera warning after the last frame, and a share kept that counted frames not judged yet.
 Found and mended: **the Settings form was empty, on every computer, from 31 December 17:19 to 1 January**, as one row's limits were written wrongly and the page said nothing, so nobody could put
 their location in from the application; Save sat out of sight at the bottom; settings that were all the example's had a tick; the mount's and camera's advice was in the settings file's words;
 N.I.N.A. was not mentioned.
