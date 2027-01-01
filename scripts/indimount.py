@@ -32,6 +32,7 @@ import time
 from pathlib import Path
 
 import config
+import host
 import indi
 import records
 from interface import Refusal
@@ -1073,6 +1074,94 @@ def counts_kept(messages, counts, now=None):
             and float(kitwatch.status().get("since") or 0) < at)
 
 
+AXES = config.DATA / "cache" / "mount-axes.json"         # where the counts last were, while EQMod serves
+KEEP_S = 5                                               # how often, and so how far tracking can have gone on unkept: 75"
+
+
+class Lost(Exception):
+    """The mount lost its power, or its lead came out, while EQMod served it."""
+
+
+def switched_on(counts):
+    """A board's own counts as it is switched on, both 0x800000: EQMod's home has Dec a quarter turn from it."""
+    return all(abs(x - POWER_ON) <= 2 for x in counts)
+
+
+class Place:
+    """Where the mount's counts are, kept while EQMod serves, and the loss of its power noticed: a board just switched on reads as
+    if it stood at home, wherever the tube is (31 December 2026, 22:15: with the tube on NGC 869 the next move would have gone from
+    the wrong place)."""
+
+    def __init__(self, lead, clock=time.monotonic):
+        self.lead, self.mark, self.clock = lead, host.plugged(lead), clock
+        self.kept_at, self.updates, self.last = None, None, None
+
+    def look(self, client):
+        """Raises Lost when the mount has gone. Only fresh readings are kept: what a driver repeats after the mount has gone is not."""
+        if host.plugged(self.lead) != self.mark:
+            raise Lost("its lead has left USB")
+        seen = client.props.get((DEVICE, "CURRENTSTEPPERS")) or {}
+        if seen.get("updates") == self.updates:
+            return
+        self.updates, counts = seen.get("updates"), counts_of(client)
+        if min(counts) < 0:
+            return
+        if switched_on(counts) and self.last and max(abs(a - b) for a, b in zip(counts, self.last)) > STEPS_360 / 72:
+            raise Lost("its board reads as just switched on")       # 5 degrees between two readings a fraction of a second apart
+        self.last = counts
+        if self.kept_at is None or self.clock() - self.kept_at >= KEEP_S:
+            self.kept_at = self.clock()
+            records.write(AXES, {"at": time.time(), "counts": counts, "tracking": client.get(DEVICE, "TELESCOPE_TRACK_STATE", "TRACK_ON") == "On"}, indent=None)
+
+
+def last_place(now=None):
+    """The record Place kept, when it may still be where the tube is: today's, away from home, the kit not carried since. Or None."""
+    import kitwatch
+    now = now or time.time()
+    try:
+        kept = records.read(AXES, empty=None) or {}
+        at, counts = float(kept["at"]), [float(x) for x in kept["counts"]]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if not 0 <= now - at < 24 * 3600 or float(kitwatch.status().get("since") or 0) > at:
+        return None
+    return None if at_pole_home(counts) or switched_on(counts) else {"at": at, "counts": counts}
+
+
+def give_place_back(link, kept, say=print):
+    """The board told where it was before its power went, when it has been switched on since (EQMod then takes its counts as they
+    are). Nothing turns. In doubt until the stars have said so: somebody may have moved the tube. True when it was given back."""
+    import direct
+    import moved
+    board = direct.Board(link)
+    if any(board.status(axis)["ready"] for axis in (direct.RA, direct.DEC)):
+        return False                                    # on ever since: its counts are its own
+    for axis, count in zip((direct.RA, direct.DEC), kept["counts"]):
+        board.ask("F", axis)
+        board.ask("E", axis, direct.encode(round(count)))
+        if abs(board.position(axis) - count) > 50:
+            raise Refusal("HANDSET_NOT_SET_UP", "The mount lost its power away from home and did not take its place back: nothing is moved. "
+                          "With the tube put home by hand, start this again with --at-home.")
+    when = time.strftime("%H:%M", time.gmtime(kept["at"]))
+    moved.suspect(f"its power went about {when} UT and its place then was given back to it", power=True)
+    say(f"The mount has been without power: given back where it stood at {when} UT (counts {kept['counts'][0]:.0f}, {kept['counts'][1]:.0f}). "
+        "The stars have to confirm it (./ty mount confirm) before anything unattended moves it")
+    return True
+
+
+def place_back(lead, say=print):
+    """give_place_back over the lead, where there is a place to give."""
+    import direct
+    kept = last_place()
+    if not kept:
+        return False
+    link = direct.Serial(lead, config.hardware().get("mount", {}).get("baud", 9600))
+    try:
+        return give_place_back(link, kept, say)
+    finally:
+        link.close()
+
+
 def still_the_motors(lead, say=print):
     """A mount EQMod left on, stopped over its lead before EQMod opens it: it goes on with a move after its server has died, and
     EQMod will not connect while a motor turns. Only stops; sets nothing up. Nothing answering is EQMod's to say."""
@@ -1208,6 +1297,26 @@ def serve(port=7624, say=print, at_home=False):
     # A stop (./ty jobs --stop sends SIGTERM) runs the finally below, so the
     # server goes with it (17 December 2026: it was left holding the port).
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit(143)))
+    while True:
+        try:
+            return serve_once(port, drivers, env, lead, camera, at_home, say)
+        except Lost as why:
+            say(f"THE MOUNT HAS GONE: {why}. Waiting for it")
+            if last_place():                # not when it is packed up, parked at home
+                import notify
+                notify.send(f"The mount has gone ({why}). It is taken up again when it is back.")
+        at_home = False
+        while not (lead := host.one_serial_port(match, "EQDIR lead")):
+            time.sleep(2)
+        time.sleep(5)                   # the board and its adapter starting
+        say("the mount's lead is there")
+
+
+def serve_once(port, drivers, env, lead, camera, at_home, say):
+    """EQMod from its start to its end: its exit code. Raises Lost when the mount went from under it."""
+    import mount
+    if not at_home:
+        place_back(lead, say)
     if SET_UP.exists():
         still_the_motors(lead, say)
     server = subprocess.Popen(["indiserver", "-p", str(port), *drivers], env=env)
@@ -1290,8 +1399,16 @@ def serve(port=7624, say=print, at_home=False):
                 "EQMod did not keep RA's slack: a GoTo that ends going back may stand still for a minute or two")
         if camera.exists():
             _warm_camera(client, say)
+        place = Place(lead)
+        while server.poll() is None:
+            try:
+                client.pump(1)
+            except (OSError, indi.IndiError):
+                time.sleep(1)               # the server ending: poll says so
+                continue
+            place.look(client)
         client.close()
-        return server.wait()
+        return server.returncode
     finally:
         if server.poll() is None:
             server.terminate()

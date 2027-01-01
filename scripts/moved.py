@@ -168,14 +168,23 @@ def _keep_pair(before, after, name):
 SUSPECT = config.DATA / "cache" / "mount-suspect.json"
 
 
-def suspect(what, stuck=False, turned=None):
+def suspect(what, stuck=False, turned=None, power=False):
     """Keep that the mount's counts may not be where the tube is. It stands
     until pointing is found again (cleared): a plate solve synced
     (mount.py sync), or home recorded with the tube there (sethome,
     truehome). Another move, however attended, does not clear it
     (3 December 2026: the Dec gear slipped, and a move counted as made is
     not a tube that turned)."""
-    records.write(SUSPECT, {"when": time.time(), "why": what, **({"stuck": True, "turned_deg": round(float(turned or 0), 2)} if stuck else {})}, indent=None)
+    records.write(SUSPECT, {"when": time.time(), "why": what, **({"stuck": True, "turned_deg": round(float(turned or 0), 2)} if stuck else {}),
+                            **({"power": True} if power else {})}, indent=None)
+
+
+def power_cut():
+    """Whether the doubt standing is a power cut's, which one plate solve where the tube stands settles."""
+    try:
+        return bool(json.loads(SUSPECT.read_text(encoding="utf-8")).get("power"))
+    except (OSError, ValueError):
+        return False
 
 
 def stars_settle(within):

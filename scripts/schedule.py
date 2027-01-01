@@ -1183,6 +1183,26 @@ def setup_hold(step, stage=None):
 FIRST_LOOK_S = 180   # how long a rain watch just started has for its first look before the night is held
 
 
+CONFIRM_EVERY_S = 120
+
+
+def stars_confirm(step, say, look=None, sleep=time.sleep):
+    """After a power cut to the mount (indimount.Place), the stars asked where the tube stands before a step moves it: a picture,
+    nothing turning. False while they have not said, after a wait, for the loop to come round to the step again."""
+    import moved
+    if not moved.power_cut():
+        return True
+    look = look or (lambda: subprocess.run([sys.executable, str(config.SRC / "mount.py"), "confirm"]).returncode)
+    say(f"{datetime.now():%H:%M} {step['label']}: the mount lost its power, so the stars are asked where it stands first")
+    look()
+    if not moved.power_cut():
+        say(f"{datetime.now():%H:%M} the stars agree with the mount: going on")
+        return True
+    say(f"{datetime.now():%H:%M} not confirmed (cloud, or the tube was moved): asked again in {CONFIRM_EVERY_S // 60} min")
+    sleep(CONFIRM_EVERY_S)
+    return False
+
+
 def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
     """The queued steps in order. A step given by process id is waited for;
     the rest are started here, each when the one before has ended and not
@@ -1407,6 +1427,8 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
         except Exception as problem:     # room is a help: the step runs all the same
             say(f"{datetime.now():%H:%M} disk not checked: {problem.__class__.__name__}: {problem}")
         if (load().get("paused") or {}).get("runner") == os.getpid():      # asked while this step was being got ready
+            continue
+        if not stars_confirm(step, say):        # the mount lost its power, and cloud hides where it stands: looked at again, step by step
             continue
         say(f"{datetime.now():%H:%M} starting {step['label']}")
         ran = True

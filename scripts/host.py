@@ -888,3 +888,12 @@ def camera_device(match):
             return {"name": product.read_text().strip(), "ready": True, "driver": "",
                     "detail": camera_usb_link(match)[1]}
     return None
+
+
+def plugged(path):
+    """Which plugging-in of a serial port this is, or None while it is not there: pulled and put back, it is another, name kept or not."""
+    try:
+        seen = os.stat(path)
+        return seen.st_ino, seen.st_ctime_ns
+    except OSError:
+        return None
