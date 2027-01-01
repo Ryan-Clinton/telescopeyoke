@@ -411,10 +411,6 @@ class IndiFocuser:
         n = round(steps * self.scale)
         if not n:
             return
-        if abs(n) <= 5:
-            # INDI 1.9.9's driver publishes a new count only when it changes by
-            # more than 5, so a move this small could never be seen to arrive.
-            raise ValueError(f"a move of {n} counts is below what the driver reports (6 or more); nothing moved")
         target = self.count() + n
         top = int(float(self.client.get(self.device, "FOCUS_MAX", "FOCUS_MAX_VALUE") or 0))
         if target < 0 or (top and target > top):

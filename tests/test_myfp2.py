@@ -164,11 +164,16 @@ def test_a_forgotten_position_is_not_made_again_by_a_move(tmp_path, monkeypatch)
     assert not (tmp_path / myfp2.focuser.POSITION_FILE).exists()
 
 
-def test_a_move_below_what_the_driver_reports_is_refused():
-    f = myfp2.IndiFocuser(FakeIndi(), -3.125)
-    with pytest.raises(ValueError, match="below what the driver reports"):
-        f.move(1)
-    assert f.client.sent == []
+@pytest.mark.parametrize("steps, at", [(1, 19997), (-1, 20003)])
+def test_a_move_of_a_few_counts_is_made_and_seen_to_arrive(tmp_path, monkeypatch, steps, at):
+    """The driver says nothing of so small a change until it is asked: refused until 1 January 2027, and a filter a count or two from L's with it."""
+    monkeypatch.setattr(myfp2.config, "DATA", tmp_path)
+    fake = FakeIndi(pumps=3)
+    plain, asked = fake.get, []
+    fake.get = lambda d, n, e=None: "20000" if n == "ABS_FOCUS_POSITION" and not asked else plain(d, n, e)
+    fake.ask_again = asked.append
+    myfp2.IndiFocuser(fake, -3.125).move(steps, clock=clock())
+    assert fake.at == at and asked
 
 
 @pytest.mark.parametrize("fitted, said, taken", [

@@ -417,7 +417,6 @@ the commands are in that README.
 - The LED and landmark routines refuse until they work in the controller's own counts: the
   LED's focus is about 25,600 counts out from star focus, past the 40,000 bench limit from
   14371; the travel limit is set once a safe range is measured.
-- Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
 - `tests/test_camera_session.py` once failed at its start with `AuthenticationError: digest sent was rejected` (20 December 2026) and
   not again: cause not found. `test_nightplan`, `test_observing_efficiency` and `test_askedfor` fail or pass by the order the tests run in, and one
   test in `test_motion_held` fails on older code too. The full suite has not been run on the changes of 19 and 20 December: the
