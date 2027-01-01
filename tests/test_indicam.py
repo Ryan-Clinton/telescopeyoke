@@ -318,7 +318,7 @@ def test_a_kept_fault_refuses_the_connection(monkeypatch):
 def test_a_warm_up_that_goes_nowhere_does_not_pass():
     d = Driver(0.0)
     d.now = d.goal = -5.0
-    d.get = lambda device, name, element=None: "On" if name == "CONNECTION" else str(d.now)
+    d.get = lambda device, name, element=None: "On" if name == "CONNECTION" else "60" if name == "CCD_COOLER_POWER" else str(d.now)
     d.set = lambda *a, **k: None
     warming = indicam.warm(d, CAM, 20.0, lambda s: None, clock=lambda: d.t)
     assert not warming["reached"]
@@ -881,3 +881,22 @@ def test_a_first_reading_of_exactly_0_is_not_where_the_sensor_began(comes, waite
             return "22.8" if comes is not None and clock[0] >= comes else "0"
     indicam.first_reading(Opening(), CAM, clock=lambda: clock[0])
     assert clock[0] == waited
+
+
+def test_the_warm_up_ends_when_the_camera_gets_no_warmer():
+    """1 January 2027: cooled from 20 °C, warmed on a night down to 4 °C: 20 never comes, and the owner was outside waiting for it."""
+    class Colder(Driver):
+        def pump(self, seconds):
+            self.t += seconds
+            self.now = min(4.0, self.now + 2.0 * seconds / 60)
+
+        def get(self, device, name, element=None):
+            return "On" if name == "CONNECTION" else str(self.drive if name == "CCD_COOLER_POWER" and self.now >= 4 else 40 if name == "CCD_COOLER_POWER" else self.now)
+        def set(self, device, name, **items):
+            pass
+    for drive, most in ((0.0, 11), (30.0, 46)):           # still working at it: not as warm as it gets, so waited for as before
+        d = Colder(0.0, start=-5.0)
+        d.drive = drive
+        got = indicam.warm(d, CAM, 20.0, lambda s: None, ramped=True, clock=lambda: d.t)
+        assert got["minutes"] < most and got["reached"] is (drive == 0), got
+        assert drive == 0 or got["minutes"] >= 45

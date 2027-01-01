@@ -801,6 +801,16 @@ def ekos_visit(client, cam, say, guard=None, opened=None):
     return out
 
 
+def settled_warm(track, drive):
+    """Whether the sensor is as warm as it will get: the cooler doing nothing, by the driver's own figure, and no warmer for three minutes.
+    On a night colder than when the cooling began the temperature it began at never comes, and the owner stood outside waiting for it
+    (1 January 2027)."""
+    if drive is None or drive > 3 or not track:
+        return False
+    ago = [level for at, level in track if at <= track[-1][0] - 180]
+    return bool(ago) and track[-1][1] - ago[-1] < 0.3
+
+
 def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None):
     """Back to where it started, slowly, then the cooler off: by the driver's
     ramp only where the cooling showed it holds, else by our own steps."""
@@ -820,7 +830,7 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None
         if ramped:
             aim(client, cam, start)
         said = began
-        while level < start - 1 and clock() - began < 2700:
+        while level < start - 1 and clock() - began < 2700 and not settled_warm(track, power(client, cam)):
             if clock() - said >= 120:
                 said = clock()
                 say(f"  warming: {level:.1f} °C, to {start:.1f}")
@@ -831,12 +841,13 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None
                 guard()
             level = temperature(client, cam)
             track.append((round(clock() - began), level))
+    drive = power(client, cam)
     client.set(cam, "CCD_COOLER", COOLER_OFF="On")
     AIM_FILE.unlink(missing_ok=True)
     client.pump(2)
     off = client.get(cam, "CCD_COOLER", "COOLER_OFF") == "On"
     minutes = (clock() - began) / 60
-    reached = level >= start - 1
+    reached = level >= start - 1 or settled_warm(track, drive)
     say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, "
         + ("cooler off" if off else "cooler told to go off, NOT confirmed by the driver")
         + ("" if reached else f": NOT back to {start:.1f} °C, the cooler went off with it still cold"))

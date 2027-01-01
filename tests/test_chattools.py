@@ -448,3 +448,13 @@ def test_a_task_asked_about_before_its_record_is_there_is_waited_for(tmp_path, m
     monkeypatch.setattr(jobs, "folder", lambda word: tmp_path)
     monkeypatch.setattr(chattools.time, "sleep", lambda s: None)
     assert chattools.the_task({"task": "20261231-174817-chat-x-b251ec"}).endswith("b251ec")
+
+
+def test_a_chats_pictures_are_guided_where_there_is_a_guider(monkeypatch):
+    import readiness
+    monkeypatch.setattr(chattools.config, "DEMO", False)
+    monkeypatch.setattr(readiness, "check_guider", lambda: {"state": "ok"})
+    assert "--guide" in chattools.shoot({"target": "M51", "frames": 5})
+    assert "--guide" not in chattools.shoot({"target": "M51", "frames": 5, "guide": False})
+    monkeypatch.setattr(readiness, "check_guider", lambda: {"state": "NOT"})
+    assert "--guide" not in chattools.shoot({"target": "M51", "frames": 5})

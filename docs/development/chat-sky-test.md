@@ -26,7 +26,7 @@ Done by the agent at the telescope's computer:
 4. Dry-run both targets: `./ty mount goto M81 --solve --dry-run`, and the same for M82.
 
 **With Ekos holding the camera** (`[camera] backend = "ekos"`): the chat's focus check, picture and imaging tools run the same `./ty focus`, `./ty snap` and
-`./ty shoot` as anyone else, and those take their frames through Ekos. That is from reading the code; a chat has not yet done it. The exception is the
+`./ty shoot` as anyone else, and those take their frames through Ekos. On 1 January 2027 both chats took guided pictures that way. The exception is the
 chat's camera temperature tool, which asks our own camera keeper and not Ekos, so its answer is not used here.
 
 **Targets.** M81 and M82 are close together and high. In early January they can be used from about 01:00 and cross the meridian at about 03:40. Start

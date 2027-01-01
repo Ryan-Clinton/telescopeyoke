@@ -284,3 +284,18 @@ def test_a_frame_taken_through_another_filter_than_asked_is_asked_for_again(monk
     folder.mkdir()
     (folder / "Red_L_1.fits").touch()
     assert quietly(folder) == ({"L": 3, "R": 2}, "done") and ekos.asked == [[("L", 3), ("R", 2)]]
+
+
+def test_a_move_waits_for_the_nights_ekos_to_open(monkeypatch):
+    import indicam
+    import interface
+    states = [{"state": "cooling", "sensor_c": 3.2, "target_c": -5}] * 3 + [{"state": "ready"}]
+    monkeypatch.setattr(indicam, "night_now", lambda: states.pop(0) if len(states) > 1 else states[0])
+    said, slept = [], []
+    ekoscapture.wait_for_night(said.append, slept.append)
+    assert len(slept) == 3 and "3 °C of -5" in said[0] and len(said) == 1
+    states[:] = [{"state": "cooling", "sensor_c": None, "target_c": -5}]
+    with pytest.raises(interface.Refusal, match="try again in about 10 minutes"):
+        ekoscapture.wait_for_night(said.append, lambda s: None)
+    monkeypatch.setattr(indicam, "night_now", lambda: None)         # no hold: Ekos is the person's own
+    ekoscapture.wait_for_night(said.append, lambda s: 1 / 0)

@@ -46,34 +46,35 @@ As you would a person. These were all typed into real chats on 31 December:
 ## What has been shown
 
 *By a chat, simulated* is a real browser chat on the simulated telescope. *Without a chat, real* is the same work on the
-author's own telescope, by a coding agent or typed commands: the evidence that the thing underneath works. What a chat has
-done on real kit is below the table. The dates and figures are in
-[Validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats).
+author's own telescope, by a coding agent or typed commands: the evidence that the thing underneath works. *By a chat, real* is
+a browser chat working that telescope under the stars, on one night, 1 January 2027, or indoors where it says so; a dash is not yet tried. The dates and figures are in
+Validation: [simulated](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats),
+[real](validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats).
 
-| Capability | By a chat, simulated | Without a chat, real |
-|---|---|---|
-| Finding out what you have; helping a beginner | ✅ ChatGPT | in use |
-| The evening's setup, in order | ✅ both | each step; as one command, not yet |
-| Focus: checked, and by hand with spoken readings | ✅ both | measuring yes; the spoken aid on made-up stars only |
-| Focus by motor | ✅ Claude, Ekos on INDI's simulators | ✅ Ekos |
-| Polar alignment, bolt by bolt; true home | ✅ both | ✅ |
-| Darks; gain for a target | ✅ ChatGPT | ✅ |
-| Camera cooling | not yet: no simulated cooled camera | ✅ |
-| A night of several targets, to a number of good frames | ✅ both | ✅ |
-| Changing the plan part way | ✅ both | ✅ |
-| Cloud: frames judged, gaps waited for | ✅ both | ✅ partly |
-| A fault found, and the night taken up again | ✅ ChatGPT (camera unplugged) | ✅ partly |
-| Pause and resume | ✅ both | demo only |
-| Stop and park, on request | ✅ Claude | ✅ |
-| Parked by itself at the end | ✅ both | ✅ |
-| Guiding | ✅ Claude, PHD2's own simulator | ✅ partly, PHD2 |
-| Filters | ✅ Claude: one change, no filtered run | ✅ |
-| Quick pictures and stacks shown in the chat | ✅ both | ✅ |
-| A finished picture, by Siril | ✅ both | ✅ |
-| Transits, papers, results | ✅ both, in part: transits listed, none measured | ✅ partly |
-| A new star hidden in a galaxy: found, measured, doubted, checked again | ✅ Claude | the search in use; no new star of ours yet |
-| A nova patrol; following a star; measuring one | ✅ ChatGPT | ✅ partly |
-| The Moon; the skyline; mirrors; slack in Dec; pointing | ✅ one chat each | varies |
+| Capability | By a chat, simulated | Without a chat, real | By a chat, real |
+|---|---|---|---|
+| Finding out what you have; helping a beginner | ✅ ChatGPT | in use | ✅ ChatGPT, indoors |
+| The evening's setup, in order | ✅ both | each step; as one command, not yet | its parts; as one command, not yet |
+| Focus: checked, and by hand with spoken readings | ✅ both | measuring yes; the spoken aid on made-up stars only | ✅ ChatGPT, checked |
+| Focus by motor | ✅ Claude, Ekos on INDI's simulators | ✅ Ekos | ✅ partly, ChatGPT: better, still soft |
+| Polar alignment, bolt by bolt; true home | ✅ both | ✅ | ✅ measured, ChatGPT, no bolt turned; home set, Claude |
+| Darks; gain for a target | ✅ ChatGPT | ✅ | — |
+| Camera cooling | not yet: no simulated cooled camera | ✅ | — |
+| A night of several targets, to a number of good frames | ✅ both | ✅ | ❌ failed at its first aim |
+| Changing the plan part way | ✅ both | ✅ | the target changed, Claude; a plan, — |
+| Cloud: frames judged, gaps waited for | ✅ both | ✅ partly | — |
+| A fault found, and the night taken up again | ✅ ChatGPT (camera unplugged) | ✅ partly | — |
+| Pause and resume | ✅ both | demo only | resumed, and both tries then refused |
+| Stop and park, on request | ✅ Claude | ✅ | a move stopped, ChatGPT; parking, — |
+| Parked by itself at the end | ✅ both | ✅ | — |
+| Guiding | ✅ Claude, PHD2's own simulator | ✅ partly, PHD2 | ✅ both |
+| Filters | ✅ Claude: one change, no filtered run | ✅ | ✅ ChatGPT, the wheel turned indoors |
+| Quick pictures and stacks shown in the chat | ✅ both | ✅ | ✅ both |
+| A finished picture, by Siril | ✅ both | ✅ | — |
+| Transits, papers, results | ✅ both, in part: transits listed, none measured | ✅ partly | — |
+| A new star hidden in a galaxy: found, measured, doubted, checked again | ✅ Claude | the search in use; no new star of ours yet | — |
+| A nova patrol; following a star; measuring one | ✅ ChatGPT | ✅ partly | — |
+| The Moon; the skyline; mirrors; slack in Dec; pointing | ✅ one chat each | varies | — |
 
 There are 119 tools. Of the 117 there were on 31 December, all were asked for in a real chat: 114 answered, and 3 were refused for a good reason ([which](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 

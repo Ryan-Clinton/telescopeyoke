@@ -57,7 +57,7 @@ def ready(now=None, room=None, store=None, backed=None, had=None):
     room = free() if room is None else room
     store = archive() if store is None else store
     if room < NIGHT:
-        out.append((room < LOW, f"the laptop has {room / 1e9:.0f} GB free, a long night needs {NIGHT / 1e9:.0f}"))
+        out.append((room < LOW, f"the laptop has {room / 1e9:.0f} GB free: a five-hour transit at 4 s needs {NIGHT / 1e9:.0f}, an hour of 30 s pictures about 5"))
     if not store or not Path(store).exists():
         out.append((True, "the storage disk is not there"))
     elif free(store) < STORE_LEAST:

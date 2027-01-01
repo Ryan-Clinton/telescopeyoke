@@ -390,6 +390,25 @@ class StoppedInEkos(Exception):
     """A person stopped the sequence in Ekos: the run ends, and nothing starts it again."""
 
 
+OPENING_S = 600                         # as long as a move waits for the night's Ekos to open
+
+
+def wait_for_night(say=print, sleep=time.sleep, most=OPENING_S):
+    """While the night's hold is still cooling the camera, Ekos is not open yet: waited for, where a move was given up a minute before it
+    was there (1 January 2027). Before Ekos is taken, as the hold needs it to open it."""
+    import indicam
+    from interface import Refusal
+    waited = 0
+    while (night := indicam.night_now() or {}).get("state") == "cooling":
+        at = f"the camera is at {night['sensor_c']:.0f} °C of {night['target_c']:g}" if night.get("sensor_c") is not None else "the camera is being cooled"
+        if waited >= most:
+            raise Refusal("CAMERA_NOT_CONNECTED", f"Ekos opens once the camera is cold and steady, and {at}: try again in about 10 minutes.")
+        if waited % 60 == 0:
+            say(f"  Ekos opens once the camera is cold and steady: {at}. Waiting for it, {most // 60} min at most")
+        sleep(10)
+        waited += 10
+
+
 class EkosCamera:
     """camera.py's frames, taken by Ekos (`backend = "ekos"`). A frame is Ekos's finished file, read and then
     deleted, as the caller keeps its own. One is asked for at a time, so nothing exposes between two calls and
@@ -403,6 +422,7 @@ class EkosCamera:
         self.gain, self.binning, self.refuses_binning = gain, 1, True
         self.many, self.asked, self.left = 1, None, 0
         self.folder = Path(folder or os.environ.get("TY_EKOS_FRAMES") or config.DATA / "cache" / "ekos-frames" / str(os.getpid()))
+        wait_for_night()
         self.alone = ekos.only_one()
         self.ours = config.DATA / "cache" / "ekos-asked.json"        # the command whose sequence Ekos has
         try:

@@ -102,7 +102,14 @@ def star(a):
     return nightorder.watched_star(a["star"])
 
 
+def guided(a):
+    """Guided where the rig has a guider, unless told not to: a chat that did not ask for it lost 4 of 5 frames (1 January 2027)."""
+    import readiness
+    return a["guide"] if a.get("guide") is not None else not config.DEMO and readiness.check_guider()["state"] == "ok"
+
+
 def shoot(a):
+    a = {**a, "guide": guided(a)}
     through = ["--through-cloud"] if a.get("through_cloud") and a.get("minutes") and not a.get("good_frames") else []
     much = ["--minutes", f"{a['minutes']:g}"] if a.get("minutes") else ["--frames", str(a.get("frames") or 60)]
     return ["shoot", target(a), *much, *through, *options(a, good_frames="--accepted", filter="--filter", exposure="--exposure", gain="--gain", guide="--guide",
@@ -469,7 +476,7 @@ TOOLS = {
                       "good_frames": number("go on until this many are kept; minutes is then the most", 1, 5000, True),
                       "through_cloud": yes("with minutes: wait for a gap when cloud comes, in place of ending"),
                       "filter": text("only with a filter wheel, e.g. L or Ha"), "exposure": number("seconds a frame", 0.001, 600),
-                      "gain": number("the camera's own units", 0, 10000, True), "guide": yes("autoguide, where there is a guider"),
+                      "gain": number("the camera's own units", 0, 10000, True), "guide": yes("autoguide: done where there is a guider unless this is false"),
                       "dither": number("a small shift every so many frames", 1, 100, True), "recentre_every": number("frames", 1, 1000, True)},
                      ["target"], shoot, "dry task"),
     "run_nina_sequence": ("move", "Where N.I.N.A. runs this telescope: start the sequence the person has open in N.I.N.A., exactly as they made it, and stay with it "

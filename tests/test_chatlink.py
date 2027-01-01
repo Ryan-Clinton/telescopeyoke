@@ -830,3 +830,14 @@ def test_a_chat_soon_hears_that_the_rig_has_gone(monkeypatch):
     got, thread = asked(board, wait=30)
     thread.join(3)
     assert got == ["away"]
+
+
+def test_the_link_starts_again_when_its_scripts_are_newer(monkeypatch):
+    import time as clock
+    monkeypatch.setattr(chatlink, "moved_on", lambda: clock.time())
+    assert chatlink.outdated(0) and not chatlink.outdated(clock.time() + 60)
+    monkeypatch.setattr(chatlink, "moved_on", lambda: 0)           # changed, not committed: somebody is at work on it
+    assert not chatlink.outdated(1)
+    monkeypatch.setattr(chatlink, "outdated", lambda since: True)
+    monkeypatch.setattr(chatlink, "ask", lambda *a, **k: 1 / 0)     # no question is taken that would be lost
+    assert chatlink.serve({"url": "x", "key": "y"}) is None

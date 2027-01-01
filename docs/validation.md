@@ -224,6 +224,10 @@ Parked by the owner's word to the coding agent (04:25), not by a chat. Two claim
 an old file) and the sky check failing (the chat link was older than the code beside it; not asked again after its restart). Not shown: a plan finished with the chat closed, the
 setup as one command, parking from a chat, or a whole night.
 
+**"How did it go with the telescope last night?"**, 04:49, the kit indoors, a new chat in each: both gave the right count (85 of 92 frames kept). Claude left out that the plan had
+failed, and neither could say where the telescope was, as they were told only that the night had "ended". Each step's end, the telescope's place and the night's own focus
+are given now; asked again at 04:53 in new chats, both said the plan had failed and that the telescope was indoors. ChatGPT's table then missed four of IC 405's frames.
+
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done
 
 IC 405, the real camera (uncooled), wheel, focuser, guider and mount, once: centred and focused on Ekos's frames, ten guided 60 s frames of ten kept with their dithers, and a run

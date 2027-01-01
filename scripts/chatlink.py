@@ -52,6 +52,7 @@ import records
 
 READS = {"get_agent_context", "get_capabilities", "get_status", "get_night_plan", "list_targets", "get_target",
          "get_current_session", "get_observing_state", "get_sky_now", "get_guiding", "simulate_goto"}
+BEGAN = time.time()
 PERMITTED = config.DATA / "cache" / "chatlink-permitted.json"
 DONE = config.DATA / "cache" / "chatlink-done.json"
 METHODS = {"initialize", "tools/list", "tools/call", "resources/list", "resources/read"}
@@ -75,8 +76,11 @@ LONG = {"content": [{"type": "text", "text": "The answer is too long for a chat.
 HANDS = ("You help a person run their telescope. Call get_agent_context first, then get_procedure for the job in hand and follow it. "
          "What they ask for you do at once with the tools here; a question is answered, not taken as a request. Tools that use the camera "
          "or the mount need the telescope armed at its own computer. More than one thing to do tonight is a plan (prepare_night, then "
-         "start_night): it goes on, and parks, when this chat is closed or asleep, which you watching it would not. A long job answers with a task: tell the person it has started, and "
-         "read it with get_task when they ask or before the next step that needs it. Record only what the person has said. If they say "
+         "start_night): it goes on, and parks, when this chat is closed or asleep, which you watching it would not. A plan tries a failed step again by itself: while it runs, "
+         "read it and say how it goes, and never pause, stop or change it for a fault of its own. A paused plan does nothing until resumed: never leave one "
+         "paused without telling the person so. The night's GO or NO-GO and its disk figure are for a whole long night: for something short go by the sky now, "
+         "say the doubt in a line, and do what was asked. A long job answers with a task. One of minutes: stay with it, reading get_task until it ends, telling the person each "
+         "step and figure as it comes in a short line and showing its picture at the end. One of hours: say it has started and when it should end, and let go. Record only what the person has said. If they say "
          "park it, call park_now before anything else.")
 REMOTE = (" You are reached from a chat over the internet, with no shell: commands named in an answer (./ty ...) are for "
           "the person to type on the telescope's computer, never for you to offer to run. Every live reading has a state: "
@@ -239,10 +243,32 @@ def answer(message, client="?", link=None, door="mcp", asked=None):
     return got
 
 
+def moved_on():
+    """When this checkout last took a commit: work half written beside it is no reason to start again."""
+    with contextlib.suppress(OSError):
+        return (config.ROOT / ".git" / "logs" / "HEAD").stat().st_mtime
+    return 0
+
+
+def outdated(since):
+    """Whether a script this process has loaded was changed since, and a commit taken: it would run old code beside new (1 January 2027)."""
+    if moved_on() <= since:
+        return False
+    for module in list(sys.modules.values()):
+        path = getattr(module, "__file__", None)
+        if path and Path(path).parent == config.SRC:
+            with contextlib.suppress(OSError):
+                if Path(path).stat().st_mtime > since:
+                    return True
+    return False
+
+
 def serve(kept, say=print, sleep=time.sleep, once=False):
-    """Ask the relay for questions and answer them, for ever."""
+    """Ask the relay for questions and answer them, until the scripts are newer than this process: between questions, never in one."""
     failed, up = 0, False
     while True:
+        if outdated(BEGAN):
+            return
         try:
             work = ask(kept, "next", {"run": RUN, "offers": offers()}, timeout=60)
             if not up:
@@ -272,7 +298,8 @@ def serve(kept, say=print, sleep=time.sleep, once=False):
 
 
 def stay():
-    """The service: LINES of serve() together. One that ends in a fault ends them all, and systemd starts them again."""
+    """The service: LINES of serve() together. One that ends in a fault ends them all, and systemd starts them again, as it does when
+    they have all ended because the scripts are newer."""
     import mcp_server  # noqa: F401  (once, before the lines share it)
     kept = joined()
     hands_off()
@@ -283,9 +310,13 @@ def stay():
         except BaseException:
             traceback.print_exc()
             os._exit(1)
-    for n in range(1, LINES):
-        threading.Thread(target=line, args=(lambda *_, **__: None,), daemon=True).start()
+    lines = [threading.Thread(target=line, args=(lambda *_, **__: None,), daemon=True) for _ in range(1, LINES)]
+    for one in lines:
+        one.start()
     line(print)
+    for one in lines:       # a question another is still answering is answered first
+        one.join()
+    print("the scripts here are newer: starting again with them", flush=True)
 
 
 def unit():
@@ -537,6 +568,7 @@ def main(argv=None):
                 raise interface.Refusal("INVALID_REQUEST", "Which chat? Its ID is in ./ty chatlink status.")
             got = permit(args.what, args.do == "permit")
             say(f"{args.what} {'may use the telescope and run nights, once armed: ./ty nightorder arm' if args.do == 'permit' else 'only reads'}."
+                + (" In ChatGPT: Plugins, TelescopeYoke, Settings, Refresh tools, then a new chat. In Claude: a new chat." if args.do == "permit" else "")
                 + ("" if got["relay_told"] else " The relay was not reached: the chat's list of tools is put right when this telescope next connects."))
         elif args.do == "status":
             kept = settings()
