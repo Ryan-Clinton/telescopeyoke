@@ -130,7 +130,11 @@ def run(args):
         import mount
         target = mount.find_target(args.near)
         hint = (target["ra"], target["dec"])
-    found = solve(image, *hint)
+    found = None
+    if args.file and config.DEMO:
+        import simulator
+        found = simulator.solve_kept(args.file)
+    found = found or solve(image, *hint)
     if not found:
         raise interface.Refusal("PLATE_SOLVE_FAILED",
                                 "No solution: too few stars, out of focus, or cloud.")

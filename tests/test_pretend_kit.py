@@ -117,3 +117,32 @@ def test_the_security_camera_shows_the_tube_and_not_the_counts(pretend_time, mon
         return before != pretendkit.security_view().read_bytes()
     assert seen_after(lead_out=False)
     assert not seen_after(lead_out=True)
+
+
+def test_each_fault_shows_what_only_it_would(pretend_time, monkeypatch, tmp_path):
+    monkeypatch.setattr(simulator, "handset_state", lambda: tmp_path / "handset.json")
+    monkeypatch.setattr(simulator, "_sky_file", lambda: tmp_path / "sky.json")
+
+    def turned(**fault):
+        """How far the tube goes for 5° on each motor, whether the motors run, and RA again once the driver is started."""
+        (tmp_path / "handset.json").unlink(missing_ok=True)
+        simulator.set_sky(**dict({"lead_out": False, "fault": None, "slack": [0.0, 0.0], "home": [0.0, 0.0]}, **fault))
+        scope = simulator.SimulatedHandset(state=tmp_path / "handset.json")
+        went = []
+        for driven in (False, True):
+            if driven:
+                simulator.driver_started()
+                scope = simulator.SimulatedHandset(state=tmp_path / "handset.json")
+            else:
+                heard = simulator.motors_run()
+            was = simulator.tube_axes(scope)
+            scope.ra_axis, scope.dec_axis = scope.ra_axis + 5, scope.dec_axis - 5
+            scope._geared(5, -5)
+            scope._keep()
+            now = simulator.tube_axes(scope)
+            went.append((round(now[0] - was[0], 6), round(now[1] - was[1], 6)))
+        return went[0][0] == 5, went[0][1] == -5, heard, went[1][0] == 5
+    assert turned() == (True, True, True, True)
+    assert turned(lead_out=True) == (False, False, False, False)
+    assert turned(fault="clutch") == (False, True, True, False)
+    assert turned(fault="driver") == (False, False, False, True)

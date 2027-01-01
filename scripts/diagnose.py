@@ -169,9 +169,7 @@ def security_camera():
     the file to look at. Its lights are read, never switched."""
     import gearcam
     import reolink
-    if config.DEMO:              # the real one is not the pretend telescope's to look through
-        return "not looked through on the pretend telescope"
-    if not reolink.ENV.exists() or "REOLINK_HOST" not in reolink.ENV.read_text():
+    if not config.DEMO and (not reolink.ENV.exists() or "REOLINK_HOST" not in reolink.ENV.read_text()):      # the demo has a pretend one
         return "none set up"
     jpg, _, lights = gearcam.reolink_still(gearcam.folder() / "stills")
     return {"look at": str(jpg), **gearcam.look(jpg), "lights": lights}

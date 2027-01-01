@@ -1,0 +1,9 @@
+#!/bin/sh
+# The owner's rig as its computer lists it, all there: a container sees no USB of its own.
+cat <<'L'
+Bus 001 Device 033: ID 1278:0920 Starlight Xpress SxFilterWh
+Bus 001 Device 034: ID 1a86:7523 QinHeng Electronics CH340 serial converter
+Bus 001 Device 099: ID 10c4:ea60 Silicon Labs CP210x UART Bridge
+Bus 001 Device 100: ID 16d0:0b2a MCS USB2.0 Camera
+Bus 002 Device 121: ID 16d0:0d8c MCS AA183MPROTEC
+L

@@ -13,6 +13,8 @@ The demo's pretend sky and camera, as the application's demo panel sets them
     TY_DEMO=1 ./ty simulator sky --cloud on            cloud over (no stars)
     TY_DEMO=1 ./ty simulator sky --unplugged on        the camera's lead pulled out
     TY_DEMO=1 ./ty simulator sky --lead-out on         the motors' lead out: counts without movement
+    TY_DEMO=1 ./ty simulator sky --fault clutch        RA's clutch slipping; driver: neither axis turns until `indimount serve`
+    TY_DEMO=1 ./ty simulator sky --true-view on        pictures, solves, the security camera and its sound follow the tube itself
     TY_DEMO=1 ./ty simulator sky --focus 0             the focuser turned to best focus
     TY_DEMO=1 ./ty simulator sky --replay M31 FOLDER   a real night's kept frames of M31, played back
 """
@@ -41,9 +43,45 @@ def slack_taken(behind, moved, width):
 
 
 def gears():
-    """(RA, Dec) slack in degrees of the pretend mount now; None for one whose motor lead is out."""
+    """(RA, Dec) slack in degrees of the pretend mount now; None for an axis that does not turn: its motor's lead out, its clutch
+    slipping, or the driver stuck."""
     state = sky()
-    return [None, None] if state["lead_out"] else state["slack"]
+    if state["lead_out"] or state["fault"] == "driver":
+        return [None, None]
+    return [None, state["slack"][1]] if state["fault"] == "clutch" else state["slack"]
+
+
+def motors_run():
+    """Whether the pretend motors turn when told to: a slipping clutch's does; with no lead, or the driver stuck, they are silent."""
+    state = sky()
+    return not (state["lead_out"] or state["fault"] == "driver")
+
+
+def looked_at():
+    """The pretend handset as it was last left, brought up to now and never written back: another command may be moving it."""
+    scope = SimulatedHandset(state=handset_state())
+    scope.kept_at = None
+    scope._advance()
+    return scope
+
+
+def tube_axes(scope):
+    """(RA, Dec) axis angles of the tube itself, which the motors' counts are not."""
+    out = sky()["home"]
+    return (scope.ra_axis + scope.ahead[0] + out[0]) % 360, scope.dec_axis + scope.ahead[1] + out[1]
+
+
+def driver_started():
+    """The pretend mount's driver started again. A stuck one is cured; the tube stays where it was left, out by what it missed."""
+    if sky()["fault"] != "driver":
+        return False
+    scope = SimulatedHandset(state=handset_state())
+    scope._advance()
+    out = sky()["home"]
+    set_sky(fault=None, home=[out[0] + scope.ahead[0], out[1] + scope.ahead[1]])
+    scope.ahead = [0.0, 0.0]
+    scope._keep()
+    return True
 
 
 class SimulatedHandset:
@@ -303,7 +341,8 @@ POLAR_ERROR = (1.4, 0.8)          # the pretend mount's polar axis: degrees east
 SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0,
        "cap": False, "panel": False, "dec_tube": None, "nova": None, "target": "demo", "aim": [0.0, 0.0], "aimed_at": 0.0,
        "filter": 1, "filter_there_at": 0.0, "seccam_view": 0, "seccam_light": False, "seccam_ir": "Auto",       # pretendkit.py
-       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR), "slack": list(SLACK), "lead_out": False, "replay": {}, "replayed": {}}
+       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR), "slack": list(SLACK), "lead_out": False, "fault": None, "true_view": False,
+       "replay": {}, "replayed": {}}
 REPLAY_S = 10.0                   # a frame this long or longer is a picture's, and may be a real night's kept one (replayed)
 DOUGHNUTS = 4.5                   # turns of the knob from focus beyond which a star is a doughnut
 SHADOW = (0.36, 0.07)             # the secondary's shadow and how far off the middle it sits, shares of the ring: slightly out of collimation
@@ -514,6 +553,10 @@ class SimulatedCamera:
                     stars = np.vstack([stars, [columns / 2 + 95 + offset[0], rows / 2 - 70 + offset[1], shine, shine, shine]])
                 planes = light * np.array([shift(gaussian_filter(g, blur) if blur else g, (offset[1], offset[0]), order=1)
                                            [m:m + rows, m:m + columns] for g in field["glow"]])
+            if state.get("trail"):              # the tube is not going with the sky: each star drawn out along RA
+                steps = np.linspace(0, state["trail"], min(60, int(state["trail"]) + 2))
+                share = np.array([1, 1, *[1 / len(steps)] * 3])
+                stars = np.vstack([stars * share + np.array([step, 0, 0, 0, 0]) for step in steps])
             planes = dim * (planes + spots(stars[:, :2], stars[:, 2:] * light, BEST_FOCUS + blur)
                             + SKY_LEVEL * min(seconds, 4.0) / 2)
             if far:                             # the mirror's shape in every star, its shadow a little off the middle
@@ -559,6 +602,9 @@ class SimulatedCamera:
             return real
         n = state["frames"] + 1
         offset = state["offset"]
+        taken = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())
+        if state["true_view"]:
+            state = dict(state, **seen_from(state, seconds, taken))
         if state["drift"]:
             offset = [offset[0] + self.DRIFT[0], offset[1] + self.DRIFT[1]]
         set_sky(frames=n, offset=offset)
@@ -572,7 +618,7 @@ class SimulatedCamera:
         # demo frame could not be saved).
         from astropy.io import fits
         header = fits.Header({"EXPTIME": float(seconds), "GAIN": float(self.gain), "BAYERPAT": "RGGB",
-                              "DATE-OBS": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())})
+                              "DATE-OBS": taken})
         return np.clip(mosaic, 0, 4095).astype(np.uint16), header
 
 
@@ -649,6 +695,41 @@ def restart_handset(state=None):
     return set_sky(home=out)
 
 
+def _pointings():
+    import config
+    return config.DATA / "cache" / "demo_pointings.json"
+
+
+def seen_from(state, seconds, taken):
+    """What a frame taken now shows, by where the tube is: {"target", "trail"}. The target's own field within 0.3° of it, else the
+    stars of that place; drawn out when the tube is not going with the sky. Where it was is kept for a solve of the saved frame."""
+    import math
+
+    import mount
+    import records
+    scope = looked_at()
+    ra, dec = pointing(mount.Mount(None, handset=scope, watch=False))
+    records.change(_pointings(), lambda kept: kept.update({taken: [ra, dec]}), empty={})
+    try:
+        there = mount.find_target(state["target"])
+        off = math.hypot(((ra - there["ra"] + 180) % 360 - 180) * math.cos(math.radians(dec)), dec - there["dec"])
+    except Exception:       # noqa: BLE001 - "demo", or a name no list has
+        off = 99.0
+    follows = scope.tracking and gears()[0] is not None
+    return {"target": state["target"] if off < 0.3 else f"{ra:.0f} {dec:.0f}",
+            "trail": 0 if follows else min(300.0, 15.04 * math.cos(math.radians(dec)) * seconds / 1.32)}
+
+
+def solve_kept(path):
+    """A saved frame's place as it was taken (true view only), or None."""
+    from astropy.io import fits
+    try:
+        kept = json.loads(_pointings().read_text(encoding="utf-8")).get(fits.getheader(path).get("DATE-OBS"))
+    except (OSError, ValueError):
+        kept = None
+    return kept and {"ra": kept[0], "dec": kept[1], "rotation": 0.0, "scale": 1.32, "seconds": 0.4}
+
+
 def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     """A pretend plate solve: where the simulated mount is really aimed,
     which is where its handset believes plus the error a home position set by
@@ -662,6 +743,9 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     answer = {"rotation": 0.0, "scale": scale, "seconds": 0.4,
               "cd": [[-scale / 3600, 0.0], [0.0, scale / 3600]]}
     scope = DEMO_SCOPE
+    if scope is None and sky()["true_view"]:
+        import mount
+        scope = mount.Mount(None, handset=looked_at(), watch=False)
     if scope is None:
         if ra_hint is None:
             return None
@@ -677,7 +761,12 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
             ra, dec = pretendsky.where(image, ra_hint % 360, dec_hint, scale) or (ra_hint % 360, dec_hint)
             found = dict(answer, ra=ra, dec=dec)
         return found
-    import json
+    ra, dec = pointing(scope)
+    return dict(answer, ra=ra, dec=dec)
+
+
+def pointing(scope):
+    """(RA, Dec) in degrees where the pretend tube really points, J2000."""
 
     from astropy import units as u
     from astropy.coordinates import HADec, ICRS, SkyCoord
@@ -699,7 +788,7 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     hour_angle, dec = tilted(hour_angle, targets.wrap(dec_handset) + dec_out, site["latitude"])
     spot = SkyCoord(HADec(ha=hour_angle * u.deg, dec=dec * u.deg,
                           obstime=Time.now(), location=targets.location(site))).transform_to(ICRS())
-    return dict(answer, ra=spot.ra.deg, dec=spot.dec.deg)
+    return float(spot.ra.deg), float(spot.dec.deg)
 
 
 class PretendPhd2:
@@ -857,6 +946,9 @@ def main(argv=None):
     sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
     sk.add_argument("--slack", type=float, nargs=2, metavar=("RA", "DEC"), help="the gears' slack on each axis in degrees, lost at every reversal: 0 0, none")
     sk.add_argument("--lead-out", choices=("on", "off"), help="the motors' lead out of the mount: the counts go on and the tube stays")
+    sk.add_argument("--fault", choices=("clutch", "driver", "none"), help="clutch: RA counts and its motor runs, and the tube stays; driver: both axes "
+                                                                          "count and neither motor runs, until ./ty indimount serve")
+    sk.add_argument("--true-view", choices=("on", "off"), help="pictures, solves, the security camera and its sound follow the tube itself")
     sk.add_argument("--replay", nargs=2, metavar=("TARGET", "FOLDER"), help="play a real night's kept frames back for this target, from the first, in exposures of "
                                                                             "10 s and longer; the folder \"off\": stop")
     sub.add_parser("restart", help="switch the pretend handset off and on: where the tube is becomes its home")
@@ -872,7 +964,9 @@ def main(argv=None):
         return 0
     if args.what == "fields":
         return keep_fields(args.target)
-    changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift", "lead_out") if getattr(args, k)}
+    changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift", "lead_out", "true_view") if getattr(args, k)}
+    if args.fault:
+        changes["fault"] = None if args.fault == "none" else args.fault
     if args.focus is not None:
         changes["focus"] = args.focus
     if args.nova is not None:

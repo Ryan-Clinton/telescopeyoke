@@ -118,7 +118,7 @@ def reolink_still(out):
     import reolink
     out.mkdir(parents=True, exist_ok=True)
     jpg = out / f"{datetime.now().strftime('%Y%m%d-%H%M%S')}.jpg"
-    with reolink.Camera() as cam:
+    with reolink.open_camera() as cam:
         cam.snap(jpg)
         return jpg, cam.zoom_focus(), cam.lights()
 
@@ -139,7 +139,7 @@ def cmd_preset(args):
     import reolink
     held = reolink.Steering(f"gearcam.py preset {args.action}") if args.action in ("save", "goto") \
         else contextlib.nullcontext()
-    with held, reolink.Camera() as cam:
+    with held, reolink.open_camera() as cam:
         if args.action == "save":
             cam.preset_save(args.number, args.name)
         elif args.action == "goto":
@@ -161,7 +161,7 @@ def cmd_aim(args):
     """Timed pans, tilts and zooms of the Reolink in order ("right 0.3 in 0.5"), then a still."""
     import reolink
     steps = list(zip(args.steps[::2], args.steps[1::2]))
-    with reolink.Steering("gearcam.py aim"), reolink.Camera() as cam:
+    with reolink.Steering("gearcam.py aim"), reolink.open_camera() as cam:
         for way, secs in steps:
             cam.move(AIM[way], min(float(secs), 5.0), args.speed)
         time.sleep(4)             # let it refocus before the picture
@@ -214,7 +214,7 @@ def cmd_watch(args):
                 if cam is None or time.monotonic() - login_at > 1800:
                     if cam is not None:
                         cam.logout()
-                    cam, login_at = reolink.Camera().__enter__(), time.monotonic()
+                    cam, login_at = reolink.open_camera().__enter__(), time.monotonic()
                 try:
                     seen = bool(cam._call("GetAiState", {"channel": 0})["value"]["people"]["alarm_state"])
                 except Exception as e:      # a dropped answer: log in again next time round
@@ -264,7 +264,7 @@ def cmd_light(args):
     elif args.action == "unlock":
         reolink.LOCK.unlink(missing_ok=True)
         args.action = "status"
-    with reolink.Camera() as cam:
+    with reolink.open_camera() as cam:
         now = {"status": cam.lights,
                "off": lambda: cam.set_lights(spotlight=False),
                "on": lambda: cam.set_lights(spotlight=True),
@@ -279,7 +279,7 @@ def record_reolink(out, secs, light=False, stream="main"):
     """The camera's film as it sent it, through seccam.py: the one recorder for the security camera."""
     import reolink
     import seccam
-    with reolink.Camera() as cam:
+    with reolink.open_camera() as cam:
         info, lights, zf = cam.info(), cam.lights(), cam.zoom_focus()
         kept = seccam.film(cam, out, secs, light=light, stream=stream, laptop=False)
     if len(kept["files"]) > 1:

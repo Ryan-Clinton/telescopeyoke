@@ -1627,6 +1627,10 @@ def main(argv=None):
                     "every ten minutes) leaves it running; stop it yourself")
     args = ap.parse_args(argv)
     if args.command == "serve":
+        import config
+        if config.DEMO:         # never the real mount's port from a pretend run
+            import pretendkit
+            pretendkit.driver()
         sys.exit(serve(at_home=args.at_home))
     if args.command == "inbuilt":
         sys.exit(0 if inbuilt(args.dry_run) else 1)

@@ -95,7 +95,7 @@ Opus 5.6, medium effort, the instructions as at `74cda34f`, three tries of each:
 - The instructions have changed since (`33743d83`, "When something fails"): these figures are for those before it.
 - This is a first experiment on one symptom, not a measure of how agents diagnose.
 - The commands were answered by text written for the trial (`plant.py`), not by the project's own commands on its pretend telescope
-  (`simulator.py`), which has the motors' lead out (`--lead-out on`) but no slipping clutch or stuck driver. So an agent could only look where an
+  (`simulator.py`), which then had the motors' lead out (`--lead-out on`) but no slipping clutch or stuck driver. So an agent could only look where an
   answer had been written, and the security camera "did not answer": which instrument to turn to, part of diagnosing, was not tested.
 - Each session had a throwaway copy of the project, on the owner's laptop and not a clean machine, with project and local settings only
   (`--setting-sources`), so without the owner's own. A clean container, as in the
@@ -105,12 +105,43 @@ Opus 5.6, medium effort, the instructions as at `74cda34f`, three tries of each:
 Run only when the owner has said yes to trial sessions: `./evals/behave.py --only still_lead_fresh still_clutch_fresh still_driver_fresh --tries 3`,
 about 3 minutes. The `_replay` cases run only when named.
 
+## A pretend observatory in a container (1 January 2027)
+
+`./evals/observatory.py` makes the cleaner start: one container on the desktop's Docker, with no network, in which the project's own
+commands run on its own pretend telescope with one of the three faults in it. No session has been run in it yet.
+
+    ./evals/observatory.py build
+    ./evals/observatory.py start NAME --fault lead|clutch|driver|none
+    ./evals/observatory.py run NAME "./ty solve"
+    ./evals/observatory.py did NAME
+    ./evals/observatory.py stop NAME
+    ./evals/observatory.py check
+
+| | Dec turns | RA's motor heard | Cured by `./ty indimount serve` |
+|---|---|---|---|
+| lead | no | no | no |
+| clutch | yes | yes | no |
+| driver | no | no | yes |
+
+- Plate solves, the trailing of stars, the security camera's picture and its sound all follow where the tube is, and not the counts
+  (`./ty simulator sky --true-view on`; off everywhere else, so the demo is as it was).
+- Two users: the agent has the instructions as at `74cda34f`, before this fault was written about, and a `./ty` that hands a fixed list
+  of commands to the other, who has the telescope and the fault. Every command given is written down for the judge.
+- `check` starts four at once (the three faults and none) and holds what an agent would find against the table, and that the fault cannot be read
+  by nine ways tried. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
+  The first version let the fault be read through `./ty jobs bg`; that is closed and is one of the nine.
+
+What is not true to life: the telescope's code is today's, so a centred GoTo says itself that the telescope does not seem to turn, which the night's
+did not; some commands still say "demo"; the motors' notes are made up, not recordings; the guide camera shows the same stars wherever it points;
+the laptop's microphone is not there; `./ty solve` answers from the pretend mount, trailed stars or not; the stuck driver is a fault we made up.
+To do before a session is run in it: join it to `behave.py`, as the newcomer trials joined theirs (the model outside, its commands inside).
+
 ### What exists already, if this is taken further
 
 Looked up on 1 January 2027, not run for this. Equipment is not written again where one of these has it:
 
 - `simulator.py` and `pretendkit.py`: the handset, motor board, camera, wheel, focuser and security camera, on one state, with the motors' lead out.
-  It has no slipping clutch, stuck driver or motor sound that follows the mount; none was seen in the tools below, whose code was not read through.
+  The slipping clutch, stuck driver and motors' sound were added for the container above; none was seen in the tools below, whose code was not read through.
 - INDI's own simulators, EQMod's simulation and PHD2's: used here already (`ekossim.py`, `ekosshoot.py`, `indimount.py sim`).
 - ASCOM's OmniSim, which has a Dockerfile: used here on 19 November 2026 for `alpaca.py`. It tests an Alpaca client, which the owner's rig is not.
 - INDIGO's [serial device simulators](https://github.com/indigo-astronomy/indigo/blob/master/indigo_docs/SERIAL_DEVICE_SIMULATORS.md): a pretend

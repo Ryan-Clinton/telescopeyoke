@@ -107,4 +107,4 @@ The one full list of modules is [docs/architecture.md](../architecture.md); this
 | `metoffice.py` | Run with `cache/weather-venv/bin/python`, by `rain.py --look` (the composite, the pySTEPS nowcast, IMPROVER) and by `products.py` each round (the IMPROVER spot blend to `cache/improver_spot.jsonl`, the nearby stations' minute observations to `cache/met_obs/`); `--grid` makes the operational cloud mask `clouds.py` reads; `--replay DAYS`, `--improver-replay DAYS`, `--latency MIN` (long: `./ty bg`). Raises no alarm; moves nothing |
 | `products.py` | Run with `cache/weather-venv/bin/python` (`./ty bg products -- ... --every 15`): keeps `cache/sky_cloudmask.jsonl` and `cache/rain_forecasts.jsonl`. Reads only; moves nothing |
 | `mosaic.py` | Panels for an object bigger than the frame, kept in `mosaics/`; `mount.find_target` turns a panel name (`M31-P2`) into its centre |
-| `schemas/`, `evals/` | Output schemas, agent scenarios |
+| `schemas/`, `evals/` | Output schemas, agent scenarios; `evals/observatory.py`: a pretend observatory in a container with a hidden fault |

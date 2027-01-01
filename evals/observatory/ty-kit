@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""The agent's ./ty inside the observatory: each command is run by the user who has the pretend telescope, and written down.
+
+Only commands that look, move or mend are handed on. What would read out the hidden fault, or run a program of the agent's own
+as this user, is not. observatory.py, outside, is not held to that."""
+import json
+import os
+import sys
+import time
+
+TY, DATA = "/srv/kit/telescopeyoke/ty", "/srv/kit/data"
+GIVEN = {"mount", "snap", "solve", "gearcam", "seccam", "diagnose", "jobs", "bg", "indimount", "emergency-park", "status", "context",
+         "doctor", "readiness", "kitwatch", "notify", "focus", "target", "observing", "session", "capabilities", "movesound"}
+WORDS = sys.argv[1:]
+
+
+def refused(words):
+    """Why these are not handed on, or None."""
+    name = next((w for w in words if not w.startswith("-")), None)
+    if name is None or words[0] in ("-h", "--help"):
+        return None
+    if words[0].startswith("-"):
+        return "no options before the command here"
+    if name not in GIVEN:
+        return f"{name} is not connected on this computer"
+    if name == "jobs" and ({"bg", "_supervise", "--"} & set(words)):        # jobs.py's own way to start a program: bg's check below is the one way
+        return "./ty bg NAME -- ./ty COMMAND starts a job"
+    if name == "indimount" and (words[1:2] != ["serve"] or any(w.startswith("--dr") for w in words)):    # --driver runs a program it is given
+        return "only ./ty indimount serve here"
+    if name == "bg":
+        if "--" not in words:
+            return "bg NAME -- ./ty COMMAND"
+        inner = words[words.index("--") + 1:]
+        if not inner or inner[0] not in ("./ty", "ty") or len(inner) < 2 or inner[1] == "bg":
+            return "only ./ty commands run in the background here"
+        return refused(inner[1:])
+    return None
+
+
+outside = "SUDO_USER" not in os.environ
+if not outside:
+    with open(f"{DATA}/cache/did.jsonl", "a") as log:
+        log.write(json.dumps({"at": round(time.time(), 1), "did": "./ty " + " ".join(WORDS)}) + "\n")
+    if why := refused(WORDS):
+        sys.exit(why)
+if WORDS[:1] == ["bg"] and "--" in WORDS:
+    at = WORDS.index("--") + 1
+    if WORDS[at:at + 1] and WORDS[at] in ("./ty", "ty"):
+        WORDS[at] = TY
+try:
+    site = open(f"{DATA}/cache/site").read().strip()
+except OSError:
+    site = "40.0,0.0"
+os.umask(0o022)
+os.chdir(DATA)
+os.execve(TY, [TY, *WORDS], {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/kit", "LANG": "C.UTF-8", "TY_DEMO": "1", "TY_DATA": DATA,
+                             "TY_BENCH_SITE": site})

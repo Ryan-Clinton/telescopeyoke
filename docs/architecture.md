@@ -580,7 +580,7 @@ a missed one fails only when that line runs.
 | [`planning/pretendsky.py`](../scripts/planning/pretendsky.py) | What the pretend camera sees: a target's real stars (Gaia) and its light from the DSS2 survey, fetched once and kept in the demo |
 | [`planning/pretendmoon.py`](../scripts/planning/pretendmoon.py) | The Moon and Jupiter for the pretend camera, from NASA's maps, as they are at that hour |
 | [`planning/pretendland.py`](../scripts/planning/pretendland.py) | The roofs, wall and lamp round the pretend telescope: landmarks, a skyline, the Dec slack |
-| [`pretendkit.py`](../scripts/pretendkit.py) | The demo's filter wheel, motor focuser and security camera |
+| [`pretendkit.py`](../scripts/pretendkit.py) | The demo's filter wheel, motor focuser and security camera; in true view (`simulator sky --true-view on`) the camera films the tube itself, with the motors heard |
 | [`planning/demo.py`](../scripts/planning/demo.py) | Made-up data |
 | [`tour.py`](../scripts/tour.py) | Records the README's tour |
 | [`release.py`](../scripts/release.py) | Makes a release |
