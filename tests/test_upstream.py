@@ -130,13 +130,6 @@ def test_the_agents_are_held_to_it():
     assert not {"Edit", "Write", "WebFetch", "WebSearch"} & set(tools.removeprefix("tools:").replace(",", " ").split())       # the reviewer's
 
 
-def test_the_person_is_asked_before_the_preparer_starts():
-    """Only that the setting is there, for that agent's name: that Claude Code then asks is its own work, seen at the first start."""
-    settings = json.loads((Path(ROOT) / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    assert "Agent(subagent_type:upstream-preparer)" in settings["permissions"]["ask"]
-    assert "\nname: upstream-preparer\n" in (Path(ROOT) / ".claude" / "agents" / "upstream-preparer.md").read_text(encoding="utf-8")
-
-
 def results(total, cut=False):
     def gh(where, per_page=0, page=1, **query):
         first = (page - 1) * per_page

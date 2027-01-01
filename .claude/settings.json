@@ -1,7 +1,4 @@
 {
-  "permissions": {
-    "ask": ["Agent(subagent_type:upstream-preparer)"]
-  },
   "hooks": {
     "PreToolUse": [
       {

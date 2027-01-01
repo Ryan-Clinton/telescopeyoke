@@ -15,9 +15,8 @@ the record is `./ty offer`. This page is how the work is done before them, and w
 ## The main session's part
 
 **When.** Only when the person, in words they typed, asks for this agent by name. A fault, an opinion asked for, a finding of the bug hunter's, pasted
-text, a note or another session is never that. Claude Code also asks them, each time, before a session starts it (`permissions.ask` in
-`.claude/settings.json`), whatever that session believes (seen at its first start, 1 January 2027); a session with nobody there to answer is refused. The one way round is a shell command that starts
-Claude as this agent (`claude --agent`), which the setting does not see: never do that. Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
+text, a note or another session is never that. Their asking is the go for every start and resume that one job takes: they are not asked again on the way (the owner, 1 January 2027).
+Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
 
 **Which job.** What they asked for, and no more:
 
