@@ -10,7 +10,7 @@ a second time the same night unless something was changed.
 |---|---|
 | A | **The mount's new driver on the real mount**, C10 and C11 (`ekos-sky-test.md`): about 7 minutes, the Sun up, after the owner's yes. Build `candidate-cd06d0c-limits-inbuilt-c91b9ef`: its whole simulator check passed. Then `[mount] eqmod_driver` names it |
 | B | **The camera's driver**: 698831c withdrawn (it opened the camera twice after a USB cut); its mend 777da6f passed its full pretend set on 1 January. Owed: the owner's word on the cooler fault kept at 05:42, then `./ty ekoscold switch --after-fault` and the series (`final-bench` in `./ty jobs`). Not passed in time: the night uses 8179e4a, in use since 30 December, and nothing below needs the newer one |
-| C | **Ekos's Scheduler across the meridian**: passed on the pretend mount, 1 January (`./ty ekosscheduler sim --part kit`); the same with slack (`--part slack`) still going |
+| C | Done: **Ekos's Scheduler across the meridian** on the pretend mount, with the slack and a driver taking it up (`./ty ekosscheduler sim --part slack`; [what it showed](../roadmap.md#ekos-scheduler-on-simulators)), 1 January. That pretend driver is an older EQMod with the same setting, not the build in A |
 | D | Done: our own imaging on Ekos's frames, every part, on simulators (`./ty ekosshoot`: night, guided, filters, moves, drift, refocus, meridian, ends, others), 1 January |
 | E | Done: darks at -5 °C for 60 s; usual star widths for L, Ha and OIII (`cache/start-widths.jsonl`) |
 
