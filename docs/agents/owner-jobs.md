@@ -417,8 +417,6 @@ the commands are in that README.
 - The LED and landmark routines refuse until they work in the controller's own counts: the
   LED's focus is about 25,600 counts out from star focus, past the 40,000 bench limit from
   14371; the travel limit is set once a safe range is measured.
-- A failed Ekos run is said `not confirmed back` though it is: KStars 3.8.6 has already ended and put the focuser back, so our
-  abort gets no `aborted` answer in its 30 s (20 December 2026). Safe, as the place is then taken as unknown; read its end properly in daylight.
 - Moves of 5 counts or fewer are refused (INDI 1.9.9's driver never reports them done).
 - `tests/test_camera_session.py` once failed at its start with `AuthenticationError: digest sent was rejected` (20 December 2026) and
   not again: cause not found. `test_nightplan`, `test_observing_efficiency` and `test_askedfor` fail or pass by the order the tests run in, and one

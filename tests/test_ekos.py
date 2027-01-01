@@ -104,6 +104,24 @@ def test_nothing_is_sent_back_until_ekos_says_it_has_let_go(monkeypatch, tmp_pat
         assert went == [] and forgot == [1] and not result["verified"]
 
 
+@pytest.mark.parametrize("after, asked, home", [
+    ((None, [], []), ekos.ABORTED, True),                       # silence, and still ended when asked
+    ((None, [], []), 7, False),                                 # it is at work again, the listener dead
+    ((None, [(2.0, 19900)], []), ekos.ABORTED, False),          # it began again
+    ((None, [], ["Focusing outward by 600 steps..."]), 7, False),
+    ((None, [], ["Focus failed: No stars were found."]), ekos.ABORTED, True),      # its advice, after the "aborted"
+    ((None, [], ["KStars closed"]), None, False),
+    ((ekos.ABORTED, [], []), ekos.ABORTED, True)])
+def test_a_run_ekos_ended_itself_is_not_asked_to_say_so_twice(monkeypatch, tmp_path, after, asked, home):
+    """22:06 and 00:48, 31 December 2026: it had said "aborted", and the place was called unknown."""
+    fake_run(monkeypatch, tmp_path, back=True)
+    endings, went = iter([(ekos.ABORTED, [(-1.0, 9893)], ["Autofocus failed"]), after]), []
+    monkeypatch.setattr(ekos, "follow", lambda *a, **k: next(endings))
+    monkeypatch.setattr(ekos, "prop", lambda name: asked)
+    monkeypatch.setattr(ekos, "indi_go", lambda place: went.append(place) or True)
+    assert ekos.focus(say=lambda s: None)["returned"] is home and went == ([19950] if home else [])
+
+
 def test_a_star_not_measured_is_no_focus(monkeypatch, tmp_path):
     monkeypatch.setattr(ekos, "here", lambda: tmp_path)
     monkeypatch.setattr(ekos, "start", lambda: None)

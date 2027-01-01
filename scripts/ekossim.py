@@ -298,6 +298,15 @@ def focus():
         check("a focus followed to a verified end", result["verified"] and result["state"] == ekos.COMPLETE and kept == [result],
               {key: result.get(key) for key in ("state", "start", "end", "hfr")})
         check("the focuser is where it says", ekos.indi_count() == result["end"], ekos.indi_count())
+
+        faintest = float(sky.get(CAMERA, "SIMULATOR_SETTINGS", "SIM_LIMITINGMAG"))
+        sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=0)
+        start = ekos.indi_count()
+        lost = ekos.focus(timeout=300, say=lambda line: print(f"       {line}", flush=True))
+        sky.set(CAMERA, "SIMULATOR_SETTINGS", SIM_LIMITINGMAG=faintest)
+        check("a focus with no stars: not verified, and the focuser known to be back where it began",
+              not lost["verified"] and lost.get("returned") is True and ekos.indi_count() == start,
+              f"state {lost['state']}, {start} to {ekos.indi_count()}")
         for what, code in (("stop KStars", "ekos.stop()"), ("take pictures", "ekoscapture.EkosCamera()")):
             _, said = other(code)
             check(f"another command cannot {what} meanwhile", "in use by" in said and bool(ekos.ours()), said[-120:])

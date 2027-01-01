@@ -99,6 +99,7 @@ if FLATPAK:
 
 # Ekos::FocusState, the same in KStars 3.6.2 and 3.8 (3.8.6 on the simulators: 1 at the end).
 COMPLETE, FAILED, ABORTED, WAITING = 1, 2, 3, 4
+QUIET_S = 12          # after our abort of a run that had ended: how long a new one is given to show itself
 
 
 def here():
@@ -552,7 +553,12 @@ def focus(timeout=900, say=print, ready=None):
         # sent only then and with the driver's move state Ok; otherwise nothing
         # more is sent and the position is unknown.
         try:
-            stopped = follow(lambda: focus_call("abort"), 30, say, final=(ABORTED,))[0] == ABORTED
+            # Already "aborted" (KStars 3.8.6 ends a failed run so, its focuser sent back): it does not say it twice, and 30 s on the
+            # place was called unknown (22:06 and 00:48 on the night of 31 December 2026). Then the state it gives when asked, after a
+            # wait with no new measurement. What it says meanwhile proves nothing: its advice on the failure comes after the "aborted".
+            had_ended = state == ABORTED
+            again, seen, _ = follow(lambda: focus_call("abort"), QUIET_S if had_ended else 30, say, final=(ABORTED,))
+            stopped = again == ABORTED or had_ended and again is None and not seen and prop("status") == ABORTED
         except Exception:
             stopped = False
         back = False
