@@ -81,7 +81,10 @@ DDR = 0x2000000        # ALTAIRCAM_FLAG_DDR: one big enough for a whole frame
 # mode the camera enters above a set exposure, and the library's own
 # give-ups when no packet or no frame comes in time (0: off).
 WATCHED = (("low_power", "LOW_POWERCONSUMPTION"), ("low_power_above_ms", "LOW_POWER_EXPOTIME"),
-           ("no_packet_timeout_ms", "NOPACKET_TIMEOUT"), ("no_frame_timeout_ms", "NOFRAME_TIMEOUT"))
+           ("no_packet_timeout_ms", "NOPACKET_TIMEOUT"), ("no_frame_timeout_ms", "NOFRAME_TIMEOUT"),
+           # A cooler that draws nothing (1 January 2027): whether its 12 V is there is not said by any light but the TEC's
+           ("power_mw", "POWER"), ("cooler_on", "TEC"), ("cooler_target_tenths_c", "TECTARGET"), ("cooler_tenths_v", "TEC_VOLTAGE"),
+           ("cooler_most_tenths_v", "TEC_VOLTAGE_MAX"), ("fan", "FAN"))
 
 
 def wait_for(seconds):

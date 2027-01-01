@@ -1544,10 +1544,11 @@ def hold(rig, say, note, begin, up, close, over=lambda: False):
     try:
         note("cooling")
         rig.cool()
-        steady(rig.client, rig.cam, rig.target, rig.note, guard=rig.guard)
+        if rig.cooled:
+            steady(rig.client, rig.cam, rig.target, rig.note, guard=rig.guard)
         begin()
         note("ready")
-        say("ready: Ekos has the camera cold. ./ty shoot takes its frames there with [camera] backend = \"ekos\"")
+        say(f"ready: Ekos has the camera{' cold' if rig.cooled else ', uncooled'}. ./ty shoot takes its frames there with [camera] backend = \"ekos\"")
         said, tried, away = time.monotonic(), 0.0, False
         while not over():
             rig.look()
@@ -1563,8 +1564,8 @@ def hold(rig, say, note, begin, up, close, over=lambda: False):
                         join(rig.client, rig.cam)
                     except (OSError, indi.IndiError) as problem:
                         say(f"  not back yet: {str(problem)[:120]}")
-            elif away or rig.client.get(rig.cam, "CCD_COOLER", "COOLER_ON") == "Off":
-                say("the camera is back: cooled again, its frames warm until it is there")
+            elif away or rig.cooled and rig.client.get(rig.cam, "CCD_COOLER", "COOLER_ON") == "Off":
+                say("the camera is back" + (": cooled again, its frames warm until it is there" if rig.cooled else ""))
                 note("cooling")
                 rig.cool()
                 note("ready")
@@ -1611,6 +1612,7 @@ def night(args):
 
     with activity.job("Camera on Ekos", steps=["cooling", "held cold, Ekos open", "warming"]) as job:
         rig = ekoscold.Rig(ekoscold.REAL, args.target, clocked)
+        rig.cooled = not args.uncooled
         if not watched():
             rig.client.set(rig.cam, "CCD_COOLER", COOLER_OFF="On")
             rig.client.close()
@@ -1657,6 +1659,8 @@ def main():
     ap.add_argument("--gain", type=int, default=800)
     ap.add_argument("--offset", type=int, default=50)
     ap.add_argument("--speed", type=int, default=3, help="readout speed: the 183M's darks are at 3")
+    ap.add_argument("--uncooled", action="store_true",
+                    help="night: the cooler left off and the sensor at whatever it is (a cooler that gives nothing, 1 January 2027)")
     ap.add_argument("--target", type=float, default=TEC_LOWEST)
     ap.add_argument("--wait", type=float, default=5, help="replug: minutes to wait for the lead; handover: with Ekos open")
     ap.add_argument("--settle", type=float, default=0, help="bench: start the cooler half a degree below the sensor and "

@@ -148,6 +148,7 @@ class Kstars:
 
 class Rig:
     """The camera on our INDI server, watched and cooled by us, whoever asks for its frames."""
+    cooled = True       # False: the cooler left off, nothing waited for (indicam.py night --uncooled)
     cards = True        # its frames say their readout speed and set temperature: the Altair driver from 2.14 on
 
     def __init__(self, names, target, say, stop_driver=None, at_once=False):
@@ -182,6 +183,9 @@ class Rig:
             indicam.join(self.client, self.cam)
         self.client.wait_for(self.cam, "CCD_TEMPERATURE", 20)       # they come a moment after the connection
         indicam.first_reading(self.client, self.cam)
+        if not self.cooled:
+            self.client.set(self.cam, "CCD_COOLER", COOLER_OFF="On")
+            return
         self.client.set(self.cam, "CCD_TEMP_RAMP", RAMP_SLOPE=indicam.SLOPE, RAMP_THRESHOLD=0.2)
         began, was = time.monotonic(), indicam.temperature(self.client, self.cam)
         indicam.go(self.client, self.cam, self.target, self.say, self.note, guard=self.guard)
@@ -191,6 +195,9 @@ class Rig:
         self.client.set(self.cam, "CONNECTION", DISCONNECT="On")
 
     def warm(self):
+        if not self.cooled:
+            self.client.set(self.cam, "CCD_COOLER", COOLER_OFF="On")
+            return {"reached": True, "cooler_off": True}
         return indicam.warm(self.client, self.cam, self.start, self.say, ramped=True, guard=self.guard)
 
     def cut_power(self):
