@@ -602,6 +602,14 @@ class AltairCamera:
                 except CameraError:
                     self.close()
                     raise
+            elif self.flags & TEC and not os.environ.get("TY_COOLER_OFF"):
+                # Opened for a look, with nobody to cool it: the camera turns its cooler on by itself as it opens, and a warm
+                # sensor fell 11 °C in a minute during the dark before camera_test.py's cooling (1 January 2027).
+                try:
+                    self._stop_chasing(rest=False)
+                except CameraError:
+                    self.close()
+                    raise
             handle.put_ExpoAGain(self.gain)
             # The library keeps only a pointer to the callback. Holding it on
             # this object keeps it alive for as long as the camera can call it.
@@ -762,7 +770,7 @@ class AltairCamera:
         self.held_since = None
         return True
 
-    def _stop_chasing(self, sleep=time.sleep):
+    def _stop_chasing(self, sleep=time.sleep, rest=True):
         """The cooler off, and seen to draw nothing, where the camera has it on
         by itself and far from the target it holds. After a power cut the 183M
         runs for its own 10 °C from the moment it is opened: 29 December 2026,
@@ -771,9 +779,15 @@ class AltairCamera:
         warmer than the held target can plunge: one handed over cold is left
         on, whatever is held, as the camera goes back to its own 10 °C each
         time it is opened (the same day: rested there, a sensor at -0.4 °C
-        was at 8.9 before the cooler was on again). True for one of those."""
+        was at 8.9 before the cooler was on again). True for one of those.
+        `rest` False: a camera opened for a look waits for nothing; the rest is taken if it is cooled after all."""
         on, held = (getattr(self.lib, f"ALTAIRCAM_OPTION_{name}", None) for name in ("TEC", "TECTARGET"))
-        if on is None or held is None or not self.handle.get_Option(on):
+        if on is None or held is None:
+            return
+        if not self.handle.get_Option(on):
+            if rest and getattr(self, "rest_owed", False):
+                self.rest_owed = False
+                sleep(COOLER_REST_S)
             return
         warmest = self.handle.get_Option(held) / 10 + RAMP_LEAD_C
         now = self.temperature()
@@ -781,7 +795,13 @@ class AltairCamera:
             return True
         self.handle.put_Option(on, 0)
         if not now and (now := self._true_temperature(sleep)) is not None and now <= warmest:
+            if not rest:
+                self.handle.put_Option(on, 1)       # only looked at: left as it was found
             return True                 # cold after all: no rest, on again at once
+        if not rest:
+            self.rest_owed = True
+            print("camera: the cooler was on by itself as the camera opened: turned off", file=sys.stderr, flush=True)
+            return
         sleep(COOLER_REST_S)
         power = self.tec_power()
         if power and power[0]:

@@ -220,6 +220,22 @@ def test_a_cooler_on_by_itself_as_it_opens_is_stopped_first():
         opened(100, 21.0, stops=False)
 
 
+def test_a_camera_opened_for_a_look_has_its_cooler_turned_off_and_rests_only_if_cooled():
+    """It turns itself on for its own 10 °C: a warm sensor fell 11 °C in a minute of a dark (1 January 2027)."""
+    for now, held, sent in ((21.0, 100, [(1, 0)]), (-4.6, -50, [])):        # warm: off; handed over cold: left on
+        cam, rests, options = camera(), [], {1: 1, 2: held}
+        wrote = []
+        for name, number in (("TEC", 1), ("TECTARGET", 2)):
+            setattr(cam.lib, f"ALTAIRCAM_OPTION_{name}", number)
+        cam.handle = type("H", (), {"get_Option": lambda self, o: options[o],
+                                    "put_Option": lambda self, o, v: (options.__setitem__(o, v), wrote.append((o, v)))})()
+        cam.temperature = lambda: now
+        cam._stop_chasing(sleep=rests.append, rest=False)
+        assert wrote == sent and not rests
+        cam._stop_chasing(sleep=rests.append) if sent else None
+        assert rests == ([altair.COOLER_REST_S] if sent else [])
+
+
 def test_the_cooler_stays_off_when_the_target_is_not_taken(monkeypatch, tmp_path):
     monkeypatch.setattr(altair, "OPENING_S", 1.0)
     import pytest
