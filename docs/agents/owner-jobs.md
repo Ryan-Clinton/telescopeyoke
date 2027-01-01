@@ -363,6 +363,10 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
+- **From the night of 31 December 2026** ([the record](../nights/2026-12-31/ekos-imaging.md)), code, daylight: (1) `shoot.py` accepted four pictures far out of
+  focus (FWHM 17, usually 6.6): judge a run's first frames against the usual, and say so; (2) the focuser's INDI server kept a dead connection after the focuser
+  left USB for 6 s, still saying connected: notice it and connect again; (3) a frame marked not guided with full guide coverage and nothing lost (IC 405, 23:53,
+  frame 4): find out why.
 - **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo";
   code, no kit at first). At 22:15 that night the power was knocked off with the tube on NGC 869: the board came back
   reading "at home" and `./ty mount status` believed it, so the queued moves would have gone from the wrong place. It
