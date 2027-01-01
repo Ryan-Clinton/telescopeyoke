@@ -207,6 +207,9 @@ def verdict(counts):
         else:
             said.append(f"{margin['kept']} of {margin['frames']} frames inside the margin kept"
                         + (f", against {100 * c:.0f}% in the clear" if c is not None else ""))
+    for kind, limit in (("floor", "the lowest height set"), ("blocked", "a direction set as blocked")):
+        if (low := counts.get(kind, {"frames": 0}))["frames"]:
+            said.append(f"{low['frames']} frames under {limit}, {low['kept']} of them kept")
     return "; ".join(said) or "every frame clear of every limit"
 
 

@@ -78,7 +78,7 @@ REUSE_S = 60            # a refresh asked for again this soon is a lost answer, 
 HOLD_S = 20             # how long a rig's question for work is held
 AWAY_S = 30             # no word from a rig for this long: it is away
 ANSWER_S = 90           # Cloudflare gives up on an answer at 100 s
-QUEUE = 8               # questions waiting for one rig
+QUEUE = 40              # questions waiting for one rig: Claude asked 26 at once (1 January 2027), most answered in a second or two
 BODY, ANSWER = 64 * 1024, 1024 * 1024
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS rigs (id TEXT PRIMARY KEY, name TEXT NOT NULL, key TEXT UNIQUE NOT NULL, added REAL, seen REAL);

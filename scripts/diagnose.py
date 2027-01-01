@@ -127,7 +127,8 @@ def camera(which, fresh, exposure):
         import cameralock
         held = cameralock.holder()
         alive = held and Path(f"/proc/{held[0]}").exists()
-        kept = list(FRAMES.glob("*.fits")) + list(LASH.glob("frames-*/*.npy"))
+        run = max(FRAMES.glob("*/202*-*"), key=lambda p: p.name, default=None)        # an imaging run's frames are in its own folder
+        kept = list(FRAMES.glob("*.fits")) + list(LASH.glob("frames-*/*.npy")) + (list(run.glob("light-*.fits")) if run else [])
         words = [sys.executable, "snap.py", "--camera-test", "--exposure", str(exposure)]
     else:
         import guider

@@ -1,28 +1,34 @@
-"""The reviewer's sample put in step with itself. Its runs were made by day on the pretend telescope, so they are moved EARLIER hours back, into
-the night: their folders, every time and name in the files that say them, and their frames' headers. Once: .moved says it is done. Each run's files carry the time it was made (copying and renaming gave all of them one time,
+"""The reviewer's sample put in step with itself. Some of its runs were made by day on the pretend telescope: those are moved EARLIER hours back,
+into the night, in their folders, every time and name in the files that say them, and their frames' headers. The runs already in the dark stay as
+they are, or their targets would have been too low. Once: .moved says it is done. Each run's files carry the time it was made (copying and renaming gave all of them one time,
 so that the "last run" was whichever came first), and the two pictures a chat is shown are of the last run. TY_DEMO=1 TY_DATA=FOLDER python3 THIS FOLDER"""
 import os
 import re
 import shutil
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import snap                                     # noqa: E402
 from astropy.io import fits                     # noqa: E402
 
-EARLIER = 5                                     # hours: 09:44 becomes 04:44, and 00:14 19:14 the evening before
+EARLIER = 5                                     # hours: 09:44 becomes 04:44
+BY_DAY = range(6, 17)                           # UTC hours of a late December day, dawn with them
 NAME = re.compile(r"(?<!\d)(202\d{5}-\d{6})(?!\d)")
 ISO = re.compile(r"(?<!\d)(202\d-\d\d-\d\dT\d\d:\d\d:\d\d)")
 EPOCH = re.compile(r"(?<![\d.])(17\d{8})(?=[.,}\]\s]|$)")
 
 
+def moved(when):
+    return when - timedelta(hours=EARLIER) if when.hour in BY_DAY else when
+
+
 def earlier(text):
-    """`text` with every run's name, date and time EARLIER hours back."""
+    """`text` with every run's name, date and time that falls by day EARLIER hours back."""
     for shape, how in ((NAME, "%Y%m%d-%H%M%S"), (ISO, "%Y-%m-%dT%H:%M:%S")):
-        text = shape.sub(lambda m: (datetime.strptime(m[1], how) - timedelta(hours=EARLIER)).strftime(how), text)
-    return EPOCH.sub(lambda m: str(int(m[1]) - EARLIER * 3600), text)
+        text = shape.sub(lambda m: moved(datetime.strptime(m[1], how)).strftime(how), text)
+    return EPOCH.sub(lambda m: str(int(moved(datetime.fromtimestamp(int(m[1]), timezone.utc)).timestamp())), text)
 
 
 def into_the_night(folder):

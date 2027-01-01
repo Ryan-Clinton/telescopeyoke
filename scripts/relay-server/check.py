@@ -56,7 +56,7 @@ NEVER = {"a folder": r"(?<![\w.])/(?:home|var|opt|mnt|root|etc|usr|tmp|run|dev|m
          "an email address": r"[\w.+-]+@[\w-]+\.\w+", "a device's address": r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b|by-id",
          "a key": r"\b(?:api_?key|token|password|secret)\b\W{1,4}[\w-]{12,}", "a program's fault": r"Traceback|File \""}
 # The rest, the sample night being the reviewer's (sample.sh). WORK is one at a time, as each keeps the processor busy.
-RUN, FOUND = "M81/20261231-094448", "M81-20261231-053325-001"
+RUN, FOUND = "M81/20261231-044448", "M81-20261231-003325-001"
 REST = [
     ("check_skyline", {"night": "2026-12-31"}), ("get_camera_cooling", {}), ("review_guiding", {}), ("draw_guiding", {}), ("free_disk_space", {}),
     ("get_observing_requests", {}), ("find_transients", {}), ("find_transits", {}), ("search_star_archive", {"star": "KIC 8462852"}), ("get_new_papers", {}),

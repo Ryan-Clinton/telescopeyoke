@@ -249,10 +249,10 @@ def check_calibration(index=None, gain=None, temp=None):
         text = index if index is not None else (config.DATA / "calibration" / "INDEX.md").read_text(encoding="utf-8")
     except OSError:
         return _ok("calibration", "unknown", "no calibration/INDEX.md: ./ty calibrate index")
-    rows = re.findall(r"^\|\s*([\d.]+) s\s*\|\s*(\d+)\s*\|\s*\d+\s*\|\s*\d+\s*\|\s*(-?[\d.]+)\s*\|", text, re.M)
+    rows = re.findall(r"^\|\s*([\d.]+) s\s*\|\s*(\d+)\s*\|\s*[\d?]+\s*\|\s*[\d?]+\s*\|\s*(-?[\d.]+|\?)\s*\|", text, re.M)    # ?: not recorded
     match = [r for r in rows if gain is None or int(r[1]) == int(gain)]
     if temp is not None:
-        match = [r for r in match if abs(float(r[2]) - float(temp)) < 0.6]
+        match = [r for r in match if r[2] != "?" and abs(float(r[2]) - float(temp)) < 0.6]
     flats = len(re.findall(r"^\|\s*\w+\s*\|.*flat", text, re.M | re.I))
     if not match:
         return _ok("calibration", "NOT", f"no darks at gain {gain}{f' and {temp} °C' if temp is not None else ''}: "

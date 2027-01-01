@@ -193,7 +193,16 @@ def test_an_answer_does_not_direct_the_chat():
     assert publicview.unplaced("It asked at 22.51 h. The person was there.", (1.0, 2.0)) == "It asked at 22.51 h. The person was there."
 
 
+@pytest.mark.parametrize("said, sent", [
+    ("clock: not set tonight: ./ty mount settime", "clock: not set tonight"), ("Set it only after looking: `./ty mount status`.", "Set it only after looking."),
+    ("none running: ./ty kitwatch --out, then the rain watch (schedule.py's guard starts one)", "none running (schedule.py's guard starts one)"),
+    ("take them by day (./ty calibrate dark)", "take them by day")])
+def test_a_command_left_out_leaves_a_whole_sentence(said, sent):
+    assert publicview.clean(said) == sent
+
+
 def test_an_answer_has_no_network_address():
+    assert publicview.clean([{"version": "4.10.0.84"}, {"version": "at 192.168.1.50"}]) == [{"version": "4.10.0.84"}, {"version": "at (address)"}]
     assert publicview.clean("not at 192.168.1.50 nor ec:71:db:aa:bb:cc, at 12:30:05, v7.2.0") == "not at (address) nor (address), at 12:30:05, v7.2.0"
 
 

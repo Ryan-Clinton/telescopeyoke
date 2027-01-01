@@ -39,7 +39,8 @@ def place():
 def clean(value, names=()):
     """An answer without LEFT_OUT, the site's name, this computer's folders and network addresses, or commands to type."""
     if isinstance(value, dict):
-        return {k: clean(v, names) for k, v in value.items() if k not in LEFT_OUT}
+        return {k: v if k == "version" and re.fullmatch(r"[\d.]+", str(v)) else clean(v, names)        # 4.10.0.84 is OpenCV's, not an address
+                for k, v in value.items() if k not in LEFT_OUT}
     if isinstance(value, (list, tuple)):
         return [clean(v, names) for v in value]
     if isinstance(value, str):
@@ -51,7 +52,8 @@ def clean(value, names=()):
             value = re.sub(pattern, instead, value)
         # What the owner has to type to let a chat act stays in; no other command does.
         return re.sub(r"/(?:home|Users)/[^\s/\"']+", "~", re.sub(
-            r"\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule guard --install)[^`.;:)\n]*`?\)?", "", value))
+            # with the colon or comma that led to it, and not into a bracket after it: "not set tonight: ./ty ..." is left as "not set tonight"
+            r"[:,]?\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule guard --install)(?:(?! \()[^`.;:)\n])*`?\)?", "", value))
     return value
 
 
