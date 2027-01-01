@@ -522,6 +522,20 @@ def sim(say=print, driver="indi_eqmod_telescope"):
                                          math.cos(math.radians(got_ra - ra)))))
         step("GoTo through mount.py", off < 0.1, f"{off * 60:.1f}' off after {time.monotonic() - t:.0f} s")
         step("tracking after the GoTo", hand._get("TELESCOPE_TRACK_STATE", "TRACK_ON") == "On")
+        # A GoTo that ends with RA turning back leaves its slack open; mount.py comes at it again from the east (1 January 2027).
+        target = {"id": "west", "ra": (mount.true_sidereal(site) - 15) % 360, "dec": 40.0}
+        place = mount.where(target, site)       # its place today: a target's own is for 2000
+        m.goto((mount.true_sidereal(site) - place[0]) % 360, place[1])
+        seen, rate = [], hand._rate
+        hand._rate = lambda axis, speed: (rate(axis, speed), seen.append((speed, mount.wrap(m.axes()[0]))))[0]
+        began, t = mount.wrap(m.axes()[0]), time.monotonic()
+        aimed = m.from_behind(target, site, 0.0, [0.0, 0.0], True)
+        del hand._rate
+        back, ended = began - min([a for _, a in seen], default=began), mount.wrap(m.axes()[0])
+        off = mount.wrap(mount.true_sidereal(site) - hand.pointing()[0] - mount.where(target, site)[0])
+        step("come at again from the east, RA's slack taken up", aimed[2] and hand.looking_west() and back > mount.RA_SLACK
+             and ended > began - back + mount.RA_SLACK and abs(off) < 0.1,
+             f"RA {back:.2f}° back and {ended - began + back:.2f}° on, {abs(off) * 60:.1f}' off, the same side, {time.monotonic() - t:.0f} s")
         dec_before = hand.pointing()[1]
         hand.write(bytes([80, 2, 17, 36, 7, 0, 0, 0]))     # Dec, fixed rate 7 (1°/s), positive
         client.pump(2)

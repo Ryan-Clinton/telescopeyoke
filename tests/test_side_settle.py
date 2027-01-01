@@ -1,4 +1,5 @@
-"""A GoTo that takes the tube to the other side waits until pictures show RA following the sky (1 January 2027)."""
+"""A GoTo that takes the tube to the other side looks whether RA follows the sky (1 January 2027); one that ends with RA turning back
+comes at it again from the east (test_ra_slack.py has the whole of it on the pretend mount)."""
 import pytest
 
 import mount
@@ -16,9 +17,13 @@ def scope(monkeypatch):
     return one
 
 
-@pytest.mark.parametrize("before, after, waits", [(False, True, 2), (True, True, 0), (False, False, 0), (True, False, 2)])
-def test_it_waits_after_the_swing_and_after_the_correction_and_only_then(monkeypatch, scope, before, after, waits):
-    waited, misses = [], [(0.7, 0.1), (0.0, 0.0)]
+@pytest.mark.parametrize("before, after, axes, looks, again", [
+    (False, True, [80, 272, 272, 273], 1, 1), (True, False, [272, 80, 80, 81], 1, 0),       # a swing to the west turns RA back, one to the east does not
+    (False, False, [60, 62, 62, 61], 0, 1), (False, False, [60, 62, 62, 62.2], 0, 0), (False, False, [60, 60.2, 60.2, 60.4], 0, 1)])
+def test_it_looks_after_a_swing_and_comes_from_the_east_after_a_turn_back(monkeypatch, scope, before, after, axes, looks, again):
+    waited, misses, behind = [], [(0.7, 0.1), (0.0, 0.0)], []
+    monkeypatch.setattr(mount.Mount, "axes", lambda self: (axes.pop(0), 40.0))
+    monkeypatch.setattr(mount.Mount, "from_behind", lambda self, target, site, offset, error, west: behind.append(1) or (west, error, True))
     monkeypatch.setattr(mount.Mount, "until_following", lambda self, target: waited.append(1))
     monkeypatch.setattr(mount.Mount, "west", lambda self: before)
     monkeypatch.setattr(mount.Mount, "clear_of_sun", lambda self, *a: None)
@@ -34,7 +39,7 @@ def test_it_waits_after_the_swing_and_after_the_correction_and_only_then(monkeyp
     monkeypatch.setattr(director, "mark", lambda *a: None)
     plan = {"hour_angle_hours": 0.1, "altitude_deg": 60.0, "side_note": ""}
     assert scope._goto_target("X", {"latitude": 55.0, "longitude": -6.0}, True, (0.0, 0.0), plan, 0.0) == "centred"
-    assert len(waited) == waits
+    assert (len(waited), len(behind)) == (looks, again)
 
 
 def test_it_follows_once_the_pictures_stop_drifting(monkeypatch, scope):

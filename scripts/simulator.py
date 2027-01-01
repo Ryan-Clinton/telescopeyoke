@@ -12,6 +12,7 @@ The demo's pretend sky and camera, as the application's demo panel sets them
     TY_DEMO=1 ./ty simulator sky                       what it is doing
     TY_DEMO=1 ./ty simulator sky --cloud on            cloud over (no stars)
     TY_DEMO=1 ./ty simulator sky --unplugged on        the camera's lead pulled out
+    TY_DEMO=1 ./ty simulator sky --lead-out on         the motors' lead out: counts without movement
     TY_DEMO=1 ./ty simulator sky --focus 0             the focuser turned to best focus
     TY_DEMO=1 ./ty simulator sky --replay M31 FOLDER   a real night's kept frames of M31, played back
 """
@@ -31,6 +32,20 @@ def _hex(degrees):
     return f"{int(round(degrees % 360 / 360 * 2**32)) & 0xFFFFFF00:08X}"
 
 
+def slack_taken(behind, moved, width):
+    """How far the tube is ahead of its motor (degrees) after the motor turns `moved`: nothing while it is pushed forwards, the gears'
+    whole slack while it is pushed back, and between the two the tube stands still. `width` None: the motor's lead is out, and the tube
+    never goes with it."""
+    behind -= moved
+    return behind if width is None else min(max(behind, 0.0), width)
+
+
+def gears():
+    """(RA, Dec) slack in degrees of the pretend mount now; None for one whose motor lead is out."""
+    state = sky()
+    return [None, None] if state["lead_out"] else state["slack"]
+
+
 class SimulatedHandset:
     """Stands in for the serial port: write() a command, read_until() the reply.
 
@@ -45,6 +60,7 @@ class SimulatedHandset:
         self.slew_seconds = slew_seconds
         self.year = year  # 22 imitates a handset left on its version screen
         self.ra_axis, self.dec_axis = 0.0, 90.0
+        self.ahead = [0.0, 0.0]          # the tube past its motors, RA and Dec: the gears' slack (slack_taken)
         self.rates = {16: 0.0, 17: 0.0}  # degrees/second from slew commands
         self.tracking = False
         self.busy_until = 0.0
@@ -59,6 +75,7 @@ class SimulatedHandset:
             try:
                 kept = json.loads(Path(state).read_text(encoding="utf-8"))
                 self.ra_axis, self.dec_axis = kept["axes"]
+                self.ahead = kept.get("ahead", self.ahead)
                 self.rates = {16: kept["rates"][0], 17: kept["rates"][1]}
                 self.tracking, self.updated = kept["tracking"], kept["updated"]
             except (OSError, ValueError, KeyError, TypeError):
@@ -79,7 +96,7 @@ class SimulatedHandset:
         path = Path(self.kept_at)
         path.parent.mkdir(parents=True, exist_ok=True)
         partial = path.with_name(f"{path.name}.{os.getpid()}.part")
-        partial.write_text(json.dumps({"axes": [self.ra_axis, self.dec_axis], "rates": [self.rates[16], self.rates[17]],
+        partial.write_text(json.dumps({"axes": [self.ra_axis, self.dec_axis], "ahead": self.ahead, "rates": [self.rates[16], self.rates[17]],
                                        "tracking": self.tracking, "updated": self.updated}), encoding="utf-8")
         partial.replace(path)
 
@@ -97,9 +114,15 @@ class SimulatedHandset:
     def _advance(self):
         now = self.clock()
         elapsed, self.updated = now - self.updated, now
-        self.ra_axis = (self.ra_axis + self.rates[16] * elapsed
-                        + (SIDEREAL * elapsed if self.tracking else 0)) % 360
-        self.dec_axis += self.rates[17] * elapsed
+        ra, dec = self.rates[16] * elapsed + (SIDEREAL * elapsed if self.tracking else 0), self.rates[17] * elapsed
+        self.ra_axis = (self.ra_axis + ra) % 360
+        self.dec_axis += dec
+        self._geared(ra, dec)
+
+    def _geared(self, ra, dec):
+        """The motors turned this far: what the tube did about it."""
+        if ra or dec:
+            self.ahead = [slack_taken(a, m, w) for a, m, w in zip(self.ahead, (ra, dec), gears())]
 
     def _pointing(self):
         """(RA, Dec) in degrees that the handset believes it is aimed at."""
@@ -111,10 +134,13 @@ class SimulatedHandset:
 
     def _goto(self, ra, dec):
         hour_angle = (self.sidereal() - ra + 180) % 360 - 180
+        was = (self.ra_axis + 180) % 360 - 180, self.dec_axis
         if hour_angle <= 0.5:  # east of the meridian (and a whisker past it)
             self.ra_axis, self.dec_axis = (hour_angle + 90) % 360, dec
         else:                 # west: tube over the pole
             self.ra_axis, self.dec_axis = (hour_angle - 90) % 360, 180 - dec
+        # The way round a real one goes: never through the weight above the tube.
+        self._geared((self.ra_axis + 180) % 360 - 180 - was[0], self.dec_axis - was[1])
         self.busy_until = self.clock() + self.slew_seconds
         self.tracking = True
         self.rates = {16: 0.0, 17: 0.0}
@@ -272,11 +298,12 @@ SKY_LEVEL = 300.0                 # the sky's own light a half-size pixel, in tw
 READ_NOISE, GRAIN = 3.0, 2.0      # counts of noise in the dark, and the square of it a count of light adds
 BEST_FOCUS = 1.5                  # star width in pixels at best focus
 HOME_ERROR = (1.5, -1.0)          # how far a home position set by eye leaves the axes off: RA, Dec (degrees)
+SLACK = (0.35, 0.067)             # the gears' slack, RA and Dec (degrees), lost at every reversal: the owner's EQ3 Pro's (0.3-0.4, 11 December 2026; 240", 13 December)
 POLAR_ERROR = (1.4, 0.8)          # the pretend mount's polar axis: degrees east of north, degrees too high
 SKY = {"focus": 4, "cloud": False, "unplugged": False, "drift": True, "offset": [0.0, 0.0], "frames": 0,
        "cap": False, "panel": False, "dec_tube": None, "nova": None, "target": "demo", "aim": [0.0, 0.0], "aimed_at": 0.0,
        "filter": 1, "filter_there_at": 0.0, "seccam_view": 0, "seccam_light": False, "seccam_ir": "Auto",       # pretendkit.py
-       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR), "replay": {}, "replayed": {}}
+       "polar": list(POLAR_ERROR), "home": list(HOME_ERROR), "slack": list(SLACK), "lead_out": False, "replay": {}, "replayed": {}}
 REPLAY_S = 10.0                   # a frame this long or longer is a picture's, and may be a real night's kept one (replayed)
 DOUGHNUTS = 4.5                   # turns of the knob from focus beyond which a star is a doughnut
 SHADOW = (0.36, 0.07)             # the secondary's shadow and how far off the middle it sits, shares of the ring: slightly out of collimation
@@ -666,7 +693,9 @@ def solve(image, ra_hint=None, dec_hint=None, radius=30, **_):
     ra_out, dec_out = sky()["home"]
     if mount.over_pole(scope.axes()[1]):        # the Dec axis's error, seen from the other side of the pole
         dec_out = -dec_out
-    hour_angle = targets.wrap(targets.true_sidereal(site) + offset - ra_handset) + ra_out
+    ahead = getattr(scope.s, "ahead", None) or [0.0, 0.0]        # the counts are the motors'; the tube may be standing in the slack
+    dec_out += -ahead[1] if mount.over_pole(scope.axes()[1]) else ahead[1]
+    hour_angle = targets.wrap(targets.true_sidereal(site) + offset - ra_handset) + ra_out + ahead[0]
     hour_angle, dec = tilted(hour_angle, targets.wrap(dec_handset) + dec_out, site["latitude"])
     spot = SkyCoord(HADec(ha=hour_angle * u.deg, dec=dec * u.deg,
                           obstime=Time.now(), location=targets.location(site))).transform_to(ICRS())
@@ -826,6 +855,8 @@ def main(argv=None):
     sk.add_argument("--nova", type=float, metavar="MAG", help="a new star of this magnitude in the target's field, for the searches to find; 99 takes it away")
     sk.add_argument("--polar", type=float, nargs=2, metavar=("EAST", "HIGH"), help="the polar axis's error in degrees: 0 0, the bolts turned right")
     sk.add_argument("--home", type=float, nargs=2, metavar=("RA", "DEC"), help="how far out home is on each axis in degrees: 0 0, right")
+    sk.add_argument("--slack", type=float, nargs=2, metavar=("RA", "DEC"), help="the gears' slack on each axis in degrees, lost at every reversal: 0 0, none")
+    sk.add_argument("--lead-out", choices=("on", "off"), help="the motors' lead out of the mount: the counts go on and the tube stays")
     sk.add_argument("--replay", nargs=2, metavar=("TARGET", "FOLDER"), help="play a real night's kept frames back for this target, from the first, in exposures of "
                                                                             "10 s and longer; the folder \"off\": stop")
     sub.add_parser("restart", help="switch the pretend handset off and on: where the tube is becomes its home")
@@ -841,13 +872,15 @@ def main(argv=None):
         return 0
     if args.what == "fields":
         return keep_fields(args.target)
-    changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift") if getattr(args, k)}
+    changes = {k: getattr(args, k) == "on" for k in ("cloud", "unplugged", "drift", "lead_out") if getattr(args, k)}
     if args.focus is not None:
         changes["focus"] = args.focus
     if args.nova is not None:
         changes["nova"] = None if args.nova >= 30 else args.nova
     if args.polar is not None:
         changes["polar"] = args.polar
+    if args.slack is not None:
+        changes["slack"] = args.slack
     if args.home is not None:
         changes["home"] = args.home
     if args.replay:

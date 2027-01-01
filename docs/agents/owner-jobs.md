@@ -367,20 +367,17 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
-- **The recovery after a swing past the meridian, worked out on a pretend mount that has this mount's slack, before any more clear sky goes on it** (1 January 2027, after
-  [four tries](../nights/2026-12-31/ekos-imaging.md); by day, no kit). In order:
-  1. Read what is known already: "RA lost motion" below (0.3 to 0.4° after **each** RA reversal, 11 December), `owner-rig.md`'s Dec gear train, `docs/validation.md`, the four tries' guide logs.
-  2. `simulator.py` has no slack at all: give it RA's (and Dec's) as measured, opened by every reversal, whoever asks for it: GoTo, centring, guiding. List what else of the real mount
-     it lacks: a motor lead out, where the counts go on and the tube stays; a home 2° out.
-  3. Make tries 1, 2 and 4 fail on it as they did on the sky. Until they do, it is not good enough to test with.
-  4. How N.I.N.A., Ekos and EQMod finish a GoTo and settle after a flip (a last approach always in tracking's direction may leave no slack to wait for), then choose.
-  5. `until_following` (`fa70b281`) is one candidate, tested on functions only. The whole sequence passes on the pretend mount, home 2° out included, several times over.
-  6. Then one run on the sky, to confirm it: pictures after a swing, guided and lined up with those before.
-  With it, the same slack taken for a mount that does not turn: `moved.solved` leaves out moves under 0.25°, "lost in the gears' slack", and this mount's is 0.3 to 0.4°. At 04:19 a correction of
-  15.2' (0.254°) after the swing from true home moved Dec by 2.1' and RA by 1.7', was called "does not seem to be turning", and the doubt it left refused all the rest of a chat's plan
-  (`cache/jobs/20270101-041854-step-M106-L-94c6f1`). The cut-off follows the slack measured, its words stop sending a person out, and a lead really out is still caught: try 3's moves are the test.
-  Nor is there a way for a chat to end that doubt when it is a false one: `./ty mount confirm` found the counts right within 0.5° at 04:23 and by design left it standing, as
-  only a person who has seen the tube turn may end it. That rule stays; what raised it wrongly is what changes. A GoTo from parked home gets no wait for RA, as a change of side does.
+- **Pictures after a swing past the meridian: one run on the sky, to confirm what now passes on a pretend mount** (1 January 2027, after
+  [four tries](../nights/2026-12-31/ekos-imaging.md)). *The cause:* RA loses 0.3 to 0.4° in its gears at every reversal, and a swing to the west, or a centring correction back east, ends with RA
+  turning back: the tube then stands still for one to two minutes while RA tracks through it. *The change:* a centred GoTo that ends so backs RA off by 1° and comes at it again from
+  the east (`mount.py`, `from_behind`), as the surveys' places have since 22 November. After a swing it still looks whether RA follows, which takes two pictures when it does. *Shown:* the
+  pretend mount now has the slack (`simulator.SLACK`, or `./ty simulator sky --slack RA DEC`, `--lead-out on`), and without the change it fails as the night did: tries 1, 2 and 4, and the small
+  correction of 04:19 (15.2' then 13.9'; on the mount 15.0' then 13.3'). With it, east to west, west to east, from home and with home 2° out, all centre and follow at once
+  (`tests/test_ra_slack.py`); the real EQMod, in its own simulation, makes the move in 5 s and ends 0.3' off (`./ty indimount sim`). One correction that does not show, smaller than 0.5°, is now
+  tried once more before the mount is called stuck; a motor lead out is still caught. *For the sky:* S12's piece 6, pictures after a swing, guided and lined up with those before.
+  Not done by it: a plain GoTo (no centring), a swing Ekos's own Scheduler makes, and Dec's slack, which centring has got over each time.
+  EQMod has a backlash setting of its own (`USEBACKLASHRA`, off). Read in its source, not tried: it remembers a direction only when told to stop, so after a GoTo that ended by itself going
+  back it would not act as tracking starts, which is the case here.
 - **Left from the night worked by browser chats** ([1 January 2027](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)), code, by day:
   1. `TY_BITS` is missing from the header of frames taken through Ekos: whether INDI hands this camera's 12 bits over as they are or shifted has to be read from its frames first.
   2. Under the stars, as mended by day on 1 January: a chat's pictures guided without being asked for; a move that waits for Ekos to open; the warm-up ending when the camera

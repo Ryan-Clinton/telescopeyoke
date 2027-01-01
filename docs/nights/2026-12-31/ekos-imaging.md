@@ -24,7 +24,7 @@ short, and stayed still to every command, the board counting on. **The cause, fo
 back, M37 by a swing to the west: RA stood still for about 120 s, then followed (0.7 s of RA in 16 s), by plate solves. So the standstill after a swing is there with the lead sound;
 a GoTo then waited 150 s after one.
 *03:10, NGC 2859:* eight of eight kept, swung, waited; the first solve was 45' out in RA and the correction turned RA back into its slack: 69 pixels behind in a minute, stopped. The slack opens at every
-reversal, as was written on 11 December and not allowed for. Further tries wait for [a pretend mount with the slack in it](../../agents/owner-jobs.md). **Owed:** pictures after a swing.
+reversal, as was written on 11 December and not allowed for. Worked out since on [a pretend mount with the slack in it](../../agents/owner-jobs.md), where it passes; the sky is to confirm it. **Owed:** pictures after a swing.
 
 **The focuser on the third try.** It had dropped off USB at 00:14:06 and come back under another name; its INDI server went on holding the dead connection, still saying
 connected. Reconnected at 00:45. Ekos then focused at 4671, where it had been about 5750: why it had moved is not known. HFR 1.70. A run accepts pictures as badly

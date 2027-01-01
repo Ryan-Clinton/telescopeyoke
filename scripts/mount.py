@@ -320,9 +320,11 @@ SETTLE = 10       # seconds to wait after a slew before photographing: the skyli
 SETTLE_LEAST = 0
 # After the tube changes sides RA tracks through its slack before the tube follows: 65, 95 and about 120 s, three of three on 1 January 2027 (the
 # last by plate solves, with every lead sound), the guide star running off at the sky's own rate, and PHD2 never settled.
-# A fixed wait was not enough: the correction that came after it turned RA back into its slack (03:12). So the sky says when it follows, after
-# the swing and after each correction that follows one.
+# The correction after it turned RA back into its slack again (03:12), and at 04:19, with no swing at all, one of 15' moved the tube by 1.7'.
+# So a GoTo that is centred ends with RA turning as the sky does (from_behind), as the surveys' places have since 22 November (SLACK_LEAD):
+# no slack is left to track through. After a swing the sky is still asked whether RA follows, which takes two pictures when it does.
 SIDE_SETTLE = 240       # the longest looked for, seconds
+RA_SLACK = 0.5          # degrees of RA that may be lost in the gears after a reversal: 0.3 to 0.4 measured (11 December 2026)
 SETTLE_MOST = 26
 # Degrees short of a side's first survey place to go first, so that every
 # place is reached moving west, as tracking turns the RA gears. 22 November
@@ -1976,12 +1978,20 @@ class Mount:
         # pointing error measured by earlier plate solves.
         west, error = None, None
         last = None      # the miss before the last correction
-        before, slack = self.west() if solve and self.can_solve else None, False
+        centring = solve and self.can_solve
+        before = self.west() if centring else None
+        in_gear = stuck = False
         for attempt in range(4 if solve else 1):
             hour_angle, dec, _ = where(target, site)
             # Corrected by the side the tube really came over, which is the
             # side any correction found below is kept for.
+            began_at = wrap(self.axes()[0]) if centring else None
             west, error, steady = self.aim(hour_angle, dec, site, offset, error, west)
+            if centring and steady:
+                turned = wrap(self.axes()[0]) - began_at
+                if turned < 0 or (turned < RA_SLACK and not in_gear):
+                    west, error, steady = self.from_behind(target, site, offset, error, west)
+                in_gear = True
             self.tracking(True)
             if not steady:
                 # Its correction was for the other side: a miss measured now
@@ -1990,9 +2000,8 @@ class Mount:
                 return "reached"
             self.apply_drift_correction(site)
             if before is not None and west != before:
-                before, slack = west, True
-                self.say("  the tube has changed sides: waiting until pictures show RA following the sky")
-            if slack:
+                before = west
+                self.say("  the tube has changed sides: looking whether RA follows the sky")
                 self.until_following(target)
             if solve and hasattr(self.s, "centre"):
                 self.say("  N.I.N.A. is centring it by its own plate solving")
@@ -2019,7 +2028,12 @@ class Mount:
             self.say(f"  off by {miss[0] * 60:+.1f}' in hour angle, {miss[1] * 60:+.1f}' in Dec")
             if last is not None:
                 import moved
-                if moved.unchanged(last, miss, f"GoTo {target['id']}"):
+                same = moved.unchanged(last, miss, f"GoTo {target['id']}")
+                # One small correction may be lost in the gears (04:19, 1 January 2027: 15.2', the mount sound); two running are not.
+                small, stuck = same and not stuck and math.hypot(*last) < RA_SLACK, same
+                if small:
+                    self.say("  that correction did not show: the gears' slack, or a mount that does not turn; once more to tell")
+                elif same:
                     self.stop()
                     raise moved.refusal(turned=math.hypot(*last), what=f"A correction of {math.hypot(*last) * 60:.0f}' left the target "
                                         "exactly as far off as before.")
@@ -2031,6 +2045,29 @@ class Mount:
             save_pointing_error(error, west)
         self.say("  still not centred after 4 tries")
         return "reached"
+
+    def from_behind(self, target, site, offset, error, west):
+        """RA backed off by more than its slack and the GoTo made again, so that it ends turning as the sky does and the tube is carried on
+        from there, with nothing to track through. By a turn of the axis, not a GoTo short of it: near the meridian that would
+        change sides. Left as it is where the place a little east is outside the limits."""
+        lead = 2 * RA_SLACK
+        try:
+            check_target(dict(target, ra=(target["ra"] + 1.5 * lead) % 360), site, f"{target['id']}, {lead:g}° short of it")
+        except Refusal:
+            self.say("  RA's slack is left: no room to come at it from the east")
+            return west, error, True
+        self.say("  coming at it again from the east, so RA's slack is taken up")
+        from_, began = wrap(self.axes()[0]), time.monotonic()
+        with self.stopped_if_it_fails():
+            self.rate(RA, NEGATIVE, 7)
+            while wrap(from_ - self.axes()[0]) < lead:
+                self.still_allowed()
+                if time.monotonic() - began > 15:
+                    raise Refusal("SLEW_TIMED_OUT", "RA did not turn back to take up its slack; stopped.")
+                time.sleep(0.1)
+            self.rate(RA, NEGATIVE, 0)
+        hour_angle, dec, _ = where(target, site)
+        return self.aim(hour_angle, dec, site, offset, error, west)
 
     def until_following(self, target):
         """Tracking, until two plate solves a few seconds apart show the tube going with the sky: in RA's slack the motor turns and the
