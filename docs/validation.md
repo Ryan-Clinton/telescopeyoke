@@ -253,6 +253,9 @@ when that was so, still says "Cannot move or change anything"; that this is the 
   It cooled to -5 °C after it the same afternoon. The recovery by itself in a night is still to be shown there.
 - **The emergency park with Ekos holding the camera**, the real mount and camera, indoors, 17:08: called about 11 s into a GoTo, it ended that command by force, had the mount home in 23 s, and the
   camera was warmed by itself from 10.0 to 19.8 °C in 11 minutes, its cooler off. No imaging run was going; Ekos's hold is a process of its own, which a run's end does not touch.
+- **Our own warm-up, on the real 183M, told the night had grown 12 °C colder than it was when cooling began**, 17:24 to 18:19. From -0.7 °C: the cooler drew nothing from 20 °C up, its 10 minutes ended it at 21.8 °C,
+  and that was rightly called finished. From 7.4 °C and told no cooler power: the cooler off, the sensor watched and standing still at 22.7 °C, finished in 11 minutes. Indoors, the colder night only pretended;
+  the early end, when the sensor has stopped rising, was not met. The camera starting its own cooler as it is opened took the sensor from 21.7 to 11.0 °C in the first test; turned off on opening (78e5fac3), from 21.9 to 19.9 °C in the second.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done

@@ -19,6 +19,15 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Does a camera's warm-up know when it is done? 1 January 2027
+
+- **Evidence:** instrument characterisation, indoors.
+- **Question:** on a night grown colder than when cooling began, the sensor never gets back to where it started. Does the warm-up still end, and say rightly that it is finished, with the cooler's power known and not?
+- **Done with:** the cooled Altair 183M on our own program, told it had begun 12 °C warmer than it did (`./ty camera_test --cooler --colder-night 12`, then `--power-unsaid` too).
+- **Result:** yes, both. From -0.7 °C, finished at 21.8 °C after 9 minutes, the cooler drawing nothing. From 7.4 °C with no power told, finished at 22.7 °C after 11, the cooler off and the sensor standing still. The cooler was off at the end of each.
+- **Does not show:** a really cold night, or the early end when a sensor stops rising: the time limit ended the first.
+- **Record:** [validation](validation.md); [the rule](camera-session.md#when-a-warm-up-is-done).
+
 ## Does the emergency park work while Ekos has the cold camera? 1 January 2027
 
 - **Evidence:** instrument characterisation, indoors.

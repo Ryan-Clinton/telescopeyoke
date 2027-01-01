@@ -59,6 +59,8 @@ watched for 10 minutes at most), ended by the sensor standing still, where Ekos 
 "Finished" is about the camera alone: its cooler is off and it can be unplugged. It says nothing of dew on cold kit carried into
 a warm house.
 
+Both ways of finishing were seen on the real 183M on 1 January 2027, indoors, the colder night pretended ([result](results.md#does-a-cameras-warm-up-know-when-it-is-done-1-january-2027)).
+
 ## The exception: INDI and Ekos
 
 For a focus, `ekos.with_camera` hands the camera over cold. KStars's newer driver (2.2.6, `drivers/indi_altaircam_ccd`) is started
