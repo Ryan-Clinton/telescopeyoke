@@ -128,7 +128,7 @@ repository without the owner's word.
 | Step | Session | Next |
 |---|---|---|
 | 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure and C9 passed 30 December, and C12 but for `./ty readiness` looked at while it is held; next a night |
-| 2. The mount's limits | "Ekos Capture migration and camera ownership" | written and passed on simulators, both in INDI's own telescope class ([what it does](../development/offering-to-indi.md#the-mounts-limits)); next C11 on the mount, no stars needed |
+| 2. The mount's limits | "Ekos Capture migration and camera ownership" | written and passed on simulators, both in INDI's own telescope class ([what it does](../development/offering-to-indi.md#the-mounts-limits)); passed on the real mount, 1 January 2027 (C11) |
 | 3. Ekos Capture | the same | written, and passed on simulators ([what it showed](../roadmap.md#ekos-capture-on-simulators)); darks through Ekos passed on the cold camera (C12, 30 December); next S12 in clear gaps |
 | 4. Ekos Scheduler | "Ekos Scheduler migration" | its command for the real kit is written (`./ty ekosscheduler night`, 1 January 2027; [what it showed](../roadmap.md#ekos-scheduler-on-simulators)); next S10, in clear sky, once C11 has passed. Its [lost-device change for KStars](../development/offering-to-kstars.md#where-each-piece-stands) waits for the owner's own try and their word |
 | 5. A whole night on it, then our code for each goes | "Ekos-sky-test" the night; each step's session its own code | waits for 1 to 4 |
@@ -375,7 +375,7 @@ the commands are in that README.
   tried once more before the mount is called stuck; a motor lead out is still caught. *For the sky:* S12's piece 6, pictures after a swing, guided and lined up with those before.
   *Ekos's own slews, and every other program's:* EQMod has a backlash setting, which forgot which way a goto that ended by itself had gone, so it did nothing as tracking went on.
   Build `cd06d0c` remembers it (one line; `~/kstars-dev/eqmod/next/slack`), and `indimount serve` gives it `[mount] ra_slack` (0.35 on this rig): in its simulator it runs through the
-  slack twice with the change and once without (`./ty indimount sim --driver`). Not yet on the real mount: C10 and C11 are done on this build. Without it, PHD2 calibrating in the slack learned
+  slack twice with the change and once without (`./ty indimount sim --driver`). On the real mount since 1 January (C10 and C11 passed on it); the slack itself needs stars. Without it, PHD2 calibrating in the slack learned
   RA the wrong way round on the pretend mount; the calibration in use here is of 18 December and sound. Left as it is: Dec's slack, which centring has got over each time.
 - **The camera's new INDI driver (698831c, 2.10) is withdrawn** (1 January 2027, on the real 183M). After its USB power is cut it keeps the camera that went for a minute beside the one that
   came back, opens it twice and says the cooler is on when told off; found by the service's own cooler watch at 05:42, which shut it. The two starts before it count for nothing.

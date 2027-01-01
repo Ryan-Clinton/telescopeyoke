@@ -19,6 +19,16 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Does the mount refuse unsafe moves by itself? 1 January 2027
+
+- **Evidence:** instrument characterisation, indoors by day.
+- **Question:** asked past our own checks, as Ekos or PHD2 would, does the mount's driver hold the hour-angle and Sun limits on the real mount?
+- **Done with:** the EQ3 Pro, INDI's EQMod with our limits in INDI's own telescope class (build `cd06d0c` on core `c91b9ef`), the limits set to 2 h and 75° for the test.
+- **Result:** yes. GoTos 2.1 h west and east and one 65° from the Sun were refused with nothing moved; 1.8 h west was reached; tracking stopped at the limit; a turn further out was
+  stopped and one back was not. INDI's Inbuilt alignment plugin, mended, turned each axis within 0.01° of what was due. Two stops part way through a slew held, and each park ended on home's own motor counts.
+- **Does not show:** anything on stars: a plate solve through the Inbuilt plugin, or RA's slack taken up under tracking.
+- **Record:** C10, C11 in [the outstanding tests](development/ekos-sky-test.md); [validation](validation.md).
+
 ## Does a fault need a person to say go on? 1 January 2027
 
 - **Evidence:** controlled software validation, and one fault cleared on the real camera.
@@ -26,7 +36,7 @@ yet found anything new.
 - **Done with:** the seven kinds of cooler fault the 183M has kept since 10 November, in their own words, on a pretend camera and clock; a pretend schedule; the owed list as it stood.
 - **Result:** none needed it. Each is put right once by itself, and none while its cooler is not seen to be off; a second needs its cause, a third stays shut. One step of a night that
   will not go no longer ends the night. Work cannot be put down as waiting on a person without what was tried.
-  On the real 183M, at 14:37, the fault kept since 05:42 was cleared by `./ty keeper clear` with nobody asked: its USB power cut for 8 s and given back, nothing drawn, the sensor read and not falling.
+  On the real 183M, at 14:37, the fault kept since 05:42 was cleared by `./ty keeper clear` (the owner had been asked, and said yes, before the rule reached that session): its USB power cut for 8 s and given back, nothing drawn, the sensor read and not falling.
 - **Does not show:** the whole recovery by itself on the real camera, in a night; a fault that comes back there; or that an agent's stated cause is right, which nothing checks.
 - **Record:** `tests/test_cooler_recovery.py`, `test_schedule_retries.py`, `test_owed_to_a_person.py`; [what stays shut](agents/safety.md#when-something-fails).
 

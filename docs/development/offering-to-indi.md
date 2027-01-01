@@ -107,7 +107,7 @@ repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
 - **The change**: the same two calls. Five new tests, all failing without it, four with either call alone; with it all nine pass, and so do the plugin and telescope simulator tests, from the commit's own sources.
 - **For the mount**: `./ty indimount inbuilt`; `sim` runs the same steps on EQMod's simulator. There on 30 December: with the mend every axis within 0.02° of the turn due, without a sync and
   after one; without it the place read jumped from Dec +60.0° to +79.6° with nothing moving, and no GoTo was sent.
-- **Left**: the real mount (C10 of [the outstanding tests](ekos-sky-test.md)), for our own film; INDI does not ask for it. Request 2599, still open, adds tests at the same place.
+- **On the real mount**, 1 January 2027: passed (C10 of [the outstanding tests](ekos-sky-test.md)); INDI does not ask for it. Request 2599, still open, adds tests at the same place.
 
 ## Weather Watcher: how old a reading may be
 

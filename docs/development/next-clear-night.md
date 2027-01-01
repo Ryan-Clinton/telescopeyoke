@@ -8,7 +8,7 @@ a second time the same night unless something was changed.
 
 | | State, 1 January, 06:00 |
 |---|---|
-| A | **The mount's new driver on the real mount**, C10 and C11 (`ekos-sky-test.md`): about 7 minutes, the Sun up, after the owner's yes. Build `candidate-cd06d0c-limits-inbuilt-c91b9ef`: its whole simulator check passed. Then `[mount] eqmod_driver` names it |
+| A | Done, 1 January, 14:33 to 14:50: **the mount's new driver on the real mount**, C10, C11 and C1's checks passed (`ekos-sky-test.md`). `[mount] eqmod_driver` names `candidate-cd06d0c-limits-inbuilt-c91b9ef`; `candidate-6ee08b9` is the way back |
 | B | **The camera's driver**: 698831c withdrawn (it opened the camera twice after a USB cut); its mend 777da6f passed its full pretend set on 1 January. Owed: `./ty keeper clear` (the fault kept at 05:42, once its cooler is seen off; it waits for nobody), then `./ty ekoscold switch` and the series (`final-bench` in `./ty jobs`). Not passed in time: the night uses 8179e4a, in use since 30 December, and nothing below needs the newer one |
 | C | Done: **Ekos's Scheduler across the meridian** on the pretend mount, 1 January, plain and with 0.35° of slack (`./ty ekosscheduler sim --part kit`, `--part slack`). Its driver there was EQMod 1.2 with our one-line change, without our limits: test 4 is the first time the command meets the build in A |
 | D | Done: our own imaging on Ekos's frames, every part, on simulators (`./ty ekosshoot`: night, guided, filters, moves, drift, refocus, meridian, ends, others), 1 January |

@@ -260,8 +260,8 @@ driver reports pass through that class, so one piece of code holds for any mount
 at it in the west; a hand slew further out is stopped, except within 10° of the pole, where polar alignment turns the axis. Within the distance from the Sun, while it is up,
 a GoTo is refused, and one whose path nears it is aborted, as is a hand slew. Tracking near the Sun is only warned of: stopped, a tube west of the Sun would have it drift in. The way
 back is always open, and a park or a search for home is left to end. Both limits are off until set. The code, its tests and what is not shown: [offering to INDI](development/offering-to-indi.md#the-mounts-limits).
-`./ty indimount serve` sets 7.5 h and 40° where the driver has them, reads them back and disconnects if they are not kept; with today's driver it says that only `mount.py` holds them.
-**Not on the mount yet**: `eqmod_driver` in `config.toml` still names the build without them (C11 of [the outstanding tests](development/ekos-sky-test.md)). The lock file and home in doubt are this observatory's own.
+`./ty indimount serve` sets 7.5 h and 40° where the driver has them, reads them back and disconnects if they are not kept; with a driver that lacks them it says that only `mount.py` holds them.
+**On the real mount since 1 January 2027**: both refused and stopped as they should (C11 of [the outstanding tests](development/ekos-sky-test.md)). The lock file and home in doubt are this observatory's own.
 
 EQMod's horizon limits were tried on its simulator (`./ty indimount sim`, 19
 December 2026), asked past `mount.py` as Ekos or PHD2 would: it refused a GoTo

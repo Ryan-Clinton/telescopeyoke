@@ -1000,6 +1000,8 @@ def inbuilt_steps(client, hand, mount, site, step, to, settle):
         client.set(DEVICE, "ALIGNMENT_POINTSET_COMMIT", ALIGNMENT_POINTSET_COMMIT="On")
         choose("Nearest Math Plugin")
         client.set(DEVICE, "ALIGN_METHOD", **{was: "On"})
+        # EQMod keeps the sync in a list of its own as well: left there, home read half a degree off (1 January 2027).
+        client.set(DEVICE, "ALIGNLIST", ALIGNLISTCLEAR="On")
 
 
 def inbuilt_mended(driver):
@@ -1054,7 +1056,7 @@ def inbuilt(dry_run=False, say=print):
         inbuilt_steps(client, hand, mount, site, step, to, settle)
     m.may_move()
     hand.go_home(timeout=180)
-    step("parked at home", hand.parked())
+    step("parked at home, and read as home", hand.parked() and hand.at_home())
     say("PASSED" if all(steps) else "NOT PASSED")
     return all(steps)
 

@@ -417,7 +417,7 @@ def on_host(host, name, palette, say=print, resume=None):
         if library.is_dir():
             target = library.relative_to(config.DATA).parent.as_posix()
             remote.ssh(host, f"mkdir -p {HOST_FOLDER}/site-siril/{target}")
-            remote.rsync([library], data + ("" if target == "." else target + "/"), "--exclude", "*.md")
+            remote.rsync([library], data + ("" if target == "." else target + "/"), "-L", "--exclude", "*.md")     # files, not links: they are on the storage disk
     say(f"{name} {palette}: frames and masters on {host}; making the picture there")
     # -tt: stopping this job hangs the picture up on HOST too.
     done = subprocess.run(["ssh", "-tt", "-o", "BatchMode=yes", host,
