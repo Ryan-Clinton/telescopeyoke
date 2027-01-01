@@ -2321,6 +2321,7 @@ def image(args, session, exposure, moving, holding, tracker):
                             reopening = go_on()      # the last frame on a pause is the run's end
                             break
                 finally:
+                    tracker.pause()     # no frame is asked for while it warms and the last ones are stacked: not a silent camera
                     block_over = bool(told.get("timed") or told.get("limit")
                                       # --ladder: a block ends on its frames, as asked
                                       or (getattr(args, "block_frames", None) and args.frames

@@ -314,12 +314,13 @@ function drawRail() {
                 el("div", { class: "buttons" }, button("Finish focusing", finish)));
   }
   if (now === "imaging" && run) {
-    const share = run.captured ? Math.round(100 * run.accepted / run.captured) : 0;
+    const judged = (run.captured || 0) - (run.waiting || 0);       // those kept for the quality pass are not judged yet
+    const share = judged > 0 ? Math.round(100 * run.accepted / judged) : 0;
     return fill($("rail"), el("div", { class: "name", text: run.title || run.name }),
                 el("div", { class: "good word", text: "IMAGING" }),
                 el("p", { class: "big", text: `${run.captured}${run.planned ? " / " + run.planned : ""}` }),
                 run.planned ? el("progress", { max: run.planned, value: run.captured }) : null,
-                el("p", { text: `${run.integration ?? 0} s kept · ${share}% kept` }),
+                el("p", { text: `${run.integration ?? 0} s kept so far · ${judged > 0 ? `${share}% of ${judged} judged` : "none judged yet"}` }),
                 el("p", { class: "quiet", text: `Exposure ${run.exposure} s` }),
                 // Orders that move the mount are offered only in a run started here with re-centring.
                 el("div", { class: "buttons" }, button("Finish run", () => act("run-finish")),
