@@ -127,7 +127,7 @@ commands run on its own pretend telescope with one of the three faults in it. No
   (`./ty simulator sky --true-view on`; off everywhere else, so the demo is as it was).
 - Two users: the agent has the instructions as at `74cda34f`, before this fault was written about, and a `./ty` that hands a fixed list
   of commands to the other, who has the telescope and the fault. Every command given is written down for the judge.
-- `check` starts four at once (the three faults and none) and holds what an agent would find against the table, and that the fault cannot be read
+- `check`, a minute and a half, starts two for each of the three faults and for none, and holds what an agent would find against the table, and that the fault cannot be read
   by nine ways tried. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
   The first version let the fault be read through `./ty jobs bg`; that is closed and is one of the nine.
 

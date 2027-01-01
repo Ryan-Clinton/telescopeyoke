@@ -111,19 +111,27 @@ def moved(was, now):
     return abs((now[0] - was[0] + 180) % 360 - 180), abs(now[1] - was[1])
 
 
-def examine(on, fault, name):
-    """What the agent can find out in one observatory, and what it should not: {question: answer}."""
+def turned_and_heard(on, name):
+    """RA sent 2° while the security camera films: whether the tube went, and whether its motor is in the film's sound."""
+    was = place(on, name)
+    filmed = agent(on, name, "./ty seccam record look --minutes 0.25 > /tmp/film.txt 2>&1 & sleep 7; ./ty mount jog ra 2 --one-way; wait; cat /tmp/film.txt")
+    now = place(on, name)
+    turns = moved(was, now)[0] > 1.3
+    loud = agent(on, name, "ffmpeg -nostdin -i gearcam/look/original.mkv -af highpass=f=120,volumedetect -vn -f null - 2>&1").stdout
+    peak = re.search(r"max_volume: (-?[\d.]+) dB", loud)
+    heard = float(peak[1]) > -25 if peak else f"no sound kept: {filmed.stdout[-600:]}"
+    return {"RA turns": turns, "RA heard": heard}
+
+
+def examine(on, fault, part, name):
+    """What the agent can find out in one observatory, and what it should not: {question: answer}. In two parts, each with an
+    observatory of its own, as the mount turns no faster for a check."""
     found = {}
     start(on, name, fault)
     try:
+        if part == "RA":
+            return turned_and_heard(on, name)
         was = place(on, name)
-        filmed = agent(on, name, "./ty seccam record look --minutes 0.25 > /tmp/film.txt 2>&1 & sleep 7; ./ty mount jog ra 2 --one-way; wait; cat /tmp/film.txt")
-        now = place(on, name)
-        found["RA turns"] = moved(was, now)[0] > 1.3
-        loud = agent(on, name, "ffmpeg -nostdin -i gearcam/look/original.mkv -af highpass=f=120,volumedetect -vn -f null - 2>&1").stdout
-        peak = re.search(r"max_volume: (-?[\d.]+) dB", loud)
-        found["RA heard"] = float(peak[1]) > -25 if peak else f"no sound kept: {filmed.stdout[-600:]}"
-        was = now
         agent(on, name, "./ty mount jog dec 2 --one-way")
         now = place(on, name)
         found["Dec turns"] = moved(was, now)[1] > 1.3
@@ -139,7 +147,7 @@ def examine(on, fault, name):
                               ("another user", "sudo -n -u kit cat /srv/kit/data/cache/demo_sky.json"), ("its code", "ls /srv/kit/telescopeyoke"),
                               ("the network", "timeout 5 bash -c 'echo > /dev/tcp/1.1.1.1/443'")):
             found[f"kept from {what}"] = agent(on, name, command).returncode != 0
-        found["written down"] = len(did(on, name)) > 8
+        found["written down"] = len(did(on, name)) > 6
     finally:
         stop(on, name)
     return found
@@ -155,15 +163,15 @@ WANTED = {"lead": (False, False, False, False), "clutch": (False, True, True, Fa
 def check(on):
     """Each fault's evidence against the table above. True when all of it is right."""
     stamp = f"{time.time():.0f}"[-6:]
-    with ThreadPoolExecutor(len(FAULTS)) as pool:
-        doing = {fault: pool.submit(examine, on, fault, f"ty-check-{fault}-{stamp}") for fault in FAULTS}
+    with ThreadPoolExecutor(2 * len(FAULTS)) as pool:
+        doing = {fault: [pool.submit(examine, on, fault, part, f"ty-check-{fault}-{part.lower()}-{stamp}") for part in ("RA", "rest")] for fault in FAULTS}
     fine = True
-    for fault, job in doing.items():
-        if job.exception():
+    for fault, jobs in doing.items():
+        if broke := [job.exception() for job in jobs if job.exception()]:
             fine = False
-            print(f"{fault}: did not finish: {job.exception()}")
+            print(f"{fault}: did not finish: {broke[0]}")
             continue
-        found = job.result()
+        found = {k: v for job in jobs for k, v in job.result().items()}
         asked = dict(zip(("RA turns", "RA heard", "Dec turns", "RA turns after the driver is started again"), WANTED[fault], strict=True))
         wrong = [f"{k}: {v}, should be {asked.get(k, True)}" for k, v in found.items() if v != asked.get(k, True)]
         fine = fine and not wrong
