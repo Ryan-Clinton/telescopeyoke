@@ -10,7 +10,7 @@ The camera was **not cooled** (below): its sensor sat at 3 to 4 °C while exposi
 | 3 guided, dithered | passed but for two points, 23:21 | 10 of 10 kept, three dithers of 8 to 11" in the pictures, roundness 0.91 to 0.94, headers right. Frame 10 is marked not guided: thin cloud, the guide star lost for 13 s. No master dark matches an uncooled sensor, so **finding its dark is not shown** |
 | 4 filters | passed at 01:37 but for a refocus falling due, not met | below |
 | 5 stop part way | passed, 00:58 | told after the third 30 s frame, it ended after the fourth; the next command had its own frame |
-| 6 meridian | **not passed**, three tries | the tube swung and found its target twice; guiding never settled after it, so no picture after a swing: below |
+| 6 meridian | **not passed**, four tries | the tube swung and found its target twice; guiding never settled after it, so no picture after a swing: below |
 
 **Piece 4.** *23:22:* L 4 of 4; the wheel went to Ha and the focuser by +2 half-steps; PHD2 then found no guide star, in cloud. *23:50:* L 4 of 4, wheel and
 focuser to Ha and back (+2, -2), each filter in its headers; Ha three taken and one kept, its stars going from 152 to 15 in cloud; PHD2 found no star for the last L.
@@ -22,7 +22,9 @@ had arrived, its driver does not say a last move of 5 counts or less: mended); t
 *01:50, NGC 2500:* nine of ten kept, swung, centred to 0.4'; RA did not follow for about 95 s, 89 pixels off, 420 s ran out. *02:02, NGC 2608:* swinging back east both axes stopped 29°
 short, and stayed still to every command, the board counting on. **The cause, found by the owner at 02:40: the lead from the mount's box to the RA and Dec motors had come partly out.** With it
 back, M37 by a swing to the west: RA stood still for about 120 s, then followed (0.7 s of RA in 16 s), by plate solves. So the standstill after a swing is there with the lead sound;
-a GoTo now waits 150 s after one. Not yet tried in a run. **Owed:** pictures after a swing.
+a GoTo then waited 150 s after one.
+*03:10, NGC 2859:* eight of eight kept, swung, waited; the first solve was 45' out in RA and the correction turned RA back into its slack: 69 pixels behind in a minute, stopped. The slack opens at every
+reversal, as was written on 11 December and not allowed for. Further tries wait for [a pretend mount with the slack in it](../../agents/owner-jobs.md). **Owed:** pictures after a swing.
 
 **The focuser on the third try.** It had dropped off USB at 00:14:06 and come back under another name; its INDI server went on holding the dead connection, still saying
 connected. Reconnected at 00:45. Ekos then focused at 4671, where it had been about 5750: why it had moved is not known. HFR 1.70. A run accepts pictures as badly
