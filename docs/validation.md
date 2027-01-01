@@ -228,6 +228,13 @@ setup as one command, parking from a chat, or a whole night.
 failed, and neither could say where the telescope was, as they were told only that the night had "ended". Each step's end, the telescope's place and the night's own focus
 are given now; asked again at 04:53 in new chats, both said the plan had failed and that the telescope was indoors. ChatGPT's table then missed four of IC 405's frames.
 
+**On the pretend telescope, by day after it** (05:01 to 05:14, one new Claude chat, plain requests): "Point the telescope at something 10 degrees up" was refused and nothing turned;
+it saw for itself that this was the pretend one; ten pictures of M51, 10 of 10 kept, and it stayed to the end and showed the stack, where the night before it had started the job and
+let go; "Park it." was parked as its first act, at home 65 s later, and it checked that. Two faults of ours showed and were mended: the chat link ended instead of starting
+again when its scripts were newer, and the first briefing waited on a search for papers.
+**ChatGPT failed it twice**, in new chats, the second after Refresh tools: it said the connection was read-only and asked the telescope nothing. Its plugin's description, written
+when that was so, still says "Cannot move or change anything"; that this is the cause is not yet tried.
+
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done
 
 IC 405, the real camera (uncooled), wheel, focuser, guider and mount, once: centred and focused on Ekos's frames, ten guided 60 s frames of ten kept with their dithers, and a run

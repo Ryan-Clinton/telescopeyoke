@@ -382,6 +382,8 @@ the commands are in that README.
   1. `TY_BITS` is missing from the header of frames taken through Ekos: whether INDI hands this camera's 12 bits over as they are or shifted has to be read from its frames first.
   2. Under the stars, as mended by day on 1 January: a chat's pictures guided without being asked for; a move that waits for Ekos to open; the warm-up ending when the camera
      gets no warmer; a plan finished with the chat closed.
+  3. ChatGPT calls itself read-only in a new chat: once the owner's plugin description no longer says "Cannot move or change anything", ask it on the pretend telescope for 10 degrees up,
+     ten pictures and "Park it".
 - **From the night of 31 December 2026** ([the record](../nights/2026-12-31/ekos-imaging.md)), code, daylight: (1) `shoot.py` accepted four pictures far out of
   focus (FWHM 17, usually 6.6): judge a run's first frames against the usual, and say so; (2) the focuser's INDI server kept a dead connection after the focuser
   left USB for 6 s, still saying connected: notice it and connect again; (3) a frame marked not guided with full guide coverage and nothing lost (IC 405, 23:53,
