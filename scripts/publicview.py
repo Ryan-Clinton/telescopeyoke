@@ -237,8 +237,8 @@ ACTS = {
     "stop_mount": "Stops the mount now, tracking included. Works whether or not the telescope is armed.",
     # Where N.I.N.A. runs the telescope
     "get_nina": "What N.I.N.A. is doing, where it runs the telescope: its equipment, its sequence step by step and its last picture.",
-    "run_nina_sequence": "Starts the sequence open in N.I.N.A., exactly as its owner made it, and stays with it to its end, when the telescope is parked. Every place it "
-                         "points at is checked against the mount's limits first. Moves the telescope; needs it armed.",
+    "run_nina_sequence": "Starts the sequence open in N.I.N.A., exactly as its owner made it, and stays with it to its end, when the telescope is parked. It starts only "
+                         "if every place it points at is within the mount's limits at some time in the next hours, and a watch holds the mount to them as it runs. Moves the telescope; needs it armed.",
     "get_mount_position": "Where the mount points, and whether it is still, slewing or tracking.",
     "set_mount_clock": "Gives the mount the computer's time and the telescope's place. Nothing moves. Needs the telescope armed.",
     "record_home": "Records that the tube is at its home position now: counterweight down, tube at the pole. Every later move is reckoned from it, so a wrong "

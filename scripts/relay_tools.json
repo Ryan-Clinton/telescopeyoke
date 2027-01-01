@@ -358,7 +358,7 @@
   }
  },
  "run_nina_sequence": {
-  "description": "Starts the sequence open in N.I.N.A., exactly as its owner made it, and stays with it to its end, when the telescope is parked. Every place it points at is checked against the mount's limits first. Moves the telescope; needs it armed.",
+  "description": "Starts the sequence open in N.I.N.A., exactly as its owner made it, and stays with it to its end, when the telescope is parked. It starts only if every place it points at is within the mount's limits at some time in the next hours, and a watch holds the mount to them as it runs. Moves the telescope; needs it armed.",
   "inputSchema": {
    "type": "object",
    "properties": {},
