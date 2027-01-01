@@ -19,6 +19,16 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Can an ordinary browser chat work the real telescope? 1 January 2027
+
+- **Evidence:** real-sky observation, one night.
+- **Question:** can someone work this telescope by typing into ChatGPT or Claude, and does it carry on once the chat is closed?
+- **Done with:** the 150P on the EQ3 Pro through EQMod, the 183M at -5 °C on Ekos, PHD2; the owner's own two chats; a coding agent watching, and mending two tools on the way.
+- **Result:** yes to the first. M106 was centred to about 12", a move was stopped on request, 15 of 15 guided frames were kept, polar was measured, and home was found 3.69 degrees out
+  and set to within 0.01. No to the second: a plan for two targets stopped at its first aim and took no frame.
+- **Does not show:** a night finished with the chat closed, or anyone else's telescope.
+- **Record:** [validation](validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats).
+
 ## Does a night whose program dies go on without anyone? On the pretend telescope, 31 December 2026
 
 - **Evidence:** controlled software validation, on the simulator. No telescope and no sky.

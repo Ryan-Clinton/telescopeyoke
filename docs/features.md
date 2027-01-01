@@ -11,7 +11,7 @@ below says, in italics, how far it has been proven; the evidence is in
 the kit, sets up the evening, runs a night of several targets to the number of good frames you asked for, waits for gaps in the
 cloud, changes the plan, finds a fault, and parks. The night is a schedule on the telescope's computer, so the chat can be
 closed ([Operate your telescope from a chat](chat.md)). *Simulated: whole nights through real browser chats, 31 December
-2026. The same is there for a real telescope, once permitted and armed at its computer; no chat has moved one yet.*
+2026. The same is there for a real telescope, once permitted and armed at its computer; chats worked one step by step on 1 January 2027, and a plan left to run with the chat closed has yet to finish there.*
 
 `./ty characterise` lists what a rig has had measured about itself so far
 (the camera's real exposure, the pointing error on each side, the polar

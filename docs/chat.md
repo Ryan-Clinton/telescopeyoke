@@ -9,9 +9,9 @@ to type in all night and no coding agent.
 **The chat directs; the observatory does the work.** A night, once started, is a schedule on the telescope's own computer.
 Close the chat, or lose the internet, and it carries on and parks.
 
-> **Where it stands, 31 December 2026.** Real Claude and ChatGPT chats have run whole nights this way on a **simulated**
+> **Where it stands, 1 January 2027.** Real Claude and ChatGPT chats have run whole nights this way on a **simulated**
 > telescope. On a **real** one the same chat can ask, and can act once you permit it and arm the telescope at its own computer: ChatGPT has set one
-> up indoors and turned its filter wheel. **No chat has moved a real mount yet.**
+> up indoors and turned its filter wheel. On 1 January 2027 two chats worked the real telescope step by step for an hour; **a plan left to run with the chat closed has not yet finished on it.**
 > [Capability by capability](#what-has-been-shown).
 
 | [![ChatGPT runs a full astrophotography night](films/thumbnail-chatgpt.jpg)](https://youtu.be/MKL0fb5AXSA) | [![Claude hunts a star hidden in a galaxy](films/thumbnail-claude.jpg)](https://youtu.be/dzYduzrytjI) |
@@ -77,17 +77,18 @@ done on real kit is below the table. The dates and figures are in
 
 There are 119 tools. Of the 117 there were on 31 December, all were asked for in a real chat: 114 answered, and 3 were refused for a good reason ([which](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
-**On a real telescope so far**, one chat has acted. On 31 December ChatGPT set the author's kit up indoors on a test computer, from what Ekos there
+**On a real telescope so far.** On 1 January 2027 the author worked the whole telescope under the stars from a ChatGPT and a Claude chat: targets centred, a move
+stopped, guided pictures taken and shown, focus, polar alignment measured and true home set. A plan left to run with the chat closed stopped at its first aim, so
+**do not count on that yet** ([the record](validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)). Before that, on 31 December, ChatGPT set the author's kit up indoors on a test computer, from what Ekos there
 already held: telescope, mono camera, corrector, filters. It turned the real filter wheel through its seven positions, and was refused once its permission
 was taken back ([the record](validation.md#31-december-2026-a-real-telescope-set-up-from-a-browser-chat)). No mount was connected and the main camera stayed shut.
-Otherwise chats have only asked: the sky, the guiding, tonight's plan, the imaging run, the kit, calibration frames and results. A ChatGPT and a Claude chat each asked the author's telescope about
+Otherwise chats have asked: the sky, the guiding, tonight's plan, the imaging run, the kit, calibration frames and results. A ChatGPT and a Claude chat each asked the author's telescope about
 its sky and its last guiding on 30 December, and gave the right figures with their ages
 ([the record](validation.md#30-december-2026-the-telescope-asked-from-outside)).
 
 ### Where it is going
 
-Next: [a chat's first small moves of the real telescope](development/night-from-a-chat.md#the-first-moves-on-a-real-telescope), indoors, with its owner
-watching; then a real night. [A public connector](development/public-directories.md) with the same tools, for Claude's and ChatGPT's directories, is built and not yet open.
+Next: a plan that finishes with the chat closed; then a whole real night. [A public connector](development/public-directories.md) with the same tools, for Claude's and ChatGPT's directories, is built and not yet open.
 
 ## Can I use it now?
 

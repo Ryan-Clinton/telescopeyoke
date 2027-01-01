@@ -2,9 +2,10 @@
 
 [Operate your telescope from a chat](../chat.md) · [The design](night-from-a-chat.md) · [Jobs owed](../agents/owner-jobs.md)
 
-**Not run yet.** Everything here has worked from a real ChatGPT or Claude chat on the simulated telescope
-([what was shown](../validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). No chat has moved the real mount or used the real main
-camera.
+**Run on 1 January 2027, with M106 and M51: everything asked step by step worked in the end; row 6, the plan with the chat closed, failed and is still owed**
+([each row](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)). Run it again once the RA slack job in [jobs owed](../agents/owner-jobs.md) is done, and ask for guiding.
+Before that, all of it had worked from a chat on the simulated telescope
+([what was shown](../validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
 It asks two things: whether a chat can work the telescope, and whether the telescope then gets on with a plan by itself once the chat is closed.
 

@@ -7,7 +7,7 @@ a chat permitted at the telescope's computer, while the telescope is armed there
 with no agent had run whole. That condition was the agents' own, not the owner's or either directory's, and it is gone. What it was
 guarding against was looked at case by case instead: [what stands between a chat and the mount](#what-stands-between-a-chat-and-the-mount).
 
-**Shown so far:** whole nights on the pretend telescope only. No chat has yet moved a real one.
+**Shown so far:** whole nights on the pretend telescope; on the real one, each thing asked step by step, and not yet a plan that finishes with the chat closed ([1 January 2027](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)).
 
 **The aim:** say "tonight's imaging, M33 first, use the clear spells, park when
 finished" to Claude or ChatGPT on a phone, close it, and go to bed, with no

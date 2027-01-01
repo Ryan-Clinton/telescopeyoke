@@ -440,7 +440,7 @@ agent uses the same commands, with the same limits, as a person; none is
 needed to use or change TelescopeYoke. [For programs and AI agents](docs/agents/README.md).
 
 **With an ordinary Claude or ChatGPT chat**, in a browser, no coding agent: [the whole way, in five steps](docs/setup.md#the-whole-way-with-an-ordinary-chat).
-It works the demo's telescope through a whole evening, and has set up a real one indoors and turned its filter wheel; no chat has moved a real mount.
+It works the demo's telescope through a whole evening, and has worked a real one step by step for an hour on 1 January 2027 (pointing, guided pictures, focus, true home); a plan left to run with the chat closed has yet to finish on it.
 It needs a relay on a web server: the one running is the author's, and nobody else can sign up to it yet.
 
 ### Analyse a night you already have

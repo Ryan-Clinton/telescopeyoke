@@ -19,7 +19,8 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
 ## The next clear night
 
 - **One real night run from an ordinary browser chat** (needs the kit outside and a clear night): a chat permitted and the telescope armed here, then its
-  setup, one or two targets already on the night's plan, and the park, all asked for in the chat; a coding agent only watches. No chat has moved the real mount yet. Record it in
+  setup, one or two targets already on the night's plan, and the park, all asked for in the chat; a coding agent only watches. Step by step this worked on 1 January 2027;
+  a plan left to run with the chat closed did not ([each test](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)), and waits for the RA slack job below. Record it in
   `docs/validation.md`. First, in any clear half hour: [the short test, with its prompts](../development/chat-sky-test.md).
 - **IC 405 (the Flaming Star), gain 800, 120 s, guided** (called off for rain, 27 December 2026): in the stacks, SII 26 of 150 min
   and Ha 76 of 150 min (68 of 26 December, 8 of the 16th). OIII at gain 800: none that can be used
@@ -378,6 +379,21 @@ the commands are in that README.
   With it, the same slack taken for a mount that does not turn: `moved.solved` leaves out moves under 0.25°, "lost in the gears' slack", and this mount's is 0.3 to 0.4°. At 04:19 a correction of
   15.2' (0.254°) after the swing from true home moved Dec by 2.1' and RA by 1.7', was called "does not seem to be turning", and the doubt it left refused all the rest of a chat's plan
   (`cache/jobs/20270101-041854-step-M106-L-94c6f1`). The cut-off follows the slack measured, its words stop sending a person out, and a lead really out is still caught: try 3's moves are the test.
+  Nor is there a way for a chat to end that doubt when it is a false one: `./ty mount confirm` found the counts right within 0.5° at 04:23 and by design left it standing, as
+  only a person who has seen the tube turn may end it. That rule stays; what raised it wrongly is what changes. A GoTo from parked home gets no wait for RA, as a change of side does.
+- **Left from the night worked by browser chats** ([1 January 2027](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)), code, by day:
+  1. **Focus's age**: the status a chat reads (`agent.py`, `focus.FOCUS_FILE`) gives the hand aid's old file, so Claude was told focus was 24 days old an hour after it was made. Read the focus log.
+  2. **Guiding by default from a chat**: Claude did not ask for it, and 4 of 5 frames of M51 trailed. Where the rig has a guider, guide unless told not to.
+  3. **How a chat follows a job** (the owner: Claude's way is "not as nice or informative"): `chatlink.HANDS` tells it to say a job has started and read it again when asked. For a job
+     of minutes, stay and report; for a night, start it and let go. Then try both chats again.
+  4. **A chat that steps in on a plan**: ChatGPT paused it before the schedule's own retry, and the chat was then closed. Say in the instructions that a plan retries by itself, and
+     what a paused one needs; consider whether a plan paused and left goes on.
+  5. **Code newer than the chat link**: after an update it runs old code beside new (`module 'host' has no attribute 'WEATHER_PY'`, the sky check). It should see that and start again between calls.
+  6. **After `permit`, the chat's tools**: say there that ChatGPT needs Refresh tools. The plugin's description in the owner's ChatGPT still says "Cannot move or change anything".
+  7. **"Ekos is not open yet"** while the camera settles: a move that wants a picture waits for it, or says how long.
+  8. **What a chat reads before starting a plan**: ChatGPT held back over the whole night's NO-GO and the 50 GB long-night figure, for forty pictures. Give both against the plan asked for.
+  9. `TY_BITS` is missing from the header of frames taken through Ekos.
+  Not tried that night: a target 10° up refused, parking asked for in a chat, and a new chat asked "How did it go?" (the last needs no sky).
 - **From the night of 31 December 2026** ([the record](../nights/2026-12-31/ekos-imaging.md)), code, daylight: (1) `shoot.py` accepted four pictures far out of
   focus (FWHM 17, usually 6.6): judge a run's first frames against the usual, and say so; (2) the focuser's INDI server kept a dead connection after the focuser
   left USB for 6 s, still saying connected: notice it and connect again; (3) a frame marked not guided with full guide coverage and nothing lost (IC 405, 23:53,
