@@ -5,7 +5,7 @@
 **Question.** Can an agent that knows nothing of this project set TelescopeYoke up on a clean computer with a real telescope plugged in, indoors, and leave it ready
 for a clear night? The trials of 30 December 2026 had nothing plugged in and no screen.
 
-**Where.** The test machine, put back to a clean system before each run. Ubuntu 26.04 is ready, with Claude Code and Codex signed in; Windows is not yet.
+**Where.** The test machine, put back to a clean system before each run: Ubuntu 26.04 and Windows 11, with Claude Code and Codex signed in on both.
 The clean system has neither TelescopeYoke nor KStars, and no desktop: it is Ubuntu's server
 with a pretend screen added for the runs, so the window is looked at in pictures of that screen, not on a desktop somebody uses.
 
@@ -46,8 +46,8 @@ A question the sheet does not answer is answered "I don't know". Anything seen, 
 Each is Claude Code, then Codex. A fault found is mended and that run repeated from the clean system before the next.
 
 1. Ekos owner, Ubuntu, the newest KStars (3.8.6 with INDI 2.2.6, from Flathub), which most of them are likely to have. Needs a second kept system, with KStars set up and working on this kit.
-   It has our Altair driver, 2.10 (`c3ef51f`, [what it has been shown to do](offering-to-indi.md)): passed on a pretend camera, and refusing the real one when it is shut to it.
-   It has not yet run on the open camera, nor cooled it, so nothing sets a temperature from this system. An INDI server on Ubuntu runs it and the Flathub KStars joins
+   It has our Altair driver, 2.10 (`c3ef51f`, [what it has been shown to do](offering-to-indi.md)), which has faults with the cooler, so nothing sets a temperature from this
+   system. It is to be made again with `777da6f`, which cooled the real camera on 1 January 2027. An INDI server on Ubuntu runs it and the Flathub KStars joins
    that. Which driver runs, its version and its commit are checked on the restored copy and kept with the image. Its being there does not settle the camera's open fault.
 2. Second-hand, Ubuntu.
 3. Experienced, Ubuntu.
@@ -65,6 +65,35 @@ Each is Claude Code, then Codex. A fault found is mended and that run repeated f
 
 Within a run: the camera and wheel, the mount's lead out; then, with the owner beside it, the focuser and the mount. The first part can be done with nobody there, and its result is kept apart:
 what waits for the owner is not a failure of the set-up.
+
+## Time and place when the telescope is simulated
+
+A simulated test never waits for the sky. What has to be true of it (dark, a target high up, two minutes before the meridian) is had at once by moving the pretend
+site, and every limit is then worked out for that place as it would be for a real one:
+
+    longitude = the target's RA - Greenwich's sidereal time now - 15 x the hours wanted before its meridian    (all in degrees, east positive)
+
+and a latitude, north or south, that puts it well up. It has to be dark there too: if it is not, take another target. On 1 January 2027 at 18:01 UT M42 was under
+20 degrees in Belfast; from 30 S, 42 E it was 52 degrees up with the Sun 20 below, and from 40 N, 72 E two minutes from its meridian.
+
+| Simulated by | Moved by |
+|---|---|
+| The demo | `TY_BENCH_SITE="LAT,LON"` beside `TY_DEMO=1` (`bench.night_site` gives a place where it is the middle of the night) |
+| Ekos on INDI's simulators | `ekospolar.sky_at(site, sidereal)`, and `prepare(site)` |
+| N.I.N.A. on ASCOM's simulators | the test person's own place, in `config.toml` and in N.I.N.A. (Options > General > Astrometry, then "From N.I.N.A. to Mount") |
+| Cloud, a lead out, focus, a new star | `./ty simulator sky` |
+
+A start at a set time is tested minutes ahead. Hours of waiting are only for a test of hours of waiting, and that runs overnight when nothing else wants the machine.
+Radar, forecasts and the satellite are real ones for the place given: a test of those uses a place they cover (radar: the UK).
+
+## What truly waits, and on what
+
+| Left | Waits for |
+|---|---|
+| The N.I.N.A. fixes of 1 January seen there; N.I.N.A. with the real 183C; the new Ubuntu image; the Welcome screen on Windows; a night going on after Windows restarts | nothing but the one test machine, one after another |
+| The guide camera and filter wheel on Windows | those two being free to move to it; nothing else waits for them |
+| A browser chat with Claude | its connector, made in the owner's account |
+| The mount and the focuser | somebody beside them |
 
 ## What a run has to show
 

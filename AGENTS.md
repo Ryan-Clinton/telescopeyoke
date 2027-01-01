@@ -62,7 +62,8 @@ command) is the full demo: a pretend mount, camera and sky from
 `simulator.py`, with the real imaging and centring code and the hand-focus aid
 running on them and every file kept under `demo/`. A guided run in it goes
 through PHD2's own simulator, where PHD2 is installed; `./ty simulator sky
---cloud on`, `--unplugged on` and `--focus N` make the faults, and `--nova 13.5` a new star to find. It has a filter wheel, a
+--cloud on`, `--unplugged on` and `--focus N` make the faults, and `--nova 13.5` a new star to find. `TY_BENCH_SITE="LAT,LON"` beside it moves its site to where it is dark, or a target is
+high up, now: never wait for the sky in a pretend run (`docs/development/set-up-on-real-kit.md`). It has a filter wheel, a
 motor focuser, a security camera, roofs and a lamp to use as landmarks, and the Moon and Jupiter as they are that night;
 autofocus and the bolt guide run as Ekos's own, on INDI's simulators, sealed off. Not in it: the camera's cooler and EQMod
 (`./ty indimount sim`).
