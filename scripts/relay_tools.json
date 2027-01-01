@@ -350,7 +350,7 @@
    "additionalProperties": false
   },
   "annotations": {
-   "title": "Get nina",
+   "title": "Get N.I.N.A.",
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,
@@ -366,7 +366,7 @@
    "additionalProperties": false
   },
   "annotations": {
-   "title": "Run nina sequence",
+   "title": "Run N.I.N.A. sequence",
    "readOnlyHint": false,
    "destructiveHint": true,
    "idempotentHint": false,

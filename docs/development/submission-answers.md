@@ -18,7 +18,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Category | The nearest to science or productivity on the day's list |
 | Sign-in | OAuth 2.1, clients register themselves, PKCE. Scopes `telescope.read` and `telescope.control` |
 | Transport | Streamable HTTP |
-| Reads, writes, or both | Both. 13 tools read for any connected chat; the other 91, reading and writing, need the owner's permission at the telescope |
+| Reads, writes, or both | Both. 13 tools read for any connected chat; the other 93, reading and writing, need the owner's permission at the telescope |
 | Documentation | https://ryanclinton.uk/projects/telescopeyoke/connector/ ([draft](connector-help.md)) |
 | Privacy | https://ryanclinton.uk/projects/telescopeyoke/privacy/ ([draft](relay-privacy.md)) |
 | Terms | https://ryanclinton.uk/projects/telescopeyoke/terms/ ([draft](relay-terms.md)) |
@@ -54,8 +54,8 @@ What each directory's form asks and what goes in it, so that submitting is typin
 > The limits are kept by the telescope's computer, not by the AI: nothing within 40° of the Sun, below 20° or beyond the mount's safe reach, and one
 > thing moving it at a time. To see one, ask it to point at the Sun. Stopping and parking need no arming.
 >
-> A few tools answer that there is nothing yet, or that a program or device is absent: a cooled camera, a motor focuser, and the finishing of a picture by
-> other software are not on the simulated telescope. A move takes from seconds to about two minutes, as a real one does. A night can be ended at any time
+> A few tools answer that there is nothing yet, or that a program or device is absent: a cooled camera, a motor focuser, the finishing of a picture by
+> other software, and N.I.N.A. (another observatory program, which two tools read and run where an owner uses it) are not on the simulated telescope. A move takes from seconds to about two minutes, as a real one does. A night can be ended at any time
 > by asking.
 
 ## The walkthrough film, shot by shot

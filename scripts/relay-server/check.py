@@ -39,6 +39,7 @@ TOGETHER = [
     ("change_setting", {"section": "imaging", "key": "gain", "value": 800}), ("get_readiness", {}), ("get_disk_space", {}), ("get_tasks", {}),
     ("get_skyline", {}), ("list_landmarks", {}), ("get_instrument", {}), ("get_calibration_frames", {}), ("get_field_goals", {}),
     ("get_candidates", {}), ("get_discovery_work", {}), ("get_filter", {}), ("get_observing_record", {}), ("get_night_state", {}),
+    ("get_nina", {}), ("run_nina_sequence", {}),
 ]
 EVENING = [
     ("set_mount_clock", {}), ("get_mount_position", {}), ("nudge_axis", {"axis": "dec", "degrees": 3}), ("go_home", {}),
@@ -154,6 +155,8 @@ def evening(mcp, check):
         if name == "image_target" and "STAR" in str(row[1]) and not fine and "limit" in said and others:       # that one is not up at this hour: the next
             star[:] = others.pop(0)
             return one(row)
+        if name == "run_nina_sequence" and not fine and "no pretend N.I.N.A." in said:      # the pretend telescope is not run by one
+            return name, True, f"rightly refused: {said[:200]}"
         if name == "watch_star" and not fine and "limit" in said:       # the one star it knows is past the mount's reach for some hours of the day
             later.append(name)
             return name, True, f"rightly stopped at the limit; to be asked at another hour: {said[:200]}"

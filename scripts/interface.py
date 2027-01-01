@@ -192,7 +192,7 @@ def run(command, work):
 def hints(name, reads, overwrites=False, again=False, online=False):
     """An MCP tool's title and annotations. Both directories want a title and every hint said outright, and the hints true:
     `overwrites` is something kept that is replaced, or sent and not to be taken back; `online` reaches the public internet."""
-    title = name.replace("_", " ").capitalize()
+    title = name.replace("_", " ").capitalize().replace("nina", "N.I.N.A.")
     return {"title": title, "annotations": {"title": title, "readOnlyHint": reads, "destructiveHint": overwrites,
                                             "idempotentHint": again, "openWorldHint": online}}
 
