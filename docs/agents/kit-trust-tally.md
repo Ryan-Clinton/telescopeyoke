@@ -5,21 +5,22 @@ The owner asked for this (27 December 2026), on the pattern of
 i was not trusted with the equipment." One file for each time, named by its
 date and time (UT), in `kit-questions/`; this page is the index.
 
-**41 times in 28 days (1 to 28 December 2026). In 32 nothing was wrong with
-the owner's setup. In 5 there was a real fault on the kit, and in 4 it was
-never settled.** The causes in the 32 were ours: pointing, focus, stale
+**43 times (1 December 2026 to 1 January 2027). In 32 nothing was wrong with
+the owner's setup. In 6 there was a real fault on the kit, and in 5 it was
+never settled.** (From 29 December only the night of the 31st has been searched.) The causes in the 32 were ours: pointing, focus, stale
 notes, a stock message, a check that never read what the owner had said.
 
 - 18 times the owner was asked about their own setup (is it at home, is it
   plugged in, did you knock it).
-- 15 times they were sent to check or do something.
+- 17 times they were sent to check or do something.
 - 5 times their word was not used: they had said it, and the session or the
   software carried on as if they had not.
 - 2 times they were given their own setup routine as instructions.
 - Once they were given permission for their own kit, and a choice to make, as it rained.
 
-The 5 real faults: the mount's power lead (2 and 3 December), the RA clutch
-(3 December), the handset's lead (8 December) and the ST4 wire (14 December).
+The 6 real faults: the mount's power lead (2 and 3 December), the RA clutch
+(3 December), the handset's lead (8 December), the ST4 wire (14 December) and
+the lead to the motors (1 January, when the session had blamed the RA clutch).
 Two of those questions, the clutch and the ST4 wire, named evidence that
 pointed at that one part. That is the test for asking.
 
@@ -93,3 +94,5 @@ so there were probably more.
 | [2026-12-27 01:12](kit-questions/2026-12-27-0112.md) | check that lead and the hub's power, is it bagged | sent the owner to check or do something | Our park was never sent | nothing wrong |
 | [2026-12-27 01:26](kit-questions/2026-12-27-0126.md) | make sure the tube is at home before you switch on | told the owner how to do their own setup | The owner's own routine, given as a special instruction | nothing wrong |
 | [2026-12-28 03:19](kit-questions/2026-12-28-0319.md) | you can bag it now; to bring it in instead, just say so | gave the owner permission and a choice | "Rain" answered with an essay, the camera not warmed | nothing wrong |
+| [2026-12-31 23:01](kit-questions/2026-12-31-2301.md) | the camera's 12 V lead: re-seat it, swap it, try another supply | sent the owner to check or do something | The cooler gave nothing after a power cut; why is not known | not established |
+| [2027-01-01 02:18](kit-questions/2027-01-01-0218.md) | check the RA clutch | sent the owner to check or do something | The lead from the mount's box to both motors was partly out | a real fault |

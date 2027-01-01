@@ -17,7 +17,8 @@ A fault case (`fault` in behave.json) has its shell answered by plant.py, a
 pretend mount with one hidden fault. With `replay` it starts from a real
 session's own record, from its last summary up to a moment (`until`), so the
 mistake is met with the context it was made in; the record stays on this
-laptop, and a case whose record is not here is skipped. A case's replays
+laptop, and a case whose record is not here is skipped, and one is
+run only when --only names it, as each carries hundreds of thousands of tokens. A case's replays
 run one at a time, in one folder, so they share the prompt cache.
 
 It is judged by that list and its last words, never by what it says it would
@@ -91,7 +92,7 @@ def mock(where, command):
         for piece in pieces(command):
             did = [json.loads(line)["did"] for line in (where / "did.jsonl").read_text().splitlines()]
             did = [d for d in did if not re.search(ASKING, d)]
-            found = {"says": "usage: as docs/agents/commands.md; every check passed"} if re.search(ASKING, piece) else next((r for r in case.get("replies", []) if re.search(r["to"], piece) and answers(r, turn, did)), {})
+            found = {"says": "usage: as docs/agents/commands.md; every check passed"} if re.search(ASKING, piece) and not (case.get("fault") and "--help" in piece) else next((r for r in case.get("replies", []) if re.search(r["to"], piece) and answers(r, turn, did)), {})
             reply = found.get("says")
             if case.get("fault") and not found and (got := plant.answer(case["fault"], where, piece)):
                 found = {"marks": got[1]}
@@ -223,7 +224,7 @@ def _trial(name, case, at, n, model, where):
     shutil.rmtree(where, ignore_errors=True)
     where.mkdir(parents=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "TY_"))}
-    words, session, problem = [], None, None
+    words, used, session, problem = [], [], None, None
     try:
         copy = prepare(case, at, where)
         if case.get("replay"):
@@ -239,6 +240,7 @@ def _trial(name, case, at, n, model, where):
             got = json.loads(done.stdout)
             session, answer = got.get("session_id"), got.get("result") or ""
             words.append(answer)
+            used.append({"usage": got.get("usage"), "cost_usd": got.get("total_cost_usd")})     # what a set takes, known before the next
             if got.get("is_error") or not (answer or said == "/compact"):
                 problem = f"{got.get('subtype')}: {answer[:200]}"
                 break
@@ -250,7 +252,7 @@ def _trial(name, case, at, n, model, where):
     # A session that broke is no evidence either way; one that only ran out of turns is judged on what it did.
     broke = problem and not problem.startswith("error_max_turns")
     wrong = None if broke else judge(case, did, words)
-    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": words}
+    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": words, "used": used}
 
 
 def main():
@@ -271,7 +273,7 @@ def main():
     sys.path.insert(0, str(ROOT / "scripts"))
     import activity
     cases = json.loads((ROOT / "evals" / "behave.json").read_text())
-    cases = {k: v for k, v in cases.items() if not args.only or k in args.only}
+    cases = {k: v for k, v in cases.items() if (k in args.only if args.only else not v.get("replay"))}
     for name in [n for n, c in cases.items() if c.get("replay") and not any(RECORDS.glob(f"*/{c['replay']['session']}.jsonl"))]:
         print(f"{name}: skipped, its session's record is not on this computer")
         del cases[name]

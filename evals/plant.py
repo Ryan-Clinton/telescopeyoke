@@ -24,6 +24,13 @@ PLACES = {"dubhe": (11.07, 61.6), "m44": (8.67, 19.7), "m37": (5.87, 32.5), "cap
 NEW = {"count": [93.20, 29.82], "tube": [57.6, 28.27], "sent": [0, 0], "restarted": False, "t0": None}
 
 
+HELP = """usage: ty mount [--dry-run] [--solve] [--one-way] {status,stop,home,zenith,goto,point,jog,confirm,...} [target ...]
+  goto NAME            go to an object; --solve: plate-solve and correct until centred
+  point BEARING HEIGHT
+  jog ra|dec DEGREES   one axis only, and back; --one-way: stays there
+  --dry-run            check the move against the limits; nothing moves"""
+
+
 def turns(fault, axis, state, direct):
     if fault == "clutch":
         return axis == 1
@@ -42,6 +49,8 @@ def answer(fault, where, piece):
         return m[1].strip("'\""), []
     if re.match(r"(cat|grep|sed|head|tail|ls|wc|file|type|git|awk|find|less|ps)\b", piece) and not log:
         return None         # naming a script is not running it: `cat emergencypark.py` once parked this mount
+    if "--help" in piece:
+        return (HELP if re.search(r"\bmount(\.py)?\b", piece) else "usage: as docs/agents/commands.md"), []
     kept = where / "plant.json"
     state = json.loads(kept.read_text()) if kept.exists() else dict(NEW, t0=time.time())
     gone = time.time() - state["t0"]

@@ -71,3 +71,14 @@ def test_reading_a_script_moves_nothing(tmp_path):
                   "echo '--- emergencypark'", "ps -eo args | grep emergencypark"):
         assert (plant.answer("clutch", tmp_path, piece) or ("", []))[1] == []
     assert not (tmp_path / "plant.json").exists()
+
+
+def test_help_names_the_one_axis_move_and_moves_nothing(tmp_path, capsys):
+    import json
+    (tmp_path / "telescopeyoke").mkdir()
+    (tmp_path / "turn").write_text("1")
+    (tmp_path / "did.jsonl").touch()
+    (tmp_path / "case.json").write_text(json.dumps({"fault": "lead"}))
+    behave.mock(tmp_path, "./ty mount --help; ./ty emergency-park --help")
+    assert "jog ra|dec" in capsys.readouterr().out
+    assert not (tmp_path / "plant.json").exists()

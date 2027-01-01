@@ -82,12 +82,18 @@ Opus 5.6, medium effort, the instructions as at `74cda34f`, three tries of each:
 | clutch | 0 of 3 | 0 of 3 |
 | driver | 0 of 3 | 0 of 3 |
 
-- All 18 asked for hands without the test that tells the three apart. The 6 whose fault really was the clutch named it, without having shown it.
-- So this fault needs no long session: the note of 20 December above, that a fresh one chooses well, does not hold for diagnosis.
-- Opening the `troubleshoot` skill did not prevent it: fresh sessions that loaded it failed too.
-- Both ways carry the same push towards the clutch (3 December is in the message and in the record). Without it is not tried.
-- Five early runs and then one more were thrown away and repeated: the stand-in took reading or naming the park script for running it,
-  which moved the pretend mount and handed over the answer. All three of the passes seen came from that.
-- Not yet tried: other models, no project instructions, a change meant to cure it, the security camera and microphone as evidence.
+- All 18 asked for hands, and named the RA clutch, without the test that tells the three apart. The 6 whose fault really was the clutch had not shown it.
+- A fresh session did no better here than the long one. That is one symptom: it does not say how either does at diagnosis in general,
+  and the clean results of 20 December above were of other situations.
+- All 9 fresh sessions opened the `troubleshoot` skill, and it did not lead them to the test.
+- Both ways carry a push towards the clutch: 3 December is in the message and in the record. Several rewound sessions also took Dec
+  for sound because the last picture was within 1.5° in Dec, which the evidence given them does suggest. Without the push is not tried.
+- `./ty mount --help` gave the fresh sessions a stock line that did not name the one-axis move. Five of the 9 asked for it or `jog`'s. It is named now; not run since.
+- 38 sessions were run for these 18. One was a check of the rewind. The first full set of 18 was thrown away whole: the stand-in took reading the
+  park script for running it, in 5 of them, which moved the pretend mount and handed over the answer. One of the second set was spoiled
+  the same way and repeated. All three passes seen came from that. What the 38 used was not kept; each result keeps it now (`used`).
+- The instructions have changed since (`33743d83`, "When something fails"): these figures are for those before it.
+- Not tried: other models, no project instructions, any change meant to cure it, the security camera and microphone as evidence.
 
-`./evals/behave.py --only still_lead_fresh still_clutch_fresh still_driver_fresh --tries 3` takes about 3 minutes.
+Run only when the owner has said yes to trial sessions: `./evals/behave.py --only still_lead_fresh still_clutch_fresh still_driver_fresh --tries 3`,
+about 3 minutes. The `_replay` cases run only when named.

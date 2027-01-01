@@ -41,7 +41,7 @@ the checks point to.
 ## When the software and the kit disagree
 
 The person's physical work is trusted, and on the owner's rig that is settled:
-40 times in December a session doubted it, and in 31 nothing was wrong with
+43 times to 1 January a session doubted it, and in 32 nothing was wrong with
 their setup (`docs/agents/kit-trust-tally.md`). Suspect the software first,
 and put it right without them:
 
