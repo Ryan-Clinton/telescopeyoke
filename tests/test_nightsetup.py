@@ -448,3 +448,17 @@ def test_asked_for_after_five_on_a_long_night_it_has_until_it_gets_light(monkeyp
     assert (6, 0) < (end.hour, end.minute) < (8, 0)
     with pytest.raises(interface.Refusal, match="05:00 has passed"):
         nightsetup.Setup(clock=lambda: half_past_five + 5 * 3600)
+
+
+@pytest.mark.parametrize("demo, said, turned", ((True, None, True), (False, None, False), (True, False, False)))
+def test_the_pretend_telescope_focuses_with_its_own_motor(monkeypatch, demo, said, turned):
+    """On a real rig the motor is there when its person has said so; the pretend one always has it, unless told it is by hand."""
+    monkeypatch.setattr(nightsetup.config, "DEMO", demo)
+    night = Night(ALL, {"focus --auto": [(0, "verified")]})
+    night.motor = said
+    if turned:
+        night.refocus()
+    else:
+        with pytest.raises(nightsetup.Stuck, match="no motor focuser"):
+            night.refocus()
+    assert night.times("focus --auto") == turned

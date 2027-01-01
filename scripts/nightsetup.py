@@ -302,7 +302,7 @@ class Setup:
             self.failed("measuring focus", f"stars were seen at {self.field}, and none could be measured")
 
     def refocus(self):
-        if not self.motor:
+        if not (self.motor or config.DEMO and self.motor is None):      # the pretend telescope's own motor always answers (pretendkit.py)
             raise Stuck(f"the stars at {self.field} are out of focus and no motor focuser is recorded for this rig: ./ty focus")
         self.focused += 1
         if self.focused > 3:
