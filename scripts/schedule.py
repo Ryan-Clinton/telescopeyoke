@@ -1586,7 +1586,9 @@ def wait_for_cooler(say=print, sleep=time.sleep, step=None):
             say(f"{datetime.now():%H:%M} waiting: the camera is shut after a cooler fault and will be cooled again")
         waited = True
         sleep(20)
-    return waited and bool((keeper.ask(("status",), quiet=True) or {}).get("ready"))
+    import indicam
+    return waited and bool((keeper.ask(("status",), quiet=True) or {}).get("ready")
+                           or (indicam.night_now() or {}).get("state") == "ready")
 
 
 def step_refusal(since=None):

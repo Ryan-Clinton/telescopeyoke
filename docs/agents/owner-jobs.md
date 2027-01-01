@@ -646,7 +646,8 @@ and `./ty focus --auto` run in it (job 33).
 
 ### An ordinary chat working the telescope: what is still to be shown (from 31 December 2026)
 
-- **The keeper getting the camera back by itself after its USB is lost**: its retry was called off on 31 December. Waits for the kept cooler fault to be cleared on the owner's word.
+- **The camera put right by itself after a cooler fault, on the real 183M** (the code is of 1 January 2027, tried on INDI's simulators with `./ty ekosshoot --part fault`): the look that
+  finds the cooler off (`altair.seen_off`), then the cooling. Waits for the fault of 1 January 05:42 to be cleared on the owner's word: kept as "other" before the new kinds were, it is not one that clears itself.
 - **On the real telescope**: a chat's first small moves, indoors, about ten minutes, the owner beside it
   ([the steps and what passes](../development/night-from-a-chat.md#the-first-moves-on-a-real-telescope)). Needs the owner there and the mount free. No observing night is given up for it.
 

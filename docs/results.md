@@ -29,6 +29,15 @@ yet found anything new.
 - **Does not show:** a night finished with the chat closed, or anyone else's telescope.
 - **Record:** [validation](validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats).
 
+## Does a night go on by itself after the camera's cooler misbehaves? On simulators, 1 January 2027
+
+- **Evidence:** controlled software validation, on INDI's simulators. No camera and no sky.
+- **Question:** when the cooler runs away at night, is it put right and the imaging gone on with, with nobody there?
+- **Done with:** `./ty ekosshoot --part fault`: the night's hold on Ekos, its guard, and a pretend cooler sent 12 degrees colder than it was told, twice.
+- **Result:** the first was shut off, reset, found off, cooled again and imaged with. The second, inside 12 hours, was left shut and the phone told.
+- **Does not show:** the real camera. Its power cut and the look that finds the cooler off were stand-ins here, and the ten minutes' rest was 20 seconds.
+- **Record:** [validation](validation.md#1-january-2027-what-the-night-of-31-december-left-by-day).
+
 ## Does a night whose program dies go on without anyone? On the pretend telescope, 31 December 2026
 
 - **Evidence:** controlled software validation, on the simulator. No telescope and no sky.

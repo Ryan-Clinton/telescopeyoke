@@ -841,11 +841,14 @@ def _with_camera(say, run):
                                      cwd=ROOT, capture_output=True, text=True,
                                      env={**os.environ, **({"TY_SESSION": str(session)} if session else {})})    # the same session
             for _ in range(60):
-                if keeper.running():
+                if keeper.running() or keeper.recovering():
                     break
                 time.sleep(1)
             result["camera_back"] = keeper.running()
             if result["camera_back"]:
+                break
+            if keeper.recovering():     # a cooler fault in INDI's hands: its start puts that right first, and the night waits for it
+                say("the camera is being brought back after a cooler fault")
                 break
             if again:
                 say("the camera keeper did not start again: " + (started.stdout + started.stderr)[-300:])

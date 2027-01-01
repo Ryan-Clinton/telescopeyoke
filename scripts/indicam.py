@@ -45,7 +45,7 @@ import interface
 import jobs
 import records
 import voice
-from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNREAD, fault_latched, latch_fault
+from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNBIDDEN, UNREAD, fault_latched, latch_fault
 from camera import WHITE
 
 PORT = 7625             # myfp2.py's server
@@ -207,7 +207,7 @@ def uncooled(clock=time.monotonic):
                 raise indi.IndiError(f"cooler {seen[-1][1]}, sensor {seen[0][2]:.1f} to {seen[-1][2]:.1f} °C")
     except (OSError, indi.IndiError) as problem:
         raise interface.Refusal("CAMERA_NOT_CONNECTED", shut(client, cam, f"the cooler did not stay off ({problem})",
-                                                             OTHER)) from None
+                                                             UNBIDDEN)) from None
     finally:
         records.write(CONNECT_FILE, {"at": time.time(), "camera": cam, "seen": seen,
                                      "cooler_at_connect": getattr(client, "cooler_at_connect", None)})
@@ -429,7 +429,7 @@ class Guard:
             if aimed is None and self.client.get(self.cam, "CCD_COOLER", "COOLER_ON") == "On":
                 self.unasked += 1
                 if self.unasked >= 3:
-                    self.refuse("the cooler is on with no target of ours, and does not go off when told", OTHER)
+                    self.refuse("the cooler is on with no target of ours, and does not go off when told", UNBIDDEN)
                 self.client.set(self.cam, "CCD_COOLER", COOLER_OFF="On")
             else:
                 self.unasked = 0
@@ -807,19 +807,28 @@ def ekos_visit(client, cam, say, guard=None, opened=None):
     return out
 
 
+IDLE_PC = 3             # the cooler at this or less: doing nothing
+
+
 def settled_warm(track, drive):
     """Whether the sensor is as warm as it will get: the cooler doing nothing, by the driver's own figure, and no warmer for three minutes.
     On a night colder than when the cooling began the temperature it began at never comes, and the owner stood outside waiting for it
     (1 January 2027)."""
-    if drive is None or drive > 3 or not track:
+    if drive is None or drive > IDLE_PC or not track:
         return False
     ago = [level for at, level in track if at <= track[-1][0] - 180]
     return bool(ago) and track[-1][1] - ago[-1] < 0.3
 
 
+WARM_TO_C = 20.0        # N.I.N.A.'s own figure for warming
+
+
 def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None):
-    """Back to where it started, slowly, then the cooler off: by the driver's
-    ramp only where the cooling showed it holds, else by our own steps."""
+    """Warmed slowly, then the cooler off: by the driver's ramp only where the
+    cooling showed it holds, else by our own steps. Done at `start`, where the
+    sensor began, only if the cooler has nothing left to do there: a hold begun
+    again on a cold camera began cold (1 January 2027), so it goes on towards
+    WARM_TO_C until the cooler idles. `start` alone where no power is said."""
     if client.get(cam, "CONNECTION", "CONNECT") != "On":
         say("the camera is not connected: nothing to warm")
         return None
@@ -832,16 +841,22 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None
         return None
     now = level = temperature(client, cam)
     began, track = clock(), []
-    if now < start - 1:
+    goal = start if power(client, cam) is None else max(start, WARM_TO_C)
+
+    def there(drive):
+        if drive is None and clock() - began > (goal - now) / SLOPE * 60 + 300:
+            drive = 0       # no power said, but the ramp is long done: a sensor standing still below its set point is not being cooled
+        return level >= goal - 1 or level >= start - 1 and (drive is None or drive <= IDLE_PC) or settled_warm(track, drive)
+    if not there(power(client, cam)):
         if ramped:
-            aim(client, cam, start)
+            aim(client, cam, goal)
         said = began
-        while level < start - 1 and clock() - began < 2700 and not settled_warm(track, power(client, cam)):
+        while clock() - began < 2700 and not there(power(client, cam)):
             if clock() - said >= 120:
                 said = clock()
-                say(f"  warming: {level:.1f} °C, to {start:.1f}")
+                say(f"  warming: {level:.1f} °C, to {goal:.1f}")
             if not ramped:
-                aim(client, cam, max(TEC_LOWEST, min(start, now + SLOPE * (clock() - began) / 60 + STEP_C)))
+                aim(client, cam, max(TEC_LOWEST, min(goal, now + SLOPE * (clock() - began) / 60 + STEP_C)))
             client.pump(10)
             if guard:
                 guard()
@@ -853,10 +868,10 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None
     client.pump(2)
     off = client.get(cam, "CCD_COOLER", "COOLER_OFF") == "On"
     minutes = (clock() - began) / 60
-    reached = level >= start - 1 or settled_warm(track, drive)
+    reached = there(drive)
     say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, "
         + ("cooler off" if off else "cooler told to go off, NOT confirmed by the driver")
-        + ("" if reached else f": NOT back to {start:.1f} °C, the cooler went off with it still cold"))
+        + ("" if reached else f": NOT back to {goal:.1f} °C, the cooler went off with it still cold"))
     return {"reached": reached, "cooler_off": off, "from_c": now, "to_c": level, "minutes": round(minutes, 1), "track": track[::6]}
 
 
@@ -1609,6 +1624,39 @@ def hold(rig, say, note, begin, up, close, over=lambda: False):
         note("ended", warmed=bool(done and done["reached"] and done["cooler_off"]))
 
 
+def again_after_fault(run, note, mend, back):
+    """`run`, a night's hold; after a cooler fault that may be put right by itself (keeper.mend: once in 12 hours, the cooler seen
+    to be off first), `back` has INDI's driver there again and it runs once more. Any other ending, and a second fault, is the end."""
+    while True:
+        try:
+            return run()
+        except interface.Refusal:
+            fault = faulted()
+            if not fault:
+                raise
+            note("recovering")
+            try:
+                mended = mend(fault)
+                if mended:
+                    back()
+            except BaseException:       # stopped, or no driver: the cooler is off, and the night must not wait on us
+                note("ended", warmed=False)
+                raise
+            if not mended:
+                note("ended", warmed=False)
+                raise
+
+
+def driver_back():
+    """INDI's camera driver on its server, started again where shutting the cooler off stopped it."""
+    from ekos import camera_driver
+    try:
+        listed(10)
+    except interface.Refusal:
+        camera_driver("start")
+        listed()
+
+
 def night(args):
     """The camera for a night on Ekos's frames, in place of keeper.py: cooled by INDI's ramp, Ekos open on it, held until `night-end`,
     a stop of this job, or the night's end; then warmed slowly."""
@@ -1627,7 +1675,8 @@ def night(args):
         ekos.SESSION.release()          # KStars stays; whoever takes frames or focuses has it in turn
         ekos.SESSION = None
 
-    with activity.job("Camera on Ekos", steps=["cooling", "held cold, Ekos open", "warming"]) as job:
+    def hold_it(job):
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))      # the warm-up before a second try ignored it
         rig = ekoscold.Rig(ekoscold.REAL, args.target, clocked)
         rig.cooled = not args.uncooled
         if not watched():
@@ -1644,6 +1693,7 @@ def night(args):
                 job.expect({"cooling": 3600, "warming": 2800}.get(state, 16 * 3600), state)
             if state == "ready":            # what a job queued `--after ekos-night:ready` starts from
                 job.milestone("ready: Ekos has the camera cold", name="ready", wake=False)
+                keeper.recovery_is("ready")
             now = time.time()
             if state or now - kept.get("at", 0) >= 10:
                 kept.update(at=now, sensor_c=rig.sensor() if state != "ended" else kept.get("sensor_c"), **more)
@@ -1654,6 +1704,15 @@ def night(args):
         except SystemExit:
             if not kept.get("warmed"):      # told to end and warmed is how a good night ends, not a failure
                 raise
+
+    def between(state, **more):
+        """Said while no camera is held: a fault being put right, or the end of that."""
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+        kept.update(state=state, at=time.time(), **more)
+        records.write(NIGHT_FILE, kept)
+
+    with activity.job("Camera on Ekos", steps=["cooling", "held cold, Ekos open", "warming"]) as job:
+        again_after_fault(lambda: hold_it(job), between, lambda fault: keeper.mend(fault, clocked), driver_back)
 
 
 def look():

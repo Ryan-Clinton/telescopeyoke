@@ -72,6 +72,7 @@ STUCK_S = 180          # at full power this long with the sensor no colder: it c
 NO_POWER_S = 120.0     # the cooler at 0 % this long while the sensor is well above its set point: no 12 V
 NO_POWER_ABOVE_C = 2.0
 WARM_STEP_C, WARM_EVERY_S, WARM_STEPS_MOST = 3.0, 60.0, 15   # the warm-up at the end of a run
+WARM_STILL_C, WARM_STILL_LOOKS = 0.3, 2      # the cooler drawing nothing and the sensor up by less than this, so many steps running: done
 WARM_MOST_S = 600      # the longest the warm-up takes, however it ends: then the cooler goes off regardless
 AMBIENT_FILE = "cache/sensor_ambient.json"   # under config.DATA: the sensor's temperature before cooling
 COLD_MEMORY_S = 1800   # a camera closed cold this recently reads cold as it opens: the kept figure is used
@@ -279,15 +280,18 @@ FAULT_REST_S = 600     # closed this long after a cooler fault before it may be 
 
 
 NO_POWER, RUNAWAY, CHANGED, UNREAD, OTHER = "no_power", "runaway", "changed", "unread", "other"   # a fault's kind
+UNBIDDEN = "unbidden"      # a cooler a driver says is on though nobody asked, and will not turn off
 
 
 OPENING_S, OPENING_EVERY_S = 10.0, 0.5     # how long a camera just opened is given to say its real temperature
 
-# The kinds the keeper tries once to recover from by itself (keeper.recover):
-# named ones only, never OTHER, which may be a cooler that will not go off.
-# A runaway is not one until the same procedure has been seen to clear one:
-# 19 November 2026 a USB power cut did, but the 12 V had been out too.
-SELF_RECOVERS = (NO_POWER, CHANGED, UNREAD)
+# The kinds tried once by themselves (keeper.mend), each only after seen_off()
+# has found the cooler off: a fault nobody is awake for is not a night lost
+# (the owner, 1 January 2027). A runaway since then too: its cause is known,
+# the next start lets the kept power go first (_let_power_go), and one was
+# cleared this way with no hands on 20 December 2026. Never OTHER, whose cause
+# nobody has named.
+SELF_RECOVERS = (NO_POWER, CHANGED, UNREAD, RUNAWAY, UNBIDDEN)
 
 
 def latch_fault(reason, clock=time.time, kind=OTHER):
@@ -310,6 +314,41 @@ def fault_latched():
     """The cooler fault kept by latch_fault(), or None."""
     import records
     return records.read(config.DATA / FAULT_FILE, empty=None) or None
+
+
+OFF_EVERY_S, OFF_LOOKS, OFF_FALL_C = 2.0, 15, 2.0     # seen_off(): its looks, and the most the sensor may fall in them
+
+
+def seen_off(sleep=time.sleep, opened=None):
+    """Why a closed camera's cooler is NOT known to be off, or None: the camera
+    opened by the maker's own library with the cooler told off, left
+    COOLER_REST_S, then every look has the sensor read, no power drawn, and no
+    fall. What a cooling after a fault waits on, rather than on time or a word."""
+    was = os.environ.get("TY_COOLER_OFF")
+    os.environ["TY_COOLER_OFF"] = "1"
+    try:
+        with (opened or AltairCamera)() as cam:
+            sleep(COOLER_REST_S)
+            looks = []
+            for _ in range(OFF_LOOKS):
+                sleep(OFF_EVERY_S)
+                looks.append((cam.temperature(), cam.tec_power()))
+    except (Exception, Refusal) as problem:     # noqa: BLE001 - a camera that cannot be looked at is not known to be off
+        return f"it could not be looked at ({problem})"
+    finally:
+        if was is None:
+            os.environ.pop("TY_COOLER_OFF", None)
+        else:
+            os.environ["TY_COOLER_OFF"] = was
+    if any(degrees is None for degrees, _ in looks):
+        return "its sensor is not read every time"
+    if any(power is None for _, power in looks):
+        return "its cooler does not say what it draws"
+    if most := max(power[0] for _, power in looks):
+        return f"its cooler draws {most:g} V though told to be off"
+    if (fell := looks[0][0] - min(degrees for degrees, _ in looks)) > OFF_FALL_C:
+        return f"its sensor fell {fell:.1f} °C with the cooler told to be off"
+    return None
 
 
 def clear_fault(clock=time.time):
@@ -1068,7 +1107,9 @@ class AltairCamera:
     def warm_up(self, say=print, sleep=time.sleep, clock=time.monotonic, most=None, cancel=None):
         """At the end of a run: step the cooler's target up WARM_STEP_C every
         WARM_EVERY_S towards the temperature the sensor had before it was
-        cooled, then turn the cooler off, rather than cutting it cold (the
+        cooled, or until the cooler has nothing left to do (a night colder than
+        that never comes back to it; N.I.N.A. ends its warming so too), then
+        turn the cooler off, rather than cutting it cold (the
         camera stops its cooler when it is closed), to spare the sensor the
         shock and the window condensation. Nothing on a camera with no cooler
         or no target, or a sensor already within a step of where it began.
@@ -1088,6 +1129,7 @@ class AltairCamera:
         most = WARM_MOST_S if most is None else most
         began = clock()
         self.warm_finished, self.warm_from, self.warm_level = False, None, None
+        self.warm_idle = False      # the set point above the sensor and the cooler drawing nothing: as warm as the air makes it
         kept_target = self.target
         cancelled = False
 
@@ -1118,6 +1160,7 @@ class AltairCamera:
                 level = max(self.level, degrees)
                 say(f"camera: warming the sensor from {degrees:.1f} °C to {self.ambient:.1f} °C, "
                     f"{WARM_STEP_C:g} °C a minute, before the cooler is turned off")
+                last, still = degrees, 0
                 for _ in range(WARM_STEPS_MOST):
                     if cancel is not None and cancel.is_set():
                         cancelled = True
@@ -1146,6 +1189,15 @@ class AltairCamera:
                     except Exception:
                         now = None
                     self.warm_now, self.warm_level = now, level
+                    power = self.tec_power()
+                    self.warm_idle = (now is not None and power is not None and power[0] <= 0 and level > now)
+                    still = still + 1 if self.warm_idle and last is not None and now - last < WARM_STILL_C else 0
+                    last = now
+                    if still >= WARM_STILL_LOOKS:
+                        self.warm_finished = True
+                        say(f"camera: the cooler draws nothing and the sensor is no warmer at {now:.1f} °C: that is the "
+                            "air tonight, so the cooler goes off now")
+                        break
                     left = max(0.0, (self.ambient - level) / WARM_STEP_C) * WARM_EVERY_S / 60
                     say(f"camera: warming: sensor {'unread' if now is None else f'{now:.1f} °C'}, "
                         f"set {level:.1f} °C of {self.ambient:.1f} °C, about {left:.0f} min left")
@@ -1168,6 +1220,7 @@ class AltairCamera:
                 if option is not None:
                     try:
                         handle.put_Option(option, 0)
+                        off = not handle.get_Option(option)     # read back, not taken as done
                     except Exception:
                         off = False     # closing the camera stops the cooler; the caller says it is not confirmed
                 self.target = None

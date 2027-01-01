@@ -12,6 +12,7 @@
     ./ty ekosshoot --part others        every other command that wants a picture of the sky
     ./ty ekosshoot --part tests         polar alignment, video and the camera's own tests: each works, or is refused in words
     ./ty ekosshoot --part night         the camera held cold as `indicam.py night` holds it, and lost in the middle of a run
+    ./ty ekosshoot --part fault         its cooler runs away in the night: put right once by itself, a second time left shut
 
 Not the demo: shoot.py, mount.py, focus.py, filters.py and phd2.py run with settings of their own (TY_HOME) as an owner's
 would, `backend = "ekos"` among them. INDI's simulators are the mount, camera and focuser, PHD2 guides that mount by that
@@ -42,7 +43,7 @@ import phd2
 MOUNT, CAMERA, FOCUSER = ekospolar.MOUNT, ekospolar.CAMERA, "Focuser Simulator"
 PLAIN = "IC444"                          # beside it, and no cluster
 TARGET, RA = "M35", 92.25               # opposite the Sun in winter, and full of stars
-PARTS = {"guided": -1, "moves": -1, "filters": -1, "refocus": -1, "meridian": -0.05, "ends": -1, "darks": -1, "others": -1, "tests": -1, "night": -1, "drift": -1}   # its hour angle, h
+PARTS = {"guided": -1, "moves": -1, "filters": -1, "refocus": -1, "meridian": -0.05, "ends": -1, "darks": -1, "others": -1, "tests": -1, "night": -1, "drift": -1, "fault": -1}   # its hour angle, h
 BEST = 36700                            # the pretend focuser's sharpest
 OFFSET = 40                             # half-steps from L's focus to Ha's
 SCALE = -3.125                          # the focuser's counts in a half-step, as on the owner's rig
@@ -511,7 +512,98 @@ def night(rig):
              and all(abs(h["CCD-TEMP"] - camera.target) <= 0.5 for _, h in got[1][3]))
 
 
-RUNS = {"guided": guided, "moves": moves, "filters": filters_in_turn, "refocus": refocus, "meridian": meridian, "ends": ends, "darks": darks, "others": others, "tests": tests, "night": night, "drift": drift}
+def fault(rig):
+    """The cooler runs away in the middle of a night with nobody there: the guard shuts it off, the night puts it right once by
+    itself (keeper.mend, with the pretend camera's own power cut and look), cools it again and the frames go on. A second is left shut."""
+    import altair
+    import ekoscold
+    import indicam
+    import keeper
+    from interface import Refusal
+    altair.FAULT_FILE, keeper.RECOVERY = str(rig.home / "cooler-fault.json"), rig.home / "cooler-recovery.json"
+    for left in (Path(altair.FAULT_FILE), keeper.RECOVERY):
+        left.unlink(missing_ok=True)
+    altair.FAULT_REST_S, indicam.PORT, indicam.STEADY_S = 20, 7624, 20.0
+    indicam.AIM_FILE, indicam.WATCH_FILE, indicam.NIGHT_FILE = (rig.home / f"indi-{name}.json" for name in ("aim", "cooler", "night"))
+    states, over, got, told, target, kinds = [], threading.Event(), [], [], [], []
+
+    class Look:
+        """The pretend camera looked at with its cooler off, in the place of the maker's library."""
+        def __enter__(self):
+            self.client, self.cam = indi.Indi("127.0.0.1", indicam.PORT), CAMERA
+            indicam.join(self.client, self.cam)
+            self.client.pump(2)
+            return self
+
+        def __exit__(self, *_):
+            self.client.set(self.cam, "CONNECTION", DISCONNECT="On")
+            self.client.close()
+
+        def temperature(self):
+            return indicam.temperature(self.client, self.cam)
+
+        def tec_power(self):
+            return (0.0, 0.0) if self.client.get(self.cam, "CCD_COOLER", "COOLER_ON") == "Off" else (0.3, 0.05)
+
+    look, altair.COOLER_REST_S = altair.seen_off, 5.0
+    altair.seen_off = lambda sleep=time.sleep: look(sleep, Look)
+
+    def reset(say=print):
+        cams[-1].cut_power().join()
+        time.sleep(3)
+        return True
+    keeper.reset, cams = reset, []
+
+    def hold():
+        camera = ekoscold.PretendRig(ekoscold.PRETEND, 0, rig.say)
+        cams.append(camera)
+        target.append(round(camera.start) - 2)      # from where it is each time: two minutes, not twenty
+        camera.target = target[-1]
+
+        def note(state, **_):
+            if state:
+                states.append(state)
+                if state == "ready":
+                    keeper.recovery_is("ready")
+        indicam.hold(camera, rig.say, note, lambda: None, lambda: True, lambda: None, over.is_set)
+
+    def run_away():
+        rig.say("            the cooler goes for 12 degrees colder than it was told")
+        rig.sky.set(CAMERA, "CCD_TEMP_RAMP", RAMP_SLOPE=0, RAMP_THRESHOLD=0.2)      # at once, as the real one fell, not by the ramp
+        rig.sky.set(CAMERA, "CCD_TEMPERATURE", CCD_TEMPERATURE_VALUE=target[-1] - 12)
+
+    def runs():
+        try:
+            ekoscapture.until(lambda: "ready" in states, 900, "the camera to be cold")
+            got.append(rig.shoot("--frames", 3, "--no-refocus", "--no-recentre"))
+            run_away()
+            ekoscapture.until(lambda: states.count("ready") == 2, 900, "the camera to be put right and cold again")
+            got.append(rig.shoot("--frames", 3, "--no-refocus", "--no-recentre"))
+            run_away()
+            ekoscapture.until(lambda: states[-1] == "stays shut", 300, "the second fault to end it")
+        finally:
+            over.set()
+    going = threading.Thread(target=runs)
+    going.start()
+    try:
+        indicam.again_after_fault(hold, lambda state, **_: states.append(state), lambda kept: kinds.append(kept["kind"]) or keeper.mend(kept, rig.say, tell=told.append),
+                                  indicam.driver_back)
+    except Refusal as why:
+        states.append("stays shut")
+        rig.say(f"            {why.message}")
+    going.join()
+    kept = altair.fault_latched() or {}
+    rig.step("both were kept as runaways", kinds == [altair.RUNAWAY] * 2, kinds)
+    rig.step("the first runaway put right and the camera cold again", states.count("ready") == 2 and states.count("recovering") == 2, states)
+    rig.step("the second within 12 hours left shut, the phone told", states[-1] == "stays shut" and kept.get("kind") == altair.RUNAWAY
+             and not kept.get("cleared_at") and "stays off" in told[-1], told)
+    for name, cold, (code, _, rows, heads) in zip(("frames before it", "frames after it"), target, got):
+        rig.step(name, code == 0 and len(rows) == 3 and all(abs(h["CCD-TEMP"] - cold) <= 0.5 for _, h in heads),
+                 f"{len(rows)} taken, exit {code}; sensor {[h.get('CCD-TEMP') for _, h in heads]}")
+    rig.step("both runs were made", len(got) == 2)
+
+
+RUNS = {"guided": guided, "moves": moves, "filters": filters_in_turn, "refocus": refocus, "meridian": meridian, "ends": ends, "darks": darks, "others": others, "tests": tests, "night": night, "drift": drift, "fault": fault}
 
 
 def prepare(part):

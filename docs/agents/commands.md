@@ -267,7 +267,7 @@ Reporting a dip is a person's.
 
 `darktest.py [--plan]` compares the 183M's darks at +5, 0, -2.5 and -5 °C with the cap on (about 90 minutes): dark signal, noise, hot pixels and amp glow, kept in `cache/darktest/`. It keeps no frames, adds nothing to `calibration/`, and cannot set the cooler below the -5 °C limit unless given `--colder` (the owner's word, 24 November 2026: this test only, down to -10 °C; every other command keeps -5 °C). However it ends the sensor is left cold, so more temperatures are just another run.
 
-`ekosshoot.py --part guided | moves | drift | filters | refocus | meridian | ends | darks | others | tests | night` runs `shoot.py` and the others who want a frame on Ekos's frames, every device pretend, each part 3 to 10 minutes and able to go beside the others.
+`ekosshoot.py --part guided | moves | drift | filters | refocus | meridian | ends | darks | others | tests | night | fault` runs `shoot.py` and the others who want a frame on Ekos's frames, every device pretend, each part 3 to 10 minutes and able to go beside the others.
 
 `indicam.py night` holds the cooled camera for a night on Ekos's frames in place of the keeper: cooled, Ekos opened on it, both held, cooled again after a loss, warmed at the end. `night-end` ends it and returns once it is warm. `./ty schedule end` and `./ty emergency-park` do that themselves. Not tried on the real camera yet.
 
@@ -286,10 +286,13 @@ dark those frames still need. What is missing, and at what settings, is said by 
 (`stacking.MatchedCalibration`), whatever `config.toml` says now; one already kept is not taken again, a first frame read out
 another way is refused, and at the end the matcher is asked again. Not with the keeper running.
 
-After a cooler fault the keeper tries once by itself, for a target changed by itself, a reading lost or a cooler drawing nothing:
-ten minutes closed, the camera's USB power cut and given back, then the slow cooling with every check as before. The schedule
-waits for it, and no step loses a try; `./ty keeper stop` calls it off. A second fault within 12 hours, or a runaway (colder than
-it was set), stays shut and the phone is told; `./ty keeper start --after-fault` does the same reset and cooling when asked.
+After a cooler fault the camera is put right once by itself, whoever had it (the keeper, INDI for a focus, or `indicam.py night` on Ekos's
+frames): ten minutes closed, its USB power cut and given back, then a look by the maker's own library (`altair.seen_off`) that must find
+the cooler off: nothing drawn, the sensor read at every look and not falling. Only then the slow cooling, with every check as before.
+That is for the named kinds (`altair.SELF_RECOVERS`): a target changed by itself, a reading lost, nothing drawn, a runaway, a cooler a
+driver says is on unasked. The schedule waits for it, and no step loses a try; `./ty keeper stop` calls it off. A second fault within
+12 hours, a cooler not seen to be off, or a fault nobody has named stays shut and the phone is told; `./ty keeper start --after-fault`
+is the person's way past it. `keeper start` after a named fault another program kept does the same by itself.
 No job warms the camera, however it ends ([the cold session](../camera-session.md)): darks and imaging runs start the keeper
 if none runs and leave it cold; `./ty keeper stop` ends the session and tells the phone (`--session-goes-on`: more is to come, the
 phone is not told). A stopped darks run begun again within 24 hours takes up the frames it had.

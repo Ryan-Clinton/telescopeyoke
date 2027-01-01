@@ -171,10 +171,12 @@ def write_state(**fields):
         pass
 
 
-def warmed_words(off, degrees, ambient, finished, warm_from):
+def warmed_words(off, degrees, ambient, finished, warm_from, idle=False):
     """How the warm-up ended, for the person: whether it is safe to switch off.
     `off` False is a cooler that did not take the off command; `finished` is
-    every step taken, beginning at `warm_from`."""
+    every step taken, beginning at `warm_from`; `idle` the cooler seen to draw
+    nothing with its set point above the sensor, so turning it off changed
+    nothing, however little the sensor rose (air below 0 °C)."""
     import altair
     if off is False or degrees is None:
         # What is known, said as known: the cooler's off command refused,
@@ -183,8 +185,8 @@ def warmed_words(off, degrees, ambient, finished, warm_from):
                   "camera stops it)" if off is False else "its sensor's temperature could not be read")
                   + ": whether it has warmed up is not known. Leave it a few minutes before switching off.")
     elif (degrees < (ambient if ambient is not None else degrees) - 2 * altair.WARM_STEP_C
-          and finished and warm_from is not None
-          and degrees >= warm_from + altair.WARM_STEP_C):
+          and (idle or finished and warm_from is not None
+               and degrees >= warm_from + altair.WARM_STEP_C)):
         # Every step taken and the sensor rose with them, but it began
         # the night warmer than the air is now (21 November 2026: 1.7 °C
         # against 13.3 °C, the air about -2.5 °C). Not a fault.
@@ -246,6 +248,13 @@ def bring_up(say=print, sleep=time.sleep):
     if running():
         return
     fault = altair.fault_latched()
+    if not recovering() and may_recover(fault):     # its start puts it right first; the night waits on recovering()
+        jobs.launch("keeper", [sys.executable, os.path.abspath(__file__), "start"], kind="service",
+                    why="the camera's cold session, after a cooler fault", cwd=os.path.dirname(os.path.abspath(__file__)))
+        for _ in range(20):
+            if recovering():
+                break
+            sleep(1)
     if recovering() or (fault and not fault.get("cleared_at")):
         raise interface.Refusal("CAMERA_BUSY", "The camera's cooler shut itself off" + (
             " and the keeper is recovering it: try again when it is cold." if recovering() else
@@ -503,7 +512,7 @@ def serve(cam, say=print, job=None):
                 degrees = None
         ambient = getattr(cam, "ambient", None)
         warmed = warmed_words(off, degrees, ambient, getattr(cam, "warm_finished", False),
-                              getattr(cam, "warm_from", None))
+                              getattr(cam, "warm_from", None), getattr(cam, "warm_idle", False))
         say(f"camera: {warmed}")
         ended["words"] = None if quiet_end.is_set() else warmed
         ended["warmed"] = warmed.endswith(SAFE)
@@ -722,6 +731,11 @@ def may_recover(fault, now=None):
                 and (now or time.time()) - tried > RECOVER_AGAIN_S)
 
 
+def records_of(path):
+    import records
+    return records.read(path, empty=None) or {}
+
+
 def recovery_is(state):
     """This process's recovery under way has come to `state`; nothing when it has none."""
     import records
@@ -773,44 +787,31 @@ def unplugged_for_rain():
         seen.get("state") in ("here", "due") and time.time() - (seen.get("t") or 0) < 900)
 
 
-def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
-    """One try, by itself, after a cooler fault: the camera left closed
-    FAULT_REST_S, its controller reset, then the keeper started afresh (this
-    process becomes it), with every check as before. A fault it may not try,
-    or a second one, stays shut. Either way the phone is told. `stop` calls
-    it off. A camera unplugged for the rain is no fault: nothing is tried or
-    told, and `start` cools it as on any night, watched."""
+def mend(fault, say=print, sleep=time.sleep, tell=None, covered=lambda: False):
+    """A cooler fault put right with nobody there, once in RECOVER_AGAIN_S,
+    whoever had the camera: left closed FAULT_REST_S, its USB power cut and
+    given back, then its cooler seen to be off (altair.seen_off). Only then is
+    the fault cleared, and True: the caller cools it, watched. Anything else
+    leaves it kept and the phone told. `covered`: put away meanwhile."""
     import altair
     import jobs
     import records
     if tell is None:
         import notify
         tell = notify.send
-
-    def covered():
-        if fault.get("kind") != altair.UNREAD or not unplugged_for_rain():
-            return False
-        records.write(config.DATA / altair.FAULT_FILE, {**fault, "cleared_at": time.time()})
-        recovery_is("cancelled")
-        say("camera: unplugged with the rest of the kit for the rain; ./ty keeper start when it is plugged in again")
-        return True
-    if covered():
-        return False
     if not may_recover(fault):
         recovery_is("failed")
         tell(f"The camera's cooler stays off: {fault.get('reason')}. Not one to try again unattended; "
              "./ty keeper start --after-fault cools it again.")
         return False
-    signal.signal(signal.SIGTERM, signal.SIG_DFL)       # serve()'s only told its own loop
-    if SESSION:
-        os.environ["TY_SESSION"] = str(SESSION)     # the keeper started afresh below goes on with the same session
+    session = SESSION or float(os.environ.get("TY_SESSION") or 0) or None
     pid, at = os.getpid(), float(fault.get("at") or time.time())
     records.write(RECOVERY, {"at": time.time(), "reason": fault.get("reason"), "kind": fault.get("kind"), "state": "resting", "pid": pid,
-                             "session": SESSION,
+                             "session": session,
                              "pid_start": jobs.started_at(pid), "boot": jobs.boot_id()})
     left = max(0.0, at + altair.FAULT_REST_S + 5 - time.time())
-    tell(f"The camera's cooler was shut off: {fault.get('reason')}. It will be reset and cooled again once, by itself, in "
-         f"{left / 60:.0f} minutes.")
+    tell(f"The camera's cooler was shut off: {fault.get('reason')}. It will be reset, checked and cooled again once, by itself, "
+         + (f"in {left / 60:.0f} minutes." if left >= 30 else "now."))
     while (left := at + altair.FAULT_REST_S + 5 - time.time()) > 0:
         say(f"camera: closed after the cooler fault, tried again in {left / 60:.0f} min (./ty keeper stop calls it off)")
         sleep(min(SAY_EVERY_S, left))
@@ -821,8 +822,40 @@ def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
         recovery_is("failed")
         tell("The camera could not be reset, so its cooler stays off.")
         return False
+    sleep(3)        # opened at once after it is back, it refuses (docs/camera-fault.md)
+    if why := altair.seen_off(sleep=sleep):
+        recovery_is("failed")
+        tell(f"The camera's cooler stays off: after its reset {why}.")
+        return False
+    say("camera: its cooler is off: nothing drawn, the sensor read and not falling")
     altair.clear_fault(clock=time.time)
     recovery_is("cooling")
+    return True
+
+
+def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
+    """One try, by itself, after a cooler fault (mend), then the keeper started
+    afresh (this process becomes it), with every check as before. `stop` calls
+    it off. A camera unplugged for the rain is no fault: nothing is tried or
+    told, and `start` cools it as on any night, watched."""
+    import altair
+    import records
+
+    def covered():
+        if fault.get("kind") != altair.UNREAD or not unplugged_for_rain():
+            return False
+        records.write(config.DATA / altair.FAULT_FILE, {**fault, "cleared_at": time.time()})
+        recovery_is("cancelled")
+        say("camera: unplugged with the rest of the kit for the rain; ./ty keeper start when it is plugged in again")
+        return True
+    if covered():
+        return False
+    if may_recover(fault):
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)       # serve()'s only told its own loop
+    if SESSION:
+        os.environ["TY_SESSION"] = str(SESSION)     # the keeper started afresh below goes on with the same session
+    if not mend(fault, say, sleep, tell, covered):
+        return False
     say("camera: reset after the cooler fault; cooling again, watched")
     (again or (lambda: os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "start"])))()
     return True
@@ -948,6 +981,13 @@ def main():
                 raise SystemExit(f"Not started: {problem}.")
             if cleared:
                 print(f"Cooler fault cleared ({cleared.get('reason')}); cooling again, watched.")
+        elif recovering() and (records_of(RECOVERY).get("pid") != os.getpid()):
+            raise SystemExit("Not started: the camera is being brought back after a cooler fault already (./ty jobs).")
+        elif may_recover(altair.fault_latched()):
+            # Kept by another program (INDI's watch), or by a try called off: 31 December 2026 one of those, hours old,
+            # refused the night's first focus.
+            recover(altair.fault_latched())
+            raise SystemExit("Not started.")          # recover has said why, here and to the phone
         elif altair.fault_latched() and not altair.fault_latched().get("cleared_at"):
             # A fault a person has cleared is kept only until the sensor holds
             # its target (altair.ramp); it does not stop the next start.

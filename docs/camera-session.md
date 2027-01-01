@@ -25,7 +25,7 @@ camera cold asks for it:
 |---|---|
 | The session is over | `./ty keeper stop`; `schedule.py end` (the night's end, after the dawn flats); the morning guard, for a night's session only |
 | The person asks | `./ty keeper stop --now "they asked"` (plain `stop` is refused while a job needs the camera, or while it is cold and work is owed that needs it cold) |
-| Safety | the cooler's own checks (`altair.py`: not obeying, no power, sensor unread), which shut it off; the keeper unable to look after the camera five looks running |
+| Safety | the cooler's own checks (`altair.py`: not obeying, no power, sensor unread), which shut it off; the keeper unable to look after the camera five looks running. A named fault is then put right once by itself and the night goes on ([how](agents/commands.md), "After a cooler fault") |
 
 Nothing else. An empty queue is not the end. Neither is a job's end, its failure or its being stopped. Weather is not
 either: the night waits cold.

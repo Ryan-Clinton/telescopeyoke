@@ -243,6 +243,9 @@ when that was so, still says "Cannot move or change anything"; that this is the 
 - **On simulators:** a whole night on Ekos's frames in every part (guided, filters, moves, drift, refocus, across the meridian, stops and a kill), on that day's code, the pretend mount without slack.
 - **EQMod itself, in simulation or on a pretend board:** RA's slack taken up after a GoTo that ends going back, with our change and not without it; after a power cut away from home it goes
   on from the place given back, and nothing turns.
+- **A cooler fault in the night, put right with nobody there**, on INDI's simulators (`./ty ekosshoot --part fault`, passed once whole with two runaways; a lost reading was put right the same way in two goes before it): shut off by the guard, its power cut and given back, its cooler looked at and found off,
+  cooled again, three frames before it and three after; a second fault in the same night left shut and the phone told. Why: of the faults kept since 20 December, three runaways and the one of 05:42 had waited for a
+  person, though one of those runaways had been cleared with no hands. The pretend camera stands in for the maker's library and the USB hub, so the look and the power cut are **not shown on the real camera** in this order.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done
