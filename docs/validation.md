@@ -248,6 +248,8 @@ when that was so, still says "Cannot move or change anything"; that this is the 
   person, though one of those runaways had been cleared with no hands. The pretend camera stands in for the maker's library and the USB hub, so the look and the power cut are **not shown on the real camera** in this order.
 - **A cooler fault of any kind put right once with nobody asked, a second only with its cause found, a third left shut; one failed step no longer ending the night**: on a pretend camera, clock and
   schedule only ([result](results.md#does-a-fault-need-a-person-to-say-go-on-1-january-2027)). The same look clears a fault by hand (`./ty keeper clear`), where until now three commands cleared one with no look at all.
+- **That look on the real 183M, 14:37 to 14:39:** the fault of 05:42 cleared by `./ty keeper clear`, its USB power cut for 8 s and given back, the cooler drawing nothing, the sensor read at every look and not falling.
+  Cooling after it, and the recovery by itself in a night, are still to be shown there.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done
