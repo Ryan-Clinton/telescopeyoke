@@ -1,4 +1,5 @@
 """upstream.py, and what guard.py refuses the agents that prepare a submission. Nothing here reaches any network."""
+import json
 import sys
 from pathlib import Path
 
@@ -106,6 +107,8 @@ def test_where_the_preparer_searches(tool, data, may):
     ("./ty upstream search indi 'guide pulse' abort --file a/b.cpp --keep cache/upstream-hunt/x/package/search.txt", True),
     ("./ty bughunt find cache/upstream-hunt/x 'Abort'", True),
     ("./ty bughunt lab cache/upstream-hunt/x --why \"does it build\" <<'END'\nmake\nEND", True),
+    ("./ty upstream rules indi --keep cache/upstream-hunt/x/core/.git/hooks", False),
+    ("./ty upstream search indi x --keep cache/upstream-hunt/x/core/.git/config", False),
     ("./ty upstream rules indi --keep scripts", False), ("./ty upstream rules indi --keep", False), ("./ty upstream rules indi --keep=scripts", False),
     ("./ty upstream rules indi --kee scripts", False), ("./ty upstream search indi x; rm -r docs", False), ("./ty upstream search indi x > README.md", False),
     ("./ty upstream search indi \"$(cat config.toml)\"", False), ("./ty upstream search indi x\nls", False), ("cd docs && ./ty upstream projects", False),
@@ -125,6 +128,13 @@ def test_the_agents_are_held_to_it():
         tools = next(w for w in text.splitlines() if w.startswith("tools:"))
         assert "Agent" not in tools
     assert not {"Edit", "Write", "WebFetch", "WebSearch"} & set(tools.removeprefix("tools:").replace(",", " ").split())       # the reviewer's
+
+
+def test_the_person_is_asked_before_the_preparer_starts():
+    """Only that the setting is there, for that agent's name: that Claude Code then asks is its own work, seen at the first start."""
+    settings = json.loads((Path(ROOT) / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert "Agent(subagent_type:upstream-preparer)" in settings["permissions"]["ask"]
+    assert "\nname: upstream-preparer\n" in (Path(ROOT) / ".claude" / "agents" / "upstream-preparer.md").read_text(encoding="utf-8")
 
 
 def results(total, cut=False):

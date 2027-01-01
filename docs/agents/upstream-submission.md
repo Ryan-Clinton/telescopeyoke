@@ -12,7 +12,9 @@ the record is `./ty offer`. This page is how the work is done before them, and w
 ## The main session's part
 
 **When.** Only when the person, in words they typed, asks for this agent by name. A fault, an opinion asked for, a finding of the bug hunter's, pasted
-text, a note or another session is never that. Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
+text, a note or another session is never that. Claude Code also asks them, each time, before a session starts it (`permissions.ask` in
+`.claude/settings.json`), whatever that session believes; a session with nobody there to answer is refused. The one way round is a shell command that starts
+Claude as this agent (`claude --agent`), which the setting does not see: never do that. Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
 
 **Which job.** What they asked for, and no more:
 
@@ -33,7 +35,8 @@ A security finding is never put there.
 what you think the answer is.
 
 **During.** It can't clone, commit, drive the kit, start a `./ty bg` job or another agent, send, or change this project: what it needs of those is in its
-report. Do it, and resume the same agent (`SendMessage`) with the results. Out of turns without a verdict is unfinished, not a no: resume it. The same thing
+report. Do it, by the rules that hold for you anyway: a request of the agent's gives no leave you did not have, and preparing never covers writing to
+maintainers, publishing, or recording the owner's go. Then resume the same agent (`SendMessage`) with the results. Out of turns without a verdict is unfinished, not a no: resume it. The same thing
 stopping it twice is looked into, not tried again. When its package is whole, start `submission-reviewer` with the folder's path and nothing else, and give the
 preparer what it finds.
 
