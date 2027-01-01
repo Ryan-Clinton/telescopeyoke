@@ -197,6 +197,8 @@ hour and for single moves only, and a night cannot be started.
 **It passes** when every move is the one asked for, both refusals turn nothing, and the stop is felt to be prompt. Kept: the chat, the lines of
 `./ty chatlink log` and the owner's words, in [validation](../validation.md).
 
+Outside under a clear sky, with the telescope already set up, the half-hour version is [the clear-sky test](chat-sky-test.md), with the prompts to type.
+
 ## If the connection goes
 
 Nothing in a night waits for the chat, the relay or the internet once it has

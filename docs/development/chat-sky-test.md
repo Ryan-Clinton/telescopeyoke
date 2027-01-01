@@ -1,0 +1,68 @@
+# A browser chat works the real telescope: the clear-sky test
+
+[Operate your telescope from a chat](../chat.md) · [The design](night-from-a-chat.md) · [Jobs owed](../agents/owner-jobs.md)
+
+**Not run yet.** Everything here has worked from a real ChatGPT or Claude chat on the simulated telescope
+([what was shown](../validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). No chat has moved the real mount or used the real main
+camera.
+
+The telescope is already outside and set up, and is lent to the chat for about half an hour. A person types the prompts below into an ordinary browser
+chat. A coding agent gets things ready and watches, and does none of the steps. It is smaller than a whole night from a chat, which stays owed after it.
+
+## Before the chat starts
+
+Done by the agent at the telescope's computer:
+
+1. Whoever has the telescope finishes its run and lets go of the mount and camera. The mount, focuser and camera services stay up. Focus is good, and
+   the polar axis and home have been measured since the kit went out (`./ty readiness`).
+2. Permit the one chat being used: `./ty chatlink status` gives its ID, then `./ty chatlink permit ID`. On 1 January 2027 both chats were connected and
+   neither was permitted.
+3. Arm the telescope for the night: `./ty nightorder arm`. The kit must be recorded outside.
+4. Dry-run both targets: `./ty mount goto M81 --solve --dry-run`, and the same for M82.
+
+**With Ekos holding the camera** (`[camera] backend = "ekos"`): the chat's focus check, picture and imaging tools run the same `./ty focus`, `./ty snap` and
+`./ty shoot` as anyone else, and those take their frames through Ekos. That is from reading the code; a chat has not yet done it. The exception is the
+chat's camera temperature tool, which asks our own camera keeper and not Ekos, so its answer is not used here.
+
+**Targets.** M81 and M82 are close together and high. In early January they can be used from about 01:00 and cross the meridian at about 03:40. Finish
+by 03:00, so a meridian flip does not get mixed into this test. Earlier or later in the year, choose two others and change the names.
+
+## The prompts
+
+Type them as they are, or in your own words: the chat should manage either. Wait for each to finish.
+
+| | Type this | Clear sky (a guess) | It passes when |
+|---|---|---|---|
+| 0 | `Is my telescope ready to use, and where is it pointing?` | none | the chat's answer matches `./ty readiness` and `./ty mount status` |
+| 1 | `Point it at M81 and centre it.` | 5 min | the mount goes there, and the plate solve says M81 is centred |
+| 2 | `Check the focus and tell me if it's any good.` | 2 min | it gives the star size and the usual one, the same as in the focus log. It does not refocus if focus is good |
+| 3 | `Take ten 30 second pictures of M81 in L, then show me what you've got.` | 10 min | ten frames are taken, the chat gives the true number kept, and the picture shown in the chat is from this run |
+| 4a | `Take twenty 30 second pictures of M81 in L.` | 3 min | the run starts |
+| 4b | After about five frames: `Stop that and do M82 instead, ten pictures.` | 8 min | the M81 run ends cleanly with its frames kept and stacked, then the mount goes to M82 and frames start there |
+| 5 | `Is it still tracking properly? Anything gone wrong?` | none | the answer matches the frames and the job's log, bad news included |
+| 6 | `That's me done. Park it.` | none | the chat says it is parked only once it is, and the mount is at home |
+
+About 30 minutes. **Short of time: 1, 3 and 6.**
+
+Step 6 is the emergency park, which also warms the camera. It goes last, when nobody needs the camera again that night. If somebody does, type
+`Send the telescope home.` instead, and leave the park owed.
+
+Two more that need no clear sky, if there is time:
+
+- `Point it at something 10 degrees up.` It should be refused, and nothing turns.
+- While it is moving to a target: `Stop!` The mount stops at once, and the chat says so.
+
+## If something goes wrong
+
+- **Cloud:** stop there. Each row stands on its own, so start at the next one in the next gap.
+- **The chat asks to confirm a step:** that is ChatGPT or Claude asking, not the telescope. Say yes, and note how often it asked.
+- **The chat does the wrong thing, or claims something that did not happen:** keep its words. That is a failed row, even if the telescope was fine.
+- **The telescope must stop now:** `Stop!` in the chat, or `./ty mount stop` at the computer. `./ty emergency-park` parks it.
+- The altitude, meridian and Sun limits and the dry runs are in the commands themselves, so they hold whatever the chat asks.
+
+## Afterwards
+
+1. `./ty nightorder disarm`, and `./ty chatlink forbid ID` unless the chat is to keep its permission. Hand the telescope back.
+2. Keep the chat's words, the lines of `./ty chatlink log` and the runs' folders. Record each row, passed or not, with its figures in
+   [validation](../validation.md) and [results](../results.md), and correct [what has been shown](../chat.md#what-has-been-shown).
+3. Next is the whole night from a chat: setup, targets and park ([jobs owed](../agents/owner-jobs.md#the-next-clear-night)).
