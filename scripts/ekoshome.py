@@ -331,8 +331,18 @@ def true_home(session, scope, site, skyline, args, say, pretend=None):
                         good = good and gave_way and refused
                         runs.picture("7-refused")
                 finally:
+                    at = len(session.live.said)
                     session.live.tell("polar_stop")
-                time.sleep(5)
+                # KStars's assistant goes on by itself when it is stopped while the mount settles (1 January 2027: it turned the mount
+                # again, and True home rightly would not start). Its own fault, with a mend of its own: here it is stopped again.
+                for _ in range(6):
+                    time.sleep(5)
+                    stages = [said.get("stage") for kind, said in session.live.said[at:] if kind == "new_polar_state" and said.get("stage")]
+                    if not stages or stages[-1] == "Idle":
+                        break
+                    say(f"  KStars's assistant went on after it was stopped ({stages[-1]}): stopped again")
+                    at = len(session.live.said)
+                    session.live.tell("polar_stop")
                 result["said"] = []
                 over.clear()
         waits, since = getattr(args, "when_clear", False), 0
