@@ -92,8 +92,9 @@ yet found anything new.
 - **Question:** can TelescopeYoke give N.I.N.A. a target in the person's own sequence, inside its own limits, and stop and park it?
 - **Done with:** N.I.N.A. 3.2 and its Advanced API plugin on Windows 11, ASCOM's simulated camera and mount, `ninanight.py`.
 - **Result:** yes: loaded, started, stopped, run to its end and parked, and ended by its time limit. N.I.N.A.'s "skip to the end instructions" did not stop the exposures after a failed slew; "skip this set" did, and is used. Centring from about 20' out to about 1", a meridian flip and a guided set ran too; a centring that could not be solved took no pictures and parked. Its autofocus found the sharpest place to the count, on pictures made to change with the focuser. A chat's two-target night, a person's own two-target sequence left as it was, and a mount left tracking near its limit, which the watch sent home, went through it too; so did a sequence that parked for a pretend cloud by N.I.N.A.'s safety monitor and went on after it.
-- **Does not show:** real equipment, focusing on a real sky, or a whole night.
-- **Record:** [validation](validation.md#31-december-2026-a-pretend-night-through-nina).
+- **With a real camera** (an uncooled 183C, indoors, the mount still simulated): started, followed and parked the same. It showed three things the simulator had not: pictures saved a minute after the sequence ended, exposures cut short and kept as whole, and pictures that never came with nothing said. All three are now reported.
+- **Does not show:** a real mount, focusing on a real sky, or a whole night.
+- **Record:** [validation](validation.md#31-december-2026-a-pretend-night-through-nina); [the real camera](validation.md#1-january-2027-a-real-camera-in-nina-the-mount-simulated).
 
 ## Do the rain watch and plate solving work on Windows? 31 December 2026
 

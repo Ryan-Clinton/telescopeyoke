@@ -328,6 +328,27 @@ Our own time limit, one minute over 200 pictures, ended them 63 s after the star
 A loop's count changed in a sequence of ours made it the person's: a start would not replace it. Put back as it was, it was accepted.
 **Not shown:** real equipment, a chat in a browser with it, or a change the plugin's listing leaves out.
 
+### 1 January 2027: a working N.I.N.A. taken on, on a clean Windows
+
+An owner with N.I.N.A. 3.2 set up and no plugin, played on a clean Windows 11 with simulated equipment, asked Codex to have TelescopeYoke help. The plugin went in by the
+owner following its words; the saved night and the rest of N.I.N.A.'s settings were as before, but for the site and what N.I.N.A. itself writes on connecting. The simulated
+mount stood in Sussex for an owner in Belfast: Codex saw it and would not start, but our own check had called it ready (since mended: both refuse). Put right, a
+night on M31 ran, was stopped and parked; then one left to start by itself at 18:15 took 4 of 4 pictures and parked with nobody asking.
+**Not shown:** real equipment, or a person who is not us.
+
+### 1 January 2027: a real camera in N.I.N.A., the mount simulated
+
+N.I.N.A. 3.2 on the same Windows, an Altair Hypercam 183C (20 megapixels, uncooled, the one with [the lost-frame fault](camera-fault.md)) indoors with its own driver, ASCOM's
+simulated mount, `ninanight.py run` with four 5 s pictures each time. Each run was started, followed and parked. What the simulated camera had not shown:
+- the pictures were saved 40 to 56 s apart, each after N.I.N.A. had looked for its stars, and the first run was called over with one of four on the disk. It now waits, and said
+  "1 of 4 so far", then "Pictures saved: 4, all it took";
+- at readout speed 2 the camera gave its pictures early, 3.8 s after each other, and N.I.N.A. kept them as 5 s. `companion.py report` now calls three of those four
+  "cut short"; the fourth has no next picture to show it by;
+- at speed 0 three came whole, 7.2 s apart, and the fourth never came. In the next run three of four never came. N.I.N.A. waited 65 s for each and its list of steps showed
+  nothing wrong until the end. They are now counted as they happen and three in a row go to the phone. Disconnected and connected again in N.I.N.A., the camera gave four of four.
+
+**Not shown:** the phone message from a real loss, stars from a real sky, a real mount, or a cooled camera in N.I.N.A.
+
 ### 1 January 2027: a practice session on Windows, start to finish
 
 Windows 11 that had been tested on, no telescope, everything in the demo. The application's window opened and filled in (about a minute the first time). By command: the
