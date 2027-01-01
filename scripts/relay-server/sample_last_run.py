@@ -44,6 +44,7 @@ def into_the_night(folder):
                     part.header["DATE-OBS"] = earlier(str(part.header["DATE-OBS"]))
     for run in list((folder / "frames").glob("*/202*-*")):
         run.rename(run.with_name(earlier(run.name)))
+    (folder / "pretend-storage-disk").mkdir(exist_ok=True)           # the pretend telescope has one: config.DEMO
     (folder / ".moved").touch()
 
 

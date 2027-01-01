@@ -58,12 +58,12 @@ def ready(now=None, room=None, store=None, backed=None, had=None):
     store = archive() if store is None else store
     if room < NIGHT:
         out.append((room < LOW, f"the laptop has {room / 1e9:.0f} GB free: a five-hour transit at 4 s needs {NIGHT / 1e9:.0f}, an hour of 30 s pictures about 5"))
-    if not store or not Path(store).exists():
+    if store and not Path(store).exists():          # none set is not one that has gone: everything is kept on this computer
         out.append((True, "the storage disk is not there"))
-    elif free(store) < STORE_LEAST:
+    elif store and free(store) < STORE_LEAST:
         out.append((False, f"the storage disk has {free(store) / 1e9:.0f} GB free"))
     backed = backup.state()[1] if backed is None else backed
-    if now - backed.get("ok", 0) > COPY_S or backed.get("problem"):
+    if backed and now - backed.get("ok", 0) > COPY_S or backed.get("problem"):        # never run: no second computer set up
         out.append((False, "the desktop's copy is not up to date" + (f": {backed['problem']}" if backed.get("problem") else "")))
     had = state()[1] if had is None else had
     if had and now - had.get("ran", 0) > MOVER_S:

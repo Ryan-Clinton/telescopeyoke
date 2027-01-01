@@ -62,7 +62,7 @@ def test_short_of_room_it_takes_newer_files_too_but_never_one_just_written(tmp_p
     assert disk.tidy(store, data, now=time.time() + 3 * 3600, **quiet) == disk.BULKY
 
 
-def test_the_night_is_judged_by_room_and_copies_not_by_jobs_having_run(tmp_path):
+def test_the_night_is_judged_by_room_and_copies_not_by_jobs_having_run(tmp_path, monkeypatch):
     good = {"now": 1e6, "room": 1e12, "store": tmp_path, "backed": {"ok": 1e6 - 3600}, "had": {"ran": 1e6 - 3600}}
     storage.STORE_LEAST, keep = 0, storage.STORE_LEAST
     try:
@@ -70,6 +70,8 @@ def test_the_night_is_judged_by_room_and_copies_not_by_jobs_having_run(tmp_path)
         assert storage.ready(**{**good, "room": 40e9})[0][0] is False
         assert storage.ready(**{**good, "room": 10e9})[0][0] is True
         assert storage.ready(**{**good, "store": tmp_path / "gone"})
+        monkeypatch.setattr(storage, "archive", lambda: None)
+        assert storage.ready(**{**good, "store": None, "backed": {}, "had": {}}) == []       # no disk and no second computer set up
         assert storage.ready(**{**good, "backed": {"ok": 1e6 - 40 * 3600}})
         assert storage.ready(**{**good, "backed": {"ok": 1e6 - 3600, "problem": "desktop did not answer."}})
         assert storage.ready(**{**good, "had": {"ran": 1e6 - 30 * 3600}})
@@ -88,3 +90,14 @@ def test_the_phone_is_told_once_before_sunset_or_at_once_when_nearly_full():
     assert len(sent) == 1
     storage.tell(full, 1e6, 1e6 + 9 * 3600, {}, send)
     assert len(sent) == 2
+
+
+def test_the_last_night_is_the_newest_with_a_session(tmp_path):
+    from datetime import date
+
+    import outcome
+    for name in ("20261229-210000", "20261231-044448", "20270101-210000"):
+        (tmp_path / "frames" / "M81" / name).mkdir(parents=True)
+        (tmp_path / "frames" / "M81" / name / "session.json").write_text("{}")
+    assert outcome.last_evening(date(2026, 12, 31), tmp_path) == date(2026, 12, 30)
+    assert outcome.last_evening(date(2026, 12, 1), tmp_path) is None

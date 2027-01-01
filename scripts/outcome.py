@@ -15,6 +15,7 @@ being worked out in the background.
 """
 import argparse
 import json
+import re
 import statistics
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -388,6 +389,13 @@ def night_sessions(evening, data=None):
     return [folder for _, folder in sorted(out)]
 
 
+def last_evening(before, data=None):
+    """The newest night up to `before` that has a session, or None."""
+    names = [p.parent.name for p in ((data or config.DATA) / "frames").glob("*/*/session.json") if re.fullmatch(r"\d{8}-\d{6}", p.parent.name)]
+    nights = {evening_of(datetime.strptime(name, "%Y%m%d-%H%M%S")) for name in names}
+    return max((night for night in nights if night <= before), default=None)
+
+
 def evening_of(now=None):
     """The night being asked about: tonight's from noon, last night's before."""
     now = now or datetime.now()
@@ -449,6 +457,9 @@ def run(args, say=print):
     else:
         evening = date.fromisoformat(args.night) if args.night else evening_of()
         records = [of_session(s) for s in night_sessions(evening)]
+        if not records and not args.night and (last := last_evening(evening)):
+            say(f"Nothing imaged on the night of {evening} so far. The last night with any, {last}:")
+            evening, records = last, [of_session(s) for s in night_sessions(last)]
         if not records:
             say(f"No sessions on the night of {evening}.")
         failed = failed_steps(evening)
@@ -465,7 +476,7 @@ def main():
     ap.add_argument("session", nargs="?", help="one session folder")
     ap.add_argument("--night", nargs="?", const="", default=None,
                     help="every session of the night that began on this date (YYYY-MM-DD); "
-                         "alone, tonight's or last night's")
+                         "alone, tonight's or last night's, or the last that has any")
     ap.add_argument("--json", action="store_true", help="answer in JSON")
     args = ap.parse_args()
     if not args.session and args.night is None:
