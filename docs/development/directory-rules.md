@@ -5,7 +5,7 @@
 **These hold for every change to the public connector, not only on the day it is submitted**: `relay.PUBLIC`, `publicview.ACTS`, the relay's
 `/telescope`, `publicview.py`, the plugin package, the privacy page and the terms. Both companies look again after listing, and a listing can be removed.
 
-Read on 31 December 2026: Anthropic's four pages whole; OpenAI's guidelines, review and security pages whole, the first 40,000 characters of
+Read on 31 December 2026 (Anthropic's policy, checklist and submission page again on 1 January 2027, nothing in this table changed): Anthropic's four pages whole; OpenAI's guidelines, review and security pages whole, the first 40,000 characters of
 its submission and sign-in pages, and a summary of the rest of those two (marked *summary*). None shows a date of its own. **The rules as they are
 now always win:** they are read again just before submitting, and after any notice of a change.
 
@@ -36,9 +36,10 @@ now always win:** they are read again just before submitting, and after any noti
 | 5C, 5E | Names of 64 characters or fewer; a title and hints on every tool | `test_the_package_keeps_to_the_directories_limits` | met |
 | 5D, 5F | OAuth 2.0; Streamable HTTP | `relay.py` | met |
 | checklist | Reading and writing never in one tool; every tool answers valid values | A tool either reads or acts, and its hint says which | met; **[some need what the reviewer's telescope has not got](public-directories.md#the-reviewers-telescope)** |
-| checklist | Every tool tried in the MCP Inspector **and** as a custom connector in Claude (both; read again on 31 December, after this said "or"). The form asks for it to be confirmed | The Inspector, all 104 there were on 31 December, at the public address on the pretend telescope (`check.py --inspector`), each task to its end, and [again that evening](public-directories.md#what-has-been-tried) | **the Inspector met; Claude itself not yet** |
+| checklist | Every tool tried in the MCP Inspector **and** as a custom connector in Claude (both, on the checklist; the submission page's own step says either). The form asks for it to be confirmed | The Inspector, [all 106 on one version, 1 January 2027](public-directories.md#what-has-been-tried), at the public address on the pretend telescope (`check.py --inspector`), each task to its end | **the Inspector met; Claude itself not yet** |
 | submission | Name 100 characters, one line 200, description 2,000, one to five categories, documentation, privacy, support, icon, a permanent short name | [The form, answered](submission-answers.md) | to be typed in |
 | submission | A paid Claude plan; seven acknowledgements | The owner's | the owner's |
+| review | A program scans it and, by default, approves it as a Community connector; it is listed once the publisher selects Publish. Some go on to Verified review, where a person tries every tool with a login asked for by email | The reviewer's telescope | nothing to do until then; Publish is the owner's |
 | terms | The publisher **indemnifies** Anthropic for claims from the connector; no suggestion of endorsement | | **the owner reads and accepts** |
 
 ## OpenAI

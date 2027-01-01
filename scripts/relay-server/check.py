@@ -13,6 +13,7 @@ A login opens a pretend telescope only, so nothing here can reach a real one. No
 """
 import base64
 import concurrent.futures
+import contextlib
 import hashlib
 import http.client
 import json
@@ -123,6 +124,16 @@ def evening(mcp, check):
 
     later = []
 
+    def told_of(task, lines):
+        """How a task is going. An answer that can't be read is shown and asked for again: one in hundreds (1 January 2027) ended a whole check."""
+        for _ in range(3):
+            said = call("get_task", {"task": task, "lines": lines})[1]
+            with contextlib.suppress(ValueError):
+                return json.loads(said)
+            print(f"    get_task, asked again: {said[:300]}", flush=True)
+            time.sleep(3)
+        return {"state": "not told", "exit_code": None, "lines": [said[:200]]}
+
     def one(row):
         name, given, wanted, during = (*row, "", None)[:4] if len(row) > 2 else (*row, "", None)
         given = json.loads(json.dumps(given).replace('"UP"', json.dumps(up)).replace('"HIGH"', json.dumps(high)).replace('"PLAN"', json.dumps(plan[0]))
@@ -136,7 +147,7 @@ def evening(mcp, check):
         got = json.loads(said) if fine and said.startswith("{") else {}
         plan[0] = got.get("plan") or plan[0]
         while got.get("task") and time.time() - began < 1800:
-            its = json.loads(call("get_task", {"task": got["task"], "lines": 60 if name == "find_transits" else 6})[1])
+            its = told_of(got["task"], 60 if name == "find_transits" else 6)
             if during and its["state"] == "running" and call(*during)[0]:       # something that is asked for only while this goes on
                 check(during[0], True, f"during {name}")
                 during = None

@@ -50,6 +50,10 @@ calibration frames and a landmark, so that the tools that stack, measure, search
 and then; none has an answer written for it. Two things Ekos does on a real telescope are done by the demo's own code there, as its server has no
 KStars: the autofocus sweep and the numbers for the polar bolts. Each says so in its answer.
 
+**One telescope, however many reviewers.** Everyone with the login is at the same one, as two chats of one owner are: one may stop or park what the other started, and one's
+settings and pictures are the other's. Chats are kept apart between telescopes, not at one. So each company needs a telescope and login of its own. The code is ready for a second on the same server
+(`TY_PHD2_INSTANCE`, as both would have shared one PHD2; not yet run so); setting it up is the owner's to say, as it is a new login.
+
 It has no cooled camera and no N.I.N.A., and the tools for those say so when asked; the note to the reviewer names them. `run_nina_sequence` is
 there a refusal in words, not a run: N.I.N.A. is a Windows program, and the sequence is the one its owner has open. What has been shown of it is on
 [N.I.N.A.'s own simulators](../validation.md#31-december-2026-a-pretend-night-through-nina), by commands and by a chat's messages with no chat behind them.
@@ -102,6 +106,11 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   pretend telescope through the public door: setup's questions, moves, focus, a polar measurement, pictures, and a night started, paused, resumed and ended.
   On 31 December, on the live server through Cloudflare (registration closed), and before that on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
   home. With `--rest`, the other 48: the setup's longer measurements, guiding, the science, the finished pictures.
+- **All 106 on one version, `1a66d992`, 1 January 2027: the version to submit unless it changes.** Asked through the MCP Inspector at the public address, 12:37 to 14:04, each task to
+  its end: 105 did what they are for, and `run_nina_sequence` refused in words, there being no N.I.N.A. there. `watch_star` and `measure_transit` are among them. Nothing that should never
+  be told was. `search_star_archive` passed at the second asking, its public archive being down at the first. One progress answer came back from the Inspector unreadable, which ended
+  the check part way; the rest were asked for after it, and the check now asks again. A later change is tried by asking again for the tools it touches.
+  Before it, kept as the record:
 - **Every tool through the MCP Inspector** (`check.py --inspector PROGRAM`, version 2.21, 31 December 2026), at the public address: all 102 answered, each
   acting tool's task run to its end. Three failed in the first pass (joining nights, finishing a picture, the star watch), were put right and passed.
   `confirm_pointing` and `take_guide_picture` were added after that and passed there the same day, with a star watch of 5 minutes; the other 101 were not asked again after that
