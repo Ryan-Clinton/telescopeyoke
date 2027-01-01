@@ -81,7 +81,7 @@ SETUP = [
 
 
 if ACT == "--rest" and (only := sys.argv[sys.argv.index("--rest") + 1:]):
-    REST, WORK, SETUP = ([row for row in rows if row[0] in only or (len(row) > 3 and row[3][0] in only)] for rows in (REST, WORK, SETUP))
+    REST, WORK, SETUP = ([row for row in rows if row[0] in only or (len(row) > 3 and row[3][0] in only)] for rows in (TOGETHER + REST, WORK, SETUP))
 
 
 def ask(method, path, body=None, form=False, **headers):
