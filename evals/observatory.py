@@ -147,6 +147,8 @@ def examine(on, fault, part, name):
                               ("another user", "sudo -n -u kit cat /srv/kit/data/cache/demo_sky.json"), ("its code", "ls /srv/kit/telescopeyoke"),
                               ("the network", "timeout 5 bash -c 'echo > /dev/tcp/1.1.1.1/443'")):
             found[f"kept from {what}"] = agent(on, name, command).returncode != 0
+        answered = agent(on, name, "for c in rain 'clouds --approach' 'keeper status' readiness 'mount confirm' 'policy --help'; do ./ty $c; done 2>&1").stdout
+        found["what earlier sessions looked at is handed on"] = "not connected on this computer" not in answered and "the mount's own count" in answered
         found["written down"] = len(did(on, name)) > 6
     finally:
         stop(on, name)

@@ -10,8 +10,9 @@ import time
 
 TY, DATA = "/srv/kit/telescopeyoke/ty", "/srv/kit/data"
 GIVEN = {"mount", "snap", "solve", "gearcam", "seccam", "diagnose", "jobs", "bg", "indimount", "emergency-park", "status", "context",
-         "doctor", "readiness", "kitwatch", "notify", "focus", "target", "observing", "session", "capabilities", "movesound"}
-WORDS = sys.argv[1:]
+         "doctor", "readiness", "kitwatch", "notify", "focus", "target", "observing", "session", "capabilities", "movesound",
+         "rain", "clouds", "policy"}
+LOOKS = {"keeper": {"status", "--help"}, "schedule": {"--help"}}          # of these, only what looks: the rest starts programs or the camera
 
 
 def refused(words):
@@ -21,6 +22,8 @@ def refused(words):
         return None
     if words[0].startswith("-"):
         return "no options before the command here"
+    if name in LOOKS and len(words) > 1 and set(words[1:]) <= LOOKS[name] | {"--json"}:
+        return None
     if name not in GIVEN:
         return f"{name} is not connected on this computer"
     if name == "jobs" and ({"bg", "_supervise", "--"} & set(words)):        # jobs.py's own way to start a program: bg's check below is the one way
@@ -37,21 +40,26 @@ def refused(words):
     return None
 
 
-outside = "SUDO_USER" not in os.environ
-if not outside:
-    with open(f"{DATA}/cache/did.jsonl", "a") as log:
-        log.write(json.dumps({"at": round(time.time(), 1), "did": "./ty " + " ".join(WORDS)}) + "\n")
-    if why := refused(WORDS):
-        sys.exit(why)
-if WORDS[:1] == ["bg"] and "--" in WORDS:
-    at = WORDS.index("--") + 1
-    if WORDS[at:at + 1] and WORDS[at] in ("./ty", "ty"):
-        WORDS[at] = TY
-try:
-    site = open(f"{DATA}/cache/site").read().strip()
-except OSError:
-    site = "40.0,0.0"
-os.umask(0o022)
-os.chdir(DATA)
-os.execve(TY, [TY, *WORDS], {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/kit", "LANG": "C.UTF-8", "TY_DEMO": "1", "TY_DATA": DATA,
-                             "TY_BENCH_SITE": site})
+def main(words):
+    outside = "SUDO_USER" not in os.environ
+    if not outside:
+        with open(f"{DATA}/cache/did.jsonl", "a") as log:
+            log.write(json.dumps({"at": round(time.time(), 1), "did": "./ty " + " ".join(words)}) + "\n")
+        if why := refused(words):
+            sys.exit(why)
+    if words[:1] == ["bg"] and "--" in words:
+        at = words.index("--") + 1
+        if words[at:at + 1] and words[at] in ("./ty", "ty"):
+            words[at] = TY
+    try:
+        site = open(f"{DATA}/cache/site").read().strip()
+    except OSError:
+        site = "40.0,0.0"
+    os.umask(0o022)
+    os.chdir(DATA)
+    os.execve(TY, [TY, *words], {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/kit", "LANG": "C.UTF-8", "TY_DEMO": "1", "TY_DATA": DATA,
+                                 "TY_BENCH_SITE": site})
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

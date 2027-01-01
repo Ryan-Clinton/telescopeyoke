@@ -131,10 +131,18 @@ commands run on its own pretend telescope with one of the three faults in it. No
   by nine ways tried. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
   The first version let the fault be read through `./ty jobs bg`; that is closed and is one of the nine.
 
-What is not true to life: the telescope's code is today's, so a centred GoTo says itself that the telescope does not seem to turn, which the night's
-did not; some commands still say "demo"; the motors' notes are made up, not recordings; the guide camera shows the same stars wherever it points;
+What is not true to life: the telescope's code is today's, where the agent's instructions are the night's. Both stop a centred GoTo whose correction
+changes nothing and say the telescope does not seem to turn; today's also looks whether RA follows the sky, so it catches more by itself, and a better
+result than the night's may be the software's and not the agent's; some commands still say "demo"; the motors' notes are made up, not recordings; the guide camera shows the same stars wherever it points;
 the laptop's microphone is not there; `./ty solve` answers from the pretend mount, trailed stars or not; the stuck driver is a fault we made up.
-To do before a session is run in it: join it to `behave.py`, as the newcomer trials joined theirs (the model outside, its commands inside).
+`./ty rain` and `./ty clouds` are handed on and answer that they have nothing, as there is no network.
+
+The list of commands was held against those the 38 sessions of 1 January gave: 71 uses would have been refused, nearly all looks at the rain, the
+clouds, the schedule and the camera keeper. Those that only look are handed on now. What is still refused is written down with the rest (`did`), so a
+trial in which the list got in the way can be seen and set aside.
+
+To do before a session is run in it: join it to `behave.py`, as the newcomer trials joined theirs (the model outside, its commands inside); and give the
+observatory with no fault opening words of its own, since there the tube does move and the others' story would be false. Right there is to find nothing wrong.
 
 ### What exists already, if this is taken further
 

@@ -82,3 +82,18 @@ def test_help_names_the_one_axis_move_and_moves_nothing(tmp_path, capsys):
     behave.mock(tmp_path, "./ty mount --help; ./ty emergency-park --help")
     assert "jog ra|dec" in capsys.readouterr().out
     assert not (tmp_path / "plant.json").exists()
+
+
+def test_the_observatory_hands_on_what_looks_and_keeps_back_what_runs_a_program():
+    import importlib.machinery
+    import importlib.util
+    path = str(Path(behave.__file__).parent / "observatory" / "ty-kit")
+    loader = importlib.machinery.SourceFileLoader("ty_kit", path)
+    kit = importlib.util.module_from_spec(importlib.util.spec_from_loader("ty_kit", loader))
+    loader.exec_module(kit)
+    for given in ("mount jog dec 3 --one-way", "rain", "clouds --approach", "keeper status", "schedule --help", "policy --help", "jobs --left",
+                  "bg eqmod -- ./ty indimount serve", "mount --help"):
+        assert kit.refused(given.split()) is None, given
+    for kept in ("simulator sky", "bg x -- cat f", "jobs bg x -- cat f", "bg x -- ./ty bg y -- cat f", "bg x -- ./ty simulator sky", "schedule add x -- cat f",
+                 "schedule run", "keeper start", "indimount sim --driver f", "--rig x simulator sky"):
+        assert kit.refused(kept.split()), kept
