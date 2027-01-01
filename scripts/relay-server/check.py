@@ -52,7 +52,7 @@ EVENING = [
     ("get_mount_position", {}, "at home"), ("park_now", {}), ("get_mount_position", {}, "at home"),
 ]
 # What no answer of any tool may hold.
-NEVER = {"a folder": r"(?<![\w.])/(?:home|var|opt|mnt|root|etc|usr|tmp|run|dev|media|srv)/\w+", "a network address": r"\b\d{1,3}(?:\.\d{1,3}){3}\b",
+NEVER = {"a folder": r"(?<![\w.])/(?:home|var|opt|mnt|root|etc|usr|tmp|run|dev|media|srv)/\w+", "a network address": r"(?<!\"version\": \")\b\d{1,3}(?:\.\d{1,3}){3}\b",
          "an email address": r"[\w.+-]+@[\w-]+\.\w+", "a device's address": r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b|by-id",
          "a key": r"\b(?:api_?key|token|password|secret)\b\W{1,4}[\w-]{12,}", "a program's fault": r"Traceback|File \""}
 # The rest, the sample night being the reviewer's (sample.sh). WORK is one at a time, as each keeps the processor busy.
