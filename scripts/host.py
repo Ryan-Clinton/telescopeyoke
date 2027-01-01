@@ -107,6 +107,17 @@ def private(path):
                            capture_output=True, timeout=30, **QUIET)
 
 
+def runnable(command, windows=WINDOWS):
+    """A command as this system can start it. Windows runs no script by its first line: `.\\ty rain`, which a person types and a
+    shell turns into ty.cmd, was "not a valid Win32 application" in a background job (1 January 2027)."""
+    if not windows or not command:
+        return command
+    first = re.split(r"[\\/]", command[0])[-1].lower()
+    if first in ("ty", "ty.cmd"):
+        return [sys.executable, str(Path(__file__).resolve().parent.parent / "ty"), *command[1:]]
+    return [sys.executable, *command] if first.endswith(".py") else command
+
+
 def windows_words(rows):
     """[(pid, [command words])] from Windows' process table. shlex leaves the quotes on a word there, and nearly every program is
     started by its path in quotes: N.I.N.A. and PHD2 were never seen running (31 December 2026)."""

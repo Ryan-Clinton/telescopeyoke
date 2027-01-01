@@ -1138,7 +1138,7 @@ def supervise(job_id, name, kind, after, needs, why, wait, command, log_path=Non
                         for var in THREAD_VARS:
                             if var not in os.environ:
                                 env[var] = str(cpus)
-                    child = subprocess.Popen(command, stdin=subprocess.DEVNULL, env=env,
+                    child = subprocess.Popen(host.runnable(command), stdin=subprocess.DEVNULL, env=env,
                                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                              start_new_session=not host.WINDOWS)
                 except OSError as problem:
