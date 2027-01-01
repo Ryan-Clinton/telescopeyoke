@@ -27,6 +27,9 @@ back, M37 by a swing to the west: RA stood still for about 120 s, then followed 
 a GoTo then waited 150 s after one.
 *03:10, NGC 2859:* eight of eight kept, swung, waited; the first solve was 45' out in RA and the correction turned RA back into its slack: 69 pixels behind in a minute, stopped. The slack opens at every
 reversal, as was written on 11 December and not allowed for. Worked out since on [a pretend mount with the slack in it](../../agents/owner-jobs.md), where it passes; the sky is to confirm it. **Owed:** pictures after a swing.
+*The same slack explains 00:40 on 18 December* (M45, the driver saying it tracked; from that night's logs, 1 January). The stars went by at 2.9 px a second of 4.77", 13.8"/s, the sky's own rate at
+Dec +24 (13.7), so the tube stood still. A correction of 26.7' in RA moved it about 2'; centred at 00:40:38, it was 28' off at 00:43:33, about 112 s of standing still. PHD2's calibration turned RA both ways
+in between, so how wide the slack was is not measured by it. It fits; nobody has shown it on that night's gears.
 
 **The focuser on the third try.** It had dropped off USB at 00:14:06 and come back under another name; its INDI server went on holding the dead connection, still saying
 connected. Reconnected at 00:45. Ekos then focused at 4671, where it had been about 5750: the count was sound, so the drawtube had moved without its motor ([what the records show](../../agents/owner-jobs.md#ekos-focusing)). HFR 1.70. A run accepts pictures as badly

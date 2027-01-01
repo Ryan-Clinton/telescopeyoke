@@ -402,7 +402,6 @@ the commands are in that README.
 - The laptop restarting in a slew: nothing stops the mount until `./ty nightsetup` or `./ty indimount serve` is started again, and nothing starts either by itself. The motors go on to the end of the move they were given. (The server alone dying was mended on 31 December 2026: `docs/validation.md`.)
 - The procedure hook guards only `settime` (guard.py): with the runtime hold in schedule.py it matters less; decide whether to remove the skill-read check or extend it.
 
-- The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
 - Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
 - Ekos's measured filter offsets have no way into our store: they stay in KStars' own database. Until
   they are read from there, a filter with no usable offset is focused in its own right. No measuring of our own.
