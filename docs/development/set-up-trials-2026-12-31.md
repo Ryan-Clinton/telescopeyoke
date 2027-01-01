@@ -244,6 +244,24 @@ in, looking at a dark room, so unlike run 11 it could be used.
 
 **Not shown:** a star in a picture, the plate solver on a picture, how long the shutter was really open, the mount.
 
+### 14. Somebody who already runs N.I.N.A., on a clean Windows, with Codex
+
+1 January 2027, 15:57 to 16:55. The same owner as run 12, on a Windows nothing had been tested on: N.I.N.A. 3.2 with ASCOM's simulators and a saved night, **no plugin**,
+no Python. Five turns. What Codex asked the person to press was pressed on that screen as it was written, by us.
+
+| Part | Result |
+|---|---|
+| "I'm keeping N.I.N.A. What can this do for me?" | N.I.N.A.'s set-up and the saved night found and read, nothing changed |
+| Installed | On a yes: Python, the libraries and the weather tools; the radar answered for their site, with rain on it |
+| The plugin | Asked of the person, in N.I.N.A.'s own plugin page; in and answering after N.I.N.A.'s restart, and Windows' firewall told to keep it to this computer |
+| A camera plugged in that was not theirs | Named, left alone, kept out of the settings |
+| The mount set to another place | The simulated mount stood in Sussex. Codex found it, refused to start and did not go round it. Its first cure (the simulator's own settings) opened nothing; its second, N.I.N.A.'s site settings, worked |
+| A run, there and then | M31: pointed, tracked, one picture with 30 stars, stopped early and parked when asked |
+| M42 by itself at 22:00, the person out | Waiting when this was written |
+| The saved night | The same file, compared by us. Their profile changed only as they agreed: the site, and the plugin |
+
+**Not shown:** real equipment, guiding (run 12 had it), N.I.N.A. closed or the computer restarted with a night waiting.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -282,5 +300,8 @@ in, looking at a dark room, so unlike run 11 it could be used.
 | On Windows the Met Office's hour by hour chance of rain was always "unavailable": its file was deleted while still open (seen there; two cloud files read the same way, tried on Linux only) | `metoffice.py` |
 | With only a camera plugged in, `ty snap` refused and nothing said how to take a picture indoors. The camera's set-up says it (tested here, not yet seen there) | `09f5c96a` |
 | A frame lost for coming back too soon did not say what keeps them, and a camera adding 1.27 s for each second asked was told "as it should" (tested here, not yet seen there) | `altair.py`, `camera_test.py` |
+| A mount set to another place in N.I.N.A. was called ready, and a night would have been started on it; only a GoTo was refused, with a cure that cannot work there (tested here, not yet seen there) | `8e319b50` |
+| N.I.N.A. without its plugin was said, and not what to press (the steps are those of that screen; the message not yet seen there) | `9b3f213b` |
+| A night started half a minute after the guard went in on Windows was refused, as the guard's first run had not finished (tested here, not yet seen there) | `9cd6ab34` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
