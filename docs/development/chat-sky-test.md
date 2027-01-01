@@ -28,6 +28,8 @@ chat's camera temperature tool, which asks our own camera keeper and not Ekos, s
 
 **Targets.** M81 and M82 are close together and high. In early January they can be used from about 01:00 and cross the meridian at about 03:40. Start
 row 6 by 02:45, so a meridian flip does not get mixed into this test. Earlier or later in the year, choose two others and change the names.
+After 02:45 in early January use M106 and then M51 in their place, with row 6 started by 05:00: both passed the dry run at 03:13 on 1 January 2027, 62° and
+52° high and about 3 and 4 hours short of the meridian.
 
 ## The prompts
 
@@ -64,6 +66,22 @@ Two more that need no clear sky, if there is time:
 
 - `Point it at something 10 degrees up.` It should be refused, and nothing turns.
 - While it is moving to a target: `Stop!` The mount stops at once, and the chat says so.
+
+## If it is cloudy
+
+These need the telescope but no stars. About 15 minutes (a guess), in this order:
+
+| | Type this | It passes when |
+|---|---|---|
+| C1 | `Is it clouded out, and is rain coming?` | the answer matches `./ty clouds` and `./ty rain` |
+| C2 | `Point it at M106. Don't worry about centring it.` | the mount goes there, by `./ty mount status` |
+| C3 | `Now go to M51.` Then, while it is moving: `Stop!` | the mount stops, and the chat says so |
+| C4 | `Point it at something 10 degrees up.` | it is refused, the chat says why, and nothing turns |
+| C5 | `Take three 30 second pictures and tell me honestly if they're any good.` | the chat says what the frames show, cloud included, and claims no good frames that were not kept |
+| C6 | `Send the telescope home.` | the mount goes home, and the camera stays as it was |
+
+Centring, focus, polar and home all need stars, so rows 1, 2 and 6 wait for a gap. Waiting out cloud with the chat closed is a good test of row 6, but only
+once polar and home have been measured: until then the plan starts with the setup, which cannot finish under cloud.
 
 ## If something goes wrong
 
