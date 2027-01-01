@@ -211,7 +211,8 @@ def _spot_read(url, kind):
     with tempfile.TemporaryDirectory(dir=CACHE) as d:
         f = Path(d) / "f.nc"
         f.write_bytes(r.content)
-        ds = xr.open_dataset(f, engine="netcdf4").load()
+        with xr.open_dataset(f, engine="netcdf4") as held:      # closed before its folder goes: Windows deletes no open file
+            ds = held.load()
     i, km, site = _spot_index(ds)
     v = list(ds.data_vars)[0]
     th = ds.threshold.values
@@ -325,7 +326,8 @@ def grid(box, width, height, wants, feed="KNMI"):
             with tempfile.TemporaryDirectory(dir=CACHE) as d:
                 f = Path(d) / "m.nc"
                 f.write_bytes(r.content)
-                ds = xr.open_dataset(f, engine="netcdf4").load()
+                with xr.open_dataset(f, engine="netcdf4") as held:
+                    ds = held.load()
         except (requests.RequestException, OSError, ValueError) as err:
             print(f"{when}: {err}", file=sys.stderr)
             continue
@@ -346,7 +348,8 @@ def _knmi_newest():
     with tempfile.TemporaryDirectory(dir=CACHE) as d:
         f = Path(d) / "m.nc"
         f.write_bytes(_knmi("cloud_area_fraction", lat, lon, half=(0.2, 0.1)))
-        return str(xr.open_dataset(f, engine="netcdf4").time.values[0])[:16] + "Z"
+        with xr.open_dataset(f, engine="netcdf4") as ds:
+            return str(ds.time.values[0])[:16] + "Z"
 
 
 def _clm_newest():

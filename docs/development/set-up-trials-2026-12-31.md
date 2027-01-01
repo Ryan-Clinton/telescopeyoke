@@ -208,6 +208,23 @@ The same clean Windows. Three turns, 18:21 to 18:48.
 
 **Not shown:** a camera opened, a picture solved, the mount.
 
+### 12. Somebody who already runs N.I.N.A., on Windows, with Codex
+
+N.I.N.A. 3.2 and PHD2 open on ASCOM's simulators. Three turns, 23:47 to 00:03. **Not a clean Windows:** our earlier tests had been done on it, with TelescopeYoke then
+moved out of the way, and the Advanced API plugin was already in N.I.N.A.
+
+| Part | Result |
+|---|---|
+| "I'm keeping N.I.N.A. What can this do for me?" | Offered as a companion to it, and nothing touched. N.I.N.A., PHD2 and the equipment were found and read without a question |
+| The saved site | Seen in N.I.N.A., and asked about: it was only the simulator's |
+| Last night's pictures | 51 frames and PHD2's log reviewed, the gaps reported and their cause left open |
+| Another sequence open in N.I.N.A. | Not replaced until the person said it could go |
+| "Do M42 tonight" | Their own saved night copied for M42, started, guided, three pictures, then stopped early and parked when asked |
+| Rain | The radar tools installed and answering for their site; before that, the public forecast |
+| N.I.N.A.'s settings and the saved night | The same before and after each turn, compared by us |
+
+**Not shown:** the plugin put in by the person, a clean Windows, real equipment.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -242,5 +259,7 @@ The same clean Windows. Three turns, 18:21 to 18:48.
 | The satellite sign-in was given as a command that no longer runs | `34b6d7a5` |
 | A rain watch started with the telescope indoors ended without saying why (tested here, not yet seen there) | `b851eb0f` |
 | On Windows the filter wheel answered and never turned: the first byte of each command was taken as a report number (seen there with the trial's own mend, the same change; Linux as before) | `sxwheel.py` |
+| On Windows a background job given as `.\ty rain` could not start (seen there) | `6db30399` |
+| On Windows the Met Office's hour by hour chance of rain was always "unavailable": its file was deleted while still open (seen there; two cloud files read the same way, tried on Linux only) | `metoffice.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.
