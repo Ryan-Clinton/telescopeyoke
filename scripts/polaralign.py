@@ -1026,6 +1026,8 @@ def run(args):
             # A rough reading is enough to swing a tripod by, never to turn a bolt by.
             pair.update(known=False, worth_turning=False,
                         words=f"The {axis} reading is rough: measure again with --step 20 before turning a bolt.")
+        elif arcmin < 1:        # finer than a bolt can be turned, or this can measure
+            pair["words"] = f"{axis.capitalize()}: within 1' of the pole. Nothing to turn."
         elif not over:
             # The turn is still said: the person decides (20 November 2026).
             pair["words"] += f" ({arcmin:g}', within the {TARGET_ARCMIN:g}' that guided frames need: leave it.)"
