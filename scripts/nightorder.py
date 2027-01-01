@@ -596,6 +596,7 @@ def recover(now=None, launch=None, look=None):
 
     Twice seen lost, ten minutes apart, so that a park or a night's end has time to say so. In that night's own dark. And only a mount still
     tracking: one that lost its power has lost its count too, reads as at home wherever the tube is, and does not track."""
+    import kitwatch
     import mount
     import moved
     import schedule
@@ -629,18 +630,21 @@ def recover(now=None, launch=None, look=None):
         tell(f"The night lost what ran it (a restart, or a fault) and does not go on by itself: {why}. resume_night, or ./ty nightorder resume, "
              "goes on with it once that is seen to.")
         return False
+    at = None
+    if through_nina() and kitwatch.status().get("state") == "out":      # before the arming is looked at: a restart ends one night's by itself
+        at = (look or schedule.mount_state)()
+        if not at:
+            return give_up("N.I.N.A. is closed, as a restart leaves it, or has no mount connected. The mount may still be TRACKING, and nothing here can "
+                           "stop it until N.I.N.A. is open with the mount connected again: do that first, or switch the mount off")
+    if not standing:
+        return False
     if unarmed(now) or now - on["started"] > ARMED_H * 3600 or not (config.DEMO or schedule.in_the_dark(now)):
         return give_up("it is no longer that night, or the telescope is not out")
     if moved.doubt() or mount.motion_locked():
         return give_up("where the telescope points is in doubt, or its motion is locked")
     if len(tries) >= RECOVERIES:
         return give_up(f"it was tried {RECOVERIES} times")
-    at = (look or schedule.mount_state)()
-    if not at and through_nina():
-        return give_up("N.I.N.A. is closed, as a restart leaves it, or has no mount connected. The mount may still be TRACKING, and nothing here can stop it "
-                       "until N.I.N.A. is open with the mount connected again: do that first, or switch the mount off")
-    if not standing:
-        return False
+    at = at or (look or schedule.mount_state)()
     if not at or at["state"] != "tracking":
         return give_up("the mount does not say it is still tracking, so it may have lost its power, and its place with it")
     with records.locked(RUNNING):

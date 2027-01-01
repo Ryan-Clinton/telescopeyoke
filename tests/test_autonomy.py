@@ -78,6 +78,7 @@ def test_a_restart_that_closed_nina_is_told_whatever_the_arming(outside, night, 
     lost(monkeypatch)
     nightorder.arm(**arming)
     monkeypatch.setattr(nightorder, "through_nina", lambda: True)
+    monkeypatch.setattr("jobs.boot_id", lambda: "after the restart")        # which ends an arming for one night
     started = lambda *words, **more: pytest.fail("started")
     assert twice(started, look=lambda: None) == (False, False)
     nightorder.recover(now=time.time() + 1300, launch=started, look=lambda: None)
