@@ -128,9 +128,17 @@ def report(port=PORT):
             "last_picture": said(last, PICTURE) if last else None}
 
 
+# What its person presses, as N.I.N.A. 3.2 shows it (1 January 2027). The two questions at the end stop everything until they are answered.
+PUT_IN = ("To put the plugin in, in N.I.N.A.: Plugins (left) > Available > Advanced API (the list is by name) > Install, then the same button, now "
+          "'Requires restart'.",
+          "Windows' firewall then asks about N.I.N.A.: Cancel keeps it to this computer.",
+          "Then connect the camera and the mount under Equipment. If N.I.N.A. asks whether to synchronise the site, the person says which place is "
+          "right; 'Do not sync' changes neither.")
+
+
 def lines(data):
     if not data["answers"]:
-        return ["N.I.N.A.'s Advanced API does not answer on this computer: N.I.N.A. is closed, or the plugin is not in it."]
+        return ["N.I.N.A.'s Advanced API does not answer on this computer: N.I.N.A. is closed, or the plugin is not in it.", *PUT_IN]
     out = [f"N.I.N.A. {data['nina']}, Advanced API {data['plugin']}"]
     for name, one in data["equipment"].items():
         said = ", ".join(f"{k} {v}" for k, v in one.items() if k not in ("connected", "Name"))

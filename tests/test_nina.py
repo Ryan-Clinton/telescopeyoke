@@ -142,3 +142,8 @@ def test_a_plugin_others_can_reach_is_said_with_how_to_close_it(monkeypatch):
         assert nina.open_to_others(run=lambda *_, **__: SimpleNamespace(stdout=said)) is expected
     assert nina.network_lines(False) == nina.network_lines(None) == []
     assert "-LocalPort 1999 -Action Block" in nina.network_lines(True, 1999)[-1]
+
+
+def test_a_missing_plugin_comes_with_what_to_press():
+    said = " ".join(nina.lines({"answers": False}))
+    assert "Available > Advanced API" in said and "Requires restart" in said and "Cancel" in said and "Do not sync" in said
