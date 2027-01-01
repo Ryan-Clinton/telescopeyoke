@@ -628,9 +628,10 @@ def measure(session, name=None, new_stars=False, say=print):
         say("check stars by group: start, their spread (mag), light lost (mag), FWHM (px), sky level")
         for k in range(0, len(kept_rows) - GROUP + 1, GROUP):
             part = slice(k, k + GROUP)
+            sky = float(np.mean([r.get("background", np.nan) for r in kept_rows[part]]))
             say(f"  {kept_rows[k]['utc'][11:19]}  {float(np.median(np.abs(own[part].mean(axis=0)))):.4f}  "
                 f"{float(np.mean(lost[good][part])):.3f}  {float(np.mean([r['fwhm'] for r in kept_rows[part]])):.2f}  "
-                f"{float(np.mean([r.get('background', np.nan) for r in kept_rows[part]])):.0f}")
+                + (f"{sky:.0f}" if np.isfinite(sky) else "not recorded"))
     if verdict != "bad" and not series:      # the field's series: every later night is taken and measured this way
         records.write(book, mine, stamp=True)
     peak = [int(max(r["peak"][0] for r in seen)), int(max(r["peak"][k] for r in seen for k in used))]

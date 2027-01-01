@@ -251,7 +251,7 @@ def make(name, source=None, force=False, solver=None, deepest=False, say=print):
     held = contaminated(name, sessions, frame)
     if held and not force:
         raise interface.Refusal("INVALID_REQUEST", f"{chosen['stack']} could contain open candidates "
-                                f"({', '.join(held)}); a reference must not hold what it is looking for. "
+                                f"({', '.join(held[:3])}{f' and {len(held) - 3} more' if len(held) > 3 else ''}); a reference must not hold what it is looking for. "
                                 "Settle them first (candidates.py), choose another stack (--from), or --force.")
     band = stack_band(chosen["stack"])
     where = folder(name, band)
