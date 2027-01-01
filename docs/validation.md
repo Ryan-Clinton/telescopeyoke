@@ -240,7 +240,7 @@ when that was so, still says "Cannot move or change anything"; that this is the 
 - **On the real focuser:** its USB power cut for 8 s, it came back under another name and its INDI server connected it again at the same count (4196), four times more in the camera's tests.
 - **On the real mount, indoors, 14:30 to 14:50:** EQMod `cd06d0c` with our limits and INDI's mended Inbuilt plugin: the limits held, each axis turned within 0.01° of what was due, two stops part way through a slew held, both parks ended on home's own counts. It reads RA's slack setting back; what that does to the tube needs stars.
 - **On the real camera, a fault found:** a new INDI driver (698831c) opened the camera twice after a USB power cut and told its cooler as on when it was told off. The service's own cooler
-  watch shut it at 05:42. Withdrawn; its mend (777da6f) has passed on a pretend camera only.
+  watch shut it at 05:42. Withdrawn. Its mend (777da6f) passed every test on the real camera, 14:41 to 16:53 the same day: the cooler off on connecting, cold and warm starts (1.9 °C past the set point at most, the limit 2), and 17 frames at -5 °C through a disconnection and a USB power cut.
 - **On simulators:** a whole night on Ekos's frames in every part (guided, filters, moves, drift, refocus, across the meridian, stops and a kill), on that day's code, the pretend mount without slack.
 - **EQMod itself, in simulation or on a pretend board:** RA's slack taken up after a GoTo that ends going back, with our change and not without it; after a power cut away from home it goes
   on from the place given back, and nothing turns.
@@ -250,7 +250,7 @@ when that was so, still says "Cannot move or change anything"; that this is the 
 - **A cooler fault of any kind put right once with nobody asked, a second only with its cause found, a third left shut; one failed step no longer ending the night**: on a pretend camera, clock and
   schedule only ([result](results.md#does-a-fault-need-a-person-to-say-go-on-1-january-2027)). The same look clears a fault by hand (`./ty keeper clear`), where until now three commands cleared one with no look at all.
 - **That look on the real 183M, 14:37 to 14:39:** the fault of 05:42 cleared by `./ty keeper clear`, its USB power cut for 8 s and given back, the cooler drawing nothing, the sensor read at every look and not falling.
-  Cooling after it, and the recovery by itself in a night, are still to be shown there.
+  It cooled to -5 °C after it the same afternoon. The recovery by itself in a night is still to be shown there.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done

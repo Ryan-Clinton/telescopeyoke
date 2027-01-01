@@ -375,10 +375,6 @@ the commands are in that README.
   Build `cd06d0c` remembers it (one line; `~/kstars-dev/eqmod/next/slack`), and `indimount serve` gives it `[mount] ra_slack` (0.35 on this rig): in its simulator it runs through the
   slack twice with the change and once without (`./ty indimount sim --driver`). On the real mount since 1 January (C10 and C11 passed on it); the slack itself needs stars. Without it, PHD2 calibrating in the slack learned
   RA the wrong way round on the pretend mount; the calibration in use here is of 18 December and sound. Left as it is: Dec's slack, which centring has got over each time.
-- **The camera's new INDI driver (698831c, 2.10) is withdrawn** (1 January 2027, on the real 183M). After its USB power is cut it keeps the camera that went for a minute beside the one that
-  came back, opens it twice and says the cooler is on when told off; found by the service's own cooler watch at 05:42, which shut it. The two starts before it count for nothing.
-  In use again: 8179e4a. *Owed:* a mended build with its whole pretend set passed, the kept cooler fault cleared by `./ty keeper clear` (it waits for nobody), then the order in `./ty jobs` (`final-bench`). `ekoscold starts`
-  now also fails a start whose cooler is not confirmed off, and gives the highest power.
 - **Left from the night worked by browser chats** ([1 January 2027](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)), code, by day:
   1. Done 1 January: Ekos's frames hold this camera's 12 bits as they are (most 4094), and say so (`TY_BITS`).
   2. Under the stars, as mended by day on 1 January: a chat's pictures guided without being asked for; a move that waits for Ekos to open; the warm-up ending when the camera
