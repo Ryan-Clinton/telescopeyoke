@@ -286,6 +286,7 @@ What still stays shut, and what opens each: `docs/agents/safety.md`, "When somet
   owed holds up offering it and what may be claimed for it, never writing it. It goes out only through `./ty offer`
   (`docs/development/offering-upstream.md`): the checklist, evidence for that very code, a second reader and the owner's go.
   What a test on the kit for it has to bring back, a person seeing or hearing it included, is settled before it is run (`./ty offer test NAME`).
+  **What is still to go to INDI or KStars is one list, `docs/development/upstream-waiting.md`**: add what you find there. Listing it starts nothing; the owner says when `upstream-preparer` runs.
   Loosening that takes the owner's word.
 - **Small and specific.** Automation for ordinary SynScan gear, not a general
   observatory suite.

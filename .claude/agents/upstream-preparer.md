@@ -17,6 +17,10 @@ project's own page (`docs/development/offering-to-*.md`) for the checklist and
 how it is built and tested here. Its "where it stands" parts are earlier
 sessions' claims: check any you lean on.
 
+What is waiting to be prepared is `docs/development/upstream-waiting.md`. You work on the
+one finding your request names, never on the next line of that list; another
+finding met on the way goes in your report, for the main session to list.
+
 ## Which job
 
 Your request says ASSESS or PREPARE. If it says neither, or only asks a

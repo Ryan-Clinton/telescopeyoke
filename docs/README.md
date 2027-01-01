@@ -108,6 +108,7 @@ Want to read or change the code: [Architecture](architecture.md).
 |---|---|---|
 | [For programs and AI agents](agents/README.md) | guide | `--json`, `--dry-run`, the `ty` command, the web API and the MCP server. |
 | [Commands for agents](agents/commands.md) | reference | Every `ty` command, classed by what it may do. |
+| [Waiting to be prepared for INDI and KStars](development/upstream-waiting.md) | checklist | The one list of what is still to go to them, and what each waits for. |
 | [From a fault to something ready to send upstream](agents/upstream-submission.md) | guide | How `upstream-preparer` finds out whether a fault should go to INDI or KStars, and prepares it to their rules. |
 | [Safety](agents/safety.md) | specification | Why the language model never decides what may move. |
 | [Skills, agents and hooks](skills-and-agents.md) | specification | The Claude skills and specialist agents that hold the routines. |

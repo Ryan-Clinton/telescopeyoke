@@ -5,7 +5,10 @@ one complete trial on a real contribution, on the owner's word, began on 1 Janua
 
     the person asks for it by name -> upstream-preparer -> submission-reviewer -> the package, for their review -> their go -> ./ty offer send
 
-It adds no gate and no ledger. What an offer must have is [offering-upstream.md](../development/offering-upstream.md); what each project
+What is waiting to be prepared is one list, [upstream-waiting.md](../development/upstream-waiting.md). A line there starts nothing: the person picks it and asks. A finding
+made on the way gets its line there; when something is sent or dropped, its line comes out.
+
+This page adds no gate. What an offer must have is [offering-upstream.md](../development/offering-upstream.md); what each project
 wants besides is [offering-to-indi.md](../development/offering-to-indi.md) and [offering-to-kstars.md](../development/offering-to-kstars.md);
 the record is `./ty offer`. This page is how the work is done before them, and when it stops.
 

@@ -1,5 +1,7 @@
 # Offering a change to KStars: what they expect
 
+What is still to go: [the list](upstream-waiting.md).
+
 Read from KStars's own `AGENTS.md` and `README.md` (master 6586dc2, 27 December 2026; unchanged at 2b873db, 1 January 2027) and from their recent merge requests. Theirs
 are the rules and they change: read them again before offering anything (`~/kstars-dev/kstars/AGENTS.md`, or
 <https://invent.kde.org/education/kstars>). This page is the short list, for each of our pieces (`bolt-guide.md`). It covers KStars
