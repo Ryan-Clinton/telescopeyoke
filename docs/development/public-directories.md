@@ -149,6 +149,10 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
    address stays inside `<!--email_off-->` there, or Cloudflare hides it from anything that does not run JavaScript.
 2. The tools and the eight prompts through a real chat of each at `/telescope`, and the walkthrough recorded from one. The reviewer's login does this
    with registration closed, so it waits for neither step 1 nor step 3.
+   Who does what: an agent adds the connector, stops at the sign-in page, and runs everything after it. A person enters the reviewer's login there,
+   once in each of the two: the agent's own rules keep it from typing a password into a page on a live site, test account or not. It lasts 60 days
+   from its last use (`relay.REFRESH_S`), so no later test asks for it again unless the connector is removed. The sign-in is not changed for this:
+   the reviewer's login is what a reviewer uses, and the film shows it.
 3. On the owner's own word, apart from step 1's: `relay.py open`, and the "not open yet" box off the three pages. Then a telescope that is not the author's
    joins and asks. Not a rule of either directory; the sensible test.
 4. **Anthropic:** claude.ai/directory/manage, Submit new, MCP connector: the address, listing words, links, compliance questions. No test
