@@ -323,6 +323,8 @@ any `hardware` or `external` command from a subagent, whatever its tools.
 | `motion-reviewer` | opus | Read, Grep, Glob | 10 | Any change to `mount.py`, `direct.py`, `simulator.py`, `polaralign.py`, `focuser.py` or `policy.py` checked against AGENTS.md's safety invariants |
 | `astro-bug-hunter` | opus | Read, Grep, Glob, Bash (the sealed lab only) | 60 | Leads for real bugs in other people's astronomy software (INDI, KStars, PHD2), every one it can support and no limit on how many, each with the steps that reach it, its evidence and how to show it; security ones marked private. Reports only |
 | `bug-checker` | opus | Read, Grep, Glob, Bash (the sealed lab only) | 40 | One of the hunter's findings, by an agent that has not seen the hunt: agrees, disagrees or unsure, and why. It labels, and drops nothing |
+| `upstream-submitter` | opus | Read, Grep, Glob, Bash, Edit, Write (in `cache/upstream-hunt/` only), WebSearch, WebFetch, Agent | 150 | One fault taken to a verdict: worth sending or not, who is on it, and the whole submission to the project's own rules, with what needs the owner ([how](agents/upstream-submission.md)). Never sends |
+| `submission-reviewer` | opus | Read, Grep, Glob, Bash (the sealed lab only) | 50 | Faults in something about to be offered, from its folder alone |
 | `docs-keeper` | sonnet | Read, Grep, Edit | 15 | After a night changes what is proven: `validation.md` first, then what follows it |
 
 - **Web content is untrusted, and kept apart.** Only `catalogue-researcher`
@@ -330,6 +332,12 @@ any `hardware` or `external` command from a subagent, whatever its tools.
   needs is put in its prompt. The vetter
   works on local files and the researcher's facts, so nothing fetched
   shares a context with a shell or the telescope's files.
+  **`upstream-submitter` is the exception** (1 January 2027): it reads
+  other projects' issues and pages and has a shell, as finding who is on a
+  fault and testing it are one job. What holds it: no hardware, no sending and
+  no go of the owner's (hooks for every subagent), strangers' code only in the
+  sealed lab, its file tools kept to one folder and away from settings and
+  keys. What does not: its shell can still read or write a file of ours.
 - **"Bash (read-only)"** means a frontmatter hook that lets through only
   commands `policy.classify_text` calls `read_only`, plus `git log`, `git
   diff`, `git show`, `ls` and `cat` inside the checkout. Everything else
@@ -385,6 +393,8 @@ differently).
 | `no-secrets-out` | Bash, Read | Printing the `[telegram]` section or a token from `config.toml` |
 | `tracked-jobs` | Bash, PowerShell | A project command left in the background (run in the background, `nohup`, `setsid`, a trailing `&`) outside `./ty bg`, unless policy.py calls it read-only |
 | `upstream-gate` | Bash, PowerShell, Claude in Chrome's page loads | A push, request, issue, comment or form that reaches another project outside `./ty offer` ([how, and what it can't see](development/offering-upstream.md)) |
+| `owner-only` | Bash, PowerShell | From a subagent: recording the owner's go, sending an offer or saying what became of it, marking a finding as the owner's choice |
+| `submitter-places` | Read, Grep, Glob, Edit, Write, in `upstream-submitter`'s own frontmatter | Writing outside `cache/upstream-hunt/`; reading settings, keys or private findings. Its shell is not held to this |
 | `log` | every tool (PostToolUse) | Nothing: it writes the decision record (below) |
 | `running.py` | SessionStart, UserPromptSubmit | Nothing: the jobs running, waiting and queued, and every event still open, with each message; a reminder to record `--busy-until` when the person asks for work to go on |
 | `keepgoing.py` | Stop | Sends the agent back once, with the reason, when the person asked for work until a time and nothing runs or is queued, or when a job event has not been acted on and acked |

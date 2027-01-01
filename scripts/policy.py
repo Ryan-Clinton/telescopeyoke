@@ -135,7 +135,7 @@ COMMANDS = {
     "lighttest.py":("read_only", {}, {}),       # what a house light did to the sky, from a run's records
     "alpaca.py": ("read_only", {}, {}),
     "phd2.py": ("read_only", {"gpcam": "hardware", "guide": "hardware", "strength": "hardware", "sim": "local_write"}, {}),   # gpcam uses the guide camera; guide moves the mount by PHD2's pulses; sim its own PHD2
-    "indimount.py": ("local_write", {"serve": "hardware", "limits": "motion", "inbuilt": "motion"}, DRY),   # serve: EQMod on the real mount; limits, inbuilt: move it; sim: EQMod's simulator
+    "indimount.py": ("local_write", {"serve": "hardware", "limits": "hardware", "inbuilt": "hardware"}, DRY),   # serve: EQMod on the real mount; limits, inbuilt: move it; sim: EQMod's simulator
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "ekosshoot.py": ("local_write", {}, {}),     # shoot.py on Ekos's frames, every device pretend, in a network of its own
     "ekoscold.py": ("local_write", {"bench": "hardware", "starts": "hardware", "wheel": "hardware", "hand": "hardware", "firstturn": "hardware", "switch": "hardware"}, DRY),   # bench: the 183M cooled, the wheel turned; sim: simulators
@@ -149,6 +149,7 @@ COMMANDS = {
     "kstarsdev.py": ("local_write", {}, {}),     # builds our own copy of KStars in ~/kstars-dev; no device
     "ekosmount.py": ("hardware", {"--sim": "local_write"}, {}),   # Ekos's slew and centring, our own KStars's bolt guide and True home on the real mount (--sim: none)
     "bughunt.py": ("local_write", {}, {}),       # the bug hunt's sealed lab (no device, no network in it) and its ledger
+    "upstream.py": ("local_write", {"projects": "read_only"}, {}),       # reads other projects' rules and requests; keeps copies in cache/
     "offer.py": ("local_write", {"send": "external", "list": "read_only", "show": "read_only", "check": "read_only", "others": "local_write"}, {}),   # what goes to other people's projects
     "boltsim.py": ("local_write", {}, {}),       # our own KStars's bolt guide on simulators, in ekospolar.py's sealed network
     "companion.py": ("read_only", {"watch": "local_write"}, {}),   # reads another program's frames; touches no device

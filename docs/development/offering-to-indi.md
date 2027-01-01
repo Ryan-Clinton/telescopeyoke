@@ -1,6 +1,6 @@
 # Offering a change to INDI: what they expect
 
-Read from `AGENTS.md`, `CONTRIBUTING.md` and `README.md` of INDI's `indi-3rdparty` (master 381aa43, 27 December 2026). Theirs are the
+Read from `AGENTS.md`, `CONTRIBUTING.md` and `README.md` of INDI's `indi-3rdparty` (master 381aa43, 27 December 2026; unchanged at b15c79c, 1 January 2027). Theirs are the
 rules and they change: read them again before offering anything (<https://github.com/indilib/indi-3rdparty>). For KStars see
 [offering-to-kstars.md](offering-to-kstars.md); for every project, and how it is sent, [offering-upstream.md](offering-upstream.md); the pieces are in [bolt-guide.md](bolt-guide.md).
 

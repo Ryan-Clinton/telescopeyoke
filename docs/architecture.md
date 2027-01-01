@@ -454,6 +454,7 @@ a missed one fails only when that line runs.
 | [`ekosmount.py`](../scripts/ekosmount.py) | Ekos's slew and centring, and our own KStars's bolt guide and True home, on the real mount, or on a pretend one (`--sim`) |
 | [`bughunt.py`](../scripts/bughunt.py) | The bug hunt's sealed lab, where other people's code is built and run, and its ledger of findings |
 | [`offer.py`](../scripts/offer.py) | What goes to other people's projects: the checklist, the evidence tied to its commit, the owner's go, the sending, and the ledger ([how](development/offering-upstream.md)) |
+| [`upstream.py`](../scripts/upstream.py) | What another project asks for today, and who is already on a fault of theirs: its rules and what changed in them, its requests, issues, bugs and commits ([how it is used](agents/upstream-submission.md)) |
 | [`boltsim.py`](../scripts/boltsim.py) | Our own KStars's bolt guide on simulators: aligns a pretend mount, its bolts slack, by doing what the guide says |
 | [`eumetsat_login.py`](../scripts/eumetsat_login.py) | Signs EUMDAC in to EUMETSAT's Data Store by the browser's sign-in (OAuth2 code with PKCE), no password typed; EUMDAC keeps and renews the tokens (being tried) |
 | [`metoffice.py`](../scripts/metoffice.py) | Finished national weather products, in the weather environment: the Met Office radar composite and a pySTEPS nowcast, the IMPROVER blend at its spot site 0.6 km off, KNMI's and EUMETSAT's cloud masks on `clouds.py`'s own grids (`--grid`), and replays against the archive |

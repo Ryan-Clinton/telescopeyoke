@@ -1,6 +1,6 @@
 # Offering a change to KStars: what they expect
 
-Read from KStars's own `AGENTS.md` and `README.md` (master 6586dc2, 27 December 2026) and from their recent merge requests. Theirs
+Read from KStars's own `AGENTS.md` and `README.md` (master 6586dc2, 27 December 2026; unchanged at 2b873db, 1 January 2027) and from their recent merge requests. Theirs
 are the rules and they change: read them again before offering anything (`~/kstars-dev/kstars/AGENTS.md`, or
 <https://invent.kde.org/education/kstars>). This page is the short list, for each of our pieces (`bolt-guide.md`). It covers KStars
 only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md)). For every project, and how it is sent: [offering-upstream.md](offering-upstream.md).
@@ -37,6 +37,11 @@ only: the driver piece goes to INDI ([offering-to-indi.md](offering-to-indi.md))
 - [ ] No `Co-Authored-By` or other line for an AI in a commit: KDE's [commit policy](https://community.kde.org/Policies/Commit_Policy)
       says "Authorship is for humans, not tools" (KStars's own history has such lines all the same). AI help is said in the email and the
       description instead. Our private branches keep both lines; the commits made to be sent have neither.
+- [ ] The same goes for `Assisted-by`, and no tool is a copyright holder (KDE's [guidelines for contributors](https://community.kde.org/Guidelines_and_HOWTOs/Maintainers_and_Contributions), 5 December 2026).
+- [ ] The owner has read the change's plain explanation and can answer for it: the same page says whoever sends a change must understand it and
+      "be able to answer all questions about the code", and that a maintainer may close one thrown "over the wall".
+- [ ] KDE's rules on AI were looked at again that day. A [draft](https://www.techpowerup.com/352978/kde-begins-drafting-ai-guidelines-dont-be-a-meat-proxy) of September 2026 would have descriptions, commit
+      messages and replies written by the person and not by an AI; on 1 January 2027 no sign was found that it had been adopted, and the page above does not say it.
 - [ ] The commits carry `ryan@ryanclinton.uk`: KDE's server refuses its own private addresses (`users.noreply.invent.kde.org`, "invalid domain"). Pushed with the key `~/.ssh/kde_invent`.
 - [ ] **Not opened until the owner has tested that version themselves**, and only on the owner's go.
 

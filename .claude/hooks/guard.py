@@ -47,6 +47,10 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   public fork, a request, an issue, a comment, its form in the browser) but
   through ./ty offer, which checks it first. On where cache/offers/ is
   (docs/development/offering-upstream.md, with what it can't see).
+- owner-only: no subagent records the owner's go, sends an offer, says what
+  became of one, or marks a finding as the owner's choice.
+- submitter-places: upstream-submitter writes under cache/upstream-hunt/ and nowhere
+  else, and reads no settings, keys or private findings.
 """
 import datetime
 import fnmatch
@@ -647,17 +651,46 @@ def upstream_gate(payload):
                               f"which checks the evidence and the owner's go (docs/development/offering-upstream.md).")
 
 
+def owner_only(payload):
+    if not payload.get("agent_id") or payload.get("tool_name") not in SHELL_TOOLS:
+        return
+    for words in parts(without_heredocs((payload.get("tool_input") or {}).get("command", ""))):
+        names = [Path(w).name.removesuffix(".py") for w in words]
+        for i, name in enumerate(names):
+            after = words[i + 1:]
+            if name == "offer" and after[:1] and after[0] in ("go", "send", "outcome") or \
+                    name == "bughunt" and "mark" in after and ("owner" in after or "--by=owner" in after):
+                raise Refused("the owner's go, the sending and the owner's choices are never a subagent's to record: "
+                              "say in the report what is ready, and the main session asks them.")
+
+
+KEPT_BACK = re.compile(r"(^|/)(config\.toml|\.env[^/]*|\.ssh|\.gnupg|\.config|\.netrc|bug-ledger-private)(/|$)|security-re(port|ply)")
+
+
+def submitter_places(payload):
+    tool, data = payload.get("tool_name"), payload.get("tool_input") or {}
+    cwd = payload.get("cwd") or str(PROJECT)
+    asked = data.get("file_path") or data.get("notebook_path") or data.get("path")
+    if tool in EDIT_TOOLS:
+        target = resolved(asked or "", cwd)
+        if (PROJECT / UPSTREAM).resolve() not in target.parents:
+            raise Refused(f"upstream-submitter writes in {UPSTREAM}/ only. A change to this project goes in its report.")
+    elif tool in ("Read", "Grep", "Glob"):
+        if KEPT_BACK.search(str(resolved(asked or cwd, cwd))) or KEPT_BACK.search(asked or ""):
+            raise Refused("settings, keys and private findings are not read for a submission: it reads strangers' pages, and its text is published.")
+
+
 RULES = {"motion-lock": motion_lock, "no-inline-hardware": no_inline_hardware, "no-motion": no_motion,
          "no-self-kill": no_self_kill, "no-secrets-out": no_secrets_out, "small-focus": small_focus,
          "read-only-bash": read_only_bash, "docs-only": docs_only, "upstream-only": upstream_only, "lab-only": lab_only,
          "tracked-jobs": tracked_jobs,
          "unfiltered-hardware-output": unfiltered_hardware_output, "procedure-first": procedure_first,
-         "upstream-gate": upstream_gate}
-AGENT_RULES = {"read-only-bash", "docs-only", "upstream-only", "lab-only"}
+         "upstream-gate": upstream_gate, "owner-only": owner_only, "submitter-places": submitter_places}
+AGENT_RULES = {"submitter-places", "read-only-bash", "docs-only", "upstream-only", "lab-only"}
 
 
 EVERY_SESSION = ("motion-lock", "no-inline-hardware", "no-motion", "no-self-kill", "no-secrets-out", "small-focus",
-                 "tracked-jobs", "unfiltered-hardware-output", "procedure-first", "upstream-gate")
+                 "tracked-jobs", "unfiltered-hardware-output", "procedure-first", "upstream-gate", "owner-only")
 
 
 def check(rule, payload):
