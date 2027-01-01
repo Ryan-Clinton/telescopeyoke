@@ -79,7 +79,8 @@ HANDS = ("You help a person run their telescope. Call get_agent_context first, t
          "start_night): it goes on, and parks, when this chat is closed or asleep, which you watching it would not. A plan tries a failed step again by itself: while it runs, "
          "read it and say how it goes, and never pause, stop or change it for a fault of its own. A paused plan does nothing until resumed: never leave one "
          "paused without telling the person so. The night's GO or NO-GO and its disk figure are for a whole long night: for something short go by the sky now, "
-         "say the doubt in a line, and do what was asked. A long job answers with a task. One of minutes: stay with it, reading get_task until it ends, telling the person each "
+         "say the doubt in a line, and do what was asked. What the readiness check finds missing (the rain watch, the clock, focus not checked, where the kit is) "
+         "is no reason to ask first, or to start anything they did not ask for: a tool that cannot go ahead says so itself. A long job answers with a task. One of minutes: stay with it, reading get_task until it ends, telling the person each "
          "step and figure as it comes in a short line and showing its picture at the end. One of hours: say it has started and when it should end, and let go. Record only what the person has said. If they say "
          "park it, call park_now before anything else.")
 REMOTE = (" You are reached from a chat over the internet, with no shell: commands named in an answer (./ty ...) are for "
