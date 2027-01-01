@@ -1194,6 +1194,10 @@ def phase_of(on, stopped, steps_):
     """(the night's state in one word, and why where it is not going on)."""
     import schedule
     if stopped:
+        if on.get("given_up"):
+            return "failed", f"what ran it was lost (a restart, or a fault), and it does not go on by itself: {on['given_up']}"
+        if on.get("lost_at"):
+            return "failed", "what ran it was lost (a restart, or a fault). The guard looks again within ten minutes"
         if (step := failed_step(on, steps_)[0]):
             return "failed", f"{step['label']} failed. {FAULT}"
         why = never_began(on, steps_)

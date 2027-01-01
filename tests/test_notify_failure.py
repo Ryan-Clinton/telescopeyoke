@@ -20,3 +20,11 @@ def test_a_failed_send_is_said_kept_and_never_raised(monkeypatch, tmp_path):
     assert any("not sent" in s for s in said)
     kept = json.loads((tmp_path / "sent.jsonl").read_text().splitlines()[-1])
     assert kept["sent"] == 0 and kept["text"] == "Observation is over."
+
+
+def test_with_no_phone_set_up_a_message_is_kept_on_the_computer(monkeypatch, tmp_path):
+    monkeypatch.setattr(notify, "settings", lambda: (None, None))
+    monkeypatch.setattr(notify, "quiet", lambda: False)
+    monkeypatch.setattr(notify, "SENT_LOG", tmp_path / "sent.jsonl")
+    assert notify.send("The mount may still be tracking.", post=None) == 0
+    assert json.loads((tmp_path / "sent.jsonl").read_text())["text"] == "The mount may still be tracking."

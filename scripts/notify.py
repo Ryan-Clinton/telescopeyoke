@@ -101,7 +101,10 @@ def send(text, pictures=(), animations=(), post=requests.post, say=print, sleep=
         # Said where the demo's logs keep it, so a rehearsal shows what the
         # phone would have been told (22 December 2026).
         print(f"(demo: not sent to the phone) {text}", file=sys.stderr, flush=True)
-    if not token or quiet():
+    if quiet():
+        return 0
+    if not token:           # no phone set up: kept all the same, as a warning nobody can find is none (1 January 2027)
+        keep(text, list(pictures) + list(documents), animations, 0)
         return 0
     # A colour picture made without the validated tools (a -preview)
     # is never sent as the night's picture (2 December 2026).

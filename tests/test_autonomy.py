@@ -83,6 +83,9 @@ def test_a_restart_that_closed_nina_is_told_whatever_the_arming(outside, night, 
     assert twice(started, look=lambda: None) == (False, False)
     nightorder.recover(now=time.time() + 1300, launch=started, look=lambda: None)
     assert sum("may still be TRACKING" in words for words in night["told"]) == 1
+    on = nightorder.records.read(nightorder.RUNNING)
+    state, why = nightorder.phase_of(on, on, schedule.load()["steps"])
+    assert state == "failed" and "may still be TRACKING" in why           # and not "somebody asked"
 
 
 def test_a_night_that_lost_its_runner_goes_on(outside, night, monkeypatch):  # noqa: F811
