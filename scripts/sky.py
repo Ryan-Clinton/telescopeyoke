@@ -60,6 +60,7 @@ BODIES = {
     "uranus": ("Uranus", 0.45), "neptune": ("Neptune", 0.35),
 }
 BODY_MIN_ALT = 10
+MOUNT_MIN_ALT = 20      # a GoTo lower than this is refused
 BODY_SUN_LIMIT = -6
 
 COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
@@ -341,6 +342,8 @@ class Night:
         usable = when & self.future & (alt >= self.horizon(az, floor))
         if not usable.any():
             return None
+        if (reached := usable & (alt >= MOUNT_MIN_ALT)).any():      # from when it may be gone to, not from when it can be seen
+            usable = reached
         i = int(np.argmax(np.where(usable, alt, -99)))
         start, end = self.span(usable)
         sky, moon_sep = self.sky_brightness(i, alt[i], ra[i], dec[i])

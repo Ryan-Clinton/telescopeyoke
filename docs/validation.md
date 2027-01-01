@@ -363,10 +363,12 @@ Windows 11 with Git, N.I.N.A. (never opened) and the ASCOM platform, and no Pyth
 the libraries, ASTAP and its stars), and the demo and the application opened from the Start menu. On the Welcome screen the telescope, the camera and the focuser were confirmed by clicking, kept
 through closing and opening again, and a location was typed in Settings and saved. `./ty doctor` warned there that Windows may restart for an update. `install.ps1 -Weather` then
 ran to its end in 9 minutes, and the radar with its nowcast and the forecast answered for that location.
+On the same Windows restored again, the project's zip was unpacked and `try-demo.cmd` opened as a double click opens it: it asked whether to fetch Python, and the demo's window was open about
+11 minutes after the yes. Its first suggestion, Jupiter, was refused as only 16° up: a planet's time now starts when the mount may go to it.
 Found and mended: **the Settings form was empty, on every computer, from 31 December 17:19 to 1 January**, as one row's limits were written wrongly and the page said nothing, so nobody could put
 their location in from the application; Save sat out of sight at the bottom; settings that were all the example's had a tick; the mount's and camera's advice was in the settings file's words;
 N.I.N.A. was not mentioned.
-**Not shown:** a person new to it doing this (the clicks were an agent's); a mount or a camera set up from the screen; `try-demo.cmd`; the satellite's cloud mask, which needs its free account.
+**Not shown:** a person new to it doing this (the clicks were an agent's); a mount or a camera set up from the screen; the satellite's cloud mask, which needs its free account.
 
 ### 1 January 2027: Windows restarted in the middle of a night through N.I.N.A.
 

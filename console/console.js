@@ -333,7 +333,7 @@ function drawRail() {
   if (job) nodes.push(el("div", { class: "name", text: job.label }), el("div", { class: "buttons" }, button("Finish", finish)));
   else if (best) {
     nodes.push(el("p", { class: "quiet", text: "Best now" }), el("div", { class: "name", text: `${best.id} ${best.name || ""}` }),
-               el("p", { text: `${best.best_altitude_deg}° ${best.direction}` }));
+               el("p", { text: `${best.best_altitude_deg}° ${best.direction} at its best${best.best_time ? `, ${clockTime(best.best_time)}` : ""}` }));
     const go = button(`Go to ${best.id}`, () => makePlan("goto", { target: best.id }), { "data-needs": "mount", "data-gate": "goto" });
     const image = button("Start imaging", () => openSheet(best.id), { "data-needs": "imaging", "data-gate": "run" });
     nodes.push(el("div", { class: "buttons" }, go, image));

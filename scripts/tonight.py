@@ -525,7 +525,8 @@ def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weathe
     for t in results + supernovae + transients + campaigns:
         # A window "starting" within the next few minutes is open now: the
         # sky is only sampled every ten minutes.
-        t["now"] = t["start"] <= now + timedelta(minutes=sky.STEP_MIN) and now <= t["end"]
+        # One that never gets high enough to be gone to is listed, and not offered as somewhere to go now.
+        t["now"] = t["start"] <= now + timedelta(minutes=sky.STEP_MIN) and now <= t["end"] and t["best_alt"] >= sky.MOUNT_MIN_ALT
         t["tags"] = target_tags(t, pollution, now)
     import filters
     for t in results:
