@@ -255,11 +255,14 @@ stop, home by its park, and the emergency park in the middle of a run, parked 24
 (no browser and no AI in it):
 - A night of M81 and M67 was prepared and started; both were imaged and the mount ended parked. A third target that asked for a filter was refused with the
   reason. Guiding did not start for either: PHD2 found no guide star in its own simulator's picture, and N.I.N.A., set to go on, took the pictures unguided; the log says so.
-- A person's own sequence of two targets, nested sets, two filters and waits was started unchanged and went through all its 15 steps.
+- A person's own sequence of two targets, nested sets, two filters and waits was started unchanged and went through all its 15 steps. It has no park step: it was parked
+  when it ended. Run again, it was parked from the chat while its first target's pictures were being taken.
 
 N.I.N.A. was ended by force in the middle of a run. The mount went on tracking. `mount status` and the emergency park said N.I.N.A. did not answer, the park that the
 telescope was NOT parked; the run said within a minute that nothing here could stop the mount. N.I.N.A. opened again asked which profile to use and connects no equipment until it
 is told to; once connected, the emergency park took it home.
+Left tracking by N.I.N.A. 5.9 h from the meridian with nothing of ours running but the watch, the mount was stopped about four minutes later and sent home: "it is about to be 6.0
+hours from the meridian".
 A loop's count changed in a sequence of ours made it the person's: a start would not replace it. Put back as it was, it was accepted.
 **Not shown:** real equipment, a chat in a browser with it, or a change the plugin's listing leaves out.
 
