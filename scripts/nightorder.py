@@ -116,7 +116,7 @@ def need_guard():
     why = None if config.DEMO else schedule.guard_fault()
     if why:
         refuse(f"Not armed to move: the ten-minute guard, which sees a telescope home if all else is lost, is not working ({why}). At the "
-               "telescope's computer: ./ty schedule install.", "NOT_ARMED")
+               "telescope's computer: ./ty schedule guard --install.", "NOT_ARMED")
 
 
 def disarm():

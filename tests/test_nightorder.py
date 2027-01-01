@@ -402,7 +402,7 @@ def test_it_is_not_armed_to_move_without_the_guard_that_sees_it_home(night, monk
     monkeypatch.setattr(nightorder.config, "DEMO", False)
     nightorder.disarm()
     night["guard"] = "its timer is not running"
-    with pytest.raises(interface.Refusal, match="schedule install"):
+    with pytest.raises(interface.Refusal, match="schedule guard --install"):
         nightorder.arm("23:59")
     with pytest.raises(interface.Refusal, match="timer is not running"):
         nightorder.watched(lambda *a, **k: pytest.fail("moved"))

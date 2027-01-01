@@ -89,7 +89,7 @@ mount that turns off by itself when the computer stops answering.
 | "The telescope's computer is not connected" | Its computer is off, asleep or offline. `./ty chatlink status` there. A night already running carries on without the chat |
 | "This chat has not been permitted to do that" | Permit its connection: step 1 of [letting it operate](#let-it-operate-the-telescope) |
 | It says the telescope is not armed | Step 2 there. One night's arming ends by itself. Standing arming waits while the telescope is recorded as indoors: say that it is outside |
-| Arming is refused because the guard is not working | `./ty schedule install`, once. It is what sees the telescope home if all else is lost |
+| Arming is refused because the guard is not working | `./ty schedule guard --install`, once. It is what sees the telescope home if all else is lost |
 | A move is refused | The answer gives the limit it met. Ask for something higher, or later |
 | "Where the telescope points is in doubt" | Say "confirm the pointing". If the stars do not settle it: put the tube at home, then `./ty mount sethome` at its computer |
 | A slow answer | Tonight's plan and the sky can take half a minute: they are worked out when you ask |

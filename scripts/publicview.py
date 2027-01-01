@@ -51,7 +51,7 @@ def clean(value, names=()):
             value = re.sub(pattern, instead, value)
         # What the owner has to type to let a chat act stays in; no other command does.
         return re.sub(r"/(?:home|Users)/[^\s/\"']+", "~", re.sub(
-            r"\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule install)[^`.;:)\n]*`?\)?", "", value))
+            r"\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule guard --install)[^`.;:)\n]*`?\)?", "", value))
     return value
 
 

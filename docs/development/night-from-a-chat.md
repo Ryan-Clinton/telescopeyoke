@@ -164,7 +164,7 @@ Each way a chat could do harm on a real telescope, what stops it, and what shows
 | The chat, the internet or the relay goes in the middle | Nothing waits for them. A night parks at its end; a single move is held as above |
 | It is asked to stop | `stop_mount`, `stop_night` and `park_now` need no arming |
 
-**What is left.** The guard is a timer of the owner's Ubuntu (`./ty schedule install`), and starts when its owner signs in: after a restart with nobody signed in, it waits. If the telescope's own computer dies while the mount tracks, no
+**What is left.** The guard is a timer of the owner's Ubuntu (`./ty schedule guard --install`), and starts when its owner signs in: after a restart with nobody signed in, it waits. If the telescope's own computer dies while the mount tracks, no
 program on it can stop the mount, whoever moved it ([below](#if-the-telescopes-own-computer-dies)). And a chat can be nudged by text it has read into asking for a move: within the
 limits, on a telescope its owner has armed.
 
