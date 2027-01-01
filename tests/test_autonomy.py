@@ -72,6 +72,18 @@ def twice(launch, look=lambda: TRACKS, later=600):
     return first, nightorder.recover(now=time.time() + later, launch=launch, look=look)
 
 
+@pytest.mark.parametrize("arming", [{"until": "23:59"}, {"standing": True}])
+def test_a_restart_that_closed_nina_is_told_whatever_the_arming(outside, night, monkeypatch, arming):  # noqa: F811
+    """Nothing here can stop N.I.N.A.'s mount while it is closed: its person is told so, once, and no night is begun on it."""
+    lost(monkeypatch)
+    nightorder.arm(**arming)
+    monkeypatch.setattr(nightorder, "through_nina", lambda: True)
+    started = lambda *words, **more: pytest.fail("started")
+    assert twice(started, look=lambda: None) == (False, False)
+    nightorder.recover(now=time.time() + 1300, launch=started, look=lambda: None)
+    assert sum("may still be TRACKING" in words for words in night["told"]) == 1
+
+
 def test_a_night_that_lost_its_runner_goes_on(outside, night, monkeypatch):  # noqa: F811
     lost(monkeypatch)
     begun = []

@@ -604,8 +604,8 @@ def recover(now=None, launch=None, look=None):
     runs = current(now)
     if runs and whole(runs) != runs:
         records.write(RUNNING, whole(runs))
-    on = halted(now) if kept.get("standing") else None
-    if not on or on.get("given_up"):
+    on, standing = halted(now), kept.get("standing")
+    if not on or on.get("given_up") or not (standing or through_nina()):        # N.I.N.A.'s mount is asked after whatever the arming was
         return False
     steps_ = schedule.load()["steps"]
     lost = [s for s in steps_ if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
@@ -636,6 +636,11 @@ def recover(now=None, launch=None, look=None):
     if len(tries) >= RECOVERIES:
         return give_up(f"it was tried {RECOVERIES} times")
     at = (look or schedule.mount_state)()
+    if not at and through_nina():
+        return give_up("N.I.N.A. is closed, as a restart leaves it, or has no mount connected. The mount may still be TRACKING, and nothing here can stop it "
+                       "until N.I.N.A. is open with the mount connected again: do that first, or switch the mount off")
+    if not standing:
+        return False
     if not at or at["state"] != "tracking":
         return give_up("the mount does not say it is still tracking, so it may have lost its power, and its place with it")
     with records.locked(RUNNING):
