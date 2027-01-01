@@ -50,7 +50,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
    ([what it showed](#ekos-capture-on-simulators)). `shoot.py` runs on Ekos's frames there
    (`backend = "ekos"`). Its guided runs, dithers, filter changes, refocusing and the meridian passed there on 30 December, and [everyone who borrows the camera](#who-borrows-the-camera) was tried. Next, on the real kit: C12 indoors, then S12 in clear gaps ([the outstanding tests](development/ekos-sky-test.md)).
 4. *Ekos Scheduler*, for the imaging steps only, developed on simulators beside the rest (`./ty ekosscheduler`, 29 December 2026,
-   [what it showed](#ekos-scheduler-on-simulators)). It waits for 1 to 3 before a real night.
+   [what it showed](#ekos-scheduler-on-simulators)). Its command for the real telescope is written (1 January 2027); it waits for 1 to 3 before a real night.
 5. *A whole night on it*, an interruption and the night's end included; then our own code for each goes.
 
 **Done, and needed by all five: one way into Ekos** (closed 30 December 2026). Every script asks KStars and Ekos through `ekos.py`, one
@@ -484,7 +484,7 @@ Not shown: the real camera, wheel, focuser, guider and mount together ([S12](dev
 
 ## Ekos Scheduler, on simulators
 
-KStars 3.8.6, INDI's simulators and PHD2's own, 29 December 2026, through `ekosscheduler.py`. No real telescope has been driven by it.
+KStars 3.8.6, INDI's simulators and PHD2's own, 29 December 2026 to 1 January 2027, through `ekosscheduler.py`. No real telescope has been driven by it.
 
 **Who does what.** TelescopeYoke decides the targets, their order, how many good frames each is owed and when a target's time is over; it judges
 every finished file, watches the sky, puts a better target first and says when to stop. Ekos's Scheduler does the slew, focus, centring, guiding, order,
@@ -517,7 +517,15 @@ or our session starting afresh. A frame turned down raises the number asked for 
 - **Auto star must be on in Ekos's Guide.** In a fresh checkout, a profile's first use sent PHD2 to the middle of the picture as guiding began, and it lost its star: 187 of 207 guide frames, and 165 of 185 on a second
   new profile; in a profile used before, none. The Scheduler asks for Auto star, but Ekos takes that only with its own guider. With it on, from a new clone by the written steps: 0 of 111. The part had passed all the
   same, as Ekos says "guiding" and takes pictures on without a star, and does not dither: it now counts PHD2's lost frames. This rig's profiles have no setting for it, and KStars's default is off.
-- **Not in it**: a meridian flip, a real cooler, the measured skyline (left out, as the pretend sky is not ours), a refocus inside a sequence (Capture's trial has it), a night longer than a quarter of an hour.
+- **The command for the real telescope** (`./ty ekosscheduler night`, 1 January 2027), tried on a pretend EQMod, INDI's camera and focuser and PHD2 (`sim --part kit`), 15 minutes: 110 good frames of a
+  target on both sides of the meridian, where the list was given again half a degree past it and Ekos centred it afresh; then a second target; 114 dithers; the star lost in none of 218 guide frames. Told its floor was above
+  the target, it stopped the night and the mount, and Ekos did not start again. That EQMod has none of our limits in it, so the driver's own were not in the trial. What it put right first:
+  a position angle of -1 meant "none" in KStars 3.8 and makes a newer one wait for the camera to be turned by hand (now -181); a frame whose header gives another exposure than asked for was never counted, and the list
+  was given again without end (now turned down and asked for again); the night's end did not know that a command of Ekos's holds the mount, and gave a step 30 s to stop, where a KStars that will not close takes 20 by itself (now a minute).
+- **Slack in RA's gears** (0.35°, as the real mount's), with the driver told nothing of it: PHD2 calibrated while the tube stood still and the motor tracked. It learned RA at three times its rate and the wrong way round, called that
+  complete, and drove its star off; and it kept that calibration for the next run. So the driver has to take the slack up (`[mount] ra_slack`, EQMod's own setting), and `phd2.py` now has a kept RA rate that cannot be the mount's calibrated again.
+  With the driver told (`sim --part slack`), the same night passed: both sides of the meridian, PHD2 calibrated from nothing, 114 dithers, the star lost in none of 242 guide frames, the slack run through 9 times.
+- **Not in it**: a real cooler, the measured skyline (left out, as the pretend sky is not ours), a refocus inside a sequence (Capture's trial has it), a night longer than a quarter of an hour.
 
 **A stop is a stop.** `./ty ekosscheduler stop FOLDER`, or the Scheduler stopped in KStars, ends the night's imaging until `clear FOLDER`: the word is kept in the night's
 folder, so neither the watch, the end of cloud, a change of plan nor another session starts it again. Ekos says in its log when it ends by itself (the list done, devices it could not
