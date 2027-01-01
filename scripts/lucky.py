@@ -87,7 +87,7 @@ def ser_header(width, height, frames, depth=8, colour=SER_RGGB, instrument="", w
     ticks = int((when - datetime(1, 1, 1, tzinfo=timezone.utc)).total_seconds() * 1e7)
     return (b"LUCAM-RECORDER" + struct.pack("<7i", 0, colour, 0, width, height, depth, frames)
             + b"telescopeyoke".ljust(40, b"\0") + instrument.encode()[:40].ljust(40, b"\0")
-            + b"Sky-Watcher 150P".ljust(40, b"\0") + struct.pack("<2q", ticks, ticks))
+            + f"{config.hardware()['scope'].get('aperture_mm', 0):g} mm telescope".encode()[:40].ljust(40, b"\0") + struct.pack("<2q", ticks, ticks))
 
 
 class SerWriter:

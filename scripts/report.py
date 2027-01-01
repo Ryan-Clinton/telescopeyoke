@@ -194,6 +194,17 @@ def dms(deg):
     return f"{sign}{d:02d}:{m:02d}:{s:04.1f}"
 
 
+def instrument():
+    """What took the pictures, from this rig's own settings."""
+    cfg = config.hardware()
+    aperture, focal = cfg["scope"].get("aperture_mm"), config.focal_length(cfg)
+    return f"{aperture:g} mm telescope, {focal:g} mm focal length (f/{focal / aperture:.1f}), camera {config.camera_name(cfg)}, stacked"
+
+
+def known(value):
+    return "not on file" if value is None else value
+
+
 def text(p):
     """An AT report's fields, in the order the TNS form asks, to paste."""
     miss = p["last_non_detection"]
@@ -203,16 +214,16 @@ def text(p):
         f"RA (J2000)        {p['ra_hms']}  ({p['ra']:.6f} deg)",
         f"Dec (J2000)       {p['dec_dms']}  ({p['dec']:+.6f} deg)",
         f"Position error    {p['position_error_arcsec']} arcsec",
-        f"Discovery date    {p['discovered_utc']} UT (middle of the night's frames)",
+        "Discovery date    " + (f"{p['discovered_utc']} UT (middle of the night's frames)" if p["discovered_utc"] else "not on file: that night's frames are not here"),
         f"Discovery mag     {p['mag']} +/- {p['mag_error']}  {p['band']}",
-        f"Limiting mag      {p['limit_5sigma']} (5 sigma, that night's stack)",
+        "Limiting mag      " + ("not on file" if p["limit_5sigma"] is None else f"{p['limit_5sigma']} (5 sigma, that night's stack)"),
         ("Last non-detection " + (f"{miss['night']}: fainter than {miss['limit']}" if miss else "none on file")),
-        "Instrument        Sky-Watcher 150P (750 mm f/5) on EQ3 Pro, 183C colour CMOS, stacked",
+        f"Instrument        {instrument()}",
         f"Seen on           {p['nights_seen']} of {p['nights_measured']} nights measured",
-        f"Checks            halves {p['checks'].get('halves')}; asteroid {name_of(p['checks'].get('asteroid'))}; "
+        f"Checks            halves {known(p['checks'].get('halves'))}; asteroid {name_of(p['checks'].get('asteroid'))}; "
         f"variable {name_of(p['checks'].get('variable'))}; reported {name_of(p['checks'].get('reported'))}; "
         f"Gaia star {name_of(p['checks'].get('gaia'))}",
-        f"Reference         {p['reference']}",
+        f"Reference         {known(p['reference'])}",
         "Before sending:",
     ] + [f"  - {item}" for item in p["not_yet"]]
     return "\n".join(lines) + "\n"

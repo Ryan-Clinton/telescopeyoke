@@ -44,3 +44,14 @@ def test_no_frames_is_not_every_frame_clear():
 def test_a_task_stopped_on_purpose_has_not_failed():
     assert chattools.state({"phase": "failed", "stop_asked": 1.0}) == "stopped"
     assert chattools.state({"phase": "failed"}) == "failed" and chattools.state({"phase": "done", "stop_asked": 1.0}) == "done"
+
+
+def test_a_candidates_report_names_the_telescope_it_was_found_with(monkeypatch):
+    import report
+    monkeypatch.setattr(report.config, "hardware", lambda: {"scope": {"aperture_mm": 80, "focal_length_mm": 480}, "camera": {"name": "asi533"}})
+    packet = {"id": "M81-1", "object": "M81", "ra": 148.79, "dec": 69.04, "ra_hms": "09:55:09.67", "dec_dms": "+69:02:22.8", "position_error_arcsec": 0.3,
+              "discovered_utc": None, "mag": 13.5, "mag_error": 0.02, "band": "Clear", "limit_5sigma": None, "last_non_detection": None, "nights_seen": 1,
+              "nights_measured": 1, "checks": {}, "reference": None, "not_yet": []}
+    said = report.text(packet)
+    assert "80 mm telescope, 480 mm focal length (f/6.0), camera asi533" in said
+    assert "None" not in said and "150P" not in said
