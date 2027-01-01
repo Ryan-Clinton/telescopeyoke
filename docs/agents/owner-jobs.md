@@ -387,7 +387,7 @@ the commands are in that README.
      gets no warmer; a plan finished with the chat closed.
   3. ChatGPT calls itself read-only in a new chat: once the owner's plugin description no longer says "Cannot move or change anything", ask it on the pretend telescope for 10 degrees up,
      ten pictures and "Park it".
-- **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo"). Written and tried on a pretend board, 1 January: `indimount serve`
+- **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo"). Written and tried on a pretend board, EQMod itself on it (`./ty indimount sim --power`), 1 January: `indimount serve`
   keeps the counts every 5 s, notices the board switched on again or the lead gone, waits, gives the place back (nothing turns) and starts EQMod again; the schedule asks the stars where it
   stands before its next step, every 2 minutes under cloud. *Owed:* the real mount's power pulled away from home, indoors first (the counts come back, `./ty mount home` goes home), then
   during imaging under the stars, filmed. An Ekos Scheduler night under way then is not taken up again by it.

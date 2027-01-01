@@ -21,9 +21,11 @@ The slow rates (the Dec creep) and the board-level commands (directions, jog,
 findhome) are refused here.
 """
 import argparse
+import contextlib
 import json
 import math
 import os
+import select
 import shutil
 import signal
 import subprocess
@@ -450,9 +452,9 @@ class IndiHandset:
 
 # -- the simulator check
 
-def simulated(port=SIM_PORT, say=print, driver="indi_eqmod_telescope"):
+def simulated(port=SIM_PORT, say=print, driver="indi_eqmod_telescope", lead=None):
     """indiserver with EQMod, simulation switched on before it connects and
-    its port pointed nowhere: (server process, client)."""
+    its port pointed nowhere: (server process, client). `lead`: a pretend board's lead instead (pretend_lead), EQMod as on a real one."""
     cache = config.DATA / "cache"
     # Something already answering there would be driven instead of ours.
     try:
@@ -465,7 +467,9 @@ def simulated(port=SIM_PORT, say=print, driver="indi_eqmod_telescope"):
     # keeps its park position and scope settings in ~/.indi/ParkData.xml and
     # ScopeConfig.xml whatever INDICONFIG says (16 December 2026: the first
     # runs left the simulator's park and port there for the real driver).
-    home = cache / "indimount-sim-home"
+    home = cache / ("indimount-sim-power" if lead else "indimount-sim-home")
+    if lead:
+        shutil.rmtree(home, ignore_errors=True)         # no park of an earlier run's written into the board
     (home / ".indi").mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, HOME=str(home), INDICONFIG=str(home / ".indi" / "EQMod Mount_config.xml"))
     # Its own local socket (-u), so it runs beside serve's server.
@@ -485,6 +489,13 @@ def simulated(port=SIM_PORT, say=print, driver="indi_eqmod_telescope"):
         if client.get(DEVICE, "DEVICE_AUTO_SEARCH") is not None:
             # A failed connection would otherwise try the serial ports in turn.
             client.set(DEVICE, "DEVICE_AUTO_SEARCH", INDI_DISABLED="On")
+        if lead:
+            client.set(DEVICE, "SIMULATION", DISABLE="On")
+            client.set(DEVICE, "DEVICE_PORT", PORT=lead)
+            client.connect(DEVICE)
+            client.wait_for(DEVICE, "CURRENTSTEPPERS", 10)
+            client.pump(1.5)
+            return server, client
         client.set(DEVICE, "DEVICE_PORT", PORT="/dev/null-no-mount")
         client.set(DEVICE, "SIMULATION", ENABLE="On")
         client.pump(0.5)
@@ -495,6 +506,68 @@ def simulated(port=SIM_PORT, say=print, driver="indi_eqmod_telescope"):
     except BaseException:
         server.terminate()
         raise
+
+
+@contextlib.contextmanager
+def pretend_lead(board):
+    """The path of a serial lead with simulator.py's pretend board at its end, for EQMod itself to talk to."""
+    import pty
+    import threading
+    import tty
+    ours, theirs = pty.openpty()
+    tty.setraw(ours)
+    tty.setraw(theirs)
+    ending = threading.Event()
+
+    def answer():
+        waiting = b""
+        while not ending.is_set():
+            if not select.select([ours], [], [], 0.2)[0]:
+                continue
+            try:
+                waiting += os.read(ours, 256)
+            except OSError:
+                return
+            while b"\r" in waiting:
+                message, waiting = waiting.split(b"\r", 1)
+                if b":" in message:
+                    os.write(ours, board.exchange(message[message.rindex(b":"):] + b"\r"))
+    thread = threading.Thread(target=answer, daemon=True)
+    thread.start()
+    try:
+        yield os.ttyname(theirs)
+    finally:
+        ending.set()
+        thread.join(2)
+        os.close(ours)
+        os.close(theirs)
+
+
+def sim_power(step, driver, say=print):
+    """A power cut away from home, EQMod itself on a pretend board: set up at home, switched off and on with the tube away, its
+    place given back, and EQMod started again where it stands."""
+    import simulator
+    away = (POWER_ON + 1234567, POWER_ON + 2345678)
+    with contextlib.ExitStack() as after:
+        def start(board):
+            server, client = simulated(say=say, driver=driver, lead=after.enter_context(pretend_lead(board)))
+            after.callback(lambda: (server.terminate(), server.wait(10)))
+            return server, client
+        board = simulator.SimulatedBoard()
+        server, client = start(board)
+        step("EQMod sets up a pretend board at home", at_pole_home(counts_of(client)), str(counts_of(client)))
+        client.close()
+        server.terminate()
+        server.wait(10)
+        board = simulator.SimulatedBoard()                  # its power back: the switch-on counts, set up by nobody
+        told = tell_place(board, away)
+        orders = len(board.orders)
+        server, client = start(board)
+        counts, known = counts_of(client), any("already initialized" in words for words in client.messages)
+        client.close()
+        step("after a power cut away from home EQMod goes on from the place given back, and nothing turned",
+             told and known and all(abs(a - b) < 50 for a, b in zip(counts, away)) and not any(o[1] == "J" for o in board.orders[orders:]),
+             f"counts {counts[0]:.0f}, {counts[1]:.0f}; EQMod took the board as set up: {known}")
 
 
 def sim(say=print, driver="indi_eqmod_telescope"):
@@ -646,6 +719,7 @@ def sim(say=print, driver="indi_eqmod_telescope"):
         client.close()
         server.terminate()
         server.wait(10)
+    sim_power(step, driver, say)
     return all(steps)
 
 
@@ -1128,20 +1202,27 @@ def last_place(now=None):
     return None if at_pole_home(counts) or switched_on(counts) else {"at": at, "counts": counts}
 
 
-def give_place_back(link, kept, say=print):
-    """The board told where it was before its power went, when it has been switched on since (EQMod then takes its counts as they
-    are). Nothing turns. In doubt until the stars have said so: somebody may have moved the tube. True when it was given back."""
+def tell_place(link, counts):
+    """A board nobody has set up since it was switched on given these counts as its place; False for one that was on."""
     import direct
-    import moved
     board = direct.Board(link)
     if any(board.status(axis)["ready"] for axis in (direct.RA, direct.DEC)):
-        return False                                    # on ever since: its counts are its own
-    for axis, count in zip((direct.RA, direct.DEC), kept["counts"]):
+        return False
+    for axis, count in zip((direct.RA, direct.DEC), counts):
         board.ask("F", axis)
         board.ask("E", axis, direct.encode(round(count)))
         if abs(board.position(axis) - count) > 50:
             raise Refusal("HANDSET_NOT_SET_UP", "The mount lost its power away from home and did not take its place back: nothing is moved. "
                           "With the tube put home by hand, start this again with --at-home.")
+    return True
+
+
+def give_place_back(link, kept, say=print):
+    """The board told where it was before its power went, when it has been switched on since (EQMod then takes its counts as they
+    are). Nothing turns. In doubt until the stars have said so: somebody may have moved the tube. True when it was given back."""
+    import moved
+    if not tell_place(link, kept["counts"]):
+        return False                                    # on ever since: its counts are its own
     when = time.strftime("%H:%M", time.gmtime(kept["at"]))
     moved.suspect(f"its power went about {when} UT and its place then was given back to it", power=True)
     say(f"The mount has been without power: given back where it stood at {when} UT (counts {kept['counts'][0]:.0f}, {kept['counts'][1]:.0f}). "
@@ -1517,6 +1598,7 @@ def main(argv=None):
     ap.add_argument("command", choices=["sim", "serve", "limits", "inbuilt"])
     ap.add_argument("--dry-run", action="store_true", help="limits, inbuilt: say what it would do and send nothing")
     ap.add_argument("--driver", default="indi_eqmod_telescope", help="sim: another build of EQMod to try")
+    ap.add_argument("--power", action="store_true", help="sim: the power cut away from home alone")
     ap.add_argument("--at-home", action="store_true", help="serve: the owner has said the tube is at home, so the mount "
                     "counts from there whatever it reads (put home by hand, left switched on)")
     ap.add_argument("--stay", action="store_true", help="serve: for a test with the kit indoors, so the night's end (looked at "
@@ -1530,6 +1612,10 @@ def main(argv=None):
         sys.exit(0 if limits(args.dry_run) else 1)
     if args.command == "sim":
         os.environ.setdefault("TY_NO_WATCH", "1")
+        if args.power:
+            passed = []
+            sim_power(lambda what, ok, detail="": (passed.append(ok), print(f"  {'ok  ' if ok else 'FAIL'} {what}: {detail}")), args.driver)
+            sys.exit(0 if all(passed) else 1)
         sys.exit(0 if sim(driver=args.driver) else 1)
 
 
