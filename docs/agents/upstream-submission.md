@@ -1,7 +1,7 @@
 # From a fault to something ready to send upstream
 
 For `upstream-preparer`, `submission-reviewer` and the main session that starts them. Status: **for the owner's review, not approved for general use**;
-one complete trial on a real contribution, on the owner's word, began on 1 January 2027. What it has been tried on is at the end.
+one complete trial on a real contribution, on the owner's word, was finished on 1 January 2027, and approving it is theirs. What it has been tried on is at the end.
 
     the person asks for it by name -> upstream-preparer -> submission-reviewer -> the package, for their review -> their go -> ./ty offer send
 
@@ -194,8 +194,18 @@ limits what is listed by its date, but shows it as it stands today.
 | TelescopeYoke's choosing of targets | keep | OURS TO KEEP | 3, $1.07 |
 | Learned bolts | on hold | ON HOLD | 1, $0.74 |
 | The Scheduler's lost device (`b19a6c5`) | prepare | WORTH PREPARING: needs a rebase, and two things our page had missed | 11, $2.12 |
-| The Inbuilt plugin (`a0ab1b2a9`), the whole procedure | ready | not finished: see below | |
+| The Inbuilt plugin (`a0ab1b2a9`), the whole procedure | ready | not finished; done again below | |
 
-**Not shown yet:** the second half. The whole run stopped short of its builds, as the lab is shut while the camera is in use, so no package has been
-finished and `submission-reviewer` has not been run. It had by then found a reason not to send that branch as it is, in INDI's review of request 2599.
+**The whole procedure, once, as it is now** (1 January 2027, the Inbuilt plugin): READY BUT FOR YOU, from five starts of the preparer, one of them stopped by mistake, and one second reader, used twice.
+
+- **Right**: from reading alone it foretold a crash that our change would have brought in, and the run showed it; its mend passed everything. It wrote down what each run should show before it was made.
+  It found two sets of figures in its own draft that were not this commit's, and said what goes against sending.
+- **Wrong**: it replaced a page unread; its test script ended at the first failure it was meant to show; it called two runs finished that had run out of time; its draft said of ordinary syncs what it had
+  not tried; and its first draft made little of what the change takes away.
+- **The second reader** found four faults in the text and none in the code, one of them the worst thing in the package, and one more in the mends. Without it the package would have been wrong.
+- **Time**: six and a quarter hours, of which the agents worked under an hour and a half. The rest was waiting: for the camera, for the main session's runs, each queued behind ten quiet minutes, and for
+  a question that Claude Code asked at every start (gone since). Runs that the lab would take at once are made without `--wait`.
+- **Limits met**: a run of the agents' own ends at two minutes, too short for a full INDI build, so those are the main session's. They work from the repository's root: a main session that has
+  changed folder leaves a resumed one without `./ty`.
+
 The search command now waits out GitHub's limit and tries again. The tests (`tests/test_upstream.py`) show what the command and the hook do, not that an agent follows this page.

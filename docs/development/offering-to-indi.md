@@ -99,19 +99,19 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 ## The Inbuilt alignment plugin
 
-INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger). Branch `alignment-inbuilt-switch` (`a0ab1b2a9`) in `~/kstars-dev/indi-core/indi`, on their master
-`a08ee542`. **Not ready to send** (1 January 2027): INDI's maintainer showed on request 2599, 26 December, that `Initialise()` on the Inbuilt plugin with the
-same point twice can abort the driver, and this branch calls it at a new place. Read, not run, on ours. A version with the maintainer's own check added is in
-`cache/upstream-hunt/inbuilt-plugin` (`436d538ca`), neither built nor tested. The offer is `indi-inbuilt-plugin` in `./ty offer`, begun. The draft is `~/ryanclinton.uk/notes/2026-12-29-indi-inbuilt-plugin-pull-request.md`; the patch and the runs are in the private logs
-repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
+INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger), on their master `a08ee542`. **Prepared, not sent** (1 January 2027): `1eddfce27`, in
+`cache/upstream-hunt/inbuilt-plugin/core`, in place of `a0ab1b2a9`, which is not to be sent. The package, `report.md` first, is in the private ledger's repository, `cache/offers/packages/inbuilt-plugin`; the offer is
+`indi-inbuilt-plugin` in `./ty offer`, whose text and branch are still the old ones. Left: two decisions of the owner's, in that report.
 
 - **What was wrong**: choosing the Inbuilt plugin gave it neither the mount's type nor the sync points, as every other plugin gets. In the installed EQMod's own simulation, with its Align Method on
   Alignment Subsystem (not the default), no sync and a change from Nearest to Inbuilt, a goto turned RA 33.6° and Dec 29.1° the wrong way where 9.0° and 10.0° were due; at 33° S, 129.9° and 209.1°.
   After one or three syncs the target was not a number, and EQMod refused it. The eight turns first reported were the Skywatcher Alt-Az driver on a fake mount, not EQMod.
-- **The change**: the same two calls. Five new tests, all failing without it, four with either call alone; with it all nine pass, and so do the plugin and telescope simulator tests, from the commit's own sources.
+- **The change**: the same two calls, and two older weaknesses they would newly reach. Seven new tests, all failing without it; each part taken out fails its own. INDI's four test programs that
+  use this code pass, five other drivers build, and with request 2599 merged in both sides' tests pass. In EQMod's own simulation every turn is within 0.03° of the one due. How far it goes wrong
+  without the change follows the sidereal time, so the figures above are one evening's.
 - **For the mount**: `./ty indimount inbuilt`; `sim` runs the same steps on EQMod's simulator. There on 30 December: with the mend every axis within 0.02° of the turn due, without a sync and
   after one; without it the place read jumped from Dec +60.0° to +79.6° with nothing moving, and no GoTo was sent.
-- **On the real mount**, 1 January 2027: passed (C10 of [the outstanding tests](ekos-sky-test.md)); INDI does not ask for it. Request 2599, still open, adds tests at the same place.
+- **On the real mount**, 1 January 2027: passed (C10 of [the outstanding tests](ekos-sky-test.md)), with the earlier version of the change; INDI does not ask for it, its rules wanting no hardware test for a change to the library alone. Request 2599, still open, adds tests at the same place.
 
 ## EQMod's backlash setting: a goto's direction forgotten (found 1 January 2027, waiting to be prepared)
 
