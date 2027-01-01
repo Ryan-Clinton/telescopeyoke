@@ -388,3 +388,13 @@ def test_the_real_driver_on_its_fake_camera_starts_from_the_first_reading(monkey
         assert not [one for one in before if one != "cooler 0"], "something was sent to the cooler before the first reading"
         assert sent()[0] == "target 400" and "cooler 1" in sent()       # 20 °C above the sensor, at most 40: the kept power let go first
         assert got["first_target_c"] == comes_c - 1 and got["first_c"] == comes_c and got["read_after_s"] >= 2
+
+
+def test_a_camera_only_connected_has_its_cooler_told_as_off():
+    import ekoscold
+    good = [(1.0, True, "Idle", 0.0, None), (2.0, True, "Idle", 0.0, 15.0)]
+    assert ekoscold.switch_wrong(good, ["connected"]) == []
+    assert "told as on" in ekoscold.switch_wrong([(1.0, False, "Alert", 0.0, 15.0)], [])[0]
+    assert "drew 3.3%" in ekoscold.switch_wrong([*good, (3.0, True, "Idle", 3.3, 15.0)], [])[0]
+    assert "said twice" in ekoscold.switch_wrong(good, ["connected", "connected"])[0]
+    assert ekoscold.switch_wrong([], [])

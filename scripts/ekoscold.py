@@ -1059,6 +1059,83 @@ def answers(open_wheel, seconds=25.0, clock=time.monotonic, sleep=time.sleep):
     return out
 
 
+SWITCH_WATCH_S = 60.0
+
+
+def switch_wrong(rows, said):
+    """What is not so in a camera only connected, with no temperature asked for: [words]. `rows`: (s, cooler off?, its state, power, sensor)."""
+    wrong = []
+    if not rows:
+        return ["the cooler's switch was never told"]
+    if on := [at for at, off, *_ in rows if off is not True]:
+        wrong.append(f"the cooler told as on, first at {on[0]:.0f} s")
+    if odd := sorted({str(state) for _, _, state, *_ in rows if state not in ("Idle", "Ok")}):
+        wrong.append(f"its switch's state {', '.join(odd)}")
+    if used := [power for *_, power, _ in rows if power]:
+        wrong.append(f"the cooler drew {max(used):.1f}%")
+    if not any(sensor for *_, sensor in rows):
+        wrong.append("the sensor's temperature was never given")
+    if twice := sorted({line for line in said if said.count(line) > 1}):
+        wrong.append(f"the driver said twice: {'; '.join(twice)}")
+    return wrong
+
+
+def switch(args, clock=time.monotonic):
+    """The camera connected and nothing asked of it, as plugged in and again after its USB power is cut: its cooler has to be told as
+    off throughout and draw nothing. On 1 January 2027 a driver that held it twice told it as on, and two starts passed."""
+    import keeper
+    if keeper.running() or ekos.running():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera: close it first")
+    if not indicam.watched():
+        raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
+    if args.after_fault:
+        try:
+            if cleared := altair.clear_fault():
+                indicam.clocked(f"the kept cooler fault cleared on the owner's word ({cleared.get('reason')})")
+        except altair.CameraError as problem:
+            raise Refusal("CAMERA_NOT_CONNECTED", str(problem)) from None
+    indicam.no_fault("not connected")
+    looks, wrong, mine = [], [], ekos.only_one()
+    try:
+        for when in ("as it is", "after a USB power cut"):
+            if looks:
+                fresh(REAL["camera"], indicam.clocked)
+            client = indi.Indi("127.0.0.1", indicam.PORT)
+            camera = None
+            try:
+                found = [d for d in client.devices() if d.startswith(REAL["camera"] + " ")]
+                if len(found) != 1:
+                    raise Refusal("CAMERA_NOT_CONNECTED", f"{len(found)} {REAL['camera']} cameras on the INDI service")
+                camera, rows, heard, began = found[0], [], len(client.messages), clock()
+                client.set(camera, "CONNECTION", CONNECT="On")
+                while clock() - began < SWITCH_WATCH_S:
+                    client.pump(0.5)
+                    if client.props.get((camera, "CCD_COOLER")):
+                        sensor = client.get(camera, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE")
+                        rows.append((round(clock() - began, 1), client.get(camera, "CCD_COOLER", "COOLER_OFF") == "On",
+                                     client.props[(camera, "CCD_COOLER")].get("state"), indicam.power(client, camera),
+                                     None if sensor is None else float(sensor)))
+                said = indicam.told(client, heard)
+                for line in said:
+                    indicam.clocked(f"  driver: {line}")
+                bad = switch_wrong(rows, said)
+                looks.append({"when": when, "rows": rows, "driver_said": said, "wrong": bad})
+                sensors = [row[4] for row in rows if row[4]]
+                indicam.clocked(f"{'FAIL' if bad else 'ok  '} {when}: " + ("; ".join(bad) or f"cooler off and 0% for {len(rows)} readings, "
+                                f"the sensor {sensors[0]:.1f} to {sensors[-1]:.1f} °C"))
+            finally:
+                if camera:
+                    let_go(client, camera)
+                client.close()
+            if bad:
+                wrong.append(when)
+                break
+        return wrong
+    finally:
+        records.write(here() / (time.strftime("%Y%m%d-%H%M%S") + "-switch") / "record.json", {"looks": looks}, stamp=True)
+        mine.release()
+
+
 def firstturn(args):
     """The turn the wheel makes as its power comes on, and where that ends, from filter 4 and from 6, with no driver asking it for one.
     It judges nothing: []."""
@@ -1173,7 +1250,7 @@ def sim(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel", "hand", "firstturn"])
+    parser.add_argument("command", choices=["bench", "sim", "look", "starts", "wheel", "hand", "firstturn", "switch"])
     parser.add_argument("--wheel-driver", type=Path, help="bench, wheel, hand: this program for the wheel, and not started again after a power cut")
     parser.add_argument("--times", type=int, default=3, help="starts: how many")
     parser.add_argument("--exposing", action="store_true", help="starts: pictures taken from the first moment")
@@ -1190,7 +1267,7 @@ def main():
     parser.add_argument("--speed", type=int, default=3, help="readout speed: the 183M's darks are at 3")
     parser.add_argument("--target", type=float, help=f"°C (bench {altair.TEC_LOWEST:g}, sim -2)")
     parser.add_argument("--longest", type=float, default=4, help="hours one list may take before it is given up")
-    parser.add_argument("--after-fault", action="store_true", help="firstturn: the kept cooler fault cleared first, on the owner's word")
+    parser.add_argument("--after-fault", action="store_true", help="firstturn, switch: the kept cooler fault cleared first, on the owner's word")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.at_once and args.heat:
@@ -1215,6 +1292,10 @@ def main():
         print("The filter wheel turned to 4 and to 6, its USB power (the camera's and focuser's with it) cut for a few seconds at each, then only "
               "asked where it is. About two minutes; the camera is let go, no cooling.")
         return
+    if args.dry_run and args.command == "switch":
+        print("The camera connected and nothing asked of it, for a minute; its USB power cut (the wheel's and focuser's with it), and the same again. "
+              "About three minutes; no cooling.")
+        return
     if args.dry_run and args.command == "wheel":
         print("The filter wheel alone, the camera not opened: turned, and its USB power cut (the camera's and focuser's with it) standing, "
               "turning, and for 30 s. Before that every place both ways and a minute standing, each answer timed. About six minutes; no cooling.")
@@ -1237,7 +1318,7 @@ def main():
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), sim_home(args.kstars)))
     kstarsdev.APP = args.changed
     try:
-        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "hand": hand, "firstturn": firstturn, "bench": bench}[args.command](args)
+        wrong = sim(args) if pretend else {"starts": starts, "wheel": wheel, "hand": hand, "firstturn": firstturn, "switch": switch, "bench": bench}[args.command](args)
     except (Refusal, RuntimeError, TimeoutError, subprocess.TimeoutExpired, OSError, indi.IndiError) as why:
         sys.exit(f"FAILED: {getattr(why, 'message', why)}")
     print("PASSED" if not wrong else f"NOT PASSED: {'; '.join(wrong)}", flush=True)
