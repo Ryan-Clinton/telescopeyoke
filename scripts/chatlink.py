@@ -46,6 +46,7 @@ import urllib.request
 from pathlib import Path
 
 import config
+import host
 import interface
 import records
 
@@ -353,8 +354,7 @@ def windows_start():
     words = [str(pythonw), str(config.SRC / "chatlink.py"), "keep", *(f"{k}={os.environ[k]}" for k in ("TY_DATA", "TY_RIG") if os.environ.get(k))]
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
         winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, subprocess.list2cmdline(words))
-    subprocess.Popen(words, cwd=config.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+    host.left_running(words, cwd=config.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(20):
         if running():
             return ""

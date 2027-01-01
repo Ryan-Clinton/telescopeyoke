@@ -118,6 +118,18 @@ def runnable(command, windows=WINDOWS):
     return [sys.executable, *command] if first.endswith(".py") else command
 
 
+def left_running(words, **options):
+    """Started to go on after whatever started it has gone. Windows ends everything in a session's "job object" with the session, as its SSH
+    server's does (1 January 2027: a picture's finishing died so), so it is started outside that where Windows allows it."""
+    if not WINDOWS:
+        return subprocess.Popen(words, start_new_session=True, **options)
+    apart = 0x00000008 | 0x00000200         # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    try:
+        return subprocess.Popen(words, creationflags=apart | 0x01000000, **options)     # CREATE_BREAKAWAY_FROM_JOB
+    except PermissionError:
+        return subprocess.Popen(words, creationflags=apart, **options)
+
+
 def windows_words(rows):
     """[(pid, [command words])] from Windows' process table. shlex leaves the quotes on a word there, and nearly every program is
     started by its path in quotes: N.I.N.A. and PHD2 were never seen running (31 December 2026)."""

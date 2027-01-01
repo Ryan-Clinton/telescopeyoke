@@ -245,6 +245,13 @@ A meridian flip in a 27-minute plan (NGC 2392): N.I.N.A.'s own flip step turned 
 again, and imaging went on: 36 pictures before, 12 after, about a minute and a half between them, and parked at the end.
 **Not shown:** real equipment, focusing in it, or a whole night.
 
+### 1 January 2027: a practice session on Windows, start to finish
+
+Windows 11 that had been tested on, no telescope, everything in the demo. The application's window opened and filled in (about a minute the first time). By command: the
+pretend mount went to M81 and was centred, four 5 s frames were taken and accepted, the live picture showed the galaxy, and the mount went home. The
+finishing of the picture, left to a background job, was ended by Windows as the SSH session that had started it closed; started outside the session, as jobs now are, the
+same job went on after the session and finished. **Not shown:** the window's own buttons, the chat link started this way, or a real telescope.
+
 ### 31 December 2026: a running N.I.N.A. read on Windows
 
 N.I.N.A. 3.2 with its Advanced API plugin 2.2.15.4, on a clean Windows 11, no telescope. `.\ty nina` said nothing was connected when nothing was; then, with

@@ -973,11 +973,7 @@ def launch(name, command, after=(), needs=(), kind="finite", why=None, wait=Fals
     options = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
                "cwd": str(cwd or os.getcwd()),
                "env": dict(os.environ, TY_JOB_LOG=str(log or ""), TY_JOB_REPLACES=replaces or "")}
-    if host.WINDOWS:
-        options["creationflags"] = 0x00000008 | 0x00000200      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    else:
-        options["start_new_session"] = True
-    launcher = subprocess.Popen(argv, **options)
+    launcher = host.left_running(argv, **options)
     end = time.monotonic() + REGISTERED_S
     while not (folder(job_id) / "process.json").exists():
         ended = launcher.poll()
