@@ -57,13 +57,14 @@ and the demo. Step 2 is what shows whether they hold.
    on 31 December, setup and park in separate runs** ([validation](../validation.md)): `./ty nightorder prepare`,
    `arm` and `start`, or the schedule with `./ty nightsetup` first and
    `./ty schedule end` last. Not yet on the real telescope.
-3. **The chat's tools**, in the demo and then on the telescope indoors. **Built;
-   tried in the demo only.** The application's Welcome screen has the buttons for linking, permitting and arming.
+3. **The chat's tools**, in the demo and then on the telescope. **Built, and used
+   on the real telescope under the sky on 1 January 2027.** The application's Welcome screen has the buttons for linking, permitting and arming.
 4. **The proof:** a whole night begun from a browser chat, with no Claude Code
    or Codex running: setup, imaging, cloud, a fault recovered from, and parked.
    **Done in the demo on 31 December**, by Claude and by ChatGPT
    ([what was shown](../validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
-   On the real telescope, next: [the first moves](#the-first-moves-on-a-real-telescope), indoors, the owner watching. No observing night is given up for it.
+   On the real telescope, each thing asked step by step worked on 1 January 2027; the plan left with the chat closed stopped at its first aim. Next: the gears'
+   slack no longer taken for a mount that does not turn ([jobs owed](../agents/owner-jobs.md)), then [the clear-sky test](chat-sky-test.md)'s row 6 again.
 
 ## The tools
 

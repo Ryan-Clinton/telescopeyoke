@@ -10,7 +10,9 @@ The TelescopeYoke connector lets you work your own telescope by talking to Claud
 point the telescope, see its pictures, change your mind, and park. The telescope's own computer does the work, so a night goes on with the chat closed.
 
 **How far it is proven.** Claude and ChatGPT have run whole nights this way on a simulated telescope, and what
-it puts right by itself has been shown there too. No chat has moved a real one yet.
+it puts right by itself has been shown there too. On one real telescope, on one night (1 January 2027), they centred targets, stopped a move when told, took
+guided pictures, focused, measured the polar alignment and set the home position. The plan left to run there with the chat closed stopped before its first
+picture, so a whole night on a real telescope has not been shown yet.
 
 ## What you need
 

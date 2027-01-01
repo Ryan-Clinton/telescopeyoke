@@ -81,6 +81,10 @@ its own code, and that it can always be stopped.
 
 ## What has been tried
 
+- **The real telescope, from ordinary ChatGPT and Claude chats**, 1 January 2027, [each thing asked](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats):
+  targets centred, a move stopped, pictures guided and shown, focus, the polar measurement and true home. A plan left to run with the chat closed failed at
+  its first aim. This was through the private door, `/mcp`. The tools and the code at the telescope are the same; the public door's own sign-in, list and
+  answers have been tried in the Inspector only, so the directories' try in Claude and in ChatGPT is still to do.
 - `tests/test_chatlink.py`: one telescope's chat never reaching another's; two chats at one telescope with different permissions, the telescope
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
