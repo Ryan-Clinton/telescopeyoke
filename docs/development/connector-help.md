@@ -1,6 +1,6 @@
-# Help: operate your telescope from Claude or ChatGPT (draft, not published)
+# Help: operate your telescope from Claude or ChatGPT ([published](https://ryanclinton.uk/projects/telescopeyoke/connector/) 1 January 2027)
 
-*To go to https://ryanclinton.uk/projects/telescopeyoke/connector/ on the owner's go: the documentation page both directories ask for. The "Not open yet"
+*The text of https://ryanclinton.uk/projects/telescopeyoke/connector/, live since 1 January 2027: the documentation page both directories ask for. The "Not open yet"
 box comes off when the relay is opened.*
 
 > **Not open yet.** The connector is finished and being checked. No new telescope can join, and it is in neither company's directory. This page says how it

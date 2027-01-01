@@ -24,9 +24,9 @@ now always win:** they are read again just before submitting, and after any noti
 | 1G | No reading of memory, chat history or files; no profile of the user | No tool asks for any | met |
 | 2A, 2B | Each description narrow, says what and when, and matches what the tool does | `relay.PUBLIC`, `publicview.ACTS`; `check.py` calls the thirteen and, with `--act`, an evening of the rest | met |
 | 2D, 2E, 2F, 2G | No calling, blocking or instructing; no instructions fetched from elsewhere; none hidden | `test_the_public_descriptions_describe_and_do_not_direct`; no `get_procedure` or `get_agent_context` | met |
-| 3A | A privacy policy link: what is collected, why, how long | [Draft](relay-privacy.md) | **not published** |
-| 3B, terms | A support contact, and a way to report a security problem | telescopeyoke@ryanclinton.uk, and the help page's Support section | made and tested; **the pages are not published** |
-| 3C | Public documentation: how it works, what for, troubleshooting | [Draft](connector-help.md) | written, **not published** |
+| 3A | A privacy policy link: what is collected, why, how long | [Privacy](https://ryanclinton.uk/projects/telescopeyoke/privacy/) | published 1 January 2027 |
+| 3B, terms | A support contact, and a way to report a security problem | telescopeyoke@ryanclinton.uk, and the help page's Support section | made and tested; the pages are published |
+| 3C | Public documentation: how it works, what for, troubleshooting | [Help](https://ryanclinton.uk/projects/telescopeyoke/connector/) | published 1 January 2027 |
 | 3D | A test account with sample data | The reviewer's login and the pretend telescope | met |
 | 3E | Three working example prompts | The first three in `plugin.json` | written, **not run in Claude** |
 | 3F | Own the address and what is behind it | ryanclinton.uk | met |
@@ -54,9 +54,9 @@ now always win:** they are read again just before submitting, and after any noti
 | 1.3 | A distinct name without "MCP" or "Plugin"; **no price** or promotion, no comparisons | `plugin.json`; the test above | met; it said "free" until 31 December |
 | 1.4 | A login and password to a full demo account: no sign-up, no second factor, nothing to set up | The reviewer's login | met |
 | 2.1 | A verified person or business, the same name as the listing | | **the owner's** |
-| 2.2 | A support contact people can reach | telescopeyoke@ryanclinton.uk | made and tested; **the pages are not published** |
+| 2.2 | A support contact people can reach | telescopeyoke@ryanclinton.uk | made and tested; the pages are published |
 | 3.2 | Fit for ages 13 to 17; not aimed at under 13s | | met |
-| 4.1 | A published policy: what data, why, who receives it, how long, what the user controls | [Draft](relay-privacy.md), a section for each | **not published** |
+| 4.1 | A published policy: what data, why, who receives it, how long, what the user controls | [Privacy](https://ryanclinton.uk/projects/telescopeyoke/privacy/), a section for each | published 1 January 2027 |
 | 4.2, 6.4 | The least data in; never precise location | No tool takes a place on the Earth. `get_settings` and `change_setting` leave the site out | met |
 | 4.4 | The sign-in says what is being allowed | The relay's own page: that it asks to operate the telescope, and that this stays off until permitted there. Two scopes, `telescope.read` and `telescope.control`; a chat that asks only to read is held to it | met |
 | 6.1, 6.2 | Clear, distinct names; one tool, one operation; none needs another plugin | `relay.PUBLIC`, `publicview.ACTS`; `test_every_tool_is_there_or_has_its_reason` | met |
@@ -67,7 +67,7 @@ now always win:** they are read again just before submitting, and after any noti
 | submission | The address proved by a token | `relay.py challenge TOKEN` | ready |
 | submission | Exactly five prompts that should work and three that should not, each run first, on every surface | `plugin.json` | written, **not run** |
 | submission | A walkthrough film at an open address, that shows "the test cases and plugin functionality" | The two public films do not: edited demonstrations, without the test cases or the sign-in. The screen can be recorded as the prompts are run | **not made** |
-| submission | Privacy, terms, support and website addresses that open | | **not published** |
+| submission | Privacy, terms, support and website addresses that open | [Privacy](https://ryanclinton.uk/projects/telescopeyoke/privacy/), [terms](https://ryanclinton.uk/projects/telescopeyoke/terms/), [support](https://ryanclinton.uk/projects/telescopeyoke/connector/#support), [website](https://ryanclinton.uk/projects/telescopeyoke/) | all four open, 1 January 2027 |
 | submission | No password in the package | Checked by the test | met |
 | submission | Limits (*summary*): name 30, short description 30, long 4,000, three prompts of 128, square icon of 48 or more | The test above | met |
 | review | A project without EU data residency; no hurrying them; press@openai.com before any announcement | | the owner's |

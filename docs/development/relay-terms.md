@@ -1,6 +1,6 @@
-# Terms: the TelescopeYoke connector (draft, not published)
+# Terms: the TelescopeYoke connector ([published](https://ryanclinton.uk/projects/telescopeyoke/terms/) 1 January 2027)
 
-*To go to https://ryanclinton.uk/projects/telescopeyoke/terms/ on the owner's go. Not written or checked by a lawyer.*
+*The text of https://ryanclinton.uk/projects/telescopeyoke/terms/, live since 1 January 2027. Not written or checked by a lawyer.*
 
 > **Not open yet.** The connector is finished and being checked. No new telescope can join, and it is in neither company's directory. This page says how it
 > will be from the day it opens; [the project page](https://ryanclinton.uk/projects/telescopeyoke/) will say when that is.

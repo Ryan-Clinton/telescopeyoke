@@ -1,6 +1,6 @@
 # Being listed in Claude's and ChatGPT's directories
 
-[Operate from a chat: the guide](../chat.md) · [A night from a chat](night-from-a-chat.md) · [The directories' rules](directory-rules.md) · [Privacy, draft](relay-privacy.md) · [Terms, draft](relay-terms.md) · [Help, draft](connector-help.md) · [The forms, answered](submission-answers.md)
+[Operate from a chat: the guide](../chat.md) · [A night from a chat](night-from-a-chat.md) · [The directories' rules](directory-rules.md) · [Privacy](relay-privacy.md) · [Terms](relay-terms.md) · [Help](connector-help.md) · [The forms, answered](submission-answers.md)
 
 **Status, 31 December 2026: built and running, closed to new telescopes, nothing submitted.** The owner gave the go for a public relay that day.
 Opening it to anyone, publishing the privacy and terms pages, and each submission wait for a go of their own: **being ready is the work here, and when
@@ -124,8 +124,10 @@ its own code, and that it can always be stopped.
 
 ## Submitting, in order
 
-1. Publish the privacy, terms and help pages, each saying that nobody can join yet. They have been built and checked with the site's own code, and wait for
-   the owner's go. The help page's Support section is the support address both forms ask for: no fourth page.
+1. **Done, 1 January 2027, on the owner's go:** the [privacy](https://ryanclinton.uk/projects/telescopeyoke/privacy/), [terms](https://ryanclinton.uk/projects/telescopeyoke/terms/) and [help](https://ryanclinton.uk/projects/telescopeyoke/connector/) pages are live, each saying
+   that nobody can join yet. The help page's Support section is the support address both forms ask for: no fourth page. A change to one is made in its
+   text here and in the site's copy (`project-pages/telescopeyoke/` there), then posted through the site's inbox. The support
+   address stays inside `<!--email_off-->` there, or Cloudflare hides it from anything that does not run JavaScript.
 2. The tools and the eight prompts through a real chat of each at `/telescope`, and the walkthrough recorded from one. The reviewer's login does this
    with registration closed, so it waits for neither step 1 nor step 3.
 3. On the owner's own word, apart from step 1's: `relay.py open`, and the "not open yet" box off the three pages. Then a telescope that is not the author's

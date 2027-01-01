@@ -19,9 +19,9 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Sign-in | OAuth 2.1, clients register themselves, PKCE. Scopes `telescope.read` and `telescope.control` |
 | Transport | Streamable HTTP |
 | Reads, writes, or both | Both. 13 tools read for any connected chat; the other 93, reading and writing, need the owner's permission at the telescope |
-| Documentation | https://ryanclinton.uk/projects/telescopeyoke/connector/ ([draft](connector-help.md)) |
-| Privacy | https://ryanclinton.uk/projects/telescopeyoke/privacy/ ([draft](relay-privacy.md)) |
-| Terms | https://ryanclinton.uk/projects/telescopeyoke/terms/ ([draft](relay-terms.md)) |
+| Documentation | https://ryanclinton.uk/projects/telescopeyoke/connector/ ([its text](connector-help.md)), live since 1 January 2027 |
+| Privacy | https://ryanclinton.uk/projects/telescopeyoke/privacy/ ([its text](relay-privacy.md)), live since 1 January 2027 |
+| Terms | https://ryanclinton.uk/projects/telescopeyoke/terms/ ([its text](relay-terms.md)), live since 1 January 2027 |
 | Support | telescopeyoke@ryanclinton.uk, and https://ryanclinton.uk/projects/telescopeyoke/connector/#support |
 | Icon | `scripts/relay-server/plugin/assets/logo.svg` |
 | Three prompts | `defaultPrompt` |

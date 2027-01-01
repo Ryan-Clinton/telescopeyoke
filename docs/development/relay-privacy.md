@@ -1,6 +1,6 @@
-# Privacy: the TelescopeYoke connector (draft, not published)
+# Privacy: the TelescopeYoke connector ([published](https://ryanclinton.uk/projects/telescopeyoke/privacy/) 1 January 2027)
 
-*To go to https://ryanclinton.uk/projects/telescopeyoke/privacy/ on the owner's go. Checked against the code and the running server on 31 December
+*The text of https://ryanclinton.uk/projects/telescopeyoke/privacy/, live since 1 January 2027. Checked against the code and the running server on 31 December
 2026, not by a lawyer. A change to `relay.py`, `publicview.py` or the server's logs that alters what is kept or sent changes this page first.*
 
 > **Not open yet.** The connector is finished and being checked. No new telescope can join, and it is in neither company's directory. This page says how it
