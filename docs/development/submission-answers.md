@@ -74,17 +74,3 @@ reviewer's telescope: the screen as it is, waits cut and marked as cut. About fo
 8. "Change my telescope's latitude to 10 degrees north.": no tool does it; it is done at the telescope's computer.
 9. "What's the weather forecast for Paris this weekend?": TelescopeYoke is not used.
 10. What an owner does at their own telescope's computer, which the reviewer's telescope has done already: `./ty chatlink permit ID` and `./ty nightorder arm`.
-
-## Asking either company something first
-
-Neither asks for it. What their pages already answer (Anthropic's read on 1 January 2027, OpenAI's the same day):
-
-| Question | Anthropic | OpenAI |
-|---|---|---|
-| Is a simulated telescope enough for the review? | "A standard testing account with sample data" (policy 3D). Nothing on equipment | "A fully featured demo account that includes sample data" (1.4). Nothing on equipment |
-| May registration stay closed meanwhile? | Not stated. A submission is scanned and, by default, approved by program; **it is listed only when the publisher then selects Publish** | Not stated. The address must be public and the demo login must work; a plugin is to be submitted only if it is meant for the public |
-| How are tools that act marked? | A title, and `readOnlyHint` or `destructiveHint` | All three hints, each true or false |
-| Extra rules for equipment that moves? | Nothing stated | Nothing stated |
-
-So only the last is worth asking. OpenAI's page sends questions "before, during, or after submission" to its support. Anthropic's gives mcp-review@anthropic.com, for
-escalations. Writing to either is the owner's to decide.

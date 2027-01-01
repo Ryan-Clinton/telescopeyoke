@@ -1,0 +1,8 @@
+# The reviewers' pretend telescopes together: /etc/systemd/system/telescopeyokereviewers.slice on brokerblitzer.
+# 8 GB and no swap there, about 3 GB of it other sites'. One telescope at its hardest used 1.9 GB (31 December 2026).
+[Unit]
+Description=TelescopeYoke: the directory reviewers' pretend telescopes
+
+[Slice]
+MemoryMax=4200M
+CPUQuota=200%

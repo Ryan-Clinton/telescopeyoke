@@ -51,8 +51,10 @@ and then; none has an answer written for it. Two things Ekos does on a real tele
 KStars: the autofocus sweep and the numbers for the polar bolts. Each says so in its answer.
 
 **One telescope, however many reviewers.** Everyone with the login is at the same one, as two chats of one owner are: one may stop or park what the other started, and one's
-settings and pictures are the other's. Chats are kept apart between telescopes, not at one. So each company needs a telescope and login of its own. The code is ready for a second on the same server
-(`TY_PHD2_INSTANCE`, as both would have shared one PHD2; not yet run so); setting it up is the owner's to say, as it is a new login.
+settings and pictures are the other's. Chats are kept apart between telescopes, not at one. So each company needs a telescope and login of its own. A second on the same server is written and waits for
+the owner's word, as it is a new login: `reviewer.service` says how it is made, and `reviewers.slice` keeps the two within the server's memory. Two pretend telescopes side by side were tried on
+the author's laptop on 1 January 2027: each guided at the same time through a PHD2 of its own (`TY_PHD2_INSTANCE`; both would have used one), and one went on tracking M31 while the
+other went to M27 and was stopped. Not yet run on the server.
 
 It has no cooled camera and no N.I.N.A., and the tools for those say so when asked; the note to the reviewer names them. `run_nina_sequence` is
 there a refusal in words, not a run: N.I.N.A. is a Windows program, and the sequence is the one its owner has open. What has been shown of it is on
@@ -107,7 +109,7 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   On 31 December, on the live server through Cloudflare (registration closed), and before that on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
   home. With `--rest`, the other 48: the setup's longer measurements, guiding, the science, the finished pictures.
 - **All 106 on one version, `1a66d992`, 1 January 2027: the version to submit unless it changes.** Asked through the MCP Inspector at the public address, 12:37 to 14:04, each task to
-  its end: 105 did what they are for, and `run_nina_sequence` refused in words, there being no N.I.N.A. there. `watch_star` and `measure_transit` are among them. Nothing that should never
+  its end: 105 did what they are for, and `run_nina_sequence` refused in words, as it should with no N.I.N.A. there: that a sequence runs has not been shown through this door. `watch_star` and `measure_transit` are among them. Nothing that should never
   be told was. `search_star_archive` passed at the second asking, its public archive being down at the first. One progress answer came back from the Inspector unreadable, which ended
   the check part way; the rest were asked for after it, and the check now asks again. A later change is tried by asking again for the tools it touches.
   Before it, kept as the record:
@@ -156,6 +158,8 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
 5. **OpenAI:** identity check; zip the inside of `scripts/relay-server/plugin/` with the recording's address added as
    `review.demo_recording_url`; platform.openai.com/plugins, Upload plugin; connect the server and prove the address; the reviewer's login goes in
    Review details, never in the zip. Field limits and the category list are to be checked against the form.
+
+Both go in by the companies' own forms and wait their turn: nobody at either is approached beforehand.
 
 After that it is looked after for as long as it is listed: faults answered, security problems mended promptly, both told of material changes.
 
