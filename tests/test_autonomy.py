@@ -88,6 +88,15 @@ def test_a_restart_that_closed_nina_is_told_whatever_the_arming(outside, night, 
     assert state == "failed" and "may still be TRACKING" in why           # and not "somebody asked"
 
 
+def test_resumed_by_hand_after_a_restart_the_lost_target_goes_first(outside, night, monkeypatch):  # noqa: F811
+    lost(monkeypatch)
+    nightorder.arm(standing=True)
+    begun = []
+    said = nightorder.resume("a chat", launch=lambda *words, **more: begun.append(words))["said"]
+    assert [s["label"] for s in schedule.load()["steps"] if s["status"] == "queued"] == ["M31 (again)", "M33"]
+    assert begun == [("schedule", "schedule", "run")] and "M31 again first" in said
+
+
 def test_a_night_that_lost_its_runner_goes_on(outside, night, monkeypatch):  # noqa: F811
     lost(monkeypatch)
     begun = []

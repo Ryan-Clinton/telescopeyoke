@@ -563,8 +563,23 @@ def failed_step(on, steps_):
     return last if last and last["status"] == "failed" and (last.get("finished") or 0) >= on["started"] else None, first
 
 
+def lost_steps(steps_):
+    """The steps still said to be under way whose process is gone: a restart, or the runner lost."""
+    import schedule
+    return [s for s in steps_ if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
+
+
+def put_back(lost, now, why):
+    """Each goes again, first, for what it is still owed."""
+    import schedule
+    for step in reversed(lost):
+        schedule.mark_id(step["id"], status="failed", finished=now, exit=None, interrupted=True)
+        schedule._requeue(dict(step, status="failed"), 0, why)
+
+
 def go_on(by, now, launch=None):
-    """A night stopped by a fault, its cause put right: the step that failed goes again for what it is still owed, then the rest."""
+    """A night stopped by a fault, its cause put right: the step that failed, or was lost with what ran it, goes again for what it is still
+    owed, then the rest."""
     import schedule
     with records.locked(RUNNING):
         need_arming()
@@ -576,6 +591,9 @@ def go_on(by, now, launch=None):
         again, first = failed_step(on, steps_)
         if again:
             schedule._requeue(again, first, f"the night was resumed by {by}")
+        elif lost := lost_steps(steps_):        # 1 January 2027: resumed after a restart, the target it fell on was left out
+            put_back(lost, now, f"the night was resumed by {by}")
+            again = lost[0]
         records.write(RUNNING, dict(whole(on), resumed=now))
         (launch or away)("schedule", "schedule", "run")
     if not launch:
@@ -609,7 +627,7 @@ def recover(now=None, launch=None, look=None):
     if not on or on.get("given_up") or not (standing or through_nina()):        # N.I.N.A.'s mount is asked after whatever the arming was
         return False
     steps_ = schedule.load()["steps"]
-    lost = [s for s in steps_ if s["status"] == "running" and not (s.get("pid") and schedule.alive(str(s["pid"])))]
+    lost = lost_steps(steps_)
     tries = on.get("recovered", [])
     # put back in the queue already, and what runs it did not come up: once it has begun a step, a stop is somebody's, or that step's fault
     begun = bool(tries) and on.get("going_on") and not any((s.get("started") or 0) > tries[-1] for s in steps_)
@@ -649,9 +667,7 @@ def recover(now=None, launch=None, look=None):
         return give_up("the mount does not say it is still tracking, so it may have lost its power, and its place with it")
     with records.locked(RUNNING):
         looked_after()
-        for step in reversed(lost):
-            schedule.mark_id(step["id"], status="failed", finished=now, exit=None, interrupted=True)
-            schedule._requeue(dict(step, status="failed"), 0, "the runner was lost under it")
+        put_back(lost, now, "the runner was lost under it")
         if lost and not ready() and not any(schedule.is_setup(s) for s in lost):
             queued = [s["id"] for s in schedule.load()["steps"] if s["status"] == "queued"]
             schedule._replan([{"label": "Setup", "minutes": SETUP_MIN, "command": ["./ty", "nightsetup"]}, *queued], "")
