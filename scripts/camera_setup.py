@@ -313,6 +313,9 @@ def finish(steps, backend):
     print("\n" + ("The camera is ready." if ready else
                   "Not ready yet: " + ("one thing for you to do, above." if stuck["status"] == TODO
                                        else "see the line marked ✗.")), flush=True)
+    if ready:
+        # Plain `ty snap` looks for stars, and refuses with no mount to say where the tube points.
+        print("A picture from it now, kept, with no mount or sky needed:  ./ty snap --camera-test", flush=True)
     return {"ready": ready, "backend": backend, "steps": steps.done,
             "next": None if ready else stuck["message"]}
 
