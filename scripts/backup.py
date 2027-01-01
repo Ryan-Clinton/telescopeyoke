@@ -45,7 +45,6 @@ QUIET_S = 2 * 3600            # a session untouched this long is closed (no run 
 VERSIONS_DAYS = 90            # how long the former copy of a changed file is kept
 BATCH = 2e9                   # copied and checked this much at a time, so an interrupted run keeps what it did
 ROOM = 100e9                  # the archive disk is never filled past this
-OVERDUE_S = 3 * 86400         # the phone is told when nothing has been archived without fault for this long
 PROGRAMMES = ("ssy-", "Tabby", "M31", "M33")   # programme data: SignalSearch, Tabby's Star, the nova fields
 
 
@@ -278,21 +277,6 @@ def state():
         return f, {}
 
 
-def overdue(now=None):
-    """The phone told, once a day, when no backup has finished without fault for OVERDUE_S. Asked by the hourly
-    mover (storage.py), so it is said even when the backup's own timer has stopped."""
-    import notify
-    import records
-    now = now or time.time()
-    f, had = state()
-    if not config.load().get("backup", {}).get("host") or now - had.get("ok", now) < OVERDUE_S or now - had.get("said", 0) < 86400:
-        return False
-    notify.send(f"The telescope data has not been fully archived for {(now - had['ok']) / 86400:.0f} days. "
-                f"Is the desktop on? {had.get('problem', '')}".strip())
-    records.write(f, {**had, "said": now})
-    return True
-
-
 def run(say=print, daily=False):
     """Everything new archived, and some of the old checked again. One at a time."""
     import fcntl
@@ -322,7 +306,7 @@ def run(say=print, daily=False):
             say(f"{host}: the archive is not there")
         f, had = state()
         records.write(f, {**had, "ok": time.time(), "problem": ""} if ok else
-                      {"ok": time.time(), **had, "problem": "some of it failed, the job's log says what." if there else f"{host} did not answer."})
+                      {**had, "problem": "some of it failed, the job's log says what." if there else f"{host} did not answer."})
     return ok
 
 

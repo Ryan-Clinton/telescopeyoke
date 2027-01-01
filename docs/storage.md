@@ -119,7 +119,7 @@ target stacks, finished pictures, the skyline, the 183M's calibration, and the r
 checked by SHA-256 on the archive; a changed file's former copy stays in `library-versions/` for 90 days; a file
 gone from the laptop stays in the library. About a thirtieth of it is read again each run. The `ty-backup` timer
 runs it at 12:15 each day (`./ty backup --install`; not while the camera or mount is in use), beside the night's end.
-The hourly mover tells the phone when no run has finished without a fault for three days. Not in it:
+A late or failed copy is made again by the hourly mover, and the phone told if that fails ("Ready for a night", below). Not in it:
 `config.toml` and key files (they hold secrets), and scratch folders under `cache/`.
 
 ### Desktop working space (built)

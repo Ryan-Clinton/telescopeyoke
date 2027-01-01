@@ -80,6 +80,31 @@ def test_a_copy_that_does_not_match_is_never_committed(setup, monkeypatch):
     assert not (root / "inventory.jsonl").exists() and len(list(s.iterdir())) == 4
 
 
+@pytest.mark.parametrize("left_out", [False, True])
+def test_a_disk_that_refuses_something_is_judged_by_what_is_in_the_files(setup, monkeypatch, left_out):
+    """rsync's 23 is a refused permission or a refused file (30 December 2026 to 1 January 2027): all there counts, one missing does not."""
+    s, root = setup
+    film = config.DATA / "frames/lucky/Moon a.fits"
+    film.parent.mkdir(parents=True)
+    film.write_bytes(b"video")
+    os.utime(film, (time.time() - 7200,) * 2)
+    copy = backup.subprocess.run
+
+    def refused(args, **kw):
+        done = copy(args, **kw)
+        if list(args)[0] == "rsync":
+            if left_out:
+                for f in [*root.rglob("light-0001.fits"), *root.rglob("Moon a.fits")]:
+                    f.unlink()
+            done.returncode = 23
+        return done
+    monkeypatch.setattr(backup.subprocess, "run", refused)
+    assert backup.archive_all(say=lambda x: None) is not left_out
+    assert (root / "observations/Tabby/20261220-180800").exists() is not left_out
+    assert (root / "library/frames/lucky/Moon a.fits").exists() is not left_out
+    assert len(list(s.iterdir())) == 4 and film.exists()
+
+
 def test_an_interrupted_copy_is_finished_next_time(setup):
     s, root = setup
     stage = root / ".staging/observations/Tabby/20261220-180800"
@@ -156,6 +181,5 @@ def test_an_archive_that_does_not_answer_is_not_taken_for_an_empty_one(setup, mo
     monkeypatch.setattr(notify, "send", said.append)
     monkeypatch.setattr(backup, "archive_all", lambda *a: pytest.fail("tried"))
     assert not backup.run(say=lambda x: None)                   # no observations/ there
-    assert not said and not backup.overdue()
-    assert backup.overdue(time.time() + 4 * 86400) and len(said) == 1
-    assert not backup.overdue(time.time() + 4 * 86400 + 60)     # once a day
+    assert not said
+    assert "ok" not in backup.state()[1] and backup.state()[1]["problem"]      # a first run that failed is no good copy
