@@ -9,8 +9,8 @@ result is recorded.
 
 Each job says what it needs (code, the pretend mount, stars, hands, the owner's word), never just "daytime" or
 "later": code is done when it is found, and a code change from a review is made in that review's round, not
-listed here. While the Sun is up and jobs sit under "Code, no hands needed", the Stop hook sends the agent back
-to them (the owner, 21 December 2026: the guider's changes waited from 11:09 to 16:08 as "daytime work").
+listed here. While the Sun is up and jobs sit under "Code, no hands needed", the Stop hook sends a session that took on
+the ongoing work (`./ty jobs --busy-until`) back to them, and no other (the owner, 21 December 2026: the guider's changes waited from 11:09 to 16:08 as "daytime work").
 
 In order of use: [the next clear night](#the-next-clear-night), [by day with the kit](#by-day-with-the-kit-indoors-or-out),
 [weather](#weather-checks-as-nights-come), [code](#code-no-hands-needed), [pictures](#pictures-in-progress), [deferred](#deferred-or-legacy) and

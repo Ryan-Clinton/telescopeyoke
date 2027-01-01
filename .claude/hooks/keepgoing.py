@@ -7,11 +7,14 @@ It sends the agent back, with the reason, when:
   none of this session's work is getting done; or
 - an event that needs the agent (a job done, failed, waiting, stalled,
   vanished, blocked) has not been dealt with and acked; or
-- the Sun is up and code jobs are owed (docs/agents/owner-jobs.md, "Code,
-  no hands needed"): daylight work is done in daylight, so the night can
-  test it on the sky (the owner, 21 December 2026, after the guider's
-  changes sat from 11:09 to 16:08 as "daytime work", 78 minutes of it
-  with nothing done).
+- the Sun is up, code jobs are owed (docs/agents/owner-jobs.md, "Code,
+  no hands needed") and this session took on the owner's ongoing work
+  (`./ty jobs --busy-until`): daylight work is done in daylight, so the
+  night can test it on the sky (the owner, 21 December 2026, after the
+  guider's changes sat from 11:09 to 16:08 as "daytime work", 78 minutes
+  of it with nothing done). A session opened for one thing (a question, a
+  spec, something to be reviewed) is never sent to the list: it ends when
+  that is done. Until 1 January 2027 this check failed unseen each time.
 
 At most three times in one stretch of work, so it can never hold a
 session in a loop; what is still undone then stays open, in front of the
@@ -58,15 +61,16 @@ def daylight_left(now=None, sun=None):
         sys.path.insert(0, str(PROJECT / "scripts" if (PROJECT / "scripts" / "policy.py").is_file() else PROJECT))
         import config
         import sky
+        from astropy.time import Time
         site = config.load()["site"]
 
         def sun(t):
-            return sky.sun_now(site, t)[0]
+            return sky.sun_now(site, Time(t))[0]
     from datetime import datetime, timedelta, timezone
     t = datetime.fromtimestamp(now or time.time(), timezone.utc)
     if sun(t) <= 0:
         return None
-    for minutes in range(5, 13 * 60, 5):
+    for minutes in range(10, 13 * 60, 10):
         if sun(t + timedelta(minutes=minutes)) <= 0:
             return minutes
     return 13 * 60
@@ -79,7 +83,8 @@ def daylight_work(now=None, sun=None, path=OWED):
         return ""
     try:
         left = daylight_left(now, sun)
-    except Exception:
+    except Exception as problem:        # said, not swallowed: it hid a fault for eleven days
+        print(f"keepgoing: how long the Sun is up could not be worked out: {problem}", file=sys.stderr)
         return ""
     if left is None:
         return ""
@@ -135,7 +140,7 @@ def reason(sid, now=None):
         said.append(f"{len(others)} job event{'s' if len(others) != 1 else ''} not dealt with: {listed}. Act on "
                     "each (start what follows, report it, or say why nothing is needed) and ack it: "
                     "./ty jobs --ack EVENT \"what was done\".")
-    day = daylight_work(now)
+    day = daylight_work(now) if sid and jobs.committed(jobs.busy(sid), now) else ""
     if day:
         said.append(day)
     return " ".join(said)
