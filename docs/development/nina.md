@@ -1,6 +1,6 @@
 # TelescopeYoke through N.I.N.A.
 
-31 December 2026. A plan. Built so far: steps 1 and 2, and step 3 (`./ty ninanight`) but for centring and focusing in it. `./ty nina` reads its state, `./ty onboard`, `./ty context` and a chat (`get_nina`) pass it on; it has read a real N.I.N.A. 3.2 with simulated equipment, PHD2 connected and a small sequence running; no real equipment yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
+31 December 2026. A plan. Built so far: steps 1 and 2, and step 3 (`./ty ninanight`) but for focusing in it. `./ty nina` reads its state, `./ty onboard`, `./ty context` and a chat (`get_nina`) pass it on; it has read a real N.I.N.A. 3.2 with simulated equipment, PHD2 connected and a small sequence running; no real equipment yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
 
 **What it is for.** On Windows most people who image already run their nights with N.I.N.A.: its sequencer focuses, centres, changes
 filters, guides through PHD2 and waits for cloud. They keep all of that. TelescopeYoke adds what N.I.N.A. does not do: choosing what the

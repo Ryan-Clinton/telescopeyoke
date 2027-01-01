@@ -231,7 +231,11 @@ Dec -5° 23' 23"; a start now also asks N.I.N.A. where the loaded sequence point
 Its autofocus failed on the simulated camera and put the focuser back.
 A stop in the middle of a dither took 5 s and ended the guiding, as PHD2 itself said (before it was made to, PHD2 went on guiding over a parked mount). A plan made
 from a target's template alone ended parked, at its own end and when cut short by its time.
-**Not shown:** real equipment, centring by plate solving, focusing or a meridian flip in it, or a whole night.
+Centring (1 January 2027): N.I.N.A.'s own simulator camera showed the real sky (a survey's pictures) 20' of RA and 10' of Dec from where the mount said, and ASTAP
+solved it. Through `ty ninanight`, M81 and M42 each started that far out, were corrected in one step to about 1" of the target by N.I.N.A.'s own solve, and gave four
+pictures. With the solve made to fail (six stars allowed), no picture was taken and the mount parked. N.I.N.A.'s "no sync" was on, as that camera's error stays
+whatever the mount is told. A picture of M42 taken outside a plan did not solve at the field size N.I.N.A. gives, for a reason not found.
+**Not shown:** real equipment, focusing or a meridian flip in it, or a whole night.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows
 
