@@ -129,6 +129,33 @@ def test_a_step_all_but_done_is_not_started_again(night):
     assert began == ["Ha"] and status("Ha")["status"] == "done" and not called
 
 
+def test_one_step_that_will_not_go_does_not_end_the_night(night):
+    schedule.save({"steps": [step("A"), step("B"), step("C")]})
+    began, said, called = go([1, 1, 1])
+    assert began == ["A", "A", "A", "B", "C"] and not called
+    assert [status(n)["status"] for n in "ABC"] == ["failed", "done", "done"]
+
+
+def test_two_running_that_will_not_go_call_the_person(night):
+    schedule.save({"steps": [step("A"), step("B"), step("C")]})
+    began, _, called = go([1] * 6)
+    assert began == ["A"] * 3 + ["B"] * 3 and len(called) == 1 and "A" in called[0] and "B" in called[0]
+    assert status("C")["status"] == "queued"
+
+
+def test_two_apart_do_not(night):
+    schedule.save({"steps": [step("A"), step("B"), step("C"), step("D")]})
+    began, _, called = go([1, 1, 1, 0, 1, 1, 1, 0])
+    assert began[-1] == "D" and not called
+
+
+def test_a_locked_mount_stops_at_the_first(night, monkeypatch):
+    monkeypatch.setattr(schedule, "step_refusal", lambda *a: {"code": "MOTION_LOCKED", "message": "the roof"})
+    schedule.save({"steps": [step("A"), step("B")]})
+    began, _, called = go([1, 1, 1])
+    assert set(began) == {"A"} and len(called) == 1
+
+
 def test_the_page_reads_in_order():
     steps = [dict(step("late"), status="done", started=300, finished=400), dict(step("early"), status="failed", started=100, finished=200),
              dict(step("never"), status="skipped", finished=250), step("next"), dict(step("now"), status="running", started=500)]

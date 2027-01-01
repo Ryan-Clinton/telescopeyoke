@@ -322,6 +322,7 @@ def test_after_a_fault_no_job_starts_the_cooler(monkeypatch):
     monkeypatch.setattr(keeper, "running", lambda: False)
     monkeypatch.setattr(keeper, "recovering", lambda: False)
     monkeypatch.setattr(altair, "fault_latched", lambda: {"reason": "ran away"})
+    monkeypatch.setattr(keeper, "may_recover", lambda fault: False)         # it has had its one try
     monkeypatch.setattr(jobs, "launch", lambda *a, **k: pytest.fail("started"))
     with pytest.raises(interface.Refusal, match="after-fault"):
         keeper.bring_up(say=lambda s: None)

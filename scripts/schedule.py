@@ -1260,6 +1260,7 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
         return False
     start = start or _start
     ran = False
+    failed_before = None        # the step before this one, where it failed for good
     started_at = time.time()
     started_here = set()
     try:
@@ -1494,6 +1495,8 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
             + (f"; its goal {got['achieved']}: {got['accepted']} accepted of {got['wanted']} wanted"
                if got and status == "done" else ""))
         say_outcomes(step, say)
+        if ok:
+            failed_before = None
         if not ok and wait_for_cooler(say, sleep, step):
             # Not the step's doing: it goes again, and has had no try counted.
             mark_id(step["id"], status="queued")
@@ -1562,8 +1565,19 @@ def run(say=print, sleep=time.sleep, call=None, start=None, reload=None):
                 offer = fill_words(fill())
             except Exception as problem:    # the offer is a help: the person is fetched all the same
                 offer = f"No offer to fill the time: {problem.__class__.__name__}: {problem}"
-            (call or fetch)(f"The telescope needs you: {step['label']} stopped with an error"
-                            + (f", and again after {RETRIES} more tries. " if RETRIES else ". ") + offer)
+            failed = (f"{step['label']} stopped with an error" + (f", and again after {RETRIES} more tries" if RETRIES else ""))
+            if failed_before is None and not (why and why["code"] in interface.NO_STEP_CAN):
+                # One step's trouble is not the night's until the next one has it too: what is left does not wait for
+                # anybody (1 January 2027). The next step's own checks say whether it can run.
+                failed_before = step["label"]
+                say(f"{datetime.now():%H:%M} {failed}: left, and going on with the next step")
+                try:
+                    import notify
+                    notify.send(f"{failed}. The night goes on with its next step.")
+                except Exception as problem:    # noqa: BLE001 - the phone is a help
+                    say(f"the phone was not told: {problem}")
+                continue
+            (call or fetch)(f"The telescope needs you: {failed}" + (f", as {failed_before} did before it. " if failed_before else ". ") + offer)
             return False
 
 

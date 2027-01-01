@@ -246,6 +246,8 @@ when that was so, still says "Cannot move or change anything"; that this is the 
 - **A cooler fault in the night, put right with nobody there**, on INDI's simulators (`./ty ekosshoot --part fault`, passed once whole with two runaways; a lost reading was put right the same way in two goes before it): shut off by the guard, its power cut and given back, its cooler looked at and found off,
   cooled again, three frames before it and three after; a second fault in the same night left shut and the phone told. Why: of the faults kept since 20 December, three runaways and the one of 05:42 had waited for a
   person, though one of those runaways had been cleared with no hands. The pretend camera stands in for the maker's library and the USB hub, so the look and the power cut are **not shown on the real camera** in this order.
+- **A cooler fault of any kind put right once with nobody asked, a second only with its cause found, a third left shut; one failed step no longer ending the night**: on a pretend camera, clock and
+  schedule only ([result](results.md#does-a-fault-need-a-person-to-say-go-on-1-january-2027)). The same look clears a fault by hand (`./ty keeper clear`), where until now three commands cleared one with no look at all.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done

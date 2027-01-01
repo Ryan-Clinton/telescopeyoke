@@ -56,6 +56,29 @@ when to observe and warn the house (`alert.py`); nothing here closes a
 roof or covers a telescope. A telescope left out unattended needs its own
 local protection, and TelescopeYoke should obey it, never stand in for it.
 
+## When something fails
+
+The rule is in [AGENTS.md](../../AGENTS.md), "When something fails". This is every stop in the code that outlasts the command that made it, and what
+opens it. Gone through on 1 January 2027: a person's word opened the first, and now a look does.
+
+| What is shut | What opens it | A person? |
+|---|---|---|
+| The cooler, after a fault of any kind | by itself once in 12 hours: closed ten minutes, its USB power cut, its cooler seen to be off (`altair.seen_off`), then cooled slowly and watched. Or `./ty keeper clear`, which makes the same look | no |
+| ...a second fault in 12 hours | `./ty keeper clear --because WHAT`: what was found to cause it and what was changed, kept in `cache/cooler-faults.jsonl`; the same look | no |
+| ...a third | twelve hours, or `--hands WHAT`: what a person did to the kit itself. The camera has run away again and again in one night, and each time is a chance of frost on its sensor | only for work on the kit |
+| ...a cooler not seen to be off | nothing but its being seen off. Where a driver will not let go, the lights and the phone call for the 12 V lead: no software here can cut it | for the lead |
+| A step of the night that failed three times | the night goes on with the next; two such steps running end the run and call somebody | after two |
+| A night whose runner was lost | goes on by itself, three tries | no |
+| The mount, its count in doubt (a clutch slipped, its power lost) | the stars (`./ty mount confirm`, `sync`), or home recorded. Indoors or under cloud only somebody who can see the tube knows | where no star shows |
+| A large swing in a room nobody here has seen | somebody who can see it, or the security camera | yes, unless the camera shows it |
+| `MOTION_LOCKED` | the person who made it; no code makes one | yes |
+| A job stopped by hand | it was meant: never started again by itself, and never counted as a fault | theirs |
+| The same command failed twice in 40 minutes | `--new`: what is different this time | no |
+| Work put down as waiting on a person | refused without `--tried` (`./ty bg NAME --later`), and shown to every session where an old one lacks it | no |
+
+What an agent writes after `--because`, `--hands`, `--new` or `--tried` is not checked by anything: it is there to make the question be asked, and for whoever reads
+it next. What protects the camera is the look, the count, the ten minutes and the watch on every cooling, which take no words.
+
 ## Where each limit comes from
 
 A restriction protects somebody or something from a named harm, or it is the owner's word. One that is neither is not kept: agents add no rule

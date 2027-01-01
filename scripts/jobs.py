@@ -38,6 +38,7 @@ import calendar
 import contextlib
 import json
 import os
+import re
 import secrets
 import signal
 import shutil
@@ -1390,11 +1391,17 @@ def owed_file():
     return home() / "owed.json"
 
 
-def owe(name, argv, why, needs=(), cold=False, by=None):
+# Work said to wait for a person. 1 January 2027: a backup "needs Ryan's password" for a day, and it needed two rsync
+# options; a camera's tests "wait only for Ryan's word", and a look at the cooler was what they needed.
+ON_A_PERSON = re.compile(r"password|\b(ryan|owner|person|user)\b.{0,40}\b(words?|go|yes|ok|hands?|approval|permission|say[- ]so|decision)\b"
+                         r"|\bwait\w*\b.{0,20}\b(for|on) (ryan|the (owner|person|user))\b", re.I)
+
+
+def owe(name, argv, why, needs=(), cold=False, by=None, tried=None):
     def put(all_):
         if all_.get(name, {}).get("closed") is None and name in all_:
             raise SystemExit(f"{name} is owed already: ./ty jobs --start-owed {name}, or --drop-owed {name} WHY")
-        all_[name] = {"argv": list(argv), "cwd": os.getcwd(), "why": why, "needs": list(needs), "cold": cold, "by": by,
+        all_[name] = {"argv": list(argv), "cwd": os.getcwd(), "why": why, "needs": list(needs), "cold": cold, "by": by, "tried": tried,
                       "noted": time.time(), "session": session(), "job": None, "closed": None}
     home().mkdir(parents=True, exist_ok=True)
     records.change(owed_file(), put, empty={})
@@ -2252,7 +2259,9 @@ def text(r, now=None):
         lines.append(f"Owed before any trial with the camera: {word}")
     for o in r.get("owed") or []:
         lines.append(f"Owed: {o['name']}, {o['state'].upper() if 'not' in o['state'] else o['state']}: {o['why']}"
-                     + ("; needs the camera already cold" if o["cold"] else "") + (f"; by {_clock(o['by'])}" if o["by"] else ""))
+                     + ("; needs the camera already cold" if o["cold"] else "") + (f"; by {_clock(o['by'])}" if o["by"] else "")
+                     + (f"; tried: {o['tried']}" if o.get("tried") else "; PUT DOWN TO A PERSON WITH NOTHING SAID OF WHAT WAS TRIED: find out "
+                        "whether only they can do it before telling them so" if ON_A_PERSON.search(o.get("why") or "") and not o.get("going") else ""))
     groups = (("running", ("running", "stalled")), ("waiting", ("waiting", "blocked")), ("queued", ("queued",)))
     for title, phases in groups:
         rows = [j for j in r["jobs"] if j["phase"] in phases]
@@ -2512,7 +2521,12 @@ def main():
         ap.add_argument("--cold", action="store_true", help="with --later: it needs the camera already cold, which is then not "
                         "warmed without saying why")
         ap.add_argument("--by", metavar="HH:MM", help="with --later: when its result is needed (UT); an event an hour before")
+        ap.add_argument("--tried", metavar="WORDS", help="with --later, for work that waits on a person: what was found to be the cause, what "
+                        "else was tried, and why only they can do it")
         args = ap.parse_args(argv[1:cut])
+        if args.later and not args.tried and ON_A_PERSON.search(args.why or ""):
+            ap.error("this is put down as waiting on a person: say with --tried what the cause was found to be, what else was tried and why only "
+                     "they can do it. A command that failed is not a task that can't be done (AGENTS.md, \"When something fails\")")
         if (args.cold or args.by) and not args.later:
             ap.error("--cold and --by go with --later")
         if args.later and (not args.why or args.after or args.wait or not argv[cut + 1:]):
@@ -2532,7 +2546,7 @@ def main():
             raise SystemExit(f"ty bg: {loose} is outside the checkout. Write it as a project command that "
                              "reports its progress through activity.job (AGENTS.md, Conventions), then run that.")
         if args.later:
-            owe(args.name, argv[cut + 1:], args.why, needs, args.cold, until_time(args.by) if args.by else None)
+            owe(args.name, argv[cut + 1:], args.why, needs, args.cold, until_time(args.by) if args.by else None, args.tried)
             print(f"{args.name} is owed, NOT queued: nothing starts it. ./ty jobs --start-owed {args.name}")
             return
         failed = recent_failures(argv[cut + 1:])

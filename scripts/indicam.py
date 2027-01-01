@@ -45,7 +45,7 @@ import interface
 import jobs
 import records
 import voice
-from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNBIDDEN, UNREAD, fault_latched, latch_fault
+from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNBIDDEN, UNREAD, fault_latched, latch_fault, not_a_fault
 from camera import WHITE
 
 PORT = 7625             # myfp2.py's server
@@ -83,7 +83,7 @@ def no_fault(what):
     kept: then the camera is only ever turned off and let go."""
     if fault := faulted():
         raise interface.Refusal("CAMERA_NOT_CONNECTED", f"the cooler failed safe ({fault.get('reason')}): {what} "
-                                "until ./ty keeper start --after-fault")
+                                "until ./ty keeper clear, which looks that its cooler is off first")
 
 
 def join(client, name):
@@ -466,7 +466,7 @@ class Guard:
     def refuse(self, why, kind):
         said = shut(self.client, self.cam, why, kind, self.stop_driver)
         raise interface.Refusal("CAMERA_NOT_CONNECTED", said + ". Leave it closed 10 minutes, then "
-                                "./ty keeper start --after-fault")
+                                "./ty keeper clear")
 
 
 WATCH_FILE = config.DATA / "cache" / "indi-cooler.json"     # what the service's own watch last saw
@@ -1455,8 +1455,7 @@ class Memory:
 
 def memory(args):
     """Memory on the real camera, with nobody needed: this process and the service's each watch the sensor, and either
-    shuts the cooler off. A kept fault refuses it, and is cleared only by --after-fault, on the owner's word."""
-    import altair
+    shuts the cooler off. A kept fault refuses it (./ty keeper clear first)."""
     import keeper
     import usbpower
     if not 5 <= args.kept <= 35 or args.kept != MEMORY_WOUND and not args.cure:
@@ -1466,11 +1465,6 @@ def memory(args):
     if not serving():
         raise interface.Refusal("CAMERA_NOT_CONNECTED", "the INDI service is not up to watch the cooler: "
                                 "./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
-    if args.after_fault:
-        try:
-            altair.clear_fault()
-        except altair.CameraError as problem:
-            raise interface.Refusal("CAMERA_NOT_CONNECTED", str(problem)) from None
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     path = config.DATA / "cache" / "indicam" / f"memory-{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1524,6 +1518,8 @@ def memory(args):
             say(kept["shut"])
             if check and check.runs_on and "NOT CONFIRMED OFF" not in kept["shut"]:
                 pull_lead(kept["ended"])        # let go, but it had just ignored being switched off
+            elif isinstance(ended, (KeyboardInterrupt, SystemExit)) and "NOT CONFIRMED OFF" not in kept["shut"]:
+                not_a_fault(fault_latched(), "the check was stopped on purpose, its cooler confirmed off")
         raise
     finally:
         try:
@@ -1742,7 +1738,6 @@ def main():
     ap.add_argument("--settle", type=float, default=0, help="bench: start the cooler half a degree below the sensor and "
                     "hold it there this many seconds before the ramp")
     ap.add_argument("--ekos", action="store_true", help="bench: every frame of the hold asked of Ekos Capture, none by us")
-    ap.add_argument("--after-fault", action="store_true", help="memory: the kept cooler fault cleared first, on the owner's word")
     ap.add_argument("--cure", action="store_true", help="memory: one warm start with 10 %% power kept, on a driver that lets it go "
                     "by itself (2.17 on); no USB power cut")
     ap.add_argument("--kept", type=float, default=MEMORY_WOUND, help="memory --cure: per cent of power to be holding when it is "
@@ -1755,7 +1750,7 @@ def main():
         print(f"Starts of the cooler, about 35 min, nobody needed: never aimed more than {MEMORY_DEPTH_C:g} °C below the room, no "
               f"frames, nothing moves. Shut off, and the fault kept, {MEMORY_DIP_C:g} °C below what the sensor is due, at a fall of "
               f"{MEMORY_FALL_C:g} °C in {MEMORY_FALL_S:g} s, or with a reading missing {MEMORY_UNREAD_S:g} s. The camera's USB power is "
-              "cut once. A kept fault refuses it without --after-fault.")
+              "cut once. A kept fault refuses it: ./ty keeper clear first.")
         if args.cure:
             deep = args.kept > MEMORY_WOUND
             print(f"With --cure: about {45 if deep else 15} min, two starts and no USB power cut: wound to {args.kept:g} %, off "

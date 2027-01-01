@@ -1088,12 +1088,6 @@ def switch(args, clock=time.monotonic):
         raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera: close it first")
     if not indicam.watched():
         raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
-    if args.after_fault:
-        try:
-            if cleared := altair.clear_fault():
-                indicam.clocked(f"the kept cooler fault cleared on the owner's word ({cleared.get('reason')})")
-        except altair.CameraError as problem:
-            raise Refusal("CAMERA_NOT_CONNECTED", str(problem)) from None
     indicam.no_fault("not connected")
     looks, wrong, mine = [], [], ekos.only_one()
     try:
@@ -1144,12 +1138,6 @@ def firstturn(args):
     import usbpower
     if keeper.running() or ekos.running():
         raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera, whose USB power is the wheel's: close it first")
-    if args.after_fault:
-        try:
-            if cleared := altair.clear_fault():
-                indicam.clocked(f"the kept cooler fault cleared on the owner's word ({cleared.get('reason')})")
-        except altair.CameraError as problem:
-            raise Refusal("CAMERA_NOT_CONNECTED", str(problem)) from None
     indicam.no_fault("its USB power is not cut")
     client, kept, mine = indi.Indi("127.0.0.1", indicam.PORT), [], ekos.only_one()
 
@@ -1267,7 +1255,6 @@ def main():
     parser.add_argument("--speed", type=int, default=3, help="readout speed: the 183M's darks are at 3")
     parser.add_argument("--target", type=float, help=f"°C (bench {altair.TEC_LOWEST:g}, sim -2)")
     parser.add_argument("--longest", type=float, default=4, help="hours one list may take before it is given up")
-    parser.add_argument("--after-fault", action="store_true", help="firstturn, switch: the kept cooler fault cleared first, on the owner's word")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.at_once and args.heat:

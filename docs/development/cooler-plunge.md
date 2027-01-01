@@ -181,8 +181,8 @@ the cooler on, so it seems to have been known to do so before any software of ou
 
 ## The test: `./ty indicam memory`
 
-About 35 minutes, indoors, with nobody needed. No frames, nothing moves, never aimed more than 10 °C below the room. The INDI service up with the camera, no keeper. The kept fault is cleared
-by `--after-fault`, on the owner's word only, and the 12 V stays in: what the camera was left with is let go by software first, in short spells of the cooler with its target above the sensor.
+About 35 minutes, indoors, with nobody needed. No frames, nothing moves, never aimed more than 10 °C below the room. The INDI service up with the camera, no keeper. A kept fault is cleared
+first, by `./ty keeper clear`, and the 12 V stays in: what the camera was left with is let go by software first, in short spells of the cooler with its target above the sensor.
 
 | Start | If it remembers | If it does not |
 |---|---|---|

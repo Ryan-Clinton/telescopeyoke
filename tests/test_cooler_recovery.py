@@ -1,4 +1,5 @@
-"""One try by itself after a cooler fault, once its cooler is seen to be off, and never after an unnamed or a second fault."""
+"""One try by itself after a cooler fault of any kind, once its cooler is seen to be off; a second needs its cause found, and a
+third stays shut. What clears one is what is seen, never a word."""
 import os
 import time
 
@@ -61,9 +62,89 @@ def test_a_cooler_not_seen_to_be_off_is_never_cooled(rig, monkeypatch):
     assert "draws 0.3 V" in rig[-1][1] and not keeper.recovering()
 
 
-def test_an_unnamed_fault_stays_shut(rig):
+# Every kind of fault kept on the real camera between 10 November 2026 and 1 January 2027, in the words it was kept in.
+KEPT = [
+    (altair.RUNAWAY, "the sensor is at -17.6 °C with the cooler set to 7.4 °C: the cooler is not obeying its set point"),
+    (altair.NO_POWER, "the cooler has drawn nothing for 15 s with the air at about 13 °C and its target -5 °C: its 12 V lead may be out"),
+    (altair.CHANGED, "the cooler's target is 17.5 °C, not the 18 °C it was set to: it changed by itself, as after its power was cut"),
+    (altair.UNREAD, "the sensor's temperature has not been read for 30 s with the cooler on"),
+    (altair.RUNAWAY, "the sensor is at 10.3 °C through INDI, set to 21.1 °C: the cooler is not obeying its set point"),
+    (altair.OTHER, "the camera was not taken over cold (the cooler draws nothing)"),
+    (altair.OTHER, "the cooler is on with no target of ours, and does not go off when told")]
+
+
+@pytest.mark.parametrize("kind, reason", KEPT)
+def test_each_fault_the_camera_has_had_is_put_right_once_with_nobody_asked(rig, kind, reason):
+    altair.latch_fault(reason, kind=kind)
+    assert go(rig) and [d[0] for d in rig] == ["told", "reset", "looked", "cooling"]
+
+
+@pytest.mark.parametrize("kind, reason", KEPT)
+def test_none_of_them_is_cooled_again_with_its_cooler_not_seen_off(rig, monkeypatch, kind, reason):
+    monkeypatch.setattr(altair, "seen_off", lambda sleep=None: "its cooler draws 0.3 V though told to be off")
+    altair.latch_fault(reason, kind=kind)
+    with pytest.raises(altair.CameraError, match="0.3 V"):
+        time.sleep(700)
+        keeper.clear(because="the driver", hands="the lead pushed in", say=lambda s: None, sleep=time.sleep)
+    assert not go(rig) and not altair.fault_latched()["cleared_at"]
+
+
+def clear(**said):
+    return keeper.clear(say=lambda s: None, sleep=time.sleep, **said)
+
+
+def test_a_first_fault_is_cleared_on_the_look_alone(rig):
     altair.latch_fault("x", kind=altair.OTHER)
-    assert not go(rig) and [d[0] for d in rig] == ["told"] and not altair.fault_latched()["cleared_at"]
+    with pytest.raises(altair.CameraError, match="10 minutes"):
+        clear()
+    time.sleep(700)
+    assert clear() and [d[0] for d in rig] == ["reset", "looked"] and altair.fault_latched()["cleared_at"]
+    assert clear() is None
+
+
+def test_a_second_needs_its_cause_and_a_third_stays_shut(rig):
+    for n in range(2):
+        altair.latch_fault("x", kind=altair.RUNAWAY)
+        time.sleep(700)
+        if n:
+            with pytest.raises(altair.CameraError, match="--because"):
+                clear()
+        assert clear(because="the build of 1 January, taken out")
+    altair.latch_fault("x", kind=altair.RUNAWAY)
+    time.sleep(700)
+    rig.clear()
+    with pytest.raises(altair.CameraError, match="3 cooler faults"):
+        clear(because="another build")
+    assert not rig and not altair.fault_latched()["cleared_at"]
+    assert clear(hands="the 12 V lead was half out: pushed in")
+
+
+def test_a_third_is_shut_only_until_they_are_old(rig):
+    for _ in range(3):
+        altair.latch_fault("x", kind=altair.RUNAWAY)
+        time.sleep(700)
+    time.sleep(altair.REPEAT_S)
+    assert clear()
+
+
+def test_a_stop_on_purpose_is_not_counted(rig):
+    altair.latch_fault("the cooler check ended: 143", kind=altair.OTHER)
+    altair.not_a_fault(altair.fault_latched(), "stopped on purpose")
+    assert altair.fault_latched()["cleared_at"] and not altair.faults_lately()
+    altair.latch_fault("x", kind=altair.RUNAWAY)
+    assert len(altair.faults_lately()) == 1 and go(rig)
+
+
+def test_a_pretend_camera_s_faults_are_kept_beside_its_own(rig, monkeypatch, tmp_path):
+    altair.latch_fault("the real one")
+    monkeypatch.setattr(altair, "FAULT_FILE", str(tmp_path / "sim" / "cooler-fault.json"))
+    (tmp_path / "sim").mkdir()
+    for _ in range(3):
+        altair.latch_fault("a pretend one")
+        time.sleep(1)
+    monkeypatch.undo()
+    monkeypatch.setattr(altair.config, "DATA", tmp_path)
+    assert (tmp_path / "cache" / altair.FAULTS_LOG).read_text().count("latched") == 1
 
 
 def test_no_reset_no_cooling(rig, monkeypatch):

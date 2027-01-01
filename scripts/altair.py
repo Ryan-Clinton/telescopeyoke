@@ -13,6 +13,7 @@ project. Put altaircam.py, and on Windows the 64-bit altaircam.dll beside it,
 in vendor/altair/. On Windows the camera's driver comes with AltairCapture.
 """
 import ctypes
+import json
 import os
 import struct
 import sys
@@ -285,26 +286,65 @@ UNBIDDEN = "unbidden"      # a cooler a driver says is on though nobody asked, a
 
 OPENING_S, OPENING_EVERY_S = 10.0, 0.5     # how long a camera just opened is given to say its real temperature
 
-# The kinds tried once by themselves (keeper.mend), each only after seen_off()
-# has found the cooler off: a fault nobody is awake for is not a night lost
-# (the owner, 1 January 2027). A runaway since then too: its cause is known,
-# the next start lets the kept power go first (_let_power_go), and one was
-# cleared this way with no hands on 20 December 2026. Never OTHER, whose cause
-# nobody has named.
-SELF_RECOVERS = (NO_POWER, CHANGED, UNREAD, RUNAWAY, UNBIDDEN)
+# Every kind is tried once by itself (keeper.mend), and only after seen_off() has found the cooler off: what stands between
+# a fault and the next cooling is that look, never somebody's word, which says nothing about the cooler (docs/agents/safety.md,
+# "When something fails", 1 January 2027). What repeats is shut for longer (keeper.clear), by this log of them.
+FAULTS_LOG = "cooler-faults.jsonl"     # beside FAULT_FILE, wherever a pretend camera keeps that
+REPEAT_S = 12 * 3600       # faults this close together are one trouble
 
 
-def latch_fault(reason, clock=time.time, kind=OTHER):
+def _log_fault(entry):
+    path = (config.DATA / FAULT_FILE).with_name(FAULTS_LOG)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as log:
+            log.write(json.dumps(entry) + "\n")
+    except OSError:
+        pass            # the fault itself is kept apart (FAULT_FILE)
+
+
+def faults_lately(clock=lambda: time.time()):
+    """When each cooler fault of the last REPEAT_S was, the one kept now included, those shown to be none left out."""
+    try:
+        lines = (config.DATA / FAULT_FILE).with_name(FAULTS_LOG).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    found, none = set(), set()
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue        # a line cut short
+        if "latched" in entry:
+            found.add(entry["latched"])
+        elif "not_a_fault" in entry:
+            none.add(entry["not_a_fault"])
+    kept = fault_latched() or {}
+    if kept.get("at") and not kept.get("cleared_at"):
+        found.add(kept["at"])
+    return sorted(at for at in found - none if clock() - at < REPEAT_S)
+
+
+def not_a_fault(fault, why, clock=lambda: time.time()):
+    """The kept fault marked cleared as none at all (a check stopped on purpose, the kit unplugged for the rain), and not counted."""
+    import records
+    records.write(config.DATA / FAULT_FILE, {**fault, "cleared_at": clock()})
+    _log_fault({"not_a_fault": fault.get("at"), "why": why, "t": clock()})
+
+
+def latch_fault(reason, clock=lambda: time.time(), kind=OTHER):
     """Keep that the cooler failed safe, so no command cools the camera
     again until it is cleared: by the keeper's one try (keeper.recover), or
-    by ./ty keeper start --after-fault. The
+    by ./ty keeper clear, both only once its cooler is seen to be off. The
     ten minutes' rest is from one night: 10 November 2026, opened again at
     once after a runaway it ran away again; closed for ten minutes after
     the first, it cooled and held -5 °C all evening. Time alone is not
     proof it has cleared, so the next cooling is watched by obeying()."""
     import records
+    at = clock()
+    _log_fault({"latched": at, "reason": reason, "kind": kind})
     try:
-        records.write(config.DATA / FAULT_FILE, {"reason": reason, "kind": kind, "at": clock(), "cleared_at": None})
+        records.write(config.DATA / FAULT_FILE, {"reason": reason, "kind": kind, "at": at, "cleared_at": None})
         return True
     except OSError:
         return False        # said in the fail-safe's error: never taken as kept
@@ -351,11 +391,8 @@ def seen_off(sleep=time.sleep, opened=None):
     return None
 
 
-def clear_fault(clock=time.time):
-    """Cooling allowed again after a fault, watched: refused within FAULT_REST_S."""
-    fault = fault_latched()
-    if not fault:
-        return None
+def still_resting(fault, clock=lambda: time.time()):
+    """Why a fault may not be cleared yet, or None: FAULT_REST_S with the camera closed."""
     waited = clock() - float(fault.get("at") or 0)
     # A fault where the cooler drew nothing left nothing to rest from: no
     # rest (the user's go, 19 November 2026). A runaway, or any other, rests.
@@ -363,13 +400,25 @@ def clear_fault(clock=time.time):
     drew_nothing = fault.get("kind") == NO_POWER or (
         "kind" not in fault and "has drawn nothing" in str(fault.get("reason") or ""))
     if waited < FAULT_REST_S and not drew_nothing:
-        raise CameraError(f"the cooler failed safe {waited / 60:.0f} min ago ({fault.get('reason')}); leave the "
-                          f"camera closed {FAULT_REST_S / 60:.0f} minutes in all")
+        return (f"the cooler failed safe {waited / 60:.0f} min ago ({fault.get('reason')}); leave the "
+                f"camera closed {FAULT_REST_S / 60:.0f} minutes in all")
+    return None
+
+
+def clear_fault(clock=lambda: time.time(), because=None):
+    """Cooling allowed again after a fault, watched: refused within FAULT_REST_S. Only for keeper.mend and keeper.clear,
+    which look first that the cooler is off."""
+    fault = fault_latched()
+    if not fault:
+        return None
+    if resting := still_resting(fault, clock):
+        raise CameraError(resting)
     # Kept, marked cleared: cool() may start again, and the fault goes only
     # once the cooler has held its target (ramp()), so a reopening that
     # fails leaves it in place.
     import records
     records.write(config.DATA / FAULT_FILE, {**fault, "cleared_at": clock()})
+    _log_fault({"cleared": fault.get("at"), "because": because, "t": clock()})
     return fault
 
 
@@ -639,7 +688,7 @@ class AltairCamera:
         fault = fault_latched()
         if fault and not fault.get("cleared_at"):
             # Every command that cools the camera comes through here, so none
-            # can start the cooler again after a fault until a person clears it.
+            # can start the cooler again after a fault until it is cleared, its cooler seen to be off.
             raise CameraError(f"the cooler failed safe ({fault.get('reason')}): not cooled again until "
                               "./ty keeper start --after-fault")
         degrees = float(degrees)
@@ -862,8 +911,8 @@ class AltairCamera:
 
     def fail_safe(self, why, kind=OTHER):
         """Turn the cooler off here and now, whatever the caller does with
-        the error; keep the fault so nothing cools the camera again until a
-        person clears it; and raise, which closes the camera."""
+        the error; keep the fault so nothing cools the camera again until it
+        is cleared (keeper.clear); and raise, which closes the camera."""
         self.disobeying = True
         option = getattr(self.lib, "ALTAIRCAM_OPTION_TEC", None)
         off = "the cooler is switched off"
@@ -928,7 +977,7 @@ class AltairCamera:
         # draws something, so nothing for POWER_GONE_S is the lead out. The
         # camera is closed then, so when the lead goes back in the cooler is
         # not on to run away (10 November 2026, twice), and cooling starts
-        # again only from a person (./ty keeper start --after-fault).
+        # again only through the look that it is off (keeper.mend, keeper.clear).
         # Only while the sensor is warmer than its set point: one already
         # below it leaves the cooler nothing to do. 17 November 2026: carried
         # out of the warm house, the sensor fell to 14.1 °C by itself with

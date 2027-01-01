@@ -19,6 +19,16 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Does a fault need a person to say go on? 1 January 2027
+
+- **Evidence:** controlled software validation; nothing on the real camera.
+- **Question:** of the faults that had waited for the owner's word, how many needed it, and does the code now do without it?
+- **Done with:** the seven kinds of cooler fault the 183M has kept since 10 November, in their own words, on a pretend camera and clock; a pretend schedule; the owed list as it stood.
+- **Result:** none needed it. Each is put right once by itself, and none while its cooler is not seen to be off; a second needs its cause, a third stays shut. One step of a night that
+  will not go no longer ends the night. Work cannot be put down as waiting on a person without what was tried.
+- **Does not show:** the look at the real cooler, which the fault of 05:42 that morning is to be the first to have; or that an agent's stated cause is right, which nothing checks.
+- **Record:** `tests/test_cooler_recovery.py`, `test_schedule_retries.py`, `test_owed_to_a_person.py`; [what stays shut](agents/safety.md#when-something-fails).
+
 ## Can an ordinary browser chat work the real telescope? 1 January 2027
 
 - **Evidence:** real-sky observation, one night.

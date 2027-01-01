@@ -103,11 +103,12 @@ The figures before the words: the sensor, its set point and the power, reading
 by reading (the keeper's or job's log). A sensor that went colder than asked
 had power, so no lead is the cause; one that never cooled, with no power
 drawn, is the only kind that points to the 12 V. Which driver had it, and what
-changed since it last cooled well? It is put right once by itself for the
-kinds in `altair.SELF_RECOVERS`, whoever had the camera, once its cooler is
-seen to be off (`docs/agents/commands.md`); `./ty keeper start` does that for
-one left kept. For any other, `./ty keeper start --after-fault` resets the
-camera without hands, on the person's word.
+changed since it last cooled well? It is put right once by itself, whoever had
+the camera, once its cooler is seen to be off (`docs/agents/commands.md`);
+`./ty keeper start` does that for one left kept, and `./ty keeper clear`
+without cooling it after. Nobody is asked. A second in 12 hours needs its
+cause found and something changed (`--because`); a third stays shut
+(`docs/agents/safety.md`, "When something fails").
 
 **The camera sends no frames (a jam)**
 
