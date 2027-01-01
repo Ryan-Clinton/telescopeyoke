@@ -142,8 +142,9 @@ def rig(monkeypatch, tmp_path):
         place = {"Coordinates": state.get("place", {"RADegrees": M33["ra"], "Dec": M33["dec"]})}
         return [{"GlobalTriggers": []}, *({**place, "Name": n, "Status": "RUNNING" if state["running"] else "CREATED"} for n in state["open"])]
 
-    def act(what, body=None, port=0, timeout=0):
+    def act(what, body=None, port=0, timeout=0, **values):
         state["asked"].append(what)
+        state.setdefault("values", {})[what] = values
         if what == "load":
             state["open"] = [json.loads(body)["Name"]]
         state["running"] = {"start": True, "stop": False}.get(what, state["running"])
@@ -161,6 +162,7 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(mount, "motion_locked", lambda: state.get("lock"))
     monkeypatch.setattr(config, "load", config.example)
     monkeypatch.setattr(config, "DEMO", False)
+    monkeypatch.setattr(ninanight, "own", lambda: True)
     (tmp_path / "p.json").write_text(json.dumps(FIELD), encoding="utf-8")
     return state, tmp_path / "p.json"
 
@@ -247,3 +249,171 @@ def test_the_lock_stops_a_start_and_a_park_but_never_a_stop(rig):
         assert refused.value.code_name == "MOTION_LOCKED"
     assert "start" not in state["asked"] and "park" not in state["asked"]
     assert ninanight.stop() == {"stopped": True}
+
+
+def listed(**changes):
+    return [{"GlobalTriggers": []}, {"Name": "M33_Container", "Status": "CREATED", "Triggers": [{"Name": "Dither", "Exposures": 0, "TargetExposures": 3}],
+             "Items": [{"Name": "Take Exposure", "Status": "CREATED", "ExposureTime": 30, "Gain": 100, "ExposureCount": 0, **changes}]}]
+
+
+def test_a_sequence_is_known_again_after_it_has_run_but_not_after_an_edit():
+    mine = ninanight.mark(listed())
+    ran = listed(Status="FINISHED", ExposureCount=40)
+    ran[1]["Triggers"][0]["Exposures"] = 2
+    assert ninanight.mark(ran) == mine
+    dithered = listed()
+    dithered[1]["Triggers"][0]["TargetExposures"] = 5
+    for edited in (listed(ExposureTime=60), listed(Gain=101), listed(Filter="Ha"), dithered):
+        assert ninanight.mark(edited) != mine
+
+
+def test_an_edit_to_ours_is_the_persons_and_is_not_replaced_unasked(rig, monkeypatch):
+    state, pattern = rig
+    ninanight.start("M33", pattern, 1)
+    ninanight.stop()
+    before = ninanight.nina.ask
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: [*before(what, port), {"Name": "x", "Gain": 5}] if what == "sequence" else before(what, port))
+    with pytest.raises(Refusal, match="did not put there"):
+        ninanight.start("M33", pattern, 1)
+
+
+def test_nothing_is_started_that_no_watch_would_stop(rig, monkeypatch):
+    state, pattern = rig
+    monkeypatch.setattr(ninanight, "own", lambda: False)
+    for begun in (lambda: ninanight.start("M33", pattern, 1), lambda: ninanight.run("M33", pattern, 1), ninanight.start_as_it_is):
+        with pytest.raises(Refusal, match="link"):
+            begun()
+    assert state["asked"] == []
+
+
+def test_the_persons_own_sequence_is_started_and_nothing_else_done_to_it(rig, monkeypatch):
+    state, _ = rig
+    with pytest.raises(Refusal, match="No sequence is open"):
+        ninanight.start_as_it_is()
+    state["open"] = ["Theirs", "and another"]
+    hidden = []
+
+    def checked(place, site, hours, now=None):
+        hidden.append(1)
+        if len(hidden) < 4:
+            raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT", "low")
+    monkeypatch.setattr(ninanight, "checked", checked)
+    assert ninanight.start_as_it_is()["started"] and state["asked"] == ["start"]        # low now, up later: theirs to wait for
+
+
+def test_a_place_that_never_comes_up_is_refused(rig, monkeypatch):
+    state, _ = rig
+    state["open"] = ["Theirs"]
+
+    def checked(*_):
+        raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT", "low")
+    monkeypatch.setattr(ninanight, "checked", checked)
+    with pytest.raises(Refusal, match="never inside the limits"):
+        ninanight.start_as_it_is()
+    assert state["asked"] == []
+
+
+def test_one_that_ends_without_parking_is_parked(rig, monkeypatch):
+    state, _ = rig
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["a", "b"])
+    report = ninanight.nina.report
+    monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {**report(port), "last_picture": None})
+    state["running"], state["open"], looks = True, ["Theirs"], []
+
+    def sleep(_):
+        looks.append(1)
+        state["running"] = len(looks) < 3
+    assert ninanight.follow(say=lambda _: None, sleep=sleep)["parked"]
+    assert state["asked"][-1] == "park" and len(looks) == 5
+
+
+def test_stopped_from_outside_it_stops_the_sequence(rig, monkeypatch):
+    state, pattern = rig
+    monkeypatch.setattr(ninanight, "watched_over", lambda: None)
+
+    def cut(*_):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(ninanight, "follow", cut)
+    with pytest.raises(KeyboardInterrupt):
+        ninanight.run("M33", pattern, 1, say=lambda _: None)
+    assert state["asked"] == ["load", "start", "stop", "stop slew", "stop guiding"]
+
+
+MOUNT = {"Connected": True, "AlignmentMode": "GermanPolar", "EquatorialSystem": "JNOW", "RightAscension": 2.0, "Declination": 30.0, "SideOfPier": "pierEast",
+         "AtPark": False, "Slewing": False, "CanSlew": True, "CanPark": True, "CanSetTrackingEnabled": True, "SiteLatitude": 54.6, "SiteLongitude": -5.9}
+
+
+@pytest.fixture
+def handset(rig, monkeypatch):
+    import alpaca
+    state, _ = rig
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: dict(
+        MOUNT, AtPark=state["parked"], TrackingEnabled=state.get("values", {}).get("track", {}).get("mode") == ninanight.TRACK and not state.get("stuck")))
+    monkeypatch.setattr(ninanight, "running", lambda port: state["running"])
+    return state, alpaca.AlpacaHandset(ninanight.Driver(), lambda: 30.0, site=(54.6, -5.9))
+
+
+def test_a_goto_is_ninas_in_j2000_and_never_over_a_sequence(handset):
+    state, s = handset
+    s._goto(30.0, 30.0)
+    sent = state["values"]["slew"]
+    assert 29.3 < float(sent["ra"]) < 29.8 and 29.8 < float(sent["dec"]) < 29.95        # 27 years of precession taken off
+    assert state["values"]["track"] == {"mode": ninanight.TRACK}
+    state["running"], state["asked"] = True, []
+    with pytest.raises(Refusal, match="running a sequence"):
+        s._goto(30.0, 30.0)
+    assert "slew" not in state["asked"]
+
+
+def test_a_stop_ends_the_sequence_and_home_is_ninas_park(handset):
+    state, s = handset
+    state["running"] = True
+    s.write(b"M")
+    assert state["asked"] == ["stop", "stop slew", "stop guiding"] and not state["running"]
+    s.go_home(timeout=1)
+    assert state["asked"][-1] == "park" and s.at_home()
+
+
+def test_tracking_is_what_the_mount_says_and_not_what_the_plugin_says(handset, monkeypatch):
+    state, s = handset
+    act = ninanight.act
+
+    def unsure(what, **values):
+        act(what, **values)
+        if what == "track":
+            raise Refusal("INVALID_REQUEST", "N.I.N.A. refused 'track': no reason given")
+    monkeypatch.setattr(ninanight, "act", unsure)
+    s.write(b"T\x02")
+    state["stuck"] = True
+    with pytest.raises(Refusal, match="refused 'track'"):
+        s.write(b"T\x02")
+
+
+@pytest.mark.parametrize("said, state", [({"Slewing": True, "TrackingEnabled": True}, "slewing"), ({"TrackingEnabled": True}, "tracking"), ({}, "stopped")])
+def test_whether_it_moves_is_the_drivers_word(monkeypatch, said, state):
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: {"Connected": True, **said})
+    assert ninanight.Driver().moving() == state
+
+
+@pytest.mark.parametrize("step", ["StartGuiding", "StopGuiding", "Dither"])
+def test_any_guiding_step_needs_the_guider(step):
+    whole = {"Items": {"$values": [{"$type": f"NINA.Sequencer.SequenceItem.Guider.{step}, NINA.Sequencer"}]}}
+    assert "no guider" in ninanight.unready_to_guide(whole, {"connected": False}, 1888)
+
+
+def test_a_question_left_open_is_named_when_a_load_is_refused(monkeypatch):
+    class Line:
+        def __init__(self, *_, **__): pass
+        def request(self, *_, **__): pass
+        def getresponse(self): return self
+        def read(self): return b'{"Success": false, "Error": "Sequence is already running"}'
+        def close(self): pass
+    monkeypatch.setattr(ninanight.http.client, "HTTPConnection", Line)
+    with pytest.raises(ninanight.interface.Refusal, match="open on N.I.N.A.'s screen"):
+        ninanight.act("load", "{}")
+
+
+def test_guiding_is_seen_in_the_plugins_listing_too():
+    listing = [{"Name": "Targets_Container", "Items": [{"Name": "Start Guiding", "Status": "CREATED"}]}]
+    assert ninanight.guides(listing) and "no guider" in ninanight.unready_to_guide(listing, {"connected": False}, 1888)
+    assert ninanight.unready_to_guide([{"Name": "Take Exposure"}], {"connected": False}, 1888) is None

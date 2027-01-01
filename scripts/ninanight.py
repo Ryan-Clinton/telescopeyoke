@@ -4,8 +4,17 @@ stopped and parked by N.I.N.A. itself (docs/development/nina.md).
 
     ./ty ninanight plan M33 --pattern "C:/.../My night.json" --hours 2
     ./ty ninanight start M33 --pattern "C:/.../My night.json" --hours 2
+    ./ty ninanight run M33 --hours 2        the same, and stays with it to its end (a step of the schedule)
+    ./ty ninanight run --as-it-is           the person's own sequence, open in N.I.N.A., not changed at all
+    ./ty ninanight follow                   stay with the one that is running
     ./ty ninanight stop
     ./ty ninanight park
+
+Without --pattern it is the one set as [nina] pattern. Starting one needs
+[mount] link = "nina": then ./ty mount, the emergency park, the night's end and
+the watch over a telescope left tracking (nightorder.Hold) all reach the mount
+through N.I.N.A. as well (Driver, below), and that watch is what stops a
+sequence that runs late past a limit, or one with hours of its own.
 
 N.I.N.A. holds the mount and the camera, and has none of our limits. So the
 target is checked over all the time it may be imaged, and three quarters of
@@ -15,12 +24,15 @@ own, is refused. The person's file is only read. Watching it is ./ty nina.
 Tried with simulated equipment only.
 """
 import argparse
+import contextlib
+import hashlib
 import http.client
 import json
 import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlencode
 
 import config
 import interface
@@ -37,10 +49,16 @@ ACTS = {
     "stop slew": ("GET", "/equipment/mount/slew/stop"),
     "stop guiding": ("GET", "/equipment/guider/stop"),
     "park": ("GET", "/equipment/mount/park"),
+    "unpark": ("GET", "/equipment/mount/unpark"),
+    "track": ("GET", "/equipment/mount/tracking"),
+    "slew": ("GET", "/equipment/mount/slew"),
+    "warm": ("GET", "/equipment/camera/warm?minutes=-1"),         # over the minutes in the person's own profile
 }
+TRACK, TRACK_OFF = 0, 4          # the plugin's own numbers for sidereal and stopped
 KEPT = config.DATA / "cache" / "nina"
 LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
+LOOK_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 600, 240, 0.5, 8
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
 ASTRAY_DEG = 0.01
@@ -51,9 +69,10 @@ LAST = [{"$type": "NINA.Sequencer.SequenceItem.Guider.StopGuiding, NINA.Sequence
         {"$type": "NINA.Sequencer.SequenceItem.Telescope.ParkScope, NINA.Sequencer", "Name": "Park Scope"}]
 
 
-def act(what, body=None, port=nina.PORT, timeout=20):
+def act(what, body=None, port=nina.PORT, timeout=20, **values):
     """Ask N.I.N.A. to do one of ACTS. What it answered, or a Refusal with its reason."""
     how, path = ACTS[what]
+    path += "?" + urlencode(values) if values else ""
     line = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         line.request(how, "/v2/api" + path, body=body, headers={"Content-Type": "application/json"} if body else {})
@@ -64,8 +83,122 @@ def act(what, body=None, port=nina.PORT, timeout=20):
     finally:
         line.close()
     if not isinstance(said, dict) or not said.get("Success"):
-        raise interface.Refusal("INVALID_REQUEST", f"N.I.N.A. refused '{what}': {(said or {}).get('Error') or 'no reason given'}")
+        why = (said or {}).get("Error") or "no reason given"
+        if what == "load" and "already running" in why:
+            why += ". If nothing is being taken, a question from an earlier start is open on N.I.N.A.'s screen: answer Cancel there, then start again"
+        raise interface.Refusal("INVALID_REQUEST", f"N.I.N.A. refused '{what}': {why}")
     return said.get("Response")
+
+
+def own():
+    """Whether N.I.N.A. is what holds this telescope: every stop, park and night then goes through it."""
+    return not config.DEMO and config.hardware().get("mount", {}).get("link") == "nina"
+
+
+class Driver:
+    """The mount N.I.N.A. has, answering as an Alpaca telescope does, so that alpaca.AlpacaHandset and all of mount.py above it (the
+    limits, the lock, the hold on the mount) work it with nothing of their own. Home is N.I.N.A.'s park."""
+    SAID = {"rightascension": "RightAscension", "declination": "Declination", "atpark": "AtPark", "slewing": "Slewing",
+            "sitelatitude": "SiteLatitude", "sitelongitude": "SiteLongitude", "name": "Name", "canpark": "CanPark",
+            "canslewasync": "CanSlew", "cansettracking": "CanSetTrackingEnabled", "tracking": "TrackingEnabled"}
+    FIXED = {"canslew": False, "canfindhome": False, "canunpark": True, "athome": False, "canmoveaxis": False, "axisrates": []}
+
+    def __init__(self, port=nina.PORT):
+        self.port, self.said, self.asked = port, None, 0
+
+    def info(self):
+        if self.said and time.monotonic() - self.asked < SAME_S:       # a dozen questions of one status are one look
+            return self.said
+        try:
+            said = nina.ask("mount", self.port)
+        except OSError:
+            raise interface.Refusal("MOUNT_NOT_CONNECTED", "N.I.N.A. does not answer, and [mount] link is \"nina\": open N.I.N.A., with its Advanced "
+                                                           "API plugin on.") from None
+        if not (said or {}).get("Connected"):
+            raise interface.Refusal("MOUNT_NOT_CONNECTED", "No mount is connected in N.I.N.A.: connect it there first.")
+        self.said, self.asked = said, time.monotonic()
+        return said
+
+    def fresh(self):
+        self.said = None
+        return self.info()
+
+    def moving(self):
+        """In the driver's own words. N.I.N.A. reads the mount's place only every two seconds or so, and a place that old, set against the
+        sky's turning, made a mount that stood still look as if it slewed (1 January 2027)."""
+        now = self.fresh()
+        return "slewing" if now.get("Slewing") else "tracking" if now.get("TrackingEnabled") else "stopped"
+
+    def get(self, what, **_):
+        import alpaca
+        if what in self.FIXED:
+            return self.FIXED[what]
+        said = self.info()
+        if what == "connected":
+            return True
+        if what == "alignmentmode":
+            return 2 if said.get("AlignmentMode") == "GermanPolar" else -1
+        if what == "equatorialsystem":
+            return {"JNOW": 1, "J2000": 2}.get(said.get("EquatorialSystem"), 0)
+        if what == "sideofpier":
+            return {"pierEast": 0, "pierWest": 1}.get(said.get("SideOfPier"), -1)
+        if what not in self.SAID or said.get(self.SAID[what]) in (None, "NaN"):
+            raise alpaca.DriverError(0x400, f"N.I.N.A. does not say {what}")
+        return said[self.SAID[what]]
+
+    def put(self, what, timeout=None, **values):
+        try:
+            self._put(what, **values)
+        finally:
+            self.said = None
+
+    def _put(self, what, **values):
+        import alpaca
+        if what == "connected":
+            self.info()
+        elif what == "abortslew":
+            stop(self.port)             # the sequence first, which would only move it again
+        elif what == "park":
+            with contextlib.suppress(interface.Refusal):        # a mount left tracking is worse than a sequence that would not stop
+                stop(self.port)
+            act("park", port=self.port)
+        elif what == "unpark":
+            act("unpark", port=self.port)
+            waited(lambda: not self.fresh().get("AtPark"), 20)
+        elif what == "tracking":
+            wanted = bool(values["Tracking"])
+            said = None
+            try:
+                act("track", port=self.port, mode=TRACK if wanted else TRACK_OFF)
+            except interface.Refusal as odd:
+                said = odd              # it says "no success" of a mount that does stop, two seconds later (1 January 2027): the mount is asked
+            if not waited(lambda: self.fresh().get("TrackingEnabled") is wanted, TRACK_S, SAME_S):
+                raise said or interface.Refusal("HANDSET_NOT_ANSWERING", f"N.I.N.A. was told to turn tracking {'on' if wanted else 'off'}, and the mount "
+                                                                         "does not say it is. Look at it.")
+        elif what == "slewtocoordinatesasync":
+            if running(self.port):
+                raise interface.Refusal("MOUNT_IN_USE", "N.I.N.A. is running a sequence, which has the mount: let it finish, or ./ty mount stop.")
+            ra, dec = values["RightAscension"] * 15, values["Declination"]
+            if self.get("equatorialsystem") == 1:
+                ra, dec = alpaca._precess(ra, dec, to_j2000=True)       # the plugin takes J2000 whatever the driver works in
+            act("slew", port=self.port, ra=f"{ra % 360:.6f}", dec=f"{dec:.6f}")
+            waited(lambda: self.fresh().get("Slewing"), 3, SAME_S)                 # it answers before the mount has begun
+        else:
+            raise alpaca.DriverError(0x400, f"N.I.N.A. is not asked to change {what}")
+
+
+def centre(target, port=nina.PORT, timeout=300):
+    """The target put in the middle by N.I.N.A.'s own plate solving, as it is set up there."""
+    return act("slew", port=port, timeout=timeout, ra=f"{target['ra'] % 360:.6f}", dec=f"{target['dec']:.6f}", center="true", waitForResult="true")
+
+
+def warm(port=nina.PORT):
+    """Whether the camera N.I.N.A. has was told to warm up: only one whose cooler is on."""
+    camera = nina.ask("camera", port) or {}
+    if not camera.get("Connected") or not camera.get("CoolerOn"):
+        return False
+    act("warm", port=port)
+    return True
 
 
 # ------------------------------------------------------------ the copy
@@ -199,8 +332,17 @@ def checked(target, site, hours, now=None):
         when = min(end, when + LOOK_EVERY)
 
 
+def chosen_pattern(given=None):
+    given = given or config.hardware().get("nina", {}).get("pattern")
+    if not given:
+        raise interface.Refusal("INVALID_REQUEST", "Which saved sequence to follow is not set: save one in N.I.N.A., then set [nina] pattern to its file "
+                                                   "(or give --pattern).")
+    return given
+
+
 def plan(name, pattern, hours):
     """The copy, written beside our own files, and what was checked. Nothing is asked of N.I.N.A."""
+    pattern = chosen_pattern(pattern)
     if not 0 < hours <= LONGEST_H:
         raise interface.Refusal("INVALID_REQUEST", f"--hours is from a few minutes to {LONGEST_H}.")
     if not mount.own_site_set():
@@ -252,17 +394,23 @@ def ask_phd2(what, port):
         return None
 
 
+def steps_in(whole):
+    """The kinds of step in a sequence file, or in the plugin's listing, which names them "Start Guiding" and "Dither After Exposures_Trigger"."""
+    return {kind(n) or str(n.get("Name") or "").split("_")[0].replace(" ", "") for n in inside(whole)}
+
+
 def guides(whole):
-    return any(kind(n) == "StartGuiding" for n in inside(whole))
+    return "StartGuiding" in steps_in(whole)
 
 
 def unready_to_guide(whole, guider, port):
     """Why a sequence that guides could not, or None. N.I.N.A. calls PHD2 connected as soon as PHD2 is open, with none of PHD2's own
     equipment connected, and then images on unguided (seen 31 December 2026)."""
+    if not guider["connected"] and steps_in(whole) & {"StartGuiding", "StopGuiding", "Dither", "DitherAfterExposures"}:
+        # "Stop guiding" counts: N.I.N.A. asks on its screen before it starts, and waits there for somebody (1 January 2027).
+        return "The sequence has a guiding step, and no guider is connected in N.I.N.A.: connect it there first."
     if not guides(whole):
         return None
-    if not guider["connected"]:
-        return "The pattern guides, and no guider is connected in N.I.N.A.: connect it there first."
     if not str(guider.get("Name", "")).startswith("PHD2"):
         return None
     if ask_phd2("get_connected", port) is not False:
@@ -270,9 +418,14 @@ def unready_to_guide(whole, guider, port):
     return "The pattern guides, and PHD2 is open with its own camera and mount not connected: connect them in PHD2 first."
 
 
-def start(name, pattern, hours, replace=False, port=nina.PORT):
-    refuse_demo()
-    told, whole = plan(name, pattern, hours)
+def refuse_unwatched():
+    if not own():
+        raise interface.Refusal("INVALID_REQUEST", "Nothing here would see N.I.N.A.'s mount stopped at a limit, as [mount] link is not \"nina\": "
+                                                   "./ty mount link nina, where N.I.N.A. is what runs this telescope.")
+
+
+def ready_for_one(port):
+    """N.I.N.A.'s state, where a sequence may be started in it."""
     now = nina.report(port)
     if not now["answers"]:
         raise interface.Refusal("INVALID_REQUEST", nina.lines(now)[0])
@@ -281,6 +434,14 @@ def start(name, pattern, hours, replace=False, port=nina.PORT):
     missing = [one for one in ("camera", "mount") if not now["equipment"][one]["connected"]]
     if missing:
         raise interface.Refusal("INVALID_REQUEST", f"Not connected in N.I.N.A.: {', '.join(missing)}. Connect it there first.")
+    return now
+
+
+def start(name, pattern, hours, replace=False, port=nina.PORT):
+    refuse_demo()
+    refuse_unwatched()
+    told, whole = plan(name, pattern, hours)
+    now = ready_for_one(port)
     if why := unready_to_guide(whole, now["equipment"]["guider"], port):
         raise interface.Refusal("INVALID_REQUEST", why)
     if now["equipment"]["mount"].get("AtPark") and not any(kind(n) == "UnparkScope" for n in inside(whole)):
@@ -288,22 +449,124 @@ def start(name, pattern, hours, replace=False, port=nina.PORT):
     # Loading takes the place of what is on its screen, and the plugin cannot put that back: ours is replaced, anyone else's only when told.
     before = nina.ask("sequence", port)
     ours = records.read(KEPT / "loaded.json") or {}
-    if now["sequence"].get("steps") and shape(before) != ours.get("shape") and not replace:
+    if now["sequence"].get("steps") and mark(before) != ours.get("mark") and not replace:
         raise interface.Refusal("INVALID_REQUEST", "N.I.N.A. has a sequence open that TelescopeYoke did not put there. Save it in N.I.N.A., "
                                                    "then start again with --replace.")
     if before:
         records.write(KEPT / f"before-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}.json", before)
     act("load", json.dumps(whole), port)
     loaded = nina.ask("sequence", port)
-    records.write(KEPT / "loaded.json", {"target": told["target"], "shape": shape(loaded)})
+    records.write(KEPT / "loaded.json", {"target": told["target"], "mark": mark(loaded)})
     if wrong := astray(loaded, mount.find_target(name)):
         raise interface.Refusal("INVALID_REQUEST", f"Loaded, not started: N.I.N.A. would point at {wrong}, not at {told['target']}.")
+    begin(port)
+    return {**told, "started": True}
+
+
+def begin(port):
     if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED", f"Loaded, not started. Motion is locked: {mount.motion_locked()}")
     act("start", port=port)
     if not waited(lambda: running(port), 15):
         raise interface.Refusal("INVALID_REQUEST", "Loaded, and N.I.N.A. has not begun: look at its screen, where its own checks may be asking something.")
-    return {**told, "started": True}
+
+
+def places(tree):
+    """Each different place an open sequence points at, in its order: (RA, Dec) in degrees."""
+    found = []
+    for one in inside(tree):
+        at = one.get("Coordinates")
+        if isinstance(at, dict) and at.get("RADegrees") is not None and at.get("Dec") is not None:
+            here = float(at["RADegrees"]), float(at["Dec"])
+            if not any(mount.apart(here, other) < ASTRAY_DEG for other in found):
+                found.append(here)
+    return found
+
+
+def start_as_it_is(port=nina.PORT):
+    """The sequence open in N.I.N.A., whoever made it, started with nothing in it read into or changed: its targets, loops, triggers, waits
+    and plugins are the person's. When each target comes is then theirs to say, so each is only asked to be inside the limits at some time in
+    the next half day; the watch (nightorder.Hold) keeps the limits as it runs, and follow() parks the mount if it does not park itself."""
+    refuse_demo()
+    refuse_unwatched()
+    now_there = ready_for_one(port)
+    tree = nina.ask("sequence", port)
+    if not nina.sequence(tree)["loaded"]:
+        raise interface.Refusal("INVALID_REQUEST", "No sequence is open in N.I.N.A.: open yours there first.")
+    if why := unready_to_guide(tree, now_there["equipment"]["guider"], port):
+        raise interface.Refusal("INVALID_REQUEST", why)
+    if not mount.own_site_set():
+        raise interface.Refusal("SITE_NOT_SET", "config.toml has no location of its own: set yours before a target is checked.")
+    site, now = config.load()["site"], datetime.now(timezone.utc)
+    for ra, dec in places(tree):
+        place = {"id": f"RA {ra:.3f}°, Dec {dec:+.3f}°", "ra": ra, "dec": dec}
+        why = None
+        for half_hours in range(2 * LONGEST_H):
+            try:
+                checked(place, site, 0, now + timedelta(hours=half_hours / 2))
+                break
+            except interface.Refusal as refused:
+                if refused.code_name == "MOTION_LOCKED":
+                    raise
+                why = why or refused
+        else:
+            raise interface.Refusal(why.code_name, f"The open sequence points at a place that is never inside the limits in the next {LONGEST_H} hours: {why.message}")
+    begin(port)
+    return {"as_it_is": True, "started": True, "places": len(places(tree))}
+
+
+def watched_over():
+    """The watch every move from a chat has, over this sequence too: it asks mount.py where the telescope is, and so N.I.N.A."""
+    import chattools
+    import nightorder
+    nightorder.watched(chattools.begin, hours=nightorder.TRACK_H)
+
+
+def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
+    """Stay with the sequence that is running to its end, saying each step as it comes; then see the mount parked. A look that fails
+    between two that do not is nothing; N.I.N.A. gone for UNSEEN_S is an error, as nothing more can be asked of it."""
+    last, over, seen = None, 0, time.monotonic()
+    while over < 2:                     # twice: between two sets it may say for a moment that nothing runs
+        try:
+            now = nina.report(port)
+        except (OSError, interface.Refusal):
+            now = {"answers": False}
+        if not now["answers"]:
+            if time.monotonic() - seen > UNSEEN_S:
+                raise interface.Refusal("INVALID_REQUEST", f"N.I.N.A. has not answered for {UNSEEN_S // 60} minutes with its sequence running: look at it. "
+                                                           "Switching the mount off stops it.")
+            sleep(every)
+            continue
+        seen, sequence = time.monotonic(), now["sequence"]
+        over = 0 if sequence.get("running") else over + 1
+        words = nina.lines(now)[-2 if now["last_picture"] else -1:]
+        if words != last and not over:
+            say("; ".join(w.strip() for w in words))
+            last = words
+        sleep(every)
+    failed = sequence.get("failed") or []
+    parked = waited(lambda: (nina.ask("mount", port) or {}).get("AtPark"), PARKS_ITSELF_S, 3.0)
+    if not parked:
+        say("The sequence has ended and did not park the mount: parking it.")
+        park(port)
+    return {"ended": True, "parked": True, "failed": failed}
+
+
+def run(name=None, pattern=None, hours=None, replace=False, as_it_is=False, port=nina.PORT, say=print):
+    """Started, watched over and followed to its end: one step of the schedule. Ended itself (Ctrl-C, the night's end, the emergency
+    park), it stops the sequence, which would else go on with nobody following it."""
+    done = {}
+    try:
+        refuse_demo()
+        refuse_unwatched()
+        watched_over()
+        done = start_as_it_is(port) if as_it_is else start(name, pattern, hours, replace, port)
+        say("; ".join(lines(done)))
+        return {**done, **follow(port, say)}
+    except (KeyboardInterrupt, SystemExit) as why:
+        if done.get("started") and not isinstance(why, interface.Refusal):
+            stop(port)
+        raise
 
 
 def astray(tree, target):
@@ -318,9 +581,20 @@ def astray(tree, target):
     return None
 
 
-def shape(tree):
-    """The names of a sequence's steps, to know our own again."""
-    return [name for name, _, _ in nina.steps(tree or [])]
+# What changes in the plugin's listing as a sequence runs, or only by the clock.
+PROGRESS = {"Status", "CompletedIterations", "RemainingTime", "TargetTime", "DateTime", "TimeToFlip", "ExposureCount", "Exposures", "OriginalHFR",
+            "HFRTrendPercentage", "DeltaTemperature", "ElapsedTime", "Drift", "CurrentAltitude", "ExpectedTime", "ExpectedDateTime",
+            "CurrentIllumination", "DitherProgressExposures"}
+
+
+def mark(tree):
+    """A sequence known again by everything the plugin lists of it but its progress: a changed exposure, filter, gain, loop or trigger
+    makes it the person's own (their edit is theirs to keep). The plugin lists no more than that, and what it may list one day is counted too."""
+    def settled(node):
+        if isinstance(node, dict):
+            return {k: settled(v) for k, v in sorted(node.items()) if k not in PROGRESS}
+        return [settled(v) for v in node] if isinstance(node, list) else node
+    return hashlib.sha256(json.dumps(settled(tree or []), sort_keys=True).encode()).hexdigest()
 
 
 def stop(port=nina.PORT):
@@ -363,6 +637,11 @@ def park(port=nina.PORT, seconds=240):
 
 
 def lines(done):
+    if done.get("ended"):
+        return ["The sequence has ended and the mount is parked, as it says itself." +
+                (f" N.I.N.A. says these steps FAILED: {', '.join(done['failed'])}." if done["failed"] else "")]
+    if done.get("as_it_is"):
+        return [f"Your own sequence, as it is: {done['places']} place(s), each inside the limits at some time tonight. N.I.N.A. has begun it."]
     if "target" not in done:
         return ["Parked, as the mount itself says." if done.get("parked") else "Stopped."]
     return [f"{done['target']}: clear of the limits from {done['from'][11:16]} to {done['to'][11:16]} UT, never under {done['lowest_deg']}°.",
@@ -371,23 +650,42 @@ def lines(done):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("what", choices=("plan", "start", "stop", "park"))
+    ap.add_argument("what", choices=("plan", "start", "run", "follow", "stop", "park"))
     ap.add_argument("target", nargs="?", help="the target, by name")
     ap.add_argument("--pattern", help="the person's own saved sequence or target template (.json); only read")
     ap.add_argument("--hours", type=float, help="the most time on the target; its place in the sky is checked for all of it")
     ap.add_argument("--replace", action="store_true", help="put it in place of a sequence somebody else has open in N.I.N.A.")
+    ap.add_argument("--as-it-is", action="store_true", help="run: the sequence open in N.I.N.A., unchanged")
+    ap.add_argument("--dry-run", action="store_true", help="run and start: check, and ask nothing of N.I.N.A. that acts")
     ap.add_argument("--port", type=int, default=nina.PORT)
     ap.add_argument("--json", action="store_true", help="answer in JSON on stdout (see schemas/)")
     args = ap.parse_args()
 
+    def say(words):
+        print(words, file=sys.stderr if args.json else sys.stdout, flush=True)
+
     def go():
         if args.what in ("stop", "park"):
             return stop(args.port) if args.what == "stop" else park(args.port)
-        if not (args.target and args.pattern and args.hours):
-            raise interface.Refusal("INVALID_REQUEST", f"{args.what} needs a target, --pattern and --hours.")
-        if args.what == "plan":
+        if args.what == "follow":
+            return follow(args.port, say)
+        if args.what == "run" and args.as_it_is:
+            refuse_demo()
+            refuse_unwatched()
+            return ready_for_one(args.port) and {"checked": True} if args.dry_run else run(as_it_is=True, port=args.port, say=say)
+        if not (args.target and args.hours):
+            raise interface.Refusal("INVALID_REQUEST", f"{args.what} needs a target and --hours.")
+        if args.what == "plan" or args.dry_run:
             return plan(args.target, args.pattern, args.hours)[0]
-        return start(args.target, args.pattern, args.hours, args.replace, args.port)
+        if args.what == "run":
+            return run(args.target, args.pattern, args.hours, args.replace, port=args.port, say=say)
+        import chattools
+        refuse_demo()
+        refuse_unwatched()
+        watched_over()
+        done = start(args.target, args.pattern, args.hours, args.replace, args.port)
+        chattools.begin("nina-night", ["ninanight", "follow"])      # sees it parked, and tells the watch that somebody has the telescope
+        return done
     print("\n".join(lines(interface.main("ninanight", go, args.json))))
     return 0
 

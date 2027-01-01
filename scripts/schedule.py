@@ -73,8 +73,8 @@ NIGHT_HOURS = 16           # a night's sessions: those begun within this many ho
 # shoot.py ...) is a process of its own, and is found by its own name.
 IMAGING = ("shoot.py", "patrol.py", "starwatch.py", "focus.py", "focuser.py", "polaralign.py", "camera_setup.py",
            "mount.py", "direct.py", "planet.py", "skywatch.py", "snap.py", "tour.py",
-           "guidecam.py", "mountprobe.py", "calibrate.py", "darktest.py", "nightsetup.py")
-TY_MOVING = ("shoot", "mount", "focus", "run", "polar-align", "goto", "nightsetup")   # `ty` commands that drive the mount or camera
+           "guidecam.py", "mountprobe.py", "calibrate.py", "darktest.py", "nightsetup.py", "ninanight.py")
+TY_MOVING = ("shoot", "mount", "focus", "run", "polar-align", "goto", "nightsetup", "ninanight")   # `ty` commands that drive the mount or camera
 GUARDED = config.DATA / "cache" / "guard.ran"           # guard: when it last ran to its end
 LOOKED = config.DATA / "cache" / "night.looked"        # guard: the mount's place at its last look
 STILL = (0.02, 0.2, 15 * 60)   # guard: hours of RA, degrees of Dec, and seconds apart for "not moved between looks"
@@ -2484,7 +2484,8 @@ def warm_up(mark, problems):
     """release_camera, said; an error starting it is a problem said and sent,
     never one that stops the night's end before its park (22 December 2026)."""
     try:
-        warming = release_camera()
+        import ninanight
+        warming = ninanight.warm() if ninanight.own() else release_camera()
     except Exception as problem:            # noqa: BLE001
         problems.append(f"the camera's warm-up could not be started ({problem})")
         mark(f"FAILED to start the camera's warm-up ({problem})")
@@ -2948,6 +2949,8 @@ def step_target(command):
             return after
         if word == "goto" and after and not after.startswith("-"):
             return after
+        if script in ("ninanight", "ninanight.py") and after == "run" and words[i + 2:] and not words[i + 2].startswith("-"):
+            return words[i + 2]
     return None
 
 

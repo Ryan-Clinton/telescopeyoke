@@ -133,3 +133,12 @@ def test_the_briefing_reads_it_only_while_it_runs_and_survives_a_fault(plugin, m
         raise TimeoutError("timed out")
     monkeypatch.setattr(nina, "report", slow)
     assert nina.doing() == ["N.I.N.A. is running and could not be read (timed out)"]
+
+
+def test_a_plugin_others_can_reach_is_said_with_how_to_close_it(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(nina.host, "WINDOWS", True)
+    for said, expected in (("open\n", True), ("closed\n", False), ("", None)):
+        assert nina.open_to_others(run=lambda *_, **__: SimpleNamespace(stdout=said)) is expected
+    assert nina.network_lines(False) == nina.network_lines(None) == []
+    assert "-LocalPort 1999 -Action Block" in nina.network_lines(True, 1999)[-1]

@@ -39,6 +39,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 
 import config
+import host
 import interface
 import records
 
@@ -200,6 +201,9 @@ def prepare(want, now=None):
         refuse('Give the targets in order: {"targets": [{"target": "M33", "minutes": 90}]}')
     if len(asked) > TARGETS:
         refuse(f"At most {TARGETS} targets in one plan.")
+    if through_nina():
+        import ninanight
+        ninanight.chosen_pattern()
     have, good, refused = filters_here(), [], []
     for one in asked:
         one = one if isinstance(one, dict) else {}
@@ -214,6 +218,11 @@ def prepare(want, now=None):
             target = mount.find_target(name)["id"] if kind == "image" else watched_star(name) if kind == "star_watch" else name
             if isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or not MINUTES[0] <= minutes <= MINUTES[1]:
                 refuse(f"minutes is a number from {MINUTES[0]} to {MINUTES[1]}")
+            if through_nina():
+                extra = [k for k in ("filter", "through_cloud", *PICTURE, *DARKS) if one.get(k)]
+                if kind != "image" or extra:
+                    refuse("N.I.N.A. runs this telescope: a target and its minutes are given here, and " + (", ".join(extra) or f"a {kind}") +
+                           " is in the person's own saved sequence, or not done through it")
             if filt is not None and kind != "image":
                 refuse("only a picture has a filter of its own here")
             if filt is not None and filt not in have:
@@ -265,7 +274,14 @@ def in_the_way(targets, now):
     return said
 
 
+def through_nina():
+    import ninanight
+    return ninanight.own()
+
+
 def ready():
+    if through_nina():
+        return True             # cooling, focusing and centring are in the person's own sequence, and its mount's home is its own
     import readiness
     return readiness.stage()["ready"]
 
@@ -273,6 +289,8 @@ def ready():
 def command(one):
     """The run for one step of a plan."""
     import readiness
+    if through_nina():
+        return ["./ty", "ninanight", "run", one["target"], "--hours", f"{one['minutes'] / 60:.3g}"]
     if one.get("kind") == "darks":
         return ["./ty", "calibrate", "dark", *(w for k in DARKS if one.get(k) is not None for w in (f"--{k}", f"{one[k]:g}"))]
     if one.get("kind"):
@@ -717,7 +735,7 @@ def past_a_limit(at, ahead_s=0, low_too=True):
 def ty(*words):
     """TY_SCHEDULED: nobody is beside it, so a mount whose place is in doubt is not moved (Mount.may_move)."""
     try:
-        done = subprocess.run([str(config.ROOT / "ty"), *words], cwd=config.ROOT, capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL,
+        done = subprocess.run(host.runnable([str(config.ROOT / "ty"), *words]), cwd=config.ROOT, capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL,
                               env={**os.environ, "TY_SCHEDULED": "1"})
     except subprocess.TimeoutExpired:
         return False, "it had not ended in a quarter of an hour"

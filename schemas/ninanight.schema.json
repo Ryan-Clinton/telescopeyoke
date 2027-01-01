@@ -38,6 +38,28 @@
     "parked": {
       "type": "boolean",
       "description": "Only ever true, and only once the mount itself said so."
+    },
+    "as_it_is": {
+      "type": "boolean",
+      "description": "The person's own open sequence, started unchanged."
+    },
+    "places": {
+      "type": "integer",
+      "description": "How many places that sequence points at."
+    },
+    "checked": {
+      "type": "boolean"
+    },
+    "ended": {
+      "type": "boolean",
+      "description": "Followed to its end."
+    },
+    "failed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The steps N.I.N.A. says failed."
     }
   },
   "additionalProperties": false

@@ -551,8 +551,11 @@ SETTINGS = (
      "any other is refused. Blank: TelescopeYoke's own, on Linux.", {"optional": True}),
     ("mount", "link", "Mount reached by", "choice",
      "handset: a serial lead to the SynScan handset. wifi: the SynScan Wi-Fi adapter. eqdir: an EQDIR lead. "
-     "The last two have no handset. alpaca: the mount's ASCOM driver over the network (address HOST:PORT).",
-     {"choices": ["handset", "wifi", "eqdir", "alpaca"]}),
+     "The last two have no handset. alpaca: the mount's ASCOM driver over the network (address HOST:PORT). "
+     "nina: N.I.N.A. on this computer has the mount and the camera, and everything is asked of it.",
+     {"choices": ["handset", "wifi", "eqdir", "alpaca", "nina"]}),
+    ("nina", "pattern", "N.I.N.A.: the saved sequence to follow", "text", "The file of a sequence or target template you saved in N.I.N.A. A night asked for "
+     "here runs a copy of it with the target changed: your exposures, filters and triggers stay, and the file is only read.", {"optional": True}),
     ("mount", "hour_angle_measured", "Hours from the meridian measured clear of the tripod", "number", "Leave it empty for 6, which keeps the "
      "counterweight below the tube. More only after ./ty mount point --clearance-test, with you beside the mount. 7.5 at most.", (1, 7.5)),
     ("mount", "serial_match", "Serial lead's name contains", "text",

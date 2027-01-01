@@ -136,6 +136,8 @@ serial_match = "FTDI"
 # these two the mount must be told where home is (./ty mount sethome) and,
 # once, which way its Dec motor turns (./ty mount directions).
 # link = "wifi"
+# "nina" where N.I.N.A. on this Windows computer has the mount and the camera: everything is then
+# asked of it, through its Advanced API plugin (docs/development/nina.md).
 # The Wi-Fi adapter's address. Leave it out to find the adapter by asking the
 # network; it is 192.168.4.1 on the network the adapter makes itself.
 # address = "192.168.4.1"
@@ -274,3 +276,8 @@ archive = ""
 # entries = "~/diary/entries"
 # notes = "~/diary/notes"
 # page = "https://example.org/diary/{name}/"
+
+# With link = "nina": a sequence or target template you saved in N.I.N.A. A night asked for here runs a copy of it with the
+# target changed; your exposures, filters and triggers stay, and the file is only read.
+# [nina]
+# pattern = "C:/Users/you/Documents/N.I.N.A/My night.json"

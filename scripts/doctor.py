@@ -142,8 +142,8 @@ def check_serial_access():
         return OK, "serial access (not needed: the mount is simulated)"
     if mount_link() == "wifi":
         return OK, "serial access (not needed: the mount is reached over Wi-Fi)"
-    if mount_link() == "alpaca":
-        return OK, "serial access (not needed: the mount is reached through its Alpaca driver)"
+    if mount_link() in ("alpaca", "nina"):
+        return OK, f"serial access (not needed: the mount is reached through {'its Alpaca driver' if mount_link() == 'alpaca' else 'N.I.N.A.'})"
     return host.serial_access()
 
 
@@ -154,6 +154,8 @@ def goto_blocked():
     check_handset reads."""
     if _demo() or mount_link() == "handset":
         return None
+    if mount_link() == "nina":
+        return None                 # N.I.N.A.'s own state, which check_handset asks for
     if mount_link() == "alpaca":
         return alpaca_blocked()
     if mount_link() == "indi":
@@ -301,9 +303,19 @@ def check_direct():
     return OK, f"{board}, home recorded and Dec direction checked"
 
 
+def through_nina():
+    import ninanight
+    try:
+        return OK, f"mount \"{ninanight.Driver().get('name')}\", through N.I.N.A."
+    except (Exception, Refusal) as error:      # a Refusal is a SystemExit
+        return FAIL, getattr(error, "message", str(error))
+
+
 def check_serial_lead():
     if _demo():
         return OK, "simulated mount (demo)"
+    if mount_link() == "nina":
+        return through_nina()
     if mount_link() == "alpaca":
         import alpaca
         import config
@@ -346,6 +358,8 @@ def not_asked(port):
 def check_handset():
     if _demo():
         return OK, "simulated handset, set up (demo)"
+    if mount_link() == "nina":
+        return through_nina()
     if mount_link() == "alpaca":
         return check_alpaca()
     if mount_link() == "indi":
@@ -800,7 +814,7 @@ def hardware_report(offline=False, skip_handset=False, probe_port=None):
     # Not agent.VERSION: that needs the libraries, and this is run before them too.
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     link = {"handset": "a serial lead to the SynScan handset", "wifi": "the SynScan Wi-Fi adapter (no handset)",
-            "eqdir": "an EQDIR lead (no handset)", "indi": "INDI's EQMod driver, on an EQDIR lead"}.get(mount_link(), mount_link())
+            "eqdir": "an EQDIR lead (no handset)", "indi": "INDI's EQMod driver, on an EQDIR lead", "nina": "N.I.N.A., by its Advanced API plugin"}.get(mount_link(), mount_link())
     lines = ["### telescopeyoke hardware report", "",
              f"- telescopeyoke {version} ({source()}), Python {'.'.join(str(v) for v in sys.version_info[:3])}",
              f"- System: {system()}",

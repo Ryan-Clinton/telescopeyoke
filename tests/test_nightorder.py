@@ -435,3 +435,17 @@ def test_the_guard_is_counted_on_only_when_it_runs(timer, service, why):
     def none(*a, **k):
         raise FileNotFoundError
     assert "systemd" in schedule.guard_fault(none)
+
+
+def test_with_nina_each_target_is_a_run_of_the_persons_own_sequence(night, monkeypatch):
+    import ninanight
+    monkeypatch.setattr(nightorder, "through_nina", lambda: True)
+    monkeypatch.setattr(nightorder, "ready", lambda: True)
+    monkeypatch.setattr(ninanight, "chosen_pattern", lambda given=None: "My night.json")
+    got = nightorder.prepare({"targets": [{"target": "M33", "minutes": 90}, {"target": "M31", "minutes": 60, "filter": "Ha"},
+                                          {"target": "darks", "kind": "darks", "minutes": 5}]})
+    assert [t["target"] for t in got["targets"]] == ["M33"] and len(got["refused"]) == 2
+    begin(got["plan"], night)
+    first, last = schedule.load()["steps"]
+    assert first["command"][-5:] == ["./scripts/ninanight.py", "run", "M33", "--hours", "1.5"] and schedule.is_end(last)
+    assert schedule.step_target(first["command"]) == "M33" and schedule.driving(first["command"])

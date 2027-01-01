@@ -517,8 +517,8 @@ Explorer 150P, first through its SynScan handset, then the SynScan Wi-Fi
 adapter, and now an EQDIR lead with INDI's EQMod; with an Altair 183C
 (colour) and a cooled 183M (mono) with a Starlight Xpress filter wheel, on
 Ubuntu 26.04. On Windows 11 the demo, camera frames, the filter wheel, plate
-solving and the rain radar have worked, and it has run short plans through
-N.I.N.A. on simulated equipment; no real mount has been driven there. EQ5, HEQ5, EQ6 and others:
+solving and the rain radar have worked, and it has run short plans and a person's own
+sequence through N.I.N.A. on simulated equipment; no real mount has been driven there. EQ5, HEQ5, EQ6 and others:
 [send a report](docs/hardware.md#to-add-a-row). The full table is
 [Hardware](docs/hardware.md); planned mounts are in [Mounts](docs/mounts.md).
 

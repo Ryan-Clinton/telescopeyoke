@@ -1,6 +1,6 @@
 # TelescopeYoke through N.I.N.A.
 
-31 December 2026. A plan. Built so far: steps 1 and 2, and step 3 (`./ty ninanight`) but for focusing in it. `./ty nina` reads its state, `./ty onboard`, `./ty context` and a chat (`get_nina`) pass it on; it has read a real N.I.N.A. 3.2 with simulated equipment, PHD2 connected and a small sequence running; no real equipment yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
+31 December 2026, brought up to date 1 January 2027. Built so far: steps 1 and 2, and step 3 (`./ty ninanight`, `[mount] link = "nina"` and a chat's night). `./ty nina` reads its state, `./ty onboard`, `./ty context` and a chat (`get_nina`) pass it on; it has read a real N.I.N.A. 3.2 with simulated equipment, PHD2 connected and a small sequence running; no real equipment yet. The facts about the plugin are from its source at `0396d9a` (2.2.15.5).
 
 **What it is for.** On Windows most people who image already run their nights with N.I.N.A.: its sequencer focuses, centres, changes
 filters, guides through PHD2 and waits for cloud. They keep all of that. TelescopeYoke adds what N.I.N.A. does not do: choosing what the
@@ -26,17 +26,34 @@ Three things in its source decide the design:
 
 1. **No password, and it listens on every network address** (`http://*:1888`). Anyone on the same network can move that telescope. That is
    the plugin's, and there before us. We use it at 127.0.0.1 only, never send a chat to it, and tell the person before they turn it on.
-   Whether Windows' firewall keeps others out by default is to be looked at on the test computer.
+   Windows' firewall does not keep others out once N.I.N.A. has been allowed through it, as its usual question offers: another computer read the plugin on
+   the test computer (1 January 2027). The plugin has no setting for which addresses it listens on, so a firewall rule is the way to close it. `./ty nina` and
+   onboarding look, say so, and give the one command; it is the person's to run, as some work N.I.N.A. from a phone through that same door.
 2. **Loading a sequence replaces the one on the screen.** What is there is read (`/sequence/json`) and kept in a file first, every time.
 3. **It does what it is told.** N.I.N.A.'s own checks before a start can be skipped by a parameter; we never skip them. Our limits (20° up,
    40° from the Sun, the hours from the meridian) are not in N.I.N.A., so they are checked for every target over its whole time before a
    sequence is loaded, and `MOTION_LOCKED` refuses a start.
 
 **One owner.** With N.I.N.A. in use, `[mount] link` is `nina`: TelescopeYoke opens no port, camera or wheel itself, and every move is a
-request to N.I.N.A. Stop and park go to it too.
+request to N.I.N.A. Stop and park go to it too. `ninanight.Driver` answers as an Alpaca telescope does, so `mount.py`'s limits, motion lock and one-owner rule
+stand over it unchanged, and so do the emergency park, the night's end and the watch over a telescope left tracking (`nightorder.Hold`). Home is N.I.N.A.'s park,
+a centring is N.I.N.A.'s own plate solving, and the camera is warmed by N.I.N.A. A GoTo is refused while its sequence runs. Nothing is started in N.I.N.A. unless this is set,
+since without it that watch could not stop the mount.
 
 **No sequencer of ours.** The person picks one of their own saved sequences as the pattern: their exposures, filters, triggers and cloud
 plugins stay as they are, and we change the target and how much of it.
+
+**Two ways to run a night.**
+- *Targets chosen here* (`run TARGET`, or a chat's prepare_night and start_night, which make one `run` a target): each goes into a copy of the saved sequence
+  set as `[nina] pattern`. Every hour of it is checked first, which is why that pattern has one target and waits for no hour of its own.
+- *The person's own sequence* (`run --as-it-is`, or a chat's run_nina_sequence): started just as it is open in N.I.N.A., with any number of targets, sets in sets,
+  filters, triggers, waits and plugins. Nobody can say beforehand when each target comes, so each has only to come inside the limits at some time in the next
+  half day, and the watch keeps the limits as it runs. It is parked at its end if it does not park itself.
+
+A sequence is known as ours by everything the plugin lists of it but its progress, so one the person has edited is theirs, and is not replaced unasked. The plugin does not
+list every setting of every step: an edit to one it leaves out is not seen.
+
+Pausing a night waits for the target that is running to end, as the plugin has no pause.
 
 ## The other AI connectors
 

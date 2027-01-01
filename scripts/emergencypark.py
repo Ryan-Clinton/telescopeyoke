@@ -113,7 +113,12 @@ def on_their_word(message, now=None, start=subprocess.Popen, unreachable=None):
 def warm(say):
     """The keeper told to warm the camera; its own process does it and tells the phone when it is done. False: no keeper has it."""
     import keeper
+    import ninanight
     try:
+        if ninanight.own():
+            warming = ninanight.warm()
+            say("camera: N.I.N.A. is warming it" if warming else "camera: N.I.N.A. is not cooling one, nothing to warm")
+            return warming or None      # None: no keeper to wait for either
         if not keeper.running():
             import indicam
             if indicam.end_night():
@@ -179,7 +184,7 @@ def clear_the_mount(say):
 
 MOVES = {"mount.py", "shoot.py", "patrol.py", "polaralign.py", "polaris.py", "landmark.py", "horizon.py", "moon.py", "planet.py",
          "ekosmount.py", "hometest.py", "leadtest.py", "sessiontest.py", "phd2.py", "focus.py", "schedule.py", "starwatch.py",
-         "nightsetup.py"}
+         "nightsetup.py", "ninanight.py"}
 
 
 def drop_queued_moves(say):

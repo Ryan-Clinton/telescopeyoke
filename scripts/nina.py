@@ -14,6 +14,7 @@ from its source at 2.2.15, and first read a real N.I.N.A. 3.2 on 31 December
 import argparse
 import http.client
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -154,13 +155,46 @@ def phd2_address(port=PORT):
     return f"{host_name}:{number}" if host_name and number else None
 
 
+# Asked of Windows' firewall itself (a read, by anybody): the rules for programs coming in on the network connected now that N.I.N.A.'s port falls
+# under. A service's own rules are not for it. Allow wins where nothing blocks, and so does a firewall that is off.
+FIREWALL = """$p = New-Object -ComObject HNetCfg.FwPolicy2; $now = $p.CurrentProfileTypes; $on = $true
+foreach ($one in 1, 2, 4) { if (($now -band $one) -and -not $p.FirewallEnabled($one)) { $on = $false } }
+$r = @($p.Rules | Where-Object { $_.Enabled -and $_.Direction -eq 1 -and ($_.Profiles -band $now) -and $_.Protocol -in 6, 256 -and -not $_.serviceName -and
+ (-not $_.ApplicationName -or $_.ApplicationName -like '*\\nina.exe') -and (-not $_.LocalPorts -or $_.LocalPorts -eq '*' -or ($_.LocalPorts -split ',') -contains 'PORT') })
+if (-not $on) { 'open' } elseif ($r | Where-Object { $_.Action -eq 0 }) { 'closed' } elseif ($r) { 'open' } else { 'closed' }"""
+CLOSE_IT = ('New-NetFirewallRule -DisplayName "N.I.N.A. Advanced API: this computer only" -Direction Inbound -Protocol TCP -LocalPort {port} -Action Block')
+
+
+def open_to_others(port=PORT, run=subprocess.run):
+    """Whether another computer on this network can reach the plugin, which has no password and moves the telescope: True, False, or None
+    where it cannot be told. It listens on every address and has no setting for that, so only the firewall decides. The laptop beside the
+    test computer read it through Windows' usual "allow" for N.I.N.A. (1 January 2027)."""
+    if not host.WINDOWS:
+        return None
+    try:
+        said = run(["powershell.exe", "-NoProfile", "-Command", FIREWALL.replace("PORT", str(port))], capture_output=True, text=True, timeout=30,
+                   stdin=subprocess.DEVNULL, **host.QUIET).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {"open": True, "closed": False}.get(said)
+
+
+def network_lines(is_open, port=PORT):
+    if not is_open:
+        return []
+    return [f"  OPEN TO THE NETWORK: any computer or phone on this network can move this telescope through N.I.N.A.'s plugin (port {port}), with no password.",
+            "    Some people want that, to work N.I.N.A. from a phone. To keep it to this computer, in PowerShell opened as administrator:",
+            "    " + CLOSE_IT.format(port=port)]
+
+
 def doing():
     """The lines above where N.I.N.A. is running on this computer, else none. For onboarding and the briefing,
     which a slow or broken N.I.N.A. must not stop."""
     if not any(words and Path(words[0]).name.lower() in ("nina", "nina.exe") for _, words in host.processes()):
         return []
     try:
-        return lines(report())
+        said = report()
+        return lines(said) + (network_lines(open_to_others()) if said["answers"] else [])
     except (OSError, interface.Refusal) as odd:
         return [f"N.I.N.A. is running and could not be read ({odd})"]
 
@@ -170,8 +204,12 @@ def main():
     ap.add_argument("--port", type=int, default=PORT, help=f"the plugin's port on this computer ({PORT} unless changed in N.I.N.A.)")
     ap.add_argument("--json", action="store_true", help="answer in JSON on stdout (see schemas/)")
     args = ap.parse_args()
-    data = interface.main("nina", lambda: report(args.port), args.json)
-    print("\n".join(lines(data)))
+
+    def go():
+        said = report(args.port)
+        return {**said, "open_to_network": open_to_others(args.port)} if said["answers"] else said
+    data = interface.main("nina", go, args.json)
+    print("\n".join(lines(data) + network_lines(data.get("open_to_network"), args.port)))
     return 0
 
 

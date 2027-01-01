@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 import config
+import host
 import interface
 
 LEVELS = ("read", "look", "work", "plan", "camera", "move", "always")
@@ -222,7 +223,7 @@ def finish(a):
 
 def equipment(a):
     """doctor.py's checks, whether or not all is ready: what is missing is the answer, not a failure to answer."""
-    done = subprocess.run([str(config.ROOT / "ty"), "doctor", "--offline", "--skip-handset", "--json"], cwd=config.ROOT, capture_output=True,
+    done = subprocess.run(host.runnable([str(config.ROOT / "ty"), "doctor", "--offline", "--skip-handset", "--json"]), cwd=config.ROOT, capture_output=True,
                           text=True, timeout=ANSWER_S, stdin=subprocess.DEVNULL)
     try:
         return json.loads(done.stdout)["data"]
@@ -464,6 +465,9 @@ TOOLS = {
                       "gain": number("the camera's own units", 0, 10000, True), "guide": yes("autoguide, where there is a guider"),
                       "dither": number("a small shift every so many frames", 1, 100, True), "recentre_every": number("frames", 1, 1000, True)},
                      ["target"], shoot, "dry task"),
+    "run_nina_sequence": ("move", "Where N.I.N.A. runs this telescope: start the sequence the person has open in N.I.N.A., exactly as they made it, and stay with it "
+                          "to its end. Their own targets, filters, focusing and waits are kept. For targets chosen here, prepare_night and start_night "
+                          "put each into a copy of their saved sequence. stop_mount stops it.", {}, [], ["ninanight", "run", "--as-it-is"], "dry task"),
     "tell_imaging_run": ("camera", "Tell the imaging run going now to finish after this frame, or to centre its target again.", {"order": one_of("which", "stop", "recentre")},
                          ["order"], lambda a: ["run", a["order"]], "answer"),
     "get_camera_cooling": ("look", "The camera's temperature, its target, and whether it is ready.", {}, [], ["keeper", "status"], "answer"),
@@ -580,7 +584,6 @@ WHY_NOT = {
         "activity records existing runwatch nightafter ekos difference depth realbogus forced compare solve refocus usbpower stitch cameras "
         "desktopqueue remote backup realsnapshot presence jobs voice camerainfo skycam mosaic polaris lucky gearcam compendium precision corners "
         "process ladder dispatch objective obligations usbguard rain"),
-    "A night through N.I.N.A., tried on its simulators only so far: not given to a chat yet": "ninanight",
     "Software development and its tests, which the owner left out": (
         "agentlog bench boltsim bughunt build_catalogue darktest ekoscapture ekoscold ekoshome ekospolar ekosscheduler ekosshoot ekossim eqmodcrash "
         "hometest indicam kstarsdev kstarswindow leadtest lighttest movesound nightreplay plant policy pulsetest replay sessiontest simulator testmode "
@@ -740,7 +743,7 @@ def begin(name, command, kind="finite"):
 def answered(command, wait=ANSWER_S, asking=False):
     """A command run and waited for: its own JSON where it gives some, else what it said."""
     try:
-        done = subprocess.run([str(config.ROOT / "ty"), *command], cwd=config.ROOT, capture_output=True, text=True, timeout=wait,
+        done = subprocess.run(host.runnable([str(config.ROOT / "ty"), *command]), cwd=config.ROOT, capture_output=True, text=True, timeout=wait,
                               stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         refuse(f"It did not answer in {wait} s.", "INTERNAL_ERROR")

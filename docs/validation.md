@@ -234,7 +234,10 @@ A whole saved sequence with guiding in it ran to its end too: N.I.N.A. had PHD2 
 N.I.N.A. calls PHD2 connected with none of PHD2's own equipment connected: a start now asks PHD2, at the address N.I.N.A. has for it, and refuses.
 M42 was first sent 0.8° out: N.I.N.A. adds a southern target's minutes the wrong way unless it is told "negative" before the degrees. Put right, it slewed to
 Dec -5° 23' 23"; a start now also asks N.I.N.A. where the loaded sequence points and refuses if that is not the target. Four dithers ran, each settled in 12 to 19 s.
-Its autofocus failed on the simulated camera and put the focuser back.
+Its autofocus failed on the simulated camera and put the focuser back: N.I.N.A.'s log has the same 30 stars at the same width, HFR 1.75 to 1.76, at every place
+of the focuser, as ASCOM's pretend camera does not change with focus.
+Focusing (1 January 2027): pictures whose stars widened with the focuser, made as N.I.N.A. asked for each and given to its own file camera, were sharpest at 25130. Begun
+at 25000, its autofocus as a step of the plan swept 24900 to 25350, said 25130 (R² 0.999) and left the focuser there; four pictures followed and it parked.
 A stop in the middle of a dither took 5 s and ended the guiding, as PHD2 itself said (before it was made to, PHD2 went on guiding over a parked mount). A plan made
 from a target's template alone ended parked, at its own end and when cut short by its time.
 Centring (1 January 2027): N.I.N.A.'s own simulator camera showed the real sky (a survey's pictures) 20' of RA and 10' of Dec from where the mount said, and ASTAP
@@ -243,14 +246,15 @@ pictures. With the solve made to fail (six stars allowed), no picture was taken 
 whatever the mount is told. A picture of M42 taken outside a plan did not solve at the field size N.I.N.A. gives, for a reason not found.
 A meridian flip in a 27-minute plan (NGC 2392): N.I.N.A.'s own flip step turned the simulated mount over five minutes after the meridian, solved and centred
 again, and imaging went on: 36 pictures before, 12 after, about a minute and a half between them, and parked at the end.
-**Not shown:** real equipment, focusing in it, or a whole night.
+**Not shown:** real equipment, focusing on a real sky, or a whole night.
 
 ### 1 January 2027: a practice session on Windows, start to finish
 
 Windows 11 that had been tested on, no telescope, everything in the demo. The application's window opened and filled in (about a minute the first time). By command: the
 pretend mount went to M81 and was centred, four 5 s frames were taken and accepted, the live picture showed the galaxy, and the mount went home. The
 finishing of the picture, left to a background job, was ended by Windows as the SSH session that had started it closed; started outside the session, as jobs now are, the
-same job went on after the session and finished. The window's "Go to" gave its plan in 11 s, was confirmed and took the pretend mount to Jupiter; a plan left for minutes was refused.
+same job went on after the session and finished. The window's "Go to" gave its plan in 11 s, was confirmed and took the pretend mount to Jupiter; a plan left for minutes was refused. "Start imaging" gave its
+plan in 13 s and took frames; STOP ended the run and the mount was still within 7 s.
 **Not shown:** the window's other buttons, the chat link started this way, or a real telescope.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows

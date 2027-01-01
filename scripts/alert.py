@@ -627,8 +627,7 @@ def call(words, dry_run=False, say_it=print, bridge=None, speak=None, send=None)
         import notify
         send = notify.send
     try:
-        send(words)
-        done.append("sent by Telegram")
+        done.append("not sent by Telegram (no bot is set up here, or it failed)" if send(words) == 0 else "sent by Telegram")
     except Exception as error:      # a help, never a step anything waits on
         done.append(f"Telegram: {error}")
     for thread in threads:

@@ -91,6 +91,13 @@
         "object",
         "null"
       ]
+    },
+    "open_to_network": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Whether another computer on this network can reach the plugin, which has no password: by Windows' firewall. null: not known."
     }
   }
 }

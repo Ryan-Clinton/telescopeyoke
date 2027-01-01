@@ -373,7 +373,7 @@ a missed one fails only when that line runs.
 | [`onboard.py`](../scripts/onboard.py) | How far a first setup has got |
 | [`existing.py`](../scripts/existing.py) | The equipment KStars/Ekos, INDI, N.I.N.A. and PHD2 already know here, from their own files |
 | [`nina.py`](../scripts/nina.py) | What N.I.N.A. is doing, by its Advanced API plugin: only looks |
-| [`ninanight.py`](../scripts/ninanight.py) | Your own saved sequence with tonight's target in it, checked against the limits, then started, stopped and parked by N.I.N.A. Simulated equipment only so far |
+| [`ninanight.py`](../scripts/ninanight.py) | Your own saved sequence with tonight's target in it, or that sequence as it is, started, followed, stopped and parked by N.I.N.A.; and N.I.N.A.'s mount for every other command, with `[mount] link = "nina"`. Simulated equipment only so far |
 | [`software.py`](../scripts/software.py), `software.toml` | The one list of the programs and libraries used, what is here, and what the installer would add |
 | [`services.py`](../scripts/services.py), `services.toml` | The one list of the outside services, how each stands, trying and connecting them |
 | [`newhardware.py`](../scripts/newhardware.py) | Notices and identifies new devices |

@@ -341,6 +341,38 @@
    "openWorldHint": false
   }
  },
+ "get_nina": {
+  "description": "What N.I.N.A. is doing, where it runs the telescope: its equipment, its sequence step by step and its last picture.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get nina",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ "run_nina_sequence": {
+  "description": "Starts the sequence open in N.I.N.A., exactly as its owner made it, and stays with it to its end, when the telescope is parked. Every place it points at is checked against the mount's limits first. Moves the telescope; needs it armed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": [],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Run nina sequence",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
  "get_mount_position": {
   "description": "Where the mount points, and whether it is still, slewing or tracking.",
   "inputSchema": {

@@ -176,7 +176,7 @@ def owner():
     return held
 
 
-LINKS = ("handset", "wifi", "eqdir", "alpaca", "indi")
+LINKS = ("handset", "wifi", "eqdir", "alpaca", "indi", "nina")
 
 
 def link(to=None):
@@ -532,6 +532,15 @@ class Mount:
                                           int(mount_settings().get("alpaca_dec_sign", -1)),
                                           (site["latitude"], site["longitude"]),
                                           bool(mount_settings().get("alpaca_trust_site", False)))
+        elif mount_settings().get("link") == "nina":
+            # Through N.I.N.A., which has the mount and the camera both (docs/development/nina.md): a centring is its own to do.
+            import alpaca
+            import ninanight
+            site = (config.load() if self.site_set else config.example())["site"]
+            self.can_solve = False
+            driver = ninanight.Driver()
+            self.s = alpaca.AlpacaHandset(driver, lambda: true_sidereal(site), site=(site["latitude"], site["longitude"]))
+            self.s.centre, self.s.moving = ninanight.centre, driver.moving
         elif mount_settings().get("link") == "indi":
             # Through INDI's EQMod driver, which owns the port so PHD2 can
             # guide through it too; indimount.py answers the handset's
@@ -702,6 +711,8 @@ class Mount:
         """'slewing', 'tracking' or 'stopped', by asking and by watching both
         axes for a moment: tracking turns RA at the sky's rate (Dec may creep
         with it). Any other turning of either axis is "slewing"."""
+        if hasattr(self.s, "moving"):
+            return self.s.moving()
         if self.slewing():
             return "slewing"
         first = self.axes()
@@ -1980,7 +1991,10 @@ class Mount:
                 before = west
                 self.say(f"  the tube has changed sides: tracking {SIDE_SETTLE} s, until RA's gears bite again")
                 time.sleep(SIDE_SETTLE)
-            if solve and not self.can_solve:
+            if solve and hasattr(self.s, "centre"):
+                self.say("  N.I.N.A. is centring it by its own plate solving")
+                self.s.centre(target)
+            elif solve and not self.can_solve:
                 print("  (demo: no camera, so no plate solve)")
             if not solve or not self.can_solve:
                 return "reached"
@@ -3283,6 +3297,8 @@ def stop_by_any_link(port=None, say=print):
         except (OSError, ValueError) as problem:
             tried.append(f"pid {held.get('pid')}: {problem}")
     ways = [first] + [x for x in ("handset", "wifi") if x != first]
+    if first == "nina":         # it has the mount's lead itself, and nothing else here reaches that mount
+        ways = ["nina"]
     if first == "indi":         # EQMod gone lets go of its lead, and the motors finish their move without it (31 December 2026)
         ways.insert(1, "eqdir")
     # EQMod started on this mount by `indimount.py serve` owns the EQDIR

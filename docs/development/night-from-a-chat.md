@@ -93,6 +93,7 @@ command no chat reaches, with the reason; a test fails when a command is in neit
 |---|---|
 | Setting up a new telescope | `get_setup_progress`, `find_equipment`, `record_answers`, `change_setting` |
 | The evening's setup | `set_up_night`, or step by step: `check_focus`, `help_hand_focus`, `autofocus`, `measure_polar_alignment`, `find_true_home` |
+| A telescope N.I.N.A. runs | `get_nina`, `run_nina_sequence` (the person's own, as it is open there); `prepare_night`, `start_night`, `go_to`, `stop_mount` and `park_now` go through N.I.N.A. by themselves |
 | Moving it | `go_to`, `point_at`, `nudge_axis`, `go_home`; `stop_mount` always |
 | Imaging | `image_target`, `take_picture`, `change_filter`, `guide_here`, `take_calibration_frames`, `get_camera_cooling` |
 | The sky, and faults | `get_cloud_report`, `get_rain`, `find_fault`, `get_task` |
