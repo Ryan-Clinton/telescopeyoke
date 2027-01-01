@@ -1,5 +1,4 @@
 """upstream.py, and what guard.py refuses the agents that prepare a submission. Nothing here reaches any network."""
-import json
 import sys
 from pathlib import Path
 
