@@ -87,6 +87,14 @@ yet found anything new.
 - **Does not show:** a real mount, a real restart, or Windows. A mount that lost its power as well is not gone on with: the phone is told.
 - **Record:** [validation](validation.md#31-december-2026-a-pretend-night-killed-part-way).
 
+## Can somebody new install it on a clean Windows and give it their location? 1 January 2027
+
+- **Question:** does a Windows with no Python end up with the application open and the person's own location in it?
+- **Done with:** Windows 11 restored clean, `install.ps1 -Python -Stars`, and the application's own screens, clicked by an agent.
+- **Result:** yes, in 11 minutes and a few clicks, after mending the Settings form, which had been empty on every computer since the day before.
+- **Limits:** no person new to it has done this; no mount or camera was set up from the screen.
+- **Record:** [validation](validation.md#1-january-2027-the-applications-welcome-screen-and-settings-on-a-clean-windows).
+
 ## Can a night be run through N.I.N.A.? Simulated, 31 December 2026 and 1 January 2027
 
 - **Question:** can TelescopeYoke give N.I.N.A. a target in the person's own sequence, inside its own limits, and stop and park it?

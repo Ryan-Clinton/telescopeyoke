@@ -128,6 +128,7 @@ select { color: var(--text); background: var(--bg); }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; }
 .list { min-width: 0; }
 .chosen { position: sticky; top: 0; align-self: start; }
+.keepsave { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--rule); }      /* the form is long: Save stays in view */
 .framing svg { width: 100%; max-width: 280px; display: block; margin: 10px 0 4px; }
 .framing .field { fill: #000; stroke: var(--dim); stroke-width: 1; }
 .framing .object { fill: var(--act); fill-opacity: .35; stroke: var(--act-text); stroke-width: 1; }

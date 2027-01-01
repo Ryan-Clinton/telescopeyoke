@@ -408,7 +408,8 @@ On Windows 10 or 11: install 64-bit Python 3.11 or newer from python.org
 unpack it, and double-click **`try-demo.cmd`**. The code since that release
 fetches Python itself if you say yes. On a clean Windows 11 `install.ps1` has
 run to its end (31 December 2026) and the camera has taken frames indoors;
-`try-demo.cmd` and the application's window have not been tried there.
+the application's window, its Welcome screen and its Settings have been used there
+(1 January 2027); `try-demo.cmd` has not been tried.
 
 With PHD2 installed, a guided run
 goes through PHD2's own simulator, and faults can be made on purpose:
