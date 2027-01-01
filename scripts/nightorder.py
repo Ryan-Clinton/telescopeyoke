@@ -252,7 +252,7 @@ def prepare(want, now=None):
     plan = {"targets": good, "made": now}
     number = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:10]
     records.write(FOLDER / "plans" / f"{number}.json", plan)
-    return {"plan": number, "targets": good, "refused": refused, "warnings": in_the_way(good, now)}
+    return {"plan": number, "targets": good, "refused": refused, "warnings": in_the_way(good, now) + [w for w in [host.may_restart()] if w]}
 
 
 def watched_star(name):
@@ -1293,7 +1293,8 @@ def main(argv=None):
                 got = prepare(json.load(f))
         else:
             got = {"arm": lambda: arm(args.until, indoors=args.indoors, trial=args.trial, standing=args.standing), "disarm": disarm, "status": state, "start": lambda: start(args.what),
-                   "change": lambda: change(args.what), "pause": pause, "resume": resume, "stop": stop, "park": park, "hold": hold}[args.do]()
+                   "change": lambda: change(args.what), "pause": pause, "resume": resume, "stop": stop, "park": park,
+                   "hold": lambda: (host.stay_awake("a telescope is tracking"), hold())[1]}[args.do]()
         if not args.json:
             print(json.dumps(got, indent=1, ensure_ascii=False))
         return got

@@ -98,6 +98,12 @@ def check_network():
     return OK, "weather service reachable"
 
 
+def check_restarts():
+    """Windows alone: an update that may restart the computer in the night. None elsewhere."""
+    why = None if _demo() else host.may_restart()
+    return (WARN, why) if why else (OK, "updates paused: Windows will not restart by itself tonight") if host.WINDOWS and not _demo() else None
+
+
 def check_weather():
     """The rain watch's and cloud mask's own environment: without it no rain
     warning can be given (rain.py says unknown, never dry)."""
@@ -596,6 +602,8 @@ def run(offline=False, skip_handset=False, name_site=True):
         planner.append(check_network())
     if not config.DEMO:
         planner.append(check_weather())
+    if restarts := check_restarts():
+        planner.append(restarts)
     mount = [check_site_for_moves(), check_serial_access()]
     if skip_handset or mount_link() != "nina":          # through N.I.N.A. there is no lead of ours: its one line is check_handset's
         mount.append(check_serial_lead())

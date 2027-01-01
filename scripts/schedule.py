@@ -3318,6 +3318,8 @@ def main(argv=None):
         add(args.label, args.minutes, None, pid=args.pid)
     elif args.action == "run":
         stop_with_step()
+        if not host.stay_awake("a night's schedule is running"):
+            print("This computer could not be kept from going to sleep by itself: turn that off in its power settings for the night.")
         sys.exit(0 if run(reload=restart) else 1)
     elif args.action == "clear":
         with records.locked(FILE):          # as every change to the plan is (transaction)

@@ -649,6 +649,48 @@ class Speaker:
 _speaker = Speaker()
 
 
+_AWAKE = []
+
+
+def stay_awake(why):
+    """The computer kept from going to sleep by itself for as long as this process lives; its screen may still go dark. A laptop on its own
+    settings sleeps within minutes of the last key pressed, and a telescope goes on tracking. Called from the main thread, which Windows
+    asks to last. Whether it is being kept awake."""
+    try:
+        if WINDOWS:
+            import ctypes
+            return bool(ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001))        # until further notice | the system
+        # cat ends when this process does, as its pipe closes then, and the hold on sleep ends with cat
+        _AWAKE.append(subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=TelescopeYoke", f"--why={why}", "--mode=block", "cat"],
+                                       stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True))
+        return True
+    except (OSError, AttributeError):
+        return False
+
+
+def may_restart(now=None):
+    """Whether Windows may restart this computer by itself for an update, in words, or None: not while its person has updates paused."""
+    if not WINDOWS:
+        return None
+    import winreg
+    from datetime import datetime, timezone
+    what = r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"
+    try:
+        winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, what).Close()
+        return "Windows has an update waiting to restart this computer: restart it now, before the night"
+    except OSError:
+        pass
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings") as key:
+            until = datetime.fromisoformat(str(winreg.QueryValueEx(key, "PauseUpdatesExpiryTime")[0]).replace("Z", "+00:00"))
+        if until.timestamp() > (now or datetime.now(timezone.utc).timestamp()) + 86400:
+            return None
+    except (OSError, ValueError):
+        pass
+    return ("Windows may restart this computer by itself at night for an update, and the telescope would go on tracking: Settings > Windows Update > "
+            "Pause updates, before a night")
+
+
 def speak(words):
     """Say `words` through the computer's speaker without waiting for it."""
     _speaker.say(words)
