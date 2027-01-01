@@ -656,7 +656,7 @@ def words(results):
         lines.append("")
     verdict = ready(results)
     return "\n".join(lines + [f"Ready for {section + ':':9} {'YES' if verdict[section] else 'NO'}"
-                              + (" (connected; GoTo refused until the Dec direction is watched)"
+                              + (f" (connected, but a GoTo is refused until this is done: {goto_next(goto_blocked())})"
                                  if section == "mount" and verdict["mount"] and not verdict["goto"] else "")
                               for section in results])
 

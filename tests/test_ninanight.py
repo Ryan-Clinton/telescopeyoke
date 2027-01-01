@@ -188,6 +188,8 @@ def test_a_mount_set_to_another_place_starts_no_night_and_is_not_called_ready(ri
     blocked = doctor.goto_blocked()
     assert blocked == ("SITE_DIFFERS" if latitude else "SITE_UNKNOWN") and "Astrometry" in doctor.goto_next(blocked)
     assert doctor.check_handset()[0] == doctor.WARN
+    said = doctor.words({"planner": [], "mount": [doctor.check_handset()], "imaging": []})
+    assert "Dec direction" not in said and "refused until this is done: in N.I.N.A." in said
 
 
 def test_a_night_started_stopped_and_parked(rig):

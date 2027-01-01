@@ -300,7 +300,8 @@ no Python. Five turns. What Codex asked the person to press was pressed on that 
 | On Windows the Met Office's hour by hour chance of rain was always "unavailable": its file was deleted while still open (seen there; two cloud files read the same way, tried on Linux only) | `metoffice.py` |
 | With only a camera plugged in, `ty snap` refused and nothing said how to take a picture indoors. The camera's set-up says it (tested here, not yet seen there) | `09f5c96a` |
 | A frame lost for coming back too soon did not say what keeps them, and a camera adding 1.27 s for each second asked was told "as it should" (tested here, not yet seen there) | `altair.py`, `camera_test.py` |
-| A mount set to another place in N.I.N.A. was called ready, and a night would have been started on it; only a GoTo was refused, with a cure that cannot work there (tested here, not yet seen there) | `8e319b50` |
+| A mount set to another place in N.I.N.A. was called ready, and a night would have been started on it; only a GoTo was refused, with a cure that cannot work there. The check now says it (seen there); the night's own refusal not yet seen there | `8e319b50` |
+| The check's last line then gave the Dec motor's direction as the reason, whatever it was (tested here, not yet seen there) | `doctor.py` |
 | N.I.N.A. without its plugin was said, and not what to press (the steps are those of that screen; the message not yet seen there) | `9b3f213b` |
 | A night started half a minute after the guard went in on Windows was refused, as the guard's first run had not finished (tested here, not yet seen there) | `9cd6ab34` |
 
