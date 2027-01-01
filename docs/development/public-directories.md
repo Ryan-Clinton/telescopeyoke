@@ -135,7 +135,9 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   pretend telescope through the public door: setup's questions, moves, focus, a polar measurement, pictures, and a night started, paused, resumed and ended.
   On 31 December, on the live server through Cloudflare (registration closed), and before that on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope
   home. With `--rest`, the other 48: the setup's longer measurements, guiding, the science, the finished pictures.
-- **All 106 on one version, `1a66d992`, 1 January 2027: the version to submit unless it changes.** Asked through the MCP Inspector at the public address, 12:37 to 14:04, each task to
+- **The version to submit is now `1a66d992` with that evening's fixes on it** (the server's `VERSION-DEPLOYED` lists them), 1 January 2027. A whole evening asked for from outside on it, 23:26 to 23:32:
+  60 checks, none failed. The remaining tools are being asked again on it.
+- **All 106 on one version, `1a66d992`, 1 January 2027, before those fixes.** Asked through the MCP Inspector at the public address, 12:37 to 14:04, each task to
   its end: 105 did what they are for, and `run_nina_sequence` refused in words, as it should with no N.I.N.A. there: that a sequence runs has not been shown through this door. `watch_star` and `measure_transit` are among them. Nothing that should never
   be told was. `search_star_archive` passed at the second asking, its public archive being down at the first. One progress answer came back from the Inspector unreadable, which ended
   the check part way; the rest were asked for after it, and the check now asks again. A later change is tried by asking again for the tools it touches.
