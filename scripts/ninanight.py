@@ -58,7 +58,7 @@ TRACK, TRACK_OFF = 0, 4          # the plugin's own numbers for sidereal and sto
 KEPT = config.DATA / "cache" / "nina"
 LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
-LOOK_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 600, 240, 0.5, 8
+LOOK_S, LOST_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 45, 600, 240, 0.5, 8
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
 ASTRAY_DEG = 0.01
@@ -525,7 +525,10 @@ def watched_over():
 def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
     """Stay with the sequence that is running to its end, saying each step as it comes; then see the mount parked. A look that fails
     between two that do not is nothing; N.I.N.A. gone for UNSEEN_S is an error, as nothing more can be asked of it."""
-    last, over, seen = None, 0, time.monotonic()
+    last, over, seen, lost, home, ran = None, 0, time.monotonic(), False, False, time.time()
+
+    def stopped():
+        return (records.read(KEPT / "stopped.json") or {}).get("at", 0) >= ran
     while over < 2:                     # twice: between two sets it may say for a moment that nothing runs
         try:
             now = nina.report(port)
@@ -535,17 +538,36 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
             if time.monotonic() - seen > UNSEEN_S:
                 raise interface.Refusal("INVALID_REQUEST", f"N.I.N.A. has not answered for {UNSEEN_S // 60} minutes with its sequence running: look at it. "
                                                            "Switching the mount off stops it.")
+            if time.monotonic() - seen > LOST_S and not lost:
+                lost = True
+                say("N.I.N.A. does not answer: closed, or ended? Its mount goes on as it was, and nothing here can stop it until N.I.N.A. is open again with the mount connected.")
             sleep(every)
             continue
+        there = now["equipment"]["mount"]
+        if there.get("connected"):
+            home = bool(there.get("AtPark"))
+        elif not now["sequence"].get("running"):
+            if stopped():
+                return {"ended": True, "stopped": True, "parked": home}
+            if now["sequence"].get("finished"):         # its own last step let go of the equipment
+                if home:
+                    return {"ended": True, "parked": True, "failed": now["sequence"].get("failed") or []}
+                raise interface.Refusal("INVALID_REQUEST", "The sequence has ended and disconnected the mount, which was not seen parked before that: look at it, "
+                                                           "or connect it in N.I.N.A. and ./ty emergency-park.")
+            raise interface.Refusal("INVALID_REQUEST", "N.I.N.A. no longer runs the sequence and has no mount connected, as after it was closed and opened again. Connect "
+                                                       "the mount there, then ./ty emergency-park, or start the night again.")
         seen, sequence = time.monotonic(), now["sequence"]
         over = 0 if sequence.get("running") else over + 1
+        ran = ran if over else time.time()
         words = nina.lines(now)[-2 if now["last_picture"] else -1:]
         if words != last and not over:
             say("; ".join(w.strip() for w in words))
             last = words
         sleep(every)
     failed = sequence.get("failed") or []
-    parked = waited(lambda: (nina.ask("mount", port) or {}).get("AtPark"), PARKS_ITSELF_S, 3.0)
+    parked = waited(lambda: (nina.ask("mount", port) or {}).get("AtPark") or stopped(), PARKS_ITSELF_S, 3.0)
+    if stopped():           # somebody's stop leaves the mount where they stopped it, for them, and for the watch over its limits
+        return {"ended": True, "stopped": True, "parked": bool((nina.ask("mount", port) or {}).get("AtPark"))}
     if not parked:
         say("The sequence has ended and did not park the mount: parking it.")
         park(port)
@@ -601,6 +623,7 @@ def stop(port=nina.PORT):
     """Never refused. The sequence, a slew under way, then the guiding, which N.I.N.A. leaves going after a sequence is stopped and
     even once the mount is parked (seen 31 December 2026). Each is tried whatever the others did."""
     refuse_demo()
+    records.write(KEPT / "stopped.json", {"at": time.time()})       # so follow() knows this from an ending of its own
     wrong = []
     for what in ("stop", "stop slew", "stop guiding"):
         try:
@@ -637,6 +660,8 @@ def park(port=nina.PORT, seconds=240):
 
 
 def lines(done):
+    if done.get("stopped") and done.get("ended"):
+        return ["The sequence was stopped part way. The mount is " + ("parked." if done["parked"] else "where it was stopped: ./ty ninanight park sends it home.")]
     if done.get("ended"):
         return ["The sequence has ended and the mount is parked, as it says itself." +
                 (f" N.I.N.A. says these steps FAILED: {', '.join(done['failed'])}." if done["failed"] else "")]

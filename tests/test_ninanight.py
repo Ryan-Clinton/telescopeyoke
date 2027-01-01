@@ -417,3 +417,46 @@ def test_guiding_is_seen_in_the_plugins_listing_too():
     listing = [{"Name": "Targets_Container", "Items": [{"Name": "Start Guiding", "Status": "CREATED"}]}]
     assert ninanight.guides(listing) and "no guider" in ninanight.unready_to_guide(listing, {"connected": False}, 1888)
     assert ninanight.unready_to_guide([{"Name": "Take Exposure"}], {"connected": False}, 1888) is None
+
+
+def test_nina_closed_and_opened_again_is_said_and_not_called_an_ending(monkeypatch):
+    clock = [0.0]
+    looks = iter([{"answers": True, "last_picture": None, "sequence": {"running": True}, "equipment": {"mount": {"connected": True}}}] + [{"answers": False}] * 6 +
+                 [{"answers": True, "last_picture": None, "sequence": {"running": False}, "equipment": {"mount": {"connected": False}}}])
+    monkeypatch.setattr(ninanight.nina, "report", lambda port: next(looks))
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
+    monkeypatch.setattr(ninanight.time, "monotonic", lambda: clock[0])
+    said = []
+    with pytest.raises(ninanight.interface.Refusal, match="closed and opened again"):
+        ninanight.follow(say=said.append, sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+    assert sum("does not answer" in s for s in said) == 1
+
+
+@pytest.mark.parametrize("parked", [True, False])
+def test_a_sequence_that_disconnects_its_equipment_at_the_end(monkeypatch, parked):
+    looks = iter([{"answers": True, "last_picture": None, "sequence": {"running": True}, "equipment": {"mount": {"connected": True, "AtPark": parked}}},
+                  {"answers": True, "last_picture": None, "sequence": {"running": False, "finished": 9}, "equipment": {"mount": {"connected": False}}}])
+    monkeypatch.setattr(ninanight.nina, "report", lambda port: next(looks))
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
+    follow = lambda: ninanight.follow(say=lambda _: None, sleep=lambda s: None)
+    if parked:
+        assert follow()["parked"]
+    else:
+        with pytest.raises(ninanight.interface.Refusal, match="not seen parked"):
+            follow()
+
+
+@pytest.mark.parametrize("when, left_alone", [(5, True), (-5, False)])
+def test_following_ends_at_a_stop_and_does_not_park_unasked(monkeypatch, tmp_path, when, left_alone):
+    monkeypatch.setattr(ninanight, "KEPT", tmp_path)
+    looks = iter([True, False, False])
+    monkeypatch.setattr(ninanight.nina, "report", lambda port: {"answers": True, "last_picture": None, "sequence": {"running": next(looks)},
+                                                                "equipment": {"mount": {"connected": True, "AtPark": False}}})
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: {"AtPark": False})
+    monkeypatch.setattr(ninanight, "waited", lambda test, *_: test())
+    parked = []
+    monkeypatch.setattr(ninanight, "park", lambda port: parked.append(port))
+    ninanight.records.write(tmp_path / "stopped.json", {"at": ninanight.time.time() + when})
+    done = ninanight.follow(say=lambda _: None, sleep=lambda s: None)
+    assert done.get("stopped", False) == left_alone and bool(parked) != left_alone

@@ -37,7 +37,7 @@
     },
     "parked": {
       "type": "boolean",
-      "description": "Only ever true, and only once the mount itself said so."
+      "description": "True only once the mount itself said so; false only where the sequence was stopped part way and the mount left where it was."
     },
     "as_it_is": {
       "type": "boolean",
