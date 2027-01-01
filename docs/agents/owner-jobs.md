@@ -362,6 +362,9 @@ the commands are in that README.
 
 ### Faults in what is in use now
 
+- **Ekos is told everyone's telescope is a 150P** (1 January 2027): `ekosmount.py`'s `SCOPE` puts "Sky-Watcher 150P, 150 mm" in the Ekos profile whatever
+  `[scope] aperture_mm` says; only the focal length follows the settings. Needs a try against Ekos in `ekossim.py`, and the owner's own profile left as it is.
+
 - **Pictures after a swing past the meridian: one run on the sky, to confirm what now passes on a pretend mount** (1 January 2027, after
   [four tries](../nights/2026-12-31/ekos-imaging.md)). *The cause:* RA loses 0.3 to 0.4° in its gears at every reversal, and a swing to the west, or a centring correction back east, ends with RA
   turning back: the tube then stands still for one to two minutes while RA tracks through it. *The change:* EQMod takes the slack up itself (below), so a centred GoTo through it that ends
