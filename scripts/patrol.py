@@ -829,9 +829,13 @@ def second_look_frames(minutes, exposure):
     return max(vet.HALVES_FROM, round(60 * minutes / exposure))
 
 
-def field_minutes(minutes, budget):
-    """One field's minutes, shortened so its visit fits the step's budget."""
-    return min(minutes, max((budget - OVERHEAD) / (1 + STALL_SHARE), 1.0)) if budget else minutes
+STARTING = 0.5          # minutes of the budget gone in getting ready, before the first field is asked whether it fits
+
+
+def field_minutes(minutes, budget, costs=None):
+    """One field's minutes, shortened so its visit fits the step's budget, its cost counted as visit_minutes counts it: by the
+    fixed overhead here and the measured one there, every field shortened to its step was then not started (16 December 2026)."""
+    return min(minutes, max((budget - STARTING - overhead(costs)) / (1 + STALL_SHARE), 1.0)) if budget else minutes
 
 
 def room(deadline, now, minutes):
@@ -1182,7 +1186,7 @@ def run(args, say=print):
     # supernova after it lost an hour.
     budget = getattr(args, "budget", None)
     if len(names) == 1:
-        p["minutes"] = field_minutes(p["minutes"], budget)
+        p["minutes"] = field_minutes(p["minutes"], budget, measured_costs())
     order = None
     if len(names) > 1:
         import mount

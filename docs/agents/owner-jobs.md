@@ -404,8 +404,6 @@ the commands are in that README.
 
 - The 00:40 drift on 17 to 18 December: 2.9 px/s, the sidereal rate at Dec +24, with EQMod reporting TRACK_ON. Read the EQMod and PHD2 logs of that minute for why RA tracking was effectively absent; no new diagnostic.
 - Guiding performance from PHD2's own guide log and its tools (Guide Assistant, calibration review: Dec calibration varied 1.7 to 3.2 px/s), not our own measurements.
-- schedule.py add: a patrol step given fewer minutes than the patrol's own estimate (45 for 47, 85 for 87) is silently skipped at its start (16 December, twice): warn at add time with the minutes it needs.
-
 - Ekos's measured filter offsets have no way into our store: they stay in KStars' own database. Until
   they are read from there, a filter with no usable offset is focused in its own right. No measuring of our own.
 - `[focuser] travel` is read by nothing since Ekos focuses: take the setting out of the application.
