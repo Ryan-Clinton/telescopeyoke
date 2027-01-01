@@ -788,6 +788,9 @@ not a detection says so, and why.
   moves the azimuth by up to 5'. That such a shift explains the two tools' difference (about 6.5') fits the figures and is not proven.
 - **Record:** [the whole account](development/bolt-guide.md); the run logs, private, under 2026-12-26 with the night's logs; the KStars changes are in a private repository. The spoken numbers were offered to KStars on 28 December ([request 1935](https://invent.kde.org/education/kstars/-/merge_requests/1935)); the bolt guide and True home not yet.
 
+- **1 January 2027, with the camera held cold for a night's imaging:** True home ran while `indicam night` kept the sensor at -5 °C. Home was 1.45° out in RA and 3.69° in Dec
+  (set by eye after the motor lead came loose), and 0.00° and 0.01° after, by four places it measured again. Six minutes; the night's own KStars was closed for it and opened again. Limits: one run. Record: `cache/ekosmount/home-runs/20270101-040839.json`.
+
 ## "This is home" in EQMod, on the mount: 28 December 2026
 
 - **Evidence:** real mount, no stars needed.

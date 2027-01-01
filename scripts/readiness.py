@@ -224,6 +224,10 @@ def check_home(now, kit=None):
     the polar measurement, and either close or recorded (truehome)."""
     began, moved = since("home", now, kit)
     t, f = last_home_fit()
+    # True home in our own KStars sets home and then measures it again at places on both sides: that check is a measurement too.
+    ekos, done = _record("ekosmount/last-home.json", "ended")
+    if ekos and done.get("passed") and not done.get("measure_only") and ekos >= max(began, t or 0, _record("polar.json", "measured")[0] or 0):
+        return _ok("home", "ok", "set and checked by True home since the kit went out")
     if not (t and t >= began and f.get("fits")):
         return _ok("home", "NOT", f"not measured since {moved or 'the kit went out'}: ./ty mount findhome (after polar alignment)")
     polar, _ = _record("polar.json", "measured")

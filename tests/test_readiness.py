@@ -1,5 +1,7 @@
 """The readiness report reads what is true, never assumes a pass, and checks
 the streams only once frames come (17 December 2026)."""
+import pytest
+
 import readiness
 
 NOW = 1797480000.0
@@ -88,6 +90,7 @@ def _setup_files(tmp_path, monkeypatch, files):
         if name == "home_fit.json":      # each findhome keeps its fit in its own run folder
             (tmp_path / "cache" / "findhome" / "run").mkdir(parents=True)
             (tmp_path / "cache" / "findhome" / "run" / "fit.json").write_text(json.dumps(body))
+        (tmp_path / "cache" / name).parent.mkdir(exist_ok=True)
         (tmp_path / "cache" / name).write_text(json.dumps(body))
 
 
@@ -109,6 +112,16 @@ def test_polar_is_judged_on_each_axis(tmp_path, monkeypatch):
     assert readiness.check_polar(NOW, OUT)["state"] == "NOT"
     _setup_files(tmp_path / "b", monkeypatch, {"polar.json": {"azimuth_deg": 0.2, "altitude_deg": 0.1, "measured": NOW - 60}})
     assert readiness.check_polar(NOW, OUT)["state"] == "ok"
+
+
+@pytest.mark.parametrize("ended, more, state", [(NOW - 100, {}, "ok"), (NOW - 400, {}, "NOT"), (NOW - 100, {"passed": False}, "NOT"),
+                                                 (NOW - 100, {"measure_only": True}, "NOT")])
+def test_true_home_by_ekos_counts_once_it_has_checked_itself(tmp_path, monkeypatch, ended, more, state):
+    """1 January 2027: home was set and checked, and readiness still gave the figure measured before it."""
+    _setup_files(tmp_path, monkeypatch, {
+        "polar.json": {"measured": NOW - 600}, "home_fit.json": {"fits": True, "saved": NOW - 300, "ra_home_error_deg": 1.4, "dec_home_error_deg": 3.7},
+        "ekosmount/last-home.json": {"ended": ended, "passed": True, "measure_only": False, **more}})
+    assert readiness.check_home(NOW, OUT)["state"] == state
 
 
 def test_home_needs_findhome_after_polar_then_truehome_when_far(tmp_path, monkeypatch):
