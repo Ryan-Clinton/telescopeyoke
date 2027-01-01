@@ -350,10 +350,6 @@ Nothing to build: the Met Office composite, pySTEPS, IMPROVER and EUMETSAT's Clo
 
 ## Code, no hands needed
 
-- **`schedule.busy()` does not know `ekosmount.py`** (found 28 December 2026, while it held the mount): its list of programs
-  (`IMAGING`) lacks it, and the night's end, storage and backups ask it. Have it ask `mount.owner()` first, as
-  `bughunt.telescope()` does. Needs: no observing going on, as it changes when a night is ended.
-
 - **The ralphie-side sweep of 21 December has a bad join on the neighbour's house** (bearings about 225 to 283°; seen 27 December 2026):
   its lower window shows twice, about 8° apart in height and 6° in bearing, so the skyline in use may be out by that much there. Settle which
   side is right with a new sweep from that spot: the night frames since cannot, as no target went lower than 5° above the line there.
@@ -375,38 +371,24 @@ the commands are in that README.
   correction of 04:19 (15.2' then 13.9'; on the mount 15.0' then 13.3'). With it, east to west, west to east, from home and with home 2° out, all centre and follow at once
   (`tests/test_ra_slack.py`); the real EQMod, in its own simulation, makes the move in 5 s and ends 0.3' off (`./ty indimount sim`). One correction that does not show, smaller than 0.5°, is now
   tried once more before the mount is called stuck; a motor lead out is still caught. *For the sky:* S12's piece 6, pictures after a swing, guided and lined up with those before.
-  Not done by it: a plain GoTo (no centring), a swing Ekos's own Scheduler makes, and Dec's slack, which centring has got over each time.
-  EQMod has a backlash setting of its own (`USEBACKLASHRA`, off). Read in its source, not tried: it remembers a direction only when told to stop, so after a GoTo that ended by itself going
-  back it would not act as tracking starts, which is the case here.
+  *Ekos's own slews, and every other program's:* EQMod has a backlash setting, which forgot which way a goto that ended by itself had gone, so it did nothing as tracking went on.
+  Build `cd06d0c` remembers it (one line; `~/kstars-dev/eqmod/next/slack`), and `indimount serve` gives it `[mount] ra_slack` (0.35 on this rig): in its simulator it runs through the
+  slack twice with the change and once without (`./ty indimount sim --driver`). Not yet on the real mount: C10 and C11 are done on this build. Without it, PHD2 calibrating in the slack learned
+  RA the wrong way round on the pretend mount; the calibration in use here is of 18 December and sound. Left as it is: Dec's slack, which centring has got over each time.
 - **Left from the night worked by browser chats** ([1 January 2027](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)), code, by day:
-  1. `TY_BITS` is missing from the header of frames taken through Ekos: whether INDI hands this camera's 12 bits over as they are or shifted has to be read from its frames first.
+  1. Done 1 January: Ekos's frames hold this camera's 12 bits as they are (most 4094), and say so (`TY_BITS`).
   2. Under the stars, as mended by day on 1 January: a chat's pictures guided without being asked for; a move that waits for Ekos to open; the warm-up ending when the camera
      gets no warmer; a plan finished with the chat closed.
   3. ChatGPT calls itself read-only in a new chat: once the owner's plugin description no longer says "Cannot move or change anything", ask it on the pretend telescope for 10 degrees up,
      ten pictures and "Park it".
-- **From the night of 31 December 2026** ([the record](../nights/2026-12-31/ekos-imaging.md)), code, daylight: (1) `shoot.py` accepted four pictures far out of
-  focus (FWHM 17, usually 6.6): judge a run's first frames against the usual, and say so; (2) the focuser's INDI server kept a dead connection after the focuser
-  left USB for 6 s, still saying connected: notice it and connect again; (3) a frame marked not guided with full guide coverage and nothing lost (IC 405, 23:53,
-  frame 4): find out why.
-- **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo";
-  code, no kit at first). At 22:15 that night the power was knocked off with the tube on NGC 869: the board came back
-  reading "at home" and `./ty mount status` believed it, so the queued moves would have gone from the wrong place. It
-  was put right by hand-run commands: the last axes seen (RA 300.47° at 22:07:17, Dec 122.75°) carried on at the
-  tracking rate to 22:15:44 (302.6°), the way back (57.4° and 32.75°) sent as a GoTo from the false home
-  (`point 69.693 71.899`), then `./ty indimount serve --at-home`; the next GoTo to NGC 869 had stars in view. Wanted, as one command
-  run by itself: (1) the axes, the time and whether it tracks kept on disk every few seconds; (2) a restarted board
-  noticed (counts back at the switch-on figures when the last kept ones were not) and every move refused until it is
-  settled; (3) the last place given back; (4) that place proved by a plate solve before anything goes on, as someone
-  may have moved the tube while it was off, waiting under cloud; (5) the interrupted step or Ekos sequence taken up again;
-  (6) the phone told, and the owner asked, only when it cannot be settled. On the pretend mount first. Done when the
-  real mount's power is pulled away from home during imaging and it images again untouched, filmed (a video for the channel).
+- **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo"). Written and tried on a pretend board, 1 January: `indimount serve`
+  keeps the counts every 5 s, notices the board switched on again or the lead gone, waits, gives the place back (nothing turns) and starts EQMod again; the schedule asks the stars where it
+  stands before its next step, every 2 minutes under cloud. *Owed:* the real mount's power pulled away from home, indoors first (the counts come back, `./ty mount home` goes home), then
+  during imaging under the stars, filmed. An Ekos Scheduler night under way then is not taken up again by it.
 - **What runs before each message** (31 December 2026): log, news, running, rig and briefing were taken off, as two
   hooks ran to their 20 s limit on almost every message while the owner stood outside. Still to do: `jobs.report` reads
   every old job (about 4,500, 20 s), which the command guard and the Stop hook also wait on; old jobs put away or left unread, then
   timed; and the operator's question answered before the next command, as a test.
-- **The camera's USB power cycle drops the focuser** (31 December 2026, 21:50): `keeper start --after-fault` switched
-  hub ports 2-4 port 3 and 1-4 port 3, the focuser's CH340 went from ttyUSB1 to ttyUSB2, and Ekos's next focus run got
-  "Focuser error". Have the focuser's server reconnect after it.
 - **INDI 2.2.6 and EQMod 1.8 on the kit**: tried on the mount, the focuser and the guide camera on 27 December 2026 (C1 of [the test plan](../development/ekos-sky-test.md));
   the real session (S8) was closed on 28 December, all passed but the guiding figures. INDI is from its own apt repository `ppa:mutlaqja/ppa`, its packages held (`apt-mark unhold` to update). What was
   replaced is kept in `~/kstars-dev/indi-1.9.9`: its packages, and `old`, which runs a driver built for it. The guide camera's driver (the shim's) and the
