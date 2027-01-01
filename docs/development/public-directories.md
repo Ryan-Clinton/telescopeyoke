@@ -107,7 +107,12 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   - On "Allow low-risk tools" it asked before nothing, though every tool that moves is marked destructive. What stands between a chat and a real mount is the permit, the arming
     and the limits, never the app's question.
   - Where one account has several TelescopeYoke plugins, a prompt that acts names the one it means.
-  The tools that act, each in ChatGPT, are being done.
+  - Later the same evening, asked to *show* a picture, it put it in the answer itself (M81, finished with Siril). Whether it shows or attaches one is its own choice each time.
+- **Every tool that acts, in the same ChatGPT chat**, 1 January 2027, 22:16 to 23:24, in four groups: moving, focusing, guiding and imaging; a whole night set up, started, paused, resumed, changed,
+  stopped and parked; the measuring tools; the stacking and the science. Each did its job or refused for a right reason, but for these, mended and put on the server the same evening: a watch for stars
+  asked for after 22:00 gave up at once (asked again at 23:05, it worked); a step ended early shown as done at 100%; bolts to turn named for an axis already on the pole; frames left for the final
+  stack told as if rejected. `measure_transit` was not asked for in either company's chat, the sample having no transit: it passed from outside (`1a66d992`, below).
+  `measure_dec_slack` and `check_collimation` measured nothing there, asked for where they can't: they need a landmark, and a star well out of focus.
 - **The same prompts in a real Claude chat at `/telescope`**, 1 January 2027, from 19:25, signed in as `reviewer`. The plan, the nudge and home, a ten-minute night started, the Sun,
   the latitude and Paris each did what the package says; the picture was shown in the answer itself. Claude noticed that the sample's last run was at 09:44, in daylight:
   `sample_last_run.py` now moves the runs made by day five hours back, into the night. A connector switched off in one Claude chat stays off in the next ones until it is switched on.
