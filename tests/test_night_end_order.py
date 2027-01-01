@@ -258,7 +258,7 @@ def test_ready_to_bring_in_only_when_parked_and_the_camera_let_go():
     """GB-03: warming now starts before the park, so its end alone proves
     nothing about the mount."""
     warm = {"warmed": True}
-    assert schedule.come_in_words({"at_home": True}, False, warm).startswith("Parked and the camera")
+    assert schedule.come_in_words({"at_home": True}, False, warm).startswith("Parked, the camera's warm-up finished")
     assert "NOT parked" in schedule.come_in_words({"at_home": False, "state": "tracking"}, False)
     assert "not confirmed" in schedule.come_in_words(None, False)
     assert "NOT been let go" in schedule.come_in_words({"at_home": True}, True)
