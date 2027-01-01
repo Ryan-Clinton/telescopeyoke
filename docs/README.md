@@ -200,6 +200,7 @@ Work on other people's free software. Each page opens with its own status.
 | [Set-up on real kit: the plan](development/set-up-on-real-kit.md) | plan | A clean computer, the real telescope, indoors: who is played, what a run has to show, and what could spoil it. |
 | [Through N.I.N.A.: the plan](development/nina.md) | plan | How TelescopeYoke would work through N.I.N.A. on Windows by its Advanced API plugin, what the plugin does and does not guard, and the steps. |
 | [The eighteen audits](audits/telescopeyokeaudits.md) | record | November 2026's reviews, each point with its verdict. |
+| [KStars/Ekos migration audit](audits/kstars-ekos-migration-2027-01-01.md) | record | ChatGPT's review of 1 January 2027: how far the move is, and what could go to KStars and INDI. Saved as given, its points not judged. |
 | [Windows camera test results](records/WINDOWS-RESULTS.md) | record | 31 October 2026, with [Altair's diagnosis](records/altaircapture-diagnose-2026-10-31.txt). |
 | [Readability plan](development/readability-plan.md) | record | The tidy-up of December 2026, as agreed and done. |
 | [Three idle hours](records/incident-2026-11-24-idle-after-star-test.md) | record | Why a finished job was not noticed. |
