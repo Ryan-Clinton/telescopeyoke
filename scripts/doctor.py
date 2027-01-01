@@ -596,7 +596,9 @@ def run(offline=False, skip_handset=False, name_site=True):
         planner.append(check_network())
     if not config.DEMO:
         planner.append(check_weather())
-    mount = [check_site_for_moves(), check_serial_access(), check_serial_lead()]
+    mount = [check_site_for_moves(), check_serial_access()]
+    if skip_handset or mount_link() != "nina":          # through N.I.N.A. there is no lead of ours: its one line is check_handset's
+        mount.append(check_serial_lead())
     if not skip_handset:
         mount.append(check_handset())
     mount.append(check_webcam())

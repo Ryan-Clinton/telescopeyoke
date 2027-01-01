@@ -179,6 +179,7 @@ def test_a_mount_set_to_another_place_starts_no_night_and_is_not_called_ready(ri
     monkeypatch.setattr(doctor, "_demo", lambda: False)
     monkeypatch.setattr(doctor, "mount_link", lambda: "nina")
     assert doctor.goto_blocked() is None and doctor.check_handset()[0] == doctor.OK
+    assert sum("through N.I.N.A." in said for _, said in doctor.run(offline=True)["mount"]) == 1
     state["latitude"] = latitude
     for begin in (lambda: ninanight.start("M33", pattern, 1), ninanight.start_as_it_is):
         with pytest.raises(Refusal, match="From N.I.N.A. to Mount") as refused:
