@@ -263,6 +263,10 @@ telescope was NOT parked; the run said within a minute that nothing here could s
 is told to; once connected, the emergency park took it home.
 Left tracking by N.I.N.A. 5.9 h from the meridian with nothing of ours running but the watch, the mount was stopped about four minutes later and sent home: "it is about to be 6.0
 hours from the meridian".
+Cloud, by N.I.N.A.'s own means: a sequence made the usual way (wait until safe, 60 pictures on "loop while safe", park, round again) was started unchanged from a chat with
+ASCOM's pretend safety monitor. Made unsafe, it stopped after 5 s and was parked 9 s later; made safe 34 s after that, it unparked, slewed and imaged again, followed all
+the while. In an earlier try nothing stopped it: the test's file had been stripped of the "Parent" links that N.I.N.A. writes in every file it saves.
+Our own time limit, one minute over 200 pictures, ended them 63 s after the start.
 A loop's count changed in a sequence of ours made it the person's: a start would not replace it. Put back as it was, it was accepted.
 **Not shown:** real equipment, a chat in a browser with it, or a change the plugin's listing leaves out.
 
