@@ -50,11 +50,10 @@ calibration frames and a landmark, so that the tools that stack, measure, search
 and then; none has an answer written for it. Two things Ekos does on a real telescope are done by the demo's own code there, as its server has no
 KStars: the autofocus sweep and the numbers for the polar bolts. Each says so in its answer.
 
-**One telescope, however many reviewers.** Everyone with the login is at the same one, as two chats of one owner are: one may stop or park what the other started, and one's
-settings and pictures are the other's. Chats are kept apart between telescopes, not at one. So each company needs a telescope and login of its own. A second on the same server is written and waits for
-the owner's word, as it is a new login: `reviewer.service` says how it is made, and `reviewers.slice` keeps the two within the server's memory. Two pretend telescopes side by side were tried on
-the author's laptop on 1 January 2027: each guided at the same time through a PHD2 of its own (`TY_PHD2_INSTANCE`; both would have used one), and one went on tracking M31 while the
-other went to M27 and was stopped. Not yet run on the server.
+**One for each company**, since 1 January 2027, on the owner's yes. Everyone with one login is at the same telescope, as two chats of one owner are: one may stop or park what the other
+started. So Anthropic's reviewers have `reviewer` and OpenAI's `reviewer2`, each opening a telescope with its own records, key and PHD2 (`reviewer.service` says how the second is made;
+`reviewers.slice` keeps the two within 4.2 GB). Worked at the same moment from outside, an evening on each (`check.py --act` twice): every check passed on both, each stopped and parked
+its own, and the two together reached 3.3 GB. Two people of one company at once would still share theirs.
 
 It has no cooled camera and no N.I.N.A., and the tools for those say so when asked; the note to the reviewer names them. `run_nina_sequence` is
 there a refusal in words, not a run: N.I.N.A. is a Windows program, and the sequence is the one its owner has open. What has been shown of it is on

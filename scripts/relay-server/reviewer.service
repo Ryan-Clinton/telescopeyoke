@@ -6,7 +6,7 @@
 # It starts afresh every day, so one reviewer never finds what another left.
 # A second, for the other company's reviewers, is this same file with its own folder, key, login and PHD2 (the code is shared):
 #   sed 's#/var/lib/telescopeyoke-reviewer#&2#g; s#TY_PHD2_INSTANCE=2#TY_PHD2_INSTANCE=3#' reviewer.service > /etc/systemd/system/telescopeyoke-reviewer2.service
-#   cp -a the data.fresh to /var/lib/telescopeyoke-reviewer2, and the same sed over the .json, .jsonl, .csv and .txt in it, which name their folder
+#   cp -a data.fresh and .config/siril to /var/lib/telescopeyoke-reviewer2, and the same sed over the .json, .jsonl, .csv, .txt and .ini in them, which name their folder
 #   relay.py add "Demo telescope 2" --pretend, its key in with `chatlink.py on` (HOME as in the file), then relay.py reviewer RIG reviewer2
 # Both are in one slice (reviewers.slice here), so that together they can't take the memory the server's sites need.
 [Unit]

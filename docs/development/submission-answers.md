@@ -39,7 +39,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Proof of the address | `relay.py challenge TOKEN` on the server, then `/.well-known/openai-apps-challenge` answers it |
 | Why each hint | [Why each hint](directory-rules.md#why-each-hint) |
 | Five prompts that work, three that do not | `review.test_cases` |
-| Reviewer's login | Typed into Review details, never in the package |
+| Reviewer's login | `reviewer2`, a telescope apart from Anthropic's. Its password is typed into Review details, never in the package |
 | Walkthrough film | **Not made.** It has to show the test cases ([submission page](https://developers.openai.com/plugins/deploy/submission)). The two films on YouTube are edited demonstrations, drawn again, and show none of them |
 | Publisher | The owner's identity check, in the listing's own name |
 
