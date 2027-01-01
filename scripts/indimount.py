@@ -195,6 +195,10 @@ class IndiHandset:
             last = now, at
         return False
 
+    def takes_a_speed(self):
+        """Whether an axis can be turned at a speed of ours: EQMod's own setting, which INDI's other mounts do not have."""
+        return bool(self._get("SLEWSPEEDS"))
+
     def _rate(self, axis, speed):
         """A fixed-rate turn of one axis (degrees a second, on top of tracking) or its stop."""
         name, plus, minus = (("TELESCOPE_MOTION_WE", "MOTION_WEST", "MOTION_EAST") if axis == RA else
@@ -536,6 +540,18 @@ def sim(say=print, driver="indi_eqmod_telescope"):
         step("come at again from the east, RA's slack taken up", aimed[2] and hand.looking_west() and back > mount.RA_SLACK
              and ended > began - back + mount.RA_SLACK and abs(off) < 0.1,
              f"RA {back:.2f}° back and {ended - began + back:.2f}° on, {abs(off) * 60:.1f}' off, the same side, {time.monotonic() - t:.0f} s")
+        # The same by EQMod itself, which also serves Ekos's own slews: after a GoTo that ends going back, as tracking goes on.
+        if kept_slack(client, 0.35):
+            m.goto((mount.true_sidereal(site) - 30) % 360, 40.0)        # west, then back to the east on the same side
+            heard = len(client.messages)
+            ra = (mount.true_sidereal(site) - 15) % 360
+            m.goto(ra, 40.0)
+            client.pump(2)
+            said = [x for x in client.messages[heard:] if x and "Performing backlash" in x]
+            off = mount.wrap(hand.pointing()[0] - ra)
+            step("EQMod takes up RA's slack itself as tracking goes on after a GoTo back", len(said) >= 2 and abs(off) < 0.05 and
+                 hand._get("TELESCOPE_TRACK_STATE", "TRACK_ON") == "On", f"run through {len(said)} times, {abs(off) * 60:.1f}' off after")
+            kept_slack(client, 0)
         dec_before = hand.pointing()[1]
         hand.write(bytes([80, 2, 17, 36, 7, 0, 0, 0]))     # Dec, fixed rate 7 (1°/s), positive
         client.pump(2)
@@ -685,6 +701,21 @@ def kept_limits(client, hours, sun):
     return True
 
 
+def kept_slack(client, degrees):
+    """EQMod told RA's slack, to run through fast each time RA changes direction, whoever moves the mount, its count put back
+    after (its own backlash setting). Zero turns it off. EQMod before our slack-direction change forgets which way a GoTo
+    went, and does not do it as tracking goes on after one. False where the driver has no such setting."""
+    a_turn = client.get(DEVICE, "STEPPERS", "RASteps360")
+    if client.get(DEVICE, "BACKLASH") is None or not a_turn:
+        return False
+    steps = max(10, round(float(a_turn) * degrees / 360))
+    client.set(DEVICE, "BACKLASH", BACKLASHRA=steps, BACKLASHDE=client.get(DEVICE, "BACKLASH", "BACKLASHDE"))
+    client.set(DEVICE, "USEBACKLASH", USEBACKLASHRA="On" if degrees else "Off", USEBACKLASHDE="Off")
+    client.pump(0.5)
+    return float(client.get(DEVICE, "BACKLASH", "BACKLASHRA")) == steps and \
+        (client.get(DEVICE, "USEBACKLASH", "USEBACKLASHRA") == "On") == bool(degrees)
+
+
 def native_limits(client, hand, m, mount, site, step):
     """What EQMod's horizon limits do by themselves (docs/roadmap.md, "The
     mount's limits"): asked of the driver directly, past mount.py's checks,
@@ -780,16 +811,19 @@ def far_limits(client, hand, mount, site, step, to, settle, hours, nearest):
         kept_limits(client, ha - 0.01, 0)       # the limit brought to the tube, not hours waited for the sky
         client.pump(3)
         step("INDI itself stops tracking at the hour angle", was and not tracking(), f"tracking {was} -> {tracking()}")
-        ended = {}
+        ended, moved = {}, {}
         for rate in (1.0, -1.0):
             start = hand.pointing()[0]
             hand._rate(RA, rate)
             client.pump(3)
             turned = (hand.pointing()[0] - start + 180) % 360 - 180
-            ended["out" if turned < 0 else "back"] = not hand._slewing()
+            # By what was asked: one stopped at once has hardly moved, and the sky's own turning then decides its sign (1 January 2027).
+            ended["out" if rate > 0 else "back"] = not hand._slewing()
+            moved["out" if rate > 0 else "back"] = round(turned, 2)
             hand._rate(RA, 0)
             client.pump(1)
-        step("INDI itself stops a fixed-rate turn further out, and lets one back", ended == {"out": True, "back": False}, str(ended))
+        step("INDI itself stops a fixed-rate turn further out, and lets one back", ended == {"out": True, "back": False} and moved["back"] > 1,
+             f"stopped {ended}, RA turned {moved}")
         sun = get_sun(Time.now())
         ha = ((mount.true_sidereal(site) - sun.ra.deg) / 15 + 12) % 24 - 12
         kept_limits(client, 0, nearest)

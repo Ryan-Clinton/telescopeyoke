@@ -1883,6 +1883,8 @@ def guide_cards(went, settled, waited=None):
     # the frame ended, with guide frames during it.
     cards["GUIDED"] = (bool(went["guided"]), f"autoguided by {went.get('by', 'the guider')}"[:68]
                         if went["guided"] else f"not guided to its end: {went['why']}"[:68])
+    if not went["guided"]:
+        cards["GUIDEWHY"] = (str(went["why"])[:68], "why it is not called guided")
     if went.get("by"):
         cards["GUIDER"] = (str(went["by"])[:68], "what guided")
     if went.get("mode"):

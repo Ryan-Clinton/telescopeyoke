@@ -2051,6 +2051,9 @@ class Mount:
         from there, with nothing to track through. By a turn of the axis, not a GoTo short of it: near the meridian that would
         change sides. Left as it is where the place a little east is outside the limits."""
         lead = 2 * RA_SLACK
+        if not getattr(self.s, "takes_a_speed", lambda: True)():
+            self.say("  RA's slack is left: this mount's driver has no speed of ours to back off at")
+            return west, error, True
         try:
             check_target(dict(target, ra=(target["ra"] + 1.5 * lead) % 360), site, f"{target['id']}, {lead:g}° short of it")
         except Refusal:

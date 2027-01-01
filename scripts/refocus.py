@@ -42,11 +42,13 @@ import time
 
 import config
 import filepaths
+import records
 
 ROOT = config.ROOT
 
 WIDER = 1.20            # the stars this many times the width they began at
 BASE_FRAMES = 5         # frames after a focus that say what the width was
+SOFT = 1.5              # a run that begins this many times wider than runs usually do began out of focus
 RECENT_FRAMES = 4       # newest frames, whose median is compared with it
 STARS_KEPT = 0.6        # fewer stars than this share of the start is cloud, not focus
 ROUND_KEPT = 0.9        # rounder than this share of the start, or it is trailing, not focus
@@ -105,16 +107,17 @@ def start(args, say=print):
     (Tabby's light curve, 2 December 2026), and still tells the agent when
     focus is going: whether to stop for it is the agent's to judge."""
     why = blocked(args)
+    kind = {"band": getattr(args, "filter", None), "path": config.light_path()}
     if why:
         say(f"  focus during the run: off ({why})", flush=True)
         if config.DEMO:
             return None
         # A ladder's frames differ in length, so their widths say nothing.
         tell = None if getattr(args, "block_frames", None) else going
-        return Watch(read=temperature if can_read() else lambda: None, focusing=False, tell=tell)
+        return Watch(read=temperature if can_read() else lambda: None, focusing=False, tell=tell, **kind)
     say(f"  focus during the run: on (stars {WIDER:g} times wider, or the focuser {COOLER_C:g} °C from its last "
         f"focus; at most every {AT_MOST_S / 60:.0f} min)", flush=True)
-    return Watch()
+    return Watch(**kind)
 
 
 def going(words):
@@ -214,10 +217,33 @@ def widened(log, wider=WIDER):
     return f"the stars have widened from {began:.1f} to {now:.1f} px"
 
 
+def widths():
+    """How wide the stars were as each run began well: cache/start-widths.jsonl, by filter and light path."""
+    return config.DATA / "cache" / "start-widths.jsonl"
+
+
+def usual_width(band, path):
+    """The middle one of the last five such, or None with fewer than three."""
+    kept = [row["fwhm"] for row in records.lines(widths())
+            if row.get("filter") == band and row.get("light_path") == list(path) and row.get("fwhm")]
+    return statistics.median(kept[-5:]) if len(kept) >= 3 else None
+
+
+def soft_start(log, usual):
+    """Why a run's first frames say it began out of focus, or None: widened() only compares a run with its own beginning, and on
+    1 January 2027 one that began at 17 px, usually 6.6, was kept as good."""
+    wide = [e["fwhm"] for e in log if e.get("fwhm") and (e.get("stars") or 0) >= 20][:2]
+    if not usual or len(wide) < 2 or statistics.median(wide) < SOFT * usual:
+        return None
+    return f"the run began out of focus: stars {statistics.median(wide):.1f} px wide, usually {usual:.1f}"
+
+
 class Watch:
     """Whether this run should focus again, asked after each frame."""
 
-    def __init__(self, read=temperature, clock=time.time, focusing=True, tell=None):
+    def __init__(self, read=temperature, clock=time.time, focusing=True, tell=None, band=None, path=None):
+        self.band, self.path, self.began = band, path, False        # began: its first frames have been judged
+        self.usual = usual_width(band, path) if path else None
         self.read, self.clock, self.focusing, self.tell = read, clock, focusing, tell
         self.focused, self.focused_c = last_focus(clock())
         self.since = 0              # the log's length at the last focus
@@ -243,6 +269,18 @@ class Watch:
                 keep_reading(degrees, clock=self.clock)
                 if self.focused_c is None:
                     self.focused_c = degrees
+        if not self.began and (why := soft_start(log, self.usual)):
+            if self.focusing and self.clouded(why, now):
+                return False
+            self.began = True
+            if self.focusing:
+                self.why = why
+                return True
+            if self.tell:
+                self.tell(why)
+        elif not self.began and self.path and len(log) >= BASE_FRAMES:
+            self.began = True
+            self.keep_width(log[:BASE_FRAMES], now)
         if not (self.focusing or self.tell) or now - self.focused < AT_MOST_S:
             return False
         why = widened(log[self.since:])
@@ -259,6 +297,17 @@ class Watch:
             return False
         self.why = why
         return bool(why)
+
+    def keep_width(self, frames, now):
+        """This run's beginning, for the next to be judged by. Never stops a run."""
+        good = [e["fwhm"] for e in frames if e.get("fwhm") and (e.get("stars") or 0) >= 20 and (e.get("roundness") or 0) > 0.8]
+        if len(good) >= 3:
+            try:
+                with widths().open("a", encoding="utf-8") as out:
+                    out.write(json.dumps({"time": now, "filter": self.band, "light_path": self.path,
+                                          "fwhm": round(statistics.median(good), 2)}) + "\n")
+            except OSError:
+                pass
 
     def clouded(self, why, now):
         """Whether to wait: a focus into cloud fails, and one that fails stops the run. The focus is still owed: it

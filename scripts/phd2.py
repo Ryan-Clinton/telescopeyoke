@@ -25,6 +25,7 @@ docs/validation.md, "Guiding by PHD2".
 import config
 import argparse
 import collections
+import contextlib
 import itertools
 import json
 import math
@@ -33,6 +34,7 @@ import socket
 import sys
 import threading
 import time
+from pathlib import Path
 
 from interface import Refusal
 
@@ -594,10 +596,11 @@ class Supervisor:
         lost = unguided([t for t, _ in steps], start, end, cycle)
         covered = max(0.0, (end - start) - lost)
         state = self.link.call("get_app_state")
+        # LostLock now is a star lost since the frame ended (31 December 2026, 2 s after it) or during it: the steps and losses below say which.
         ok, why = True, ""
         if self.locked:
             ok, why = False, "motion locked during it: PHD2 stopped"
-        elif state != "Guiding":
+        elif state not in ("Guiding", "LostLock"):
             ok, why = False, f"PHD2 was {state} at the frame's end"
         elif not moved:
             ok, why = False, "no guide step during it"
@@ -1022,11 +1025,25 @@ def _hidden_phd2(instance, settings, home_name):
     config = home / (".PHDGuidingV2" + (f"-instance{instance}" if instance > 1 else ""))
     if config.exists():
         config.write_text(true_dec_rate(many_stars(reuse_calibration(config.read_text()))))
+    forget_dead(home / f"phd2.{instance}")
     log = open(home / "phd2.log", "w")
     app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,
                            stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     app.xvfb = xvfb
     return app, port
+
+
+def forget_dead(lock):
+    """The lock a killed PHD2 left, taken away unless a PHD2 has that process number: once another program has it, PHD2 takes itself for
+    already running and ends without a word (1 January 2027; a power cut or a kill leaves one)."""
+    with contextlib.suppress(OSError, ValueError):
+        number = int(lock.read_text().strip("\0 \n"))
+        try:
+            name = Path(f"/proc/{number}/comm").read_text().strip()
+        except OSError:
+            name = ""
+        if not name.startswith("phd2"):
+            lock.unlink()
 
 
 def _end(app):

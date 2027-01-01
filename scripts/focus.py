@@ -171,7 +171,8 @@ def usual_best():
         except (ValueError, KeyError, TypeError):
             pass
     reached = after or by_hand
-    return float(np.median(reached[-5:])) if reached else USUAL_BEST
+    # Coarse pixels: no star reads under about one of them, however sharp (the pretend camera's 7" ones, 1 January 2027).
+    return float(np.median(reached[-5:])) if reached else max(USUAL_BEST, 1.2 * arcsec_per_pixel())
 
 
 def measure(lum):

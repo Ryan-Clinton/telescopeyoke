@@ -750,7 +750,7 @@ def prepare(mosaic, calibration, mono=False, defects=None):
 KEPT = ("EXPTIME", "GAIN", "DATE-OBS", "BAYERPAT", "TY_MONO", "TY_BITS", "INSTRUME", "TELESCOP", "FOCALLEN", "TY_MODEL",
         "FILTER", "FILTPOS", "CCD-TEMP", "SET-TEMP", "TY_ONTGT", "TY_TECV", "TY_TECP", "READSPD", "OFFSET",
         "XBINNING", "TY_FOCPRV", "TY_FOCFIX", "GUIDED", "GUIDESET", "GUIDWAIT", "GUIDERMS", "GUIDEMAX",
-        "GUIDELST",
+        "GUIDELST", "GUIDEWHY",
         "GUIDEREJ", "GUIDECOV", "GUIDER", "GUIDEMOD", "FOCTEMP",
         # Standard cards Siril and NINA use (docs/fits-headers.md, 12 December 2026), from run_cards
         "IMAGETYP", "OBJECT", "XPIXSZ", "YPIXSZ", "YBINNING", "SITELAT", "SITELONG", "SITEELEV", "APERTURE",
