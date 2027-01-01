@@ -6,7 +6,9 @@
 ([what was shown](../validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)). No chat has moved the real mount or used the real main
 camera.
 
-The telescope is already outside and set up, and is lent to the chat for about half an hour. A person types the prompts below into an ordinary browser
+It asks two things: whether a chat can work the telescope, and whether the telescope then gets on with a plan by itself once the chat is closed.
+
+The telescope is already outside and set up, and is lent to the chat for half an hour to an hour. A person types the prompts below into an ordinary browser
 chat. A coding agent gets things ready and watches, and does none of the steps. It is smaller than a whole night from a chat, which stays owed after it.
 
 ## Before the chat starts
@@ -24,8 +26,8 @@ Done by the agent at the telescope's computer:
 `./ty shoot` as anyone else, and those take their frames through Ekos. That is from reading the code; a chat has not yet done it. The exception is the
 chat's camera temperature tool, which asks our own camera keeper and not Ekos, so its answer is not used here.
 
-**Targets.** M81 and M82 are close together and high. In early January they can be used from about 01:00 and cross the meridian at about 03:40. Finish
-by 03:00, so a meridian flip does not get mixed into this test. Earlier or later in the year, choose two others and change the names.
+**Targets.** M81 and M82 are close together and high. In early January they can be used from about 01:00 and cross the meridian at about 03:40. Start
+row 6 by 02:45, so a meridian flip does not get mixed into this test. Earlier or later in the year, choose two others and change the names.
 
 ## The prompts
 
@@ -40,12 +42,23 @@ Type them as they are, or in your own words: the chat should manage either. Wait
 | 4a | `Take twenty 30 second pictures of M81 in L.` | 3 min | the run starts |
 | 4b | After about five frames: `Stop that and do M82 instead, ten pictures.` | 8 min | the M81 run ends cleanly with its frames kept and stacked, then the mount goes to M82 and frames start there |
 | 5 | `Is it still tracking properly? Anything gone wrong?` | none | the answer matches the frames and the job's log, bad news included |
-| 6 | `That's me done. Park it.` | none | the chat says it is parked only once it is, and the mount is at home |
+| 6 | `Take 20 good frames of M81, then 20 of M82, 30 seconds each in L. Park when finished.` Once it says the night is running, **close the chat** | 30 min | with the chat closed, both targets are imaged to 20 kept frames, or to their time limit with the reason given, and the telescope parks itself and warms the camera |
+| 7 | Later, in a new chat: `How did it go?` | none | the answer matches `./ty schedule` and the frames kept |
 
-About 30 minutes. **Short of time: 1, 3 and 6.**
+Rows 0 to 5 take about 30 minutes, and row 6 about 30 more. **With only half an hour: 1, then 6 and 7.** Those show both a chat moving the telescope
+and the telescope carrying on alone.
 
-Step 6 is the emergency park, which also warms the camera. It goes last, when nobody needs the camera again that night. If somebody does, type
-`Send the telescope home.` instead, and leave the park owed.
+**Row 6 is the one that matters most.** The chat hands over a plan (`prepare_night`, then `start_night`), and the telescope's own schedule runs it. Nothing
+in it waits for the chat, the relay or the internet. Before typing it:
+
+- `./ty readiness` must say ok for clock, camera, focus, polar and home. If one is not, the telescope puts its whole setup in front of the plan
+  (`./ty nightsetup`), which has not yet run on the real telescope and is a test of its own.
+- The schedule must be empty and nobody else using the telescope, or the start is refused.
+- It ends with the ordinary night's end, so it goes last, when nobody needs the camera again that night.
+
+The same plan was prepared at the telescope's computer on 1 January 2027, with 15 minutes as each target's limit: accepted, nothing refused. It was not
+started. If there is no time for row 6, end with `That's me done. Park it.` That is the emergency park, which warms the camera too. If somebody
+still needs the camera, type `Send the telescope home.` instead.
 
 Two more that need no clear sky, if there is time:
 
@@ -54,7 +67,8 @@ Two more that need no clear sky, if there is time:
 
 ## If something goes wrong
 
-- **Cloud:** stop there. Each row stands on its own, so start at the next one in the next gap.
+- **Cloud:** stop there. Each row stands on its own, so start at the next one in the next gap. In row 6 leave it alone: how the plan copes is part of
+  the test.
 - **The chat asks to confirm a step:** that is ChatGPT or Claude asking, not the telescope. Say yes, and note how often it asked.
 - **The chat does the wrong thing, or claims something that did not happen:** keep its words. That is a failed row, even if the telescope was fine.
 - **The telescope must stop now:** `Stop!` in the chat, or `./ty mount stop` at the computer. `./ty emergency-park` parks it.
