@@ -445,7 +445,7 @@ def unstackable(r):
 
 def words(r):
     """One line for a person, then what limited it and what it leaves owed."""
-    nums = (f"{r['requested'] or '?'} asked, {r['captured'] or 0} taken, "
+    nums = ((f"{r['requested']} asked, " if r["requested"] else "") + f"{r['captured'] or 0} taken, "
             f"{r['accepted'] if r['accepted'] is not None else '?'} accepted, " +
             ("none can be stacked (the sensor was not at its target temperature, so no dark fits)" if unstackable(r)
                else f"{r['stacked'] if r['stacked'] is not None else 'pending'} stacked"))

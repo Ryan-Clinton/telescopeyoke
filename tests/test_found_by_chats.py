@@ -55,3 +55,14 @@ def test_a_candidates_report_names_the_telescope_it_was_found_with(monkeypatch):
     said = report.text(packet)
     assert "80 mm telescope, 480 mm focal length (f/6.0), camera asi533" in said
     assert "None" not in said and "150P" not in said
+
+
+def test_a_step_ended_early_is_not_all_done(monkeypatch):
+    now = time.time()
+    steps = [{"label": "M45", "status": "done", "start": now - 60, "end": now, "progress": 1.0, "stop_asked": now, "accepted": 5},
+             {"label": "M81", "status": "done", "start": now - 60, "end": now, "progress": 1.0, "stop_asked": None, "accepted": 9}]
+    monkeypatch.setattr(schedule, "view", lambda: {"steps": steps, "shown": [0, 1], "left_out": []})
+    said = []
+    schedule.show(said.append)
+    assert "stopped" in said[0] and "100%" not in said[0] and "5 frames kept" in said[0]
+    assert "done" in said[1] and "100%" in said[1]

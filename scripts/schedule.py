@@ -3184,7 +3184,10 @@ def show(say=print, check=None):
         when = lambda t: datetime.fromtimestamp(t).strftime("%H:%M") if t else "--:--"
         done = "" if s["progress"] is None else f" {round(100 * s['progress'])}%"
         # The number is its place in the plan, which skip, move and --at take.
-        say(f"{i + 1:3}  {when(s['start'])}-{when(s['end'])}  {s['status']:8}{done:>5}  {s['label']}")
+        status, label = s["status"], s["label"]
+        if status == "done" and (s.get("stop_asked") or str(s.get("why") or "").startswith("stopped")):     # ended early, its frames kept: not all of it
+            status, done, label = "stopped", "", f"{label} ({s['accepted']} frames kept)" if s.get("accepted") else label
+        say(f"{i + 1:3}  {when(s['start'])}-{when(s['end'])}  {status:8}{done:>5}  {label}")
         if s.get("status") in ("queued", "running") and s.get("command"):
             try:
                 if check is None:
