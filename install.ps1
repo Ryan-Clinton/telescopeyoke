@@ -59,6 +59,7 @@ if (-not $found -and $Python) {
 if (-not $found) {
     Write-Host "Python was not found. Install 64-bit Python 3.11 or newer from python.org,"
     Write-Host "ticking 'Add python.exe to PATH', then open a new window and run this again."
+    Write-Host "Or run  .\install.ps1 -Python  which fetches and installs it for you."
     exit 1
 }
 $version, $bits, $newEnough = $found -split " "
