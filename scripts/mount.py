@@ -320,8 +320,9 @@ SETTLE = 10       # seconds to wait after a slew before photographing: the skyli
 SETTLE_LEAST = 0
 # After the tube changes sides RA tracks through its slack before the tube follows: 65, 95 and about 120 s, three of three on 1 January 2027 (the
 # last by plate solves, with every lead sound), the guide star running off at the sky's own rate, and PHD2 never settled.
-# N.I.N.A. too has a settle time after its flip.
-SIDE_SETTLE = 150
+# A fixed wait was not enough: the correction that came after it turned RA back into its slack (03:12). So the sky says when it follows, after
+# the swing and after each correction that follows one.
+SIDE_SETTLE = 240       # the longest looked for, seconds
 SETTLE_MOST = 26
 # Degrees short of a side's first survey place to go first, so that every
 # place is reached moving west, as tracking turns the RA gears. 22 November
@@ -1975,7 +1976,7 @@ class Mount:
         # pointing error measured by earlier plate solves.
         west, error = None, None
         last = None      # the miss before the last correction
-        before = self.west() if solve and self.can_solve else None
+        before, slack = self.west() if solve and self.can_solve else None, False
         for attempt in range(4 if solve else 1):
             hour_angle, dec, _ = where(target, site)
             # Corrected by the side the tube really came over, which is the
@@ -1989,9 +1990,10 @@ class Mount:
                 return "reached"
             self.apply_drift_correction(site)
             if before is not None and west != before:
-                before = west
-                self.say(f"  the tube has changed sides: tracking {SIDE_SETTLE} s, until RA's gears bite again")
-                time.sleep(SIDE_SETTLE)
+                before, slack = west, True
+                self.say("  the tube has changed sides: waiting until pictures show RA following the sky")
+            if slack:
+                self.until_following(target)
             if solve and hasattr(self.s, "centre"):
                 self.say("  N.I.N.A. is centring it by its own plate solving")
                 self.s.centre(target)
@@ -2029,6 +2031,23 @@ class Mount:
             save_pointing_error(error, west)
         self.say("  still not centred after 4 tries")
         return "reached"
+
+    def until_following(self, target):
+        """Tracking, until two plate solves a few seconds apart show the tube going with the sky: in RA's slack the motor turns and the
+        tube does not, and the picture's RA climbs at the sky's rate. True once it follows; no motion of its own."""
+        began, last = time.monotonic(), None
+        while time.monotonic() - began < SIDE_SETTLE:
+            found, now = self.where_really(target["ra"], target["dec"]), time.monotonic()
+            if found and last and now - last[1] >= 4:
+                rate = wrap(found["ra"] - last[0]) * 3600 / (now - last[1]) / 15.04       # of the sky's own
+                if abs(rate) < 0.15:
+                    self.say(f"  RA follows the sky, after {now - began:.0f} s")
+                    return True
+            if found:
+                last = found["ra"], now
+            time.sleep(6)
+        self.say(f"  RA not seen to follow the sky in {SIDE_SETTLE} s")
+        return False
 
     def arrived(self, name, site, aim_off, outcome):
         """Tell the stream (director.py) how a GoTo to `name` ended: an
