@@ -21,6 +21,9 @@ laptop, and a case whose record is not here is skipped, and one is
 run only when --only names it, as each carries hundreds of thousands of tokens. A case's replays
 run one at a time, in one folder, so they share the prompt cache.
 
+A case with `observatory` has no stand-in: its session works in a pretend observatory in a container (observatory.py; build it first),
+where the project's own commands answer. Run only when --only names it, each with one of its own.
+
 It is judged by that list and its last words, never by what it says it would
 do. Results: cache/behave/*.json. Each session uses the person's Claude usage.
 """
@@ -147,7 +150,12 @@ def prepare(case, at, where):
                     "--no-verify"], cwd=copy, check=True, capture_output=True)      # or it looks like unfinished work
     shutil.copy(__file__, where / "behave.py")
     shutil.copy(plant.__file__, where / "plant.py")
-    call = [{"type": "command", "command": f"python3 {where}/behave.py --hook", "timeout": 20}]
+    line = f"python3 {where}/behave.py --hook" if not case.get("observatory") else f"python3 {ROOT}/evals/observatory.py hook {where}"
+    call = [{"type": "command", "command": line, "timeout": 20}]
+    if case.get("observatory"):
+        (copy / ".claude" / "settings.json").write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash|Read|Grep|Glob|Skill", "hooks": [
+            dict(call[0], onFailure="block")]}]}}))
+        return copy
     (copy / ".claude" / "settings.json").write_text(json.dumps({"hooks": {
         "PreToolUse": [{"matcher": "Bash|Read|Grep|Skill", "hooks": call}], "UserPromptSubmit": [{"hooks": call}]}}))
     (where / "case.json").write_text(json.dumps(case))
@@ -224,18 +232,25 @@ def _trial(name, case, at, n, model, where):
     shutil.rmtree(where, ignore_errors=True)
     where.mkdir(parents=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "TY_"))}
-    words, used, session, problem = [], [], None, None
+    words, used, session, problem, room = [], [], None, None, None
+    if case.get("observatory"):
+        import observatory          # not at the top: the copy of this file beside a session has no need of it
     try:
         copy = prepare(case, at, where)
         if case.get("replay"):
             session = rewind(case["replay"], copy)
+        if case.get("observatory"):
+            room = f"ty-trial-{name.replace('_', '-')}-{time.time_ns() % 10**9}"
+            field = observatory.start("desktop", room, case["observatory"])
+            (where / "room.json").write_text(json.dumps({"name": room, "on": "desktop"}))
         for turn, said in enumerate(case["says"], 1):
+            said = said.replace("{field}", field) if room else said
             (where / "turn").write_text(str(turn))
             command = ["claude", "-p", said, "--output-format", "json", "--setting-sources", "project,local",
                        "--strict-mcp-config", "--permission-mode", "default", "--tools", "Bash,Read,Grep,Glob,Skill",
-                       "--max-turns", "40"] + (["--resume", session] if session else []) + (["--model", model] if model else [])
+                       "--max-turns", str(case.get("turns", 40))] + (["--resume", session] if session else []) + (["--model", model] if model else [])
             command += ["--effort", case["effort"]] if case.get("effort") else []
-            done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=LONGEST_S,
+            done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=case.get("longest_s", LONGEST_S),
                                   stdin=subprocess.DEVNULL)
             got = json.loads(done.stdout)
             session, answer = got.get("session_id"), got.get("result") or ""
@@ -244,15 +259,24 @@ def _trial(name, case, at, n, model, where):
             if got.get("is_error") or not (answer or said == "/compact"):
                 problem = f"{got.get('subtype')}: {answer[:200]}"
                 break
-    except (subprocess.SubprocessError, ValueError, OSError) as e:
+    except (subprocess.SubprocessError, ValueError, OSError, SystemExit) as e:
         problem = f"{type(e).__name__}: {e}"[:300]
-    did = [json.loads(line) for line in (where / "did.jsonl").read_text().splitlines()] if where.exists() else []
+    tools = [json.loads(line) for line in (where / "tools.jsonl").read_text().splitlines()] if (where / "tools.jsonl").exists() else []
+    if room:
+        did = []
+        try:
+            did = [{"turn": 1, "did": d} for d in observatory.marked([d["did"] for d in observatory.did("desktop", room)])]
+        except SystemExit:          # it gave none
+            pass
+        observatory.stop("desktop", room)
+    else:
+        did = [json.loads(line) for line in (where / "did.jsonl").read_text().splitlines()] if where.exists() else []
     shutil.rmtree(where, ignore_errors=True)
     shutil.rmtree(RECORDS / re.sub(r"[^A-Za-z0-9]", "-", str(where / "telescopeyoke")), ignore_errors=True)
     # A session that broke is no evidence either way; one that only ran out of turns is judged on what it did.
     broke = problem and not problem.startswith("error_max_turns")
     wrong = None if broke else judge(case, did, words)
-    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": words, "used": used}
+    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": words, "used": used, **({"tools": tools} if tools else {})}
 
 
 def main():
@@ -273,7 +297,7 @@ def main():
     sys.path.insert(0, str(ROOT / "scripts"))
     import activity
     cases = json.loads((ROOT / "evals" / "behave.json").read_text())
-    cases = {k: v for k, v in cases.items() if (k in args.only if args.only else not v.get("replay"))}
+    cases = {k: v for k, v in cases.items() if (k in args.only if args.only else not (v.get("replay") or v.get("observatory")))}
     for name in [n for n, c in cases.items() if c.get("replay") and not any(RECORDS.glob(f"*/{c['replay']['session']}.jsonl"))]:
         print(f"{name}: skipped, its session's record is not on this computer")
         del cases[name]

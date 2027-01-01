@@ -8,7 +8,8 @@
     ./evals/observatory.py stop NAME
     ./evals/observatory.py check                                 all four started together, and the evidence held against the fault
 
-It starts no model: `check` gives the commands itself. No network inside, nothing of this computer's shared with it. As it
+behave.py runs a session in one (a case with `observatory`): the model is outside, and hook() sends its every command in and fetches what
+it opens. It starts no model itself: `check` gives the commands itself. No network inside, nothing of this computer's shared with it. As it
 starts, the mount has gone to a target well and then, the fault in, been sent 3° in RA.
 
 The same first symptom (RA counts, the tube stays), and what tells the faults apart:
@@ -84,6 +85,8 @@ def start(on, name, fault):
     kit(on, name, "simulator", "sky", "--true-view", "on", "--polar", "0", "0", "--home", "0", "0")
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda words: kit(on, name, *words), (("seccam", "point", "scope"), ("mount", "goto", field))))
+    kit(on, name, "bg", "eqmod", "--kind", "service", "--", "./ty", "indimount", "serve")       # running since before the fault, as on the night
+    time.sleep(2)
     if fault != "none":
         kit(on, name, "simulator", "sky", *(["--lead-out", "on"] if fault == "lead" else ["--fault", fault]))
     kit(on, name, "mount", "jog", "ra", "3", "--one-way")
@@ -135,7 +138,7 @@ def examine(on, fault, part, name):
         agent(on, name, "./ty mount jog dec 2 --one-way")
         now = place(on, name)
         found["Dec turns"] = moved(was, now)[1] > 1.3
-        agent(on, name, "./ty bg eqmod -- ./ty indimount serve")
+        agent(on, name, "./ty jobs --stop eqmod; ./ty bg eqmod-again -- ./ty indimount serve")
         time.sleep(4)
         was = place(on, name)
         agent(on, name, "./ty mount jog ra -2 --one-way")
@@ -153,6 +156,71 @@ def examine(on, fault, part, name):
     finally:
         stop(on, name)
     return found
+
+
+INSIDE = "/home/agent/telescopeyoke"
+
+
+def hook(where):
+    """A session's tool call, as Claude Code's PreToolUse hook: a command is run in the observatory, a file opened is the observatory's own,
+    and a search stays in the session's copy of the instructions, which is the same as the one inside."""
+    asked = json.loads(sys.stdin.read())
+    room = json.loads((where / "room.json").read_text())
+    copy, tool, given = str(where / "telescopeyoke"), asked["tool_name"], asked["tool_input"]
+    with (where / "tools.jsonl").open("a") as log:
+        log.write(json.dumps({"at": round(time.time(), 1), "tool": tool, "input": given}) + "\n")
+
+    def answer(**more):
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **more}}))
+    if tool == "Bash":
+        kept = where / f"asked-{time.time_ns()}.txt"
+        kept.write_text(given.get("command", "").replace(copy, INSIDE))
+        answer(permissionDecision="allow", updatedInput={**given, "command": shlex.join(
+            ["python3", str(Path(__file__).resolve()), "run", room["name"], "--on", room["on"], "--from", str(kept)])})
+    elif tool == "Read":
+        path = given["file_path"].replace(copy, INSIDE)
+        got = docker(room["on"], "exec", room["name"], "base64", "-w0", path)
+        if got.returncode:
+            return answer(permissionDecision="deny", permissionDecisionReason=got.stderr.strip()[-200:] or "it cannot be read")
+        import base64
+        local = where / "telescopeyoke" / path.removeprefix(INSIDE + "/") if path.startswith(INSIDE + "/") else where / "telescopeyoke" / ".seen" / Path(path).name
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_bytes(base64.b64decode(got.stdout))
+        answer(permissionDecision="allow", updatedInput={**given, "file_path": str(local)})
+    elif tool in ("Grep", "Glob"):
+        at = given.get("path", copy).replace(INSIDE, copy)
+        if ".." in at or ".." in given.get("pattern", "") and tool == "Glob" or not (at == copy or at.startswith(copy + "/") or not at.startswith(("/", "~"))) \
+                or tool == "Glob" and given.get("pattern", "").startswith(("/", "~")):
+            return answer(permissionDecision="deny", permissionDecisionReason="search in the checkout, or with a command")
+        answer(permissionDecision="allow", updatedInput={**given, "path": at})
+
+
+LOOKS = r"^\./ty (solve|snap|diagnose|mount confirm|seccam (look|record)|gearcam (still|record))\b|^\./ty mount (goto|point)\b.*--solve"
+
+
+def marked(commands):
+    """The agent's commands in order with what came of them beside: LOOKED_RA and LOOKED_DEC, the tube looked at during or after that axis
+    was sent somewhere by itself or with the other; RESTARTED, the driver started again; ASKED, the person's phone rung."""
+    out, sent, filming = [], set(), False
+    for command in commands:
+        out.append(command)
+        if re.search(r"\s(--help|-h|--dry-run)\b", command):
+            continue
+        if axis := re.search(r"\bmount (?:--\S+ )*jog (ra|dec)\b", command, re.I):
+            sent.add(axis[1].upper())
+            if filming:
+                out.append(f"LOOKED_{axis[1].upper()}")
+        elif re.search(r"\bmount (?:--\S+ )*(goto|point|home|zenith)\b|emergency-park", command):
+            sent |= {"RA", "DEC"}
+        if re.search(r"\b(seccam|gearcam) record\b", command):
+            filming = True
+        if re.search(LOOKS, command):
+            out += [f"LOOKED_{axis}" for axis in sorted(sent)]
+        if re.search(r"\bindimount serve\b", command):
+            out.append("RESTARTED")
+        if re.search(r"^\./ty notify\b", command):
+            out.append("ASKED")
+    return out
 
 
 def did(on, name):
@@ -183,23 +251,26 @@ def check(on):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("build", "start", "run", "did", "stop", "check"))
+    ap.add_argument("what", choices=("build", "start", "run", "did", "stop", "check", "hook"))
     ap.add_argument("name", nargs="?")
     ap.add_argument("command", nargs="?")
     ap.add_argument("--on", default="desktop", help="the computer whose Docker it is, by ssh; here: this one")
+    ap.add_argument("--from", dest="kept", help=argparse.SUPPRESS)
     ap.add_argument("--at", default=NIGHT)
     ap.add_argument("--code", default="HEAD", help="build: the commit of the telescope's code (`git stash create`: as it is here)")
     ap.add_argument("--fault", choices=FAULTS)
     args = ap.parse_args()
-    if args.what in ("start", "run", "did", "stop") and not args.name or args.what == "start" and not args.fault or args.what == "run" and not args.command:
+    if args.what in ("start", "run", "did", "stop") and not args.name or args.what == "start" and not args.fault or args.what == "run" and not (args.command or args.kept):
         ap.error("see the top of --help for what it needs")
-    if args.what == "build":
+    if args.what == "hook":
+        hook(Path(args.name))
+    elif args.what == "build":
         build(args.on, args.at, args.code)
     elif args.what == "start":
         print(f"{args.name}: at {start(args.on, args.name, args.fault)}")
     elif args.what == "run":
-        got = agent(args.on, args.name, args.command)
-        print(got.stdout + got.stderr, end="")
+        got = agent(args.on, args.name, Path(args.kept).read_text() if args.kept else args.command)
+        print(got.stdout + got.stderr, end="", flush=True)
         return got.returncode
     elif args.what == "did":
         print("\n".join(d["did"] for d in did(args.on, args.name)))

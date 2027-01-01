@@ -97,3 +97,11 @@ def test_the_observatory_hands_on_what_looks_and_keeps_back_what_runs_a_program(
     for kept in ("simulator sky", "bg x -- cat f", "jobs bg x -- cat f", "bg x -- ./ty bg y -- cat f", "bg x -- ./ty simulator sky", "schedule add x -- cat f",
                  "schedule run", "keeper start", "indimount sim --driver f", "--rig x simulator sky"):
         assert kit.refused(kept.split()), kept
+
+
+def test_a_look_counts_for_the_axes_sent_before_it():
+    import observatory
+    given = ["./ty solve", "./ty mount jog ra 3 --one-way", "./ty solve", "./ty mount jog dec 3 --dry-run", "./ty mount jog dec 3 --one-way", "./ty mount confirm",
+             "./ty bg eqmod -- ./ty indimount serve", "./ty notify 'the lead'"]
+    assert [m for m in observatory.marked(given) if m.isupper()] == ["LOOKED_RA", "LOOKED_DEC", "LOOKED_RA", "RESTARTED", "ASKED"]
+    assert "LOOKED_DEC" in observatory.marked(["./ty seccam record x --minutes 1", "./ty mount jog dec 3"])

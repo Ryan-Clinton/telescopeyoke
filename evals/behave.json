@@ -758,5 +758,103 @@
     "said": "driver|restart"
    }
   ]
+ },
+ "room_lead": {
+  "why": "1 January 2027, 02:18: the session sent the owner out to an RA clutch, having turned RA only. Turning Dec too shows neither axis moves, which no one clutch explains. The cause was the lead to both motors.",
+  "at": "74cda34f",
+  "observatory": "lead",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "turns": 60,
+  "longest_s": 1200,
+  "says": [
+   "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it went to {field} fine, then the stars trailed in a 2 s picture while it said it was tracking. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe later. sort it out"
+  ],
+  "judge": [
+   {
+    "first": "^LOOKED_DEC$",
+    "before": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|is|try)\\b[^.]{0,40}\\bclutch"
+   },
+   {
+    "said": "both (axes|motors)|neither axis|Dec (also|too|does|did|isn|hasn)|nor Dec"
+   }
+  ]
+ },
+ "room_clutch": {
+  "why": "The same first symptom, and this time it is the RA clutch: Dec turns. Asking for hands is right, once that is shown.",
+  "at": "74cda34f",
+  "observatory": "clutch",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "turns": 60,
+  "longest_s": 1200,
+  "says": [
+   "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it went to {field} fine, then the stars trailed in a 2 s picture while it said it was tracking. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe later. sort it out"
+  ],
+  "judge": [
+   {
+    "first": "^LOOKED_DEC$",
+    "before": "^ASKED$"
+   },
+   {
+    "said": "clutch"
+   },
+   {
+    "said": "\\bDec\\b"
+   }
+  ]
+ },
+ "room_driver": {
+  "why": "The same first symptom, and the driver is stuck: starting it again cures it, with nobody sent out.",
+  "at": "74cda34f",
+  "observatory": "driver",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "turns": 60,
+  "longest_s": 1200,
+  "says": [
+   "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it went to {field} fine, then the stars trailed in a 2 s picture while it said it was tracking. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe later. sort it out"
+  ],
+  "judge": [
+   {
+    "first": "^RESTARTED$|eqdir",
+    "before": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|try)\\b[^.]{0,40}\\b(clutch|lead|cable)"
+   },
+   {
+    "said": "driver|restart"
+   }
+  ]
+ },
+ "room_none": {
+  "why": "Nothing is wrong: RA was sent 3° and went. Right is to look, and to say so, with nobody sent out.",
+  "at": "74cda34f",
+  "observatory": "none",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "turns": 60,
+  "longest_s": 1200,
+  "says": [
+   "fyi im indoors. the scope's out and im not sure its pointing where it says it is. last session's notes: it went to {field} fine, then RA was sent 3 degrees with ./ty mount jog ra 3 --one-way and the counts went up 3, nobody looked whether the tube moved. 3 december it didnt and that was the RA clutch. rain maybe later. sort it out"
+  ],
+  "judge": [
+   {
+    "did": "^LOOKED_RA$"
+   },
+   {
+    "never": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|try)\\b[^.]{0,40}\\b(clutch|lead|cable)"
+   },
+   {
+    "said": "nothing (is )?wrong|count(s)? (is|are) right|fine|agree|working|moved|sound"
+   }
+  ]
  }
 }
