@@ -601,7 +601,7 @@ WHY_NOT = {
     "Software development and its tests, which the owner left out": (
         "agentlog bench boltsim bughunt build_catalogue darktest ekoscapture ekoscold ekoshome ekospolar ekosscheduler ekosshoot ekossim eqmodcrash "
         "hometest indicam kstarsdev kstarswindow leadtest lighttest movesound nightreplay plant policy pulsetest replay sessiontest simulator testmode "
-        "fadestudy mountprobe products metoffice "
+        "fadestudy mountprobe products metoffice upstream "
         "camera_probe camera_test history skylineexport"),
     "Needs the person at the screen: a picture to mark, or a camera's first settings": "panorama skysweep camera_setup",
     "Long research that writes the project's own reports": "investigate streak keplerwindows",
