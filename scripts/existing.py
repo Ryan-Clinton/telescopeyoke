@@ -23,6 +23,7 @@ import xml.etree.ElementTree as ElementTree
 from contextlib import closing
 from pathlib import Path
 
+import host
 import interface
 
 HOME = Path.home()
@@ -357,9 +358,16 @@ def differences(found, telescope, camera):
     return out
 
 
+def nina_unopened(found, folder=None):
+    """N.I.N.A. installed here and never opened: it has kept no profile, and is still what its person means to use."""
+    if not host.WINDOWS or any(x["program"] == "N.I.N.A." for x in found["programs"]):
+        return False
+    return any(Path(folder or os.environ.get("ProgramFiles", r"C:\Program Files")).glob("N.I.N.A*/NINA.exe"))
+
+
 def lines(found):
     """The report in words, one fact a line."""
-    out = []
+    out = ["N.I.N.A. is installed and has no profile yet: open it once and choose your camera and mount in it, and they are read from there"] if nina_unopened(found) else []
     for x in found["programs"]:
         out.append(f"{x['program']} ({x['which']}), last used {x['last_used'] or 'not known'}")
         for p in x["profiles"]:

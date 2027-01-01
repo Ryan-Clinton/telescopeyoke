@@ -690,14 +690,18 @@ function drawWelcome() {
   const state = seen.state;
   if (!state) return;
   const parts = state.capabilities.components || {};
-  const rows = [["Settings", state.configured ? { status: "ok", message: "config.toml is in place" } : { status: "fail", message: "No settings file yet: your location has not been set" }, "settings"],
+  // A settings file the installer copied is the example's until its person says otherwise: no tick for it.
+  const theirs = { site: "location", telescope: "telescope", camera: "camera" };
+  const unset = state.demo || !seen.onboard ? [] : seen.onboard.steps.filter((s) => theirs[s.step] && !s.done).map((s) => theirs[s.step]);
+  const rows = [["Settings", state.configured && unset.length ? { status: "warn", message: `Still the example's: ${unset.join(", ")}. Put yours in, below` } :
+                 state.configured ? { status: "ok", message: "config.toml is in place" } : { status: "fail", message: "No settings file yet: your location has not been set" }, "settings"],
                 ["Mount", parts.mount_lead, "telescope"], ["Camera", parts.camera, "camera"], ["Plate solver", parts.plate_solver, "solver"],
                 ["Star database", parts.star_database, "solver"], ["Webcam", parts.webcam, "webcam"]].filter(([, part]) => part);
   fill($("welcome-list"), rows.map(([name, part]) => el("div", { class: "step" },
        el("span", { class: `mark ${MARKS[part.status][1]}`, text: MARKS[part.status][0] }), el("span", { class: "name", text: name }), el("span", { class: "what", text: part.message }))));
   const todo = [...new Map(rows.filter(([, part]) => part.status !== "ok").map(([name, , where]) => [where, name])).entries()];
   fill($("welcome-fix"), todo.map(([where, name]) => el("button", { type: "button", text: `Set up: ${name.toLowerCase()}`, on: { click: () => show(where) } })));
-  $("welcome-demo").textContent = state.demo ? "" : "To try everything with nothing plugged in, start TelescopeYoke (demo) from the applications menu.";
+  $("welcome-demo").textContent = state.demo ? "" : "To try everything with nothing plugged in, start TelescopeYoke (demo) from the applications menu (on Windows, the Start menu).";
   drawOnboard();
 }
 
@@ -849,6 +853,10 @@ async function tellOnboard(what) {
   drawOnboard();
 }
 
+const NEXT = { site: "put your location in Settings", telescope: "say which telescope is yours, above", camera: "say which camera is yours, above",
+  "pixel scale": "check the focal length and the pixel size in Settings", "camera frame": "take a first picture on the Camera screen, indoors is fine",
+  "first moves": "watch the mount's first moves, beside it", "first light": "a first picture of the night sky" };
+
 function drawOnboard() {
   // What was found and what the settings say, for the person to confirm or correct.
   const setup = seen.onboard;
@@ -890,7 +898,7 @@ function drawOnboard() {
     el("button", { type: "button", class: value === now ? "primary" : "", text, on: { click: () => tellOnboard({ [key]: value }) } })));
   choices($("welcome-goal"), setup.goals, setup.about.goal, "goal");
   choices($("welcome-experience"), setup.experiences, setup.about.experience, "experience");
-  $("welcome-next").textContent = setup.next ? `Next: ${setup.next.step}.` : "";
+  $("welcome-next").textContent = setup.next ? `Next: ${NEXT[setup.next.step] || setup.next.step}.` : "";
 }
 
 function needsWelcome() {

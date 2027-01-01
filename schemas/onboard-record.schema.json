@@ -63,7 +63,8 @@
           "enum": [
             "new",
             "experienced",
-            "ekos"
+            "ekos",
+            "nina"
           ]
         },
         "equipment": {

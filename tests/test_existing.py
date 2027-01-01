@@ -165,3 +165,14 @@ def test_a_skyline_right_round_is_kept_as_drawn(tmp_path):
 def test_two_skylines_switched_on_are_asked_about(tmp_path):
     with pytest.raises(ValueError, match="House"):
         existing.skyline_points(drawn(tmp_path, ("House", 1, [(0, 5), (90, 5)]), ("Wall", 1, [(0, 5), (90, 5)])))
+
+
+def test_nina_installed_and_never_opened_is_said_on_windows_alone(tmp_path, monkeypatch):
+    there = tmp_path / "N.I.N.A. - Nighttime Imaging 'N' Astronomy"
+    there.mkdir()
+    (there / "NINA.exe").touch()
+    monkeypatch.setattr(existing.host, "WINDOWS", True)
+    assert existing.nina_unopened({"programs": []}, tmp_path)
+    assert not existing.nina_unopened({"programs": [{"program": "N.I.N.A."}]}, tmp_path)
+    monkeypatch.setattr(existing.host, "WINDOWS", False)
+    assert not existing.nina_unopened({"programs": []}, tmp_path)

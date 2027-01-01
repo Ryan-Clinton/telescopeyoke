@@ -120,10 +120,11 @@ def report():
         lacks = s.get("weather_environment") and not WEATHER_PY.exists()
         if s.get("weather_environment") and last and not last["ok"] and (put := weather_put_in()) and datetime.fromisoformat(last["at"]) < put:
             last = {}
-        state = ("no site" if at is None else "not here" if not covers(s["where"], at) else
+        here = s["kind"] == "here"              # a phone or a lamp: the same wherever the telescope is
+        state = ("no site" if at is None and not here else "not here" if at and not covers(s["where"], at) else
                  "not set up" if lacks or not set_up(s) else
                  "set up" if s["id"] not in TESTS else
-                 "untried" if not last or last.get("site") != where(at) else "failed" if not last["ok"] else
+                 "untried" if not last or (not here and last.get("site") != where(at)) else "failed" if not last["ok"] else
                  "old" if datetime.now(timezone.utc) - datetime.fromisoformat(last["at"]) > timedelta(days=s.get("lasts_days", OLD_DAYS)) else "ready")
         tested = last.get("at") if state in ("ready", "failed", "old") else None
         nxt = None
@@ -150,7 +151,7 @@ def signed_in(service):
 
 
 def where(at):
-    return [round(at["latitude"], 2), round(at["longitude"], 2)]
+    return [round(at["latitude"], 2), round(at["longitude"], 2)] if at else None
 
 
 # --- asking each for real data ----------------------------------------------------
@@ -334,11 +335,11 @@ def test(name, given=None):
     service, at = named(name), site()
     if config.DEMO:
         raise interface.Refusal("DEMO_UNSUPPORTED", "The demo asks no outside service.")
-    if at is None:
+    if at is None and service["kind"] != "here":
         raise interface.Refusal("NOT_READY", "Your location comes first: the services are asked about it.")
     if service["id"] not in TESTS:
         raise interface.Refusal("INVALID_REQUEST", f"{service['name']} is tried with its own command: {service['command']}")
-    if not covers(service["where"], at):
+    if at and not covers(service["where"], at):
         return {"id": service["id"], "ok": False, "detail": SAYS["not here"]}
     if given is None and not set_up(service):
         return {"id": service["id"], "ok": False, "detail": SAYS["not set up"]}

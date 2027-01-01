@@ -71,6 +71,7 @@ EXPERIENCE = {
     "new": "new to this: each step explained the first time",
     "experienced": "experienced: no explanations unless asked",
     "ekos": "already using KStars/Ekos: start from its profile, no explanations unless asked",
+    "nina": "already using N.I.N.A.: start from its profile, no explanations unless asked",
 }
 OBSERVATORY = {"kstars": "KStars/Ekos", "indiserver": "an INDI server", "phd2": "PHD2", "phd2.bin": "PHD2", "nina": "N.I.N.A."}
 

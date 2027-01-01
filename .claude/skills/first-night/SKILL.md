@@ -22,7 +22,7 @@ This is not the owner's rig: `docs/agents/owner-rig.md` is not about it.
 **What they want first.** Ask what they want from it and how much they want
 explained, unless `./ty onboard` already has both, and keep the answers
 (`--goal pictures`, `planets`, `science`, `automate` or `learn`;
-`--experience new`, `experienced` or `ekos`; `--equipment "..."`, all they say
+`--experience new`, `experienced`, `ekos` or `nina`; `--equipment "..."`, all they say
 they have, the mount and its handset or lead among it). Keep each answer the
 moment it is given, before installing anything: a session that ends half way
 leaves the next one only what was kept. Targets they name go in `pictures.toml`

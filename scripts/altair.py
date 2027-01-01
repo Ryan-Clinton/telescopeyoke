@@ -1731,8 +1731,9 @@ def checks():
         return [(FAIL, f"Python is {bits}-bit; the camera needs 64-bit Python and the 64-bit DLL")]
     out = [(OK, f"Python is {bits}-bit")]
     if not (VENDOR / "altaircam.py").exists():
-        return out + [(FAIL, f"Altair SDK wrapper not found: copy altaircam.py from the SDK "
-                             f"zip's python folder to {VENDOR}")]
+        return out + [(FAIL, "Altair's camera library is not here yet: download \"Altair Camera SDK\" from altairastro.help, leave the zip in "
+                             f"Downloads and run {'.' + chr(92) + 'ty.cmd' if host.WINDOWS else './ty'} camera_setup. "
+                             "Another make of camera: change it in Settings")]
     out.append((OK, "Altair SDK wrapper (vendor/altair/altaircam.py)"))
     if host.WINDOWS and not (VENDOR / "altaircam.dll").exists():
         return out + [(FAIL, f"Altair SDK library not found: copy altaircam.dll from the SDK "

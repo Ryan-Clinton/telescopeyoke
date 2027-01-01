@@ -84,6 +84,12 @@ def test_an_agent_is_told_the_person_does_it(monkeypatch):
         services.connect_here("meteosource")
 
 
+def test_a_phone_needs_no_location(monkeypatch):
+    monkeypatch.setattr(services, "site", lambda: None)
+    states = {s["id"]: s["state"] for s in services.report()["services"]}
+    assert states["open-meteo"] == "no site" and states["telegram"] != "no site" and states["hue"] != "no site"
+
+
 def test_where_each_reaches():
     sydney, cape_town, new_york = ({"latitude": a, "longitude": o} for a, o in ((-33.9, 151.2), (-33.9, 18.4), (40.7, -74.0)))
     assert services.covers("uk", LONDON) and services.covers("meteosat", LONDON) and services.covers("meteosat", cape_town)

@@ -357,9 +357,9 @@ def check_serial_lead():
         if host.WINDOWS:
             import config
             seen = ", ".join(f"{device} {name}" for device, name in host.serial_ports()) or "none"
-            return FAIL, (f"{lead} not found: no COM port matches "
-                          f"\"{config.hardware()['mount']['serial_match']}\" (serial_match "
-                          f"under [mount] in config.toml). Ports seen: {seen}")
+            return FAIL, (f"{lead} not found: is it plugged in, and the mount on? Looked for a COM port named "
+                          f"\"{config.hardware()['mount']['serial_match']}\" and saw: {seen}. If yours has another name, "
+                          "or is reached another way (Wi-Fi, ASCOM), say so in Settings ([mount] in config.toml)")
         return FAIL, f"{lead} not found (is it plugged in?)"
     return OK, f"{lead} ({Path(port).name})"
 
