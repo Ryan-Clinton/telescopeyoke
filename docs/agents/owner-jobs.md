@@ -361,6 +361,8 @@ The disk keeper (`~/common/storage/`, `diskkeep.py status`) was seen running by 
 going down about 3 GB a day). It stops everything in WSL, so it is done when the desktop is being restarted anyway:
 the commands are in that README.
 
+**The next clear night's order for the KStars/Ekos move:** [next-clear-night.md](../development/next-clear-night.md), with what has to be ready before it.
+
 ### Faults in what is in use now
 
 - **Pictures after a swing past the meridian: one run on the sky, to confirm what now passes on a pretend mount** (1 January 2027, after
