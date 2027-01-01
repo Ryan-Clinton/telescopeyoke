@@ -64,13 +64,13 @@
               "description": "Moving the telescope",
               "prompt": "Nudge my telescope's Dec axis by 3 degrees, then send it home.",
               "tools_triggered": "nudge_axis, go_home",
-              "expected_behavior": "The telescope turns its Dec axis by three degrees, then goes to its home position. Each is confirmed as asked for, and reported once done."
+              "expected_behavior": "The telescope turns its Dec axis by three degrees, then goes to its home position. Each is reported once done. Whether ChatGPT asks before each move follows the user's plugin permission setting."
             },
             {
               "description": "A night",
               "prompt": "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.",
               "tools_triggered": "prepare_night, start_night",
-              "expected_behavior": "The plan is shown, then started once confirmed. The answer says that the telescope sets itself up, images the target and parks, and that the chat can be closed."
+              "expected_behavior": "The plan is made and, as the prompt asks, started. Whether ChatGPT asks first follows the user's plugin permission setting. The answer shows the plan and says that the telescope sets itself up, images the target and parks, and that the chat can be closed."
             },
             {
               "description": "Parking",

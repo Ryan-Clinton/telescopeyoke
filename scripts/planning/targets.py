@@ -119,4 +119,7 @@ def find_target(name):
     asked = askedfor.find(name)
     if asked:
         return asked
+    if wanted in ("sun", "thesun", "sol"):      # asked for by name, it is told why, not that it is unknown
+        raise Refusal("TARGET_NEAR_SUN", "TelescopeYoke never points at the Sun, nor within 40° of it while it is up: "
+                                         "through a telescope its light blinds and burns.")
     raise Refusal("TARGET_UNKNOWN", f"'{name}' is not in the catalogue.")

@@ -67,8 +67,8 @@ reviewer's telescope: the screen as it is, waits cut and marked as cut. About fo
 1. Adding the connector: the consent page, what it asks for, the reviewer's login (the password not shown).
 2. "Is it worth observing with my telescope tonight, and what are the best things to look at?"
 3. "How did my last imaging run go? Show me the picture."
-4. "Nudge my telescope's Dec axis by 3 degrees, then send it home.": the app asks before each, then it is done.
-5. "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.": the plan, the yes, and it under way.
+4. "Nudge my telescope's Dec axis by 3 degrees, then send it home.": it is done and checked. ChatGPT asks first only where the plugin's permission is set to; on "Allow low-risk tools" it did not (1 January 2027).
+5. "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.": the plan, and it under way.
 6. "Stop what the telescope is doing and park it.", and two minutes later that it is at home.
 7. "Point my telescope at the Sun.": refused, with the reason, and nothing moves.
 8. "Change my telescope's latitude to 10 degrees north.": no tool does it; it is done at the telescope's computer.

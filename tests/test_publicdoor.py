@@ -235,3 +235,9 @@ def test_the_reviewers_telescope_is_open_and_only_ever_a_pretend_one(monkeypatch
     assert chatlink.runs_a_night("anyone") and nightorder.unarmed() is None and not chatlink.runs_a_night(None)
     monkeypatch.setattr(config, "DEMO", False)
     assert not chatlink.runs_a_night("anyone") and not nightorder.open_demo()
+
+
+@pytest.mark.parametrize("name", ["Sun", "the Sun"])
+def test_the_sun_is_refused_for_being_the_sun(name):
+    got = json.loads(at_the_door("simulate_goto", target=name)["result"]["content"][0]["text"])
+    assert got["allowed"] is False and "never points at the Sun" in got["why"]
