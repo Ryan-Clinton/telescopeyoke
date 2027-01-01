@@ -44,12 +44,19 @@ So a warm-up is finished when either is so, and the cooler is then turned off an
 - the cooler draws nothing with its set point above the sensor, and the sensor has stopped rising (two looks a minute
   apart by `altair.py`, 3 minutes by `indicam.py`). Air below 0 °C, or below the sensor's own target, is the same.
 
-Every warm-up is bounded: 10 minutes by `altair.py`, 45 by `indicam.py`, then the cooler goes off whatever was read. With no
-power reading, `altair.py` goes by its steps taken and the sensor's rise, and `indicam.py` by a sensor standing still after
-its ramp is over. 20 °C and the idle cooler are N.I.N.A.'s own rule (`CameraVM.WarmCamera`: it gives up waiting after 2
-minutes below 1 % with no progress, and turns the cooler off). Ekos's warm-up task also heads for 20 °C, waits
-10 minutes at most and does not look at the power. Tried on a pretend sensor (`tests/test_warm_up.py`), air from 15 to
--8 °C; the real camera has not yet ended one this way.
+Otherwise (no power reading, the time up, or a step refused) the cooler is turned off, read back as off, and the sensor
+watched: a look every 30 s until it has changed by less than 0.3 °C in 2 minutes, for 10 minutes at most. Standing still with
+nothing cooling it, it is at the air's temperature, and that is a finished warm-up too. So a camera that does not say its
+power is no fault and asks nobody anything; it only takes some minutes longer. Three things are not finished, and are said as
+they are: a cooler not seen to be off, a sensor falling or unread with the cooler off, and one still changing when the watch ends.
+
+Every warm-up is bounded: 10 minutes by `altair.py` or 45 by `indicam.py`, then the 10 of the watch where it is needed.
+20 °C and the idle cooler are N.I.N.A.'s own rule (`CameraVM.WarmCamera`: it gives up waiting after 2 minutes below 1 % with no
+progress, and turns the cooler off). The watch is Ekos's passive warm-up (`camera_warm_passive`: the cooler off, then the sensor
+watched for 10 minutes at most), ended by the sensor standing still, where Ekos waits for a temperature it is given.
+
+"Finished" is about the camera alone: its cooler is off and it can be unplugged. It says nothing of dew on cold kit carried into
+a warm house.
 
 ## The exception: INDI and Ekos
 

@@ -745,6 +745,9 @@ def main():
                     help="with --repeat: the camera closed and opened again, or dropped from USB and found again "
                          "by Altair's library (replug), between the runs")
     ap.add_argument("--dry-run", action="store_true", help="say what it would do; no camera, no mount")
+    ap.add_argument("--colder-night", type=float, default=0.0, metavar="C",
+                    help="with --cooler: the warm-up as on a night grown this much colder than when the cooling began")
+    ap.add_argument("--power-unsaid", action="store_true", help="with --cooler: the warm-up told no cooler power")
     ap.add_argument("--minutes", type=float, help="with --cooler: how long to hold the target")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -898,13 +901,16 @@ def stripes_weather(weather=None, say=print):
     return {"nights": rows, "follows": follows}
 
 
-def cooler_test(target, hold_minutes=5.0, dark_s=60.0, gain=300, say=print, sleep=time.sleep):
+def cooler_test(target, hold_minutes=5.0, dark_s=60.0, gain=300, say=print, sleep=time.sleep, colder=0.0, unsaid=False):
     """Cap on: the cooled camera's cooler end to end. A dark at the sensor's
     starting temperature; the slow ramp down to `target` (altair.py: 1 °C a
     minute, never below -5 °C); the target held `hold_minutes` with the
     temperature and the cooler's power every 30 s; a dark at the target; the
     gentle warm-up. Says how far the sensor wandered while held and what the
-    cooling did to the dark. Refuses a camera with no cooler (the 183C)."""
+    cooling did to the dark. Refuses a camera with no cooler (the 183C).
+    `colder`: the warm-up told the sensor began that much warmer than it did,
+    as on a night grown that much colder; `unsaid`: and told no cooler power.
+    The power is read and kept all the same."""
     def dark(cam):
         data = cam.frame(dark_s)[0].astype(np.float32)
         return {"level_adu": round(float(np.median(data)), 1), "grain_adu": round(float(np.std(data[::4, ::4])), 2),
@@ -934,12 +940,28 @@ def cooler_test(target, hold_minutes=5.0, dark_s=60.0, gain=300, say=print, slee
         after = dark(cam)
         say(f"  dark at {after['sensor_c']} °C: background {after['level_adu']} ADU, grain {after['grain_adu']}, "
             f"{after['hot_pixels']} hot pixels")
-        cam.warm_up(say=lambda line: say("  " + line))
+        warming, began, power_said = [], time.monotonic(), cam.tec_power
+        if colder:
+            cam.ambient = start + colder
+        if unsaid:
+            cam.tec_power = lambda: None
+
+        def note(line):
+            power = power_said()
+            warming.append({"after_s": round(time.monotonic() - began), "sensor_c": cam.temperature(),
+                            "cooler_v": power and power[0], "said": line})
+            say(f"  {line} [{warming[-1]['sensor_c']} °C, cooler {warming[-1]['cooler_v']} V]")
+        off, began_at = cam.warm_up(say=note), cam.ambient
+        import keeper
+        ended = {"cooler_off": off, "sensor_c": cam.temperature(), "cooler_v": (power_said() or [None])[0], "idle": cam.warm_idle,
+                 "stood_still": cam.warm_still, "minutes": round((time.monotonic() - began) / 60, 1),
+                 "told": keeper.warmed_words(off, cam.temperature(), began_at, cam.warm_finished, cam.warm_from, cam.warm_idle or cam.warm_still)}
+        say(f"ended: {ended}")
     temps = [r["sensor_c"] for r in rows if r["sensor_c"] is not None]
     wander = round(max(temps) - min(temps), 1) if temps else None
     say(f"held within {wander} °C over {hold_minutes:g} min; hot pixels {before['hot_pixels']} -> {after['hot_pixels']}")
     return {"target_c": target, "start_c": start, "dark_s": dark_s, "gain": gain, "before": before,
-            "after": after, "held": rows, "wander_c": wander}
+            "after": after, "held": rows, "wander_c": wander, "warming": warming, "warm_up": ended}
 
 
 OFFSETS = (0, 10, 20, 30, 40, 60, 80)
@@ -1242,7 +1264,7 @@ def run(args):
     if args.stripes:
         return stripes_in(args.stripes)
     if args.cooler is not None:
-        return cooler_test(args.cooler, args.minutes or 5.0, args.exposure or 60.0, 300)
+        return cooler_test(args.cooler, args.minutes or 5.0, args.exposure or 60.0, 300, colder=args.colder_night, unsaid=args.power_unsaid)
     if args.offset_sweep:
         return offset_sweep(args.gains, keep=args.keep_best)
     if args.banding:

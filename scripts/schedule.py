@@ -2035,7 +2035,7 @@ def come_in_words(state, keeper_holds, ending=None):
     elif not ending.get("warmed"):
         wrong.append("the camera's warm-up did not finish" + (f" ({ending['words']})" if ending.get("words") else ""))
     if not wrong:
-        return "Parked and the camera is warm and closed: the telescope is ready to bring in."
+        return "Parked, the camera's warm-up finished and the camera closed: the telescope is ready to bring in."
     return "NOT ready to bring in: " + "; ".join(wrong) + ". Please check before unplugging."
 
 

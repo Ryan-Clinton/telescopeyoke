@@ -45,7 +45,7 @@ import interface
 import jobs
 import records
 import voice
-from altair import COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNBIDDEN, UNREAD, fault_latched, latch_fault, not_a_fault
+from altair import stands_still, COOL_POLL_S, OTHER, RAMP_LEAD_C, RUNAWAY, RUNAWAY_BELOW_C, TEC_LOWEST, UNBIDDEN, UNREAD, fault_latched, latch_fault, not_a_fault
 from camera import WHITE
 
 PORT = 7625             # myfp2.py's server
@@ -869,6 +869,14 @@ def warm(client, cam, start, say, ramped=False, clock=time.monotonic, guard=None
     off = client.get(cam, "CCD_COOLER", "COOLER_OFF") == "On"
     minutes = (clock() - began) / 60
     reached = there(drive)
+    if off and not faulted() and (drive is None or not reached):      # where it began is no proof without the power: a hold begun again began cold
+        looks = [level]
+
+        def look():
+            looks.append(temperature(client, cam))
+            return looks[-1]
+        reached = stands_still(look, say, client.pump)
+        level, minutes = looks[-1], (clock() - began) / 60
     say(f"warmed from {now:.1f} to {level:.1f} °C in {minutes:.0f} min, "
         + ("cooler off" if off else "cooler told to go off, NOT confirmed by the driver")
         + ("" if reached else f": NOT back to {goal:.1f} °C, the cooler went off with it still cold"))

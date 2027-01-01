@@ -55,7 +55,7 @@ def direct(sky, before):
     cam.temperature = lambda: sky.sensor
     cam.tec_power = lambda: (sky.drive() / 10, sky.drive() / 100) if sky.says else None
     off = cam.warm_up(say=lambda _: None, sleep=sky.pass_time, clock=lambda: sky.t, cancel=threading.Event())
-    return keeper.warmed_words(off, sky.sensor, before, cam.warm_finished, cam.warm_from, cam.warm_idle)
+    return keeper.warmed_words(off, sky.sensor, before, cam.warm_finished, cam.warm_from, cam.warm_idle or cam.warm_still)
 
 
 class Indi(Sky):
@@ -103,12 +103,26 @@ def test_a_hold_begun_on_a_cold_camera_is_not_cut_off_cold():
 
 @pytest.mark.parametrize("air", [25.0, 4.0, -4.0])
 def test_with_no_cooler_power_said_it_ends_by_itself(air):
+    """The cooler off, then the sensor watched until it stands still: finished, nobody asked anything."""
     sky = Direct(-5.0, air, says=False)
-    direct(sky, 20.0)
-    assert not sky.on and sky.t <= altair.WARM_MOST_S
+    assert direct(sky, 20.0).endswith(keeper.SAFE)
+    assert not sky.on and sky.t <= altair.WARM_MOST_S + altair.STAND_MOST_S
     sky = Indi(-5.0, air, says=False)
     got = through_indi(sky, 20.0)
     assert got["reached"] and got["cooler_off"] and sky.t <= 2700
+
+
+def test_a_hold_begun_cold_with_no_power_said_is_watched_once_its_cooler_is_off():
+    sky = Indi(-5.0, 12.0, says=False)
+    assert through_indi(sky, -5.0)["reached"] and sky.sensor > 11
+
+
+@pytest.mark.parametrize("reads", [lambda t: -t / 30, lambda t: None, lambda t: t / 60])
+def test_falling_unread_or_still_rising_with_the_cooler_off_is_not_warm(reads):
+    """Falling or unread is a fault's sign; one still rising when the watch ends is not known to be warm."""
+    t = [0.0]
+    assert not altair.stands_still(lambda: reads(t[0]), lambda _: None, lambda s: t.__setitem__(0, t[0] + s))
+    assert t[0] <= altair.STAND_MOST_S + altair.STAND_EVERY_S
 
 
 def test_a_cooler_that_stays_on_is_never_said_to_be_off():

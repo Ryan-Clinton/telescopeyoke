@@ -172,12 +172,13 @@ def write_state(**fields):
         pass
 
 
-def warmed_words(off, degrees, ambient, finished, warm_from, idle=False):
+def warmed_words(off, degrees, ambient, finished, warm_from, settled=False):
     """How the warm-up ended, for the person: whether it is safe to switch off.
     `off` False is a cooler that did not take the off command; `finished` is
-    every step taken, beginning at `warm_from`; `idle` the cooler seen to draw
-    nothing with its set point above the sensor, so turning it off changed
-    nothing, however little the sensor rose (air below 0 °C)."""
+    every step taken, beginning at `warm_from`; `settled` the sensor known
+    to be at the air's temperature, however little it rose (air below 0 °C):
+    the cooler seen to draw nothing with its set point above the sensor, or
+    the sensor standing still with the cooler off."""
     import altair
     if off is False or degrees is None:
         # What is known, said as known: the cooler's off command refused,
@@ -186,7 +187,7 @@ def warmed_words(off, degrees, ambient, finished, warm_from, idle=False):
                   "camera stops it)" if off is False else "its sensor's temperature could not be read")
                   + ": whether it has warmed up is not known. Leave it a few minutes before switching off.")
     elif (degrees < (ambient if ambient is not None else degrees) - 2 * altair.WARM_STEP_C
-          and (idle or finished and warm_from is not None
+          and (settled or finished and warm_from is not None
                and degrees >= warm_from + altair.WARM_STEP_C)):
         # Every step taken and the sensor rose with them, but it began
         # the night warmer than the air is now (21 November 2026: 1.7 °C
@@ -386,7 +387,7 @@ def serve(cam, say=print, job=None):
                         answer = "releasing"
                     elif kind == "cancel":
                         cancel.set()
-                        answer = "cancelling" if status.get("warming") else "nothing to cancel"
+                        answer = "cancelling" if status.get("warming") and not getattr(cam, "warm_watching", False) else "nothing to cancel"
                     elif kind == "get" and streaming.is_set():
                         # The video's borrower asks the camera's name while
                         # the video holds `calls`: waiting would stop both.
@@ -489,7 +490,7 @@ def serve(cam, say=print, job=None):
         say("camera: the keeper is stopping: warming the sensor slowly, then closing the camera "
             "(./ty keeper cancel stops the warm-up and cools again)")
         if job is not None:
-            job.expect(15 * 60, "the slow warm-up, then the camera closed")
+            job.expect(25 * 60, "the slow warm-up, then the camera closed")
         if cancel.is_set():         # called off before the warm-up began
             cancel.clear()
             say("camera: the warm-up was cancelled before it began; holding the camera cold")
@@ -513,7 +514,7 @@ def serve(cam, say=print, job=None):
                 degrees = None
         ambient = getattr(cam, "ambient", None)
         warmed = warmed_words(off, degrees, ambient, getattr(cam, "warm_finished", False),
-                              getattr(cam, "warm_from", None), getattr(cam, "warm_idle", False))
+                              getattr(cam, "warm_from", None), getattr(cam, "warm_idle", False) or getattr(cam, "warm_still", False))
         say(f"camera: {warmed}")
         ended["words"] = None if quiet_end.is_set() else warmed
         ended["warmed"] = warmed.endswith(SAFE)
@@ -889,7 +890,7 @@ def recover(fault, say=print, sleep=time.sleep, tell=None, again=None):
     return True
 
 
-def stop(say=print, wait=900, release=False, sleep=time.sleep, over=True):
+def stop(say=print, wait=1500, release=False, sleep=time.sleep, over=True):
     """End the cold session (`over` False: more is to come, so the phone is
     not told it is safe to switch off). Tell the keeper to warm up and close (or, with `release`, to close at
     once with no warm-up for another program to take the camera cold); wait

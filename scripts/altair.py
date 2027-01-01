@@ -405,6 +405,35 @@ def still_resting(fault, clock=lambda: time.time()):
     return None
 
 
+STAND_EVERY_S, STAND_LOOKS, STAND_MOST_S = 30.0, 4, 600     # stands_still(): its looks, and the longest it goes on
+
+
+def stands_still(read, say=print, sleep=time.sleep):
+    """Whether the sensor, its cooler seen to be off, has come to the air's temperature: `read` every STAND_EVERY_S until it
+    has changed by less than WARM_STILL_C over STAND_LOOKS of them. What ends a warm-up where no power is said, as Ekos's
+    passive one does (cooler off, then the sensor watched for 10 minutes at most). False: still changing at the end, falling
+    with the cooler off, or not read: none of those is known to be warm."""
+    looks = []
+    for _ in range(int(STAND_MOST_S / STAND_EVERY_S) + 1):
+        try:
+            now = read()
+        except Exception:       # noqa: BLE001 - not read is not known
+            now = None
+        if now is None:
+            say("camera: the cooler is off, but the sensor is not read: how warm it is is not known")
+            return False
+        looks.append(now)
+        if looks[0] - now > OFF_FALL_C:
+            say(f"camera: the sensor FELL from {looks[0]:.1f} to {now:.1f} °C with the cooler off")
+            return False
+        if len(looks) > STAND_LOOKS and abs(now - looks[-1 - STAND_LOOKS]) < WARM_STILL_C:
+            say(f"camera: the cooler is off and the sensor stands still at {now:.1f} °C: warm")
+            return True
+        sleep(STAND_EVERY_S)
+    say(f"camera: the cooler is off; the sensor is still changing at {looks[-1]:.1f} °C after {STAND_MOST_S / 60:.0f} min")
+    return False
+
+
 def clear_fault(clock=lambda: time.time(), because=None):
     """Cooling allowed again after a fault, watched: refused within FAULT_REST_S. Only for keeper.mend and keeper.clear,
     which look first that the cooler is off."""
@@ -1186,7 +1215,8 @@ class AltairCamera:
         lib, handle = self.lib, self.handle
         most = WARM_MOST_S if most is None else most
         began = clock()
-        self.warm_finished, self.warm_from, self.warm_level = False, None, None
+        self.warm_finished, self.warm_from, self.warm_level, self.warm_now = False, None, None, None
+        self.warm_still = self.warm_watching = False    # the cooler off and the sensor watched (stands_still)
         self.warm_idle = False      # the set point above the sensor and the cooler drawing nothing: as warm as the air makes it
         kept_target = self.target
         cancelled = False
@@ -1282,6 +1312,13 @@ class AltairCamera:
                     except Exception:
                         off = False     # closing the camera stops the cooler; the caller says it is not confirmed
                 self.target = None
+        # Not known to be warm by the cooler's power or by being back where it
+        # began: seen by the sensor itself, now nothing cools it.
+        if off is True and not self.warm_idle and not getattr(self, "disobeying", False) and self.ambient is not None:
+            now = self.warm_from if self.warm_now is None else self.warm_now
+            if now is not None and now < self.ambient - WARM_STEP_C:
+                self.warm_watching = True       # too late to cancel: the cooler is off
+                self.warm_still = stands_still(self.temperature, say, sleep)
         return off
 
     # --- the library's thread ----------------------------------------------------
