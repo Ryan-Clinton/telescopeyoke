@@ -58,7 +58,7 @@ TRACK, TRACK_OFF = 0, 4          # the plugin's own numbers for sidereal and sto
 KEPT = config.DATA / "cache" / "nina"
 LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
-LOOK_S, LOST_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 45, 600, 240, 0.5, 8
+LOOK_S, LOST_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 45, 600, 60, 0.5, 8
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
 ASTRAY_DEG = 0.01

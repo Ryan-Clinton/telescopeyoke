@@ -53,6 +53,11 @@ plugins stay as they are, and we change the target and how much of it.
 A sequence is known as ours by everything the plugin lists of it but its progress, so one the person has edited is theirs, and is not replaced unasked. The plugin does not
 list every setting of every step: an edit to one it leaves out is not seen.
 
+When N.I.N.A. itself is closed or ends part way, its mount goes on tracking and nothing here can reach it: that is said, and a park says NOT parked. Somebody opens N.I.N.A., answers
+which profile, and connects the mount; then stop and park work again. Not built: opening N.I.N.A. and connecting its equipment from here.
+
+A stop leaves the mount where it was stopped, with the watch over its limits; only a sequence that ends by itself is parked for the person.
+
 Pausing a night waits for the target that is running to end, as the plugin has no pause.
 
 ## The other AI connectors

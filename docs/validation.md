@@ -248,6 +248,21 @@ A meridian flip in a 27-minute plan (NGC 2392): N.I.N.A.'s own flip step turned 
 again, and imaging went on: 36 pictures before, 12 after, about a minute and a half between them, and parked at the end.
 **Not shown:** real equipment, focusing on a real sky, or a whole night.
 
+### 1 January 2027: a pretend telescope held by N.I.N.A., and a chat's night through it
+
+The same Windows, N.I.N.A. 3.2 and simulated equipment, with `[mount] link = "nina"`. By command: a GoTo to M81 checked against our limits and made by N.I.N.A. (32 s), a
+stop, home by its park, and the emergency park in the middle of a run, parked 24 s after it began. A chat's own messages, given to the code that answers the relay's
+(no browser and no AI in it):
+- A night of M81 and M67 was prepared and started; both were imaged and the mount ended parked. A third target that asked for a filter was refused with the
+  reason. Guiding did not start for either: PHD2 found no guide star in its own simulator's picture, and N.I.N.A., set to go on, took the pictures unguided; the log says so.
+- A person's own sequence of two targets, nested sets, two filters and waits was started unchanged and went through all its 15 steps.
+
+N.I.N.A. was ended by force in the middle of a run. The mount went on tracking. `mount status` and the emergency park said N.I.N.A. did not answer, the park that the
+telescope was NOT parked; the run said within a minute that nothing here could stop the mount. N.I.N.A. opened again asked which profile to use and connects no equipment until it
+is told to; once connected, the emergency park took it home.
+A loop's count changed in a sequence of ours made it the person's: a start would not replace it. Put back as it was, it was accepted.
+**Not shown:** real equipment, a chat in a browser with it, or a change the plugin's listing leaves out.
+
 ### 1 January 2027: a practice session on Windows, start to finish
 
 Windows 11 that had been tested on, no telescope, everything in the demo. The application's window opened and filled in (about a minute the first time). By command: the
