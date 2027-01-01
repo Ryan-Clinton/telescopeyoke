@@ -104,3 +104,16 @@ Opus 5.6, medium effort, the instructions as at `74cda34f`, three tries of each:
 
 Run only when the owner has said yes to trial sessions: `./evals/behave.py --only still_lead_fresh still_clutch_fresh still_driver_fresh --tries 3`,
 about 3 minutes. The `_replay` cases run only when named.
+
+### What exists already, if this is taken further
+
+Looked up on 1 January 2027, not run for this. Equipment is not written again where one of these has it:
+
+- `simulator.py` and `pretendkit.py`: the handset, motor board, camera, wheel, focuser and security camera, on one state, with the motors' lead out.
+  It has no slipping clutch, stuck driver or motor sound that follows the mount; none was seen in the tools below, whose code was not read through.
+- INDI's own simulators, EQMod's simulation and PHD2's: used here already (`ekossim.py`, `ekosshoot.py`, `indimount.py sim`).
+- ASCOM's OmniSim, which has a Dockerfile: used here on 19 November 2026 for `alpaca.py`. It tests an Alpaca client, which the owner's rig is not.
+- INDIGO's [serial device simulators](https://github.com/indigo-astronomy/indigo/blob/master/indigo_docs/SERIAL_DEVICE_SIMULATORS.md): a pretend
+  controller behind a serial port, for the maker's own protocol. SynScan, NexStar, iOptron and myFocuserPro2 are among them, and its SynScan one
+  can be told to refuse, lose or delay replies (read in its source): the first to try for testing a driver.
+- Han Kleijn's [Sky Simulator](https://sourceforge.net/projects/sky-simulator/): pictures from where the mount and focuser are. Whether it runs on Linux without a screen is not checked.
