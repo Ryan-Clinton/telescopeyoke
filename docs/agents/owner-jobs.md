@@ -50,9 +50,6 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   *Left:* a mark on the drawtube, a power-down and a push by hand, with the coil current off and on (the owner's hands, two minutes). Ekos alone did not find focus from 4,000 counts out.
 - Donut Buster from a far defocus: with the start scan it did not find focus from 2,090 counts out (20 December 2026). Start near
   focus (the focus skill says how to find which way it lies).
-- One filter change by a kept offset after an Ekos focus, the HFR checked after it: `filters.change` ends
-  its move outward on this rig (its `-slack` through `indi_scale` -3.125) while Ekos ends inward, so the
-  change may be out by the slack. Read from the source, not measured.
 
 ### The security camera's cloud map
 

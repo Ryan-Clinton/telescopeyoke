@@ -17,6 +17,8 @@ focuser to Ha and back (+2, -2), each filter in its headers; Ha three taken and 
 *00:38:* L 4 of 4 taken and accepted, all out of focus (FWHM 17, usually 6.6); the focuser did not move for Ha and the run stopped, as it should.
 *01:19 to 01:37:* L 2 of 2, Ha 4 of 4; the change back stopped on a false alarm (the focuser
 had arrived, its driver does not say a last move of 5 counts or less: mended); then Ha 1 of 1 and L 2 of 2, every one guided. **Still owed:** a refocus that falls due during a run.
+*Whether a change ends on the wrong side of the focuser's slack* (ours ends outward here, Ekos inward), by star width: L 6.39 to 6.53 px after a fresh focus (00:56), 6.41 and 6.54 after
+Ekos's focus in Ha and the change back (01:34); Ha 4.20 to 4.40 after a change from L, 4.43 after Ekos's own focus in it. No widening, so nothing is changed; L and Ha are only 6 counts apart.
 
 **Piece 6.** *01:12, NGC 2392:* ten of ten kept, then the tube swung; RA did not follow the sky for about 65 s, the guide star ran 62 guide pixels off and PHD2's 300 s ran out.
 *01:50, NGC 2500:* nine of ten kept, swung, centred to 0.4'; RA did not follow for about 95 s, 89 pixels off, 420 s ran out. *02:02, NGC 2608:* swinging back east both axes stopped 29°
