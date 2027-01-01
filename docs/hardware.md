@@ -127,7 +127,7 @@ found. Something showing on USB is only "seen".
 | Altair Hypercam 183C (colour) | ✅ Used by the author through INDI on Ubuntu and through Altair's library on Windows |
 | Altair Hypercam 183M PRO TEC (mono, cooled) and a Starlight Xpress USB filter wheel | ✅ Used by the author from 4 November 2026; see the row above for what is still to prove |
 | Python 3.11 to 3.14 | ✅ Runs on Ubuntu |
-| Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames and the filter wheel has turned on Windows 11, indoors. No mount has been driven from Windows, and camera and mount have not been used together there. |
+| Windows 10 and 11 | ⚠️ The demo runs with no hardware. The camera has taken frames and the filter wheel has turned on Windows 11, indoors; plate solving and the UK rain radar answer there. For somebody who runs N.I.N.A., `ty ninanight` has run short plans through it, guided and centred, on simulated equipment only. No real mount has been driven from Windows, and camera and mount have not been used together there. |
 | SynScan Wi-Fi adapter (no handset) | ✅ on the author's EQ3 Pro, on the home router: plate-solved GoTos, home found, whole nights (19 November to early December 2026). Other mounts untried |
 | EQDIR lead (no handset) | ✅ on the author's EQ3 Pro since 9 December 2026, through the project's own link: polar alignment, home, GoTos and patrols on 14 and 16 December. ⚠️ Through INDI's EQMod: guided by PHD2 on 17-18 and 26 December. Other mounts and leads untried |
 | EQ5, HEQ5, EQ6 with a SynScan handset | ⚠️ Untested. Likely: same serial protocol. |

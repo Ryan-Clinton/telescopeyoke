@@ -1,6 +1,6 @@
 # TelescopeYoke
 
-> An AI-operated observatory for amateur telescopes: free, open-source software for Sky-Watcher SynScan GoTo mounts that measures imperfect equipment (pointing, polar error, home, drift, skyline), plans and runs the night with an AI coding agent, and does nova patrols and photometry. Ubuntu; on Windows the demo and the camera run, no mount driven yet. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet.
+> An AI-operated observatory for amateur telescopes: free, open-source software for Sky-Watcher SynScan GoTo mounts that measures imperfect equipment (pointing, polar error, home, drift, skyline), plans and runs the night with an AI coding agent, and does nova patrols and photometry. Ubuntu; on Windows the demo and the camera run, and short plans have run through N.I.N.A. on simulated equipment; no real mount driven there yet. Proven on one EQ3 Pro with Altair 183C and 183M cameras; other mounts untried. No discovery of its own yet.
 
 The release to download is v0.5.0 (23 December 2026); these pages describe the main branch, which can move ahead of it. Guiding is by PHD2 only (the project's own guider was removed on 22 December 2026; the long guided runs of November and early December were made with it, and PHD2 has guided parts of three nights under real stars, 1.3 to 6.4 arcsec RMS in RA, not yet tuned), autofocus is by Ekos, photometry by Photutils (photometry.py; the older starwatch.py has not moved to it yet), and commands are typed ./ty NAME.
 
