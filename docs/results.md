@@ -249,7 +249,7 @@ yet found anything new.
   to 3.7 ADU; the spread of a 20-frame master from 1.62 to 2.42 ADU.
 - **Answer:** -5 °C is enough. Colder trims the hot pixels, which matched
   darks remove anyway, and does almost nothing for the noise.
-- **Added 1 January 2027:** the command meant for the real telescope took 110 guided frames of one target across the meridian and then a second target, on a pretend EQMod, with and without the real mount's slack in RA. With the slack there and the driver not told of it, PHD2 learned RA the wrong way round and lost its star.
+- **Added 1 January 2027:** the command meant for the real telescope took 110 guided frames of one target across the meridian and then a second target, on a pretend EQMod, with and without the real mount's slack in RA. With the slack there and the driver not told of it, PHD2 learned RA the wrong way round and lost its star. That evening the same night passed with Ekos's own meridian flip in place of ours (the star lost in none of 226 guide frames); with the driver told of the slack but without our change to it, PHD2 went wrong the same way.
 - **Does not show:** the dark current itself. The masters were made on
   different nights and the zero level drifts by about 2 ADU between them,
   more than the dark signal grows from 30 s to 300 s; the 120 s darks put

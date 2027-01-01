@@ -111,6 +111,13 @@ repository, `bug-hunting/2026-12-29-inbuilt-plugin`.
   after one; without it the place read jumped from Dec +60.0° to +79.6° with nothing moving, and no GoTo was sent.
 - **On the real mount**, 1 January 2027: passed (C10 of [the outstanding tests](ekos-sky-test.md)); INDI does not ask for it. Request 2599, still open, adds tests at the same place.
 
+## EQMod's backlash setting: a goto's direction forgotten (found 1 January 2027, not prepared)
+
+- **What is wrong**: `StartMotor()` compensates when the new direction differs from `LastRunningStatus`, which only the stop functions set. A goto that ends by itself never passes through them, so as tracking
+  goes on after one that ended backwards, the driver sees no change of direction and compensates nothing. Still so on INDI's master, 1 January; no issue or request about it found in `indi-3rdparty` or `indi`.
+- **The change**: one line at the end of `StartMotor()`, `LastRunningStatus[axis] = NewStatus[axis]` (`cd06d0c`, `~/kstars-dev/eqmod/next/slack`).
+- **Shown**: on the driver's own simulator with 0.35° of slack put in the gears, with and without it ([the two nights](../roadmap.md#ekos-scheduler-on-simulators)). **Not shown**: that it takes up a real mount's slack (the next clear night's first test).
+
 ## Weather Watcher: how old a reading may be
 
 29 December 2026, branch `weather-watcher-max-age` (`a7c7295`, version 2.4) on their master `a08ee54`, in `/mnt/storage/kstars-dev/sky/indi`; built in `/mnt/storage/kstars-dev/sky/indi-build` (removed 30 December for disk space; `sh /mnt/storage/kstars-dev/sky/indi-conf.sh`, then `make -C /mnt/storage/kstars-dev/sky/indi-build`, makes it again). The patch, its manual page's and the changed files are

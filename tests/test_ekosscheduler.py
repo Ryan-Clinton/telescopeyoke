@@ -295,21 +295,10 @@ def test_a_mount_past_its_limits_ends_the_night_on_the_second_look(watched, ekos
     assert word in why.value.code_name
 
 
-def test_the_pole_is_no_limit_and_a_target_past_the_meridian_is_given_again_once(watched, ekos, monkeypatch):
+def test_the_pole_is_no_limit(watched, ekos):
     scope, watch = watched(100, 89)
     watch(None)
     watch(None)
-    ekos.state, given = es.RUNNING, []
-    night = type("N", (), {"say": lambda self, text: None, "submit": lambda self: given.append(1)})()
-    monkeypatch.setattr(es, "jobs_now", lambda: [{"name": "a", "state": es.BUSY}])
-    monkeypatch.setattr(ekoscapture, "status", lambda: ekoscapture.CAPTURING)
-    scope.dec = 40
-    for hour_angle in (-0.2, 0.2, 0.6, 0.7):
-        scope.hour_angle = hour_angle
-        watch(night)
-    assert given == [1]
-    es.Watch.__call__(es.Watch(scope, SITE), night)     # begun past it: nothing to do
-    assert given == [1]
 
 
 def test_a_night_on_the_sky_is_never_given_up_but_not_asked_for_without_pause(tmp_path, ekos):
@@ -375,7 +364,7 @@ def test_the_nights_profile_has_phd2_the_wheel_and_the_rigs_focus(tmp_path, monk
     assert focus["focusThreshold"] == 150 and focus["focusFilter"] == "L" and focus["focusTicks"] == real.SETTINGS["focusTicks"]
     assert db.execute("select Color, Offset, UseAutoFocus from filter").fetchall() == [("L", -8, 0), ("Ha", 0, 1)]
     written = (inside / "config/kstarsrc").read_text()
-    assert "GuideAutoStar=true" in written and "ExecuteMeridianFlip=false" in written and "SchedulerWeather=false" in written
+    assert "GuideAutoStar=true" in written and "ExecuteMeridianFlip=true" in written and "SchedulerWeather=false" in written
 
 
 def test_the_night_end_and_the_sky_gate_know_it(monkeypatch):

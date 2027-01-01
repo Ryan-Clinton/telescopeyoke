@@ -172,8 +172,9 @@ class Pretend:
     """EQMod in simulation on the mount's port, and INDI's camera simulator beside it: the picture
     is of where the pretend mount really points (our EQMod's EQUATORIAL_PE, from the `sky` file)."""
 
-    def __init__(self, home, site, say=print, slack=0):
-        """`slack`: degrees of it in the RA gears, and EQMod told of it, as `indimount serve` tells the real one."""
+    def __init__(self, home, site, say=print, slack=0, forgets=False):
+        """`slack`: degrees of it in the RA gears, and EQMod told of it, as `indimount serve` tells the real one. `forgets`: EQMod
+        as it is without our change, which forgets which way a GoTo went."""
         import indi
         import indimount
         import mount
@@ -189,7 +190,7 @@ class Pretend:
         camera.chmod(0o755)
         if not self.fifo.exists():
             os.mkfifo(self.fifo)
-        env = dict(os.environ, PRETEND_SKY=str(self.sky), PRETEND_SLACK=str(slack))
+        env = dict(os.environ, PRETEND_SKY=str(self.sky), PRETEND_SLACK=str(slack), **({"PRETEND_FORGETS": "1"} if forgets else {}))
         self.servers = [subprocess.Popen(["indiserver", "-p", str(port), "-u", str(home / f"{port}.sock"), *more], env=env,
                                          stdout=open(home / f"{port}.log", "w"), stderr=subprocess.STDOUT)
                         for port, more in ((MOUNT_PORT, [str(SLACK_DRIVER if slack else SIM_DRIVER)]), (PORT, ["-f", str(self.fifo), str(camera)]))]

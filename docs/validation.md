@@ -258,6 +258,7 @@ when that was so, still says "Cannot move or change anything"; that this is the 
   the early end, when the sensor has stopped rising, was not met. The camera starting its own cooler as it is opened took the sensor from 21.7 to 11.0 °C in the first test; turned off on opening (78e5fac3), from 21.9 to 19.9 °C in the second.
 - **A chat's first briefing**, asked here in the evening with the laptop busy: 65 s, and it had taken a chat 233 s at 15:11. To say which darks and flats are missing it read every one of them whole, for each exposure.
   It reads their headers now: the same answers for four settings on the real library, 0.01 s where one took 14 s, and the briefing 12 to 23 s.
+- **Ekos's own meridian flip, on simulators** with the real mount's slack and our change to EQMod: 110 guided frames on both sides, the star lost in none of 226 guide frames; without the change PHD2 learned RA backwards and lost its star ([what it showed](roadmap.md#ekos-scheduler-on-simulators)).
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done

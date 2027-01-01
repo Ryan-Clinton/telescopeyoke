@@ -10,7 +10,8 @@ a good frame are ours; slewing, focus, centring, guiding, the order and the expo
                                       held by `indicam.py night`. `write` makes the folder; or with --target: one target
   ./ty ekosscheduler sim [--part P]   a night on KStars's, INDI's and PHD2's simulators, in a network of their own:
                                       science, cloud, faults; kit: `night` itself, on a pretend EQMod;
-                                      slack: that, with the real mount's slack in its gears and EQMod taking it up
+                                      slack: that, with the real mount's slack in its gears and EQMod taking it up;
+                                      before: that, on EQMod without our change, to show what it is for
 
 How it holds together: everything is in the night's folder, so nothing is counted twice. Ekos counts the frames there;
 we judge each one and raise the number its sequence asks for by those turned down. A target Ekos calls complete that is
@@ -428,7 +429,7 @@ class Night:
 # --- the real telescope --------------------------------------------------------
 
 STEP_S = 600                            # how finely a target's time above the limits is looked at
-CROSSED = 0.5                           # degrees past the meridian at which a target begun before it is slewed to again
+FLIP_AT = 0.5                           # degrees past the meridian at which Ekos takes the tube to its other side; the limits are in the driver (limits_in_the_driver)
 WATCH_S = 2
 
 
@@ -487,7 +488,7 @@ class Watch:
     night's loop; raises when the night has to end, and whoever holds the mount stops it."""
 
     def __init__(self, scope, site, floor=MIN_ALTITUDE):
-        self.scope, self.site, self.floor, self.at, self.bad, self.east = scope, site, floor, 0.0, 0, {}
+        self.scope, self.site, self.floor, self.at, self.bad = scope, site, floor, 0.0, 0
 
     def __call__(self, night):
         import ekosmount
@@ -509,21 +510,6 @@ class Watch:
         if self.bad > 1:                    # twice, so one garbled answer ends nothing
             raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT" if height < self.floor - 0.5 else "TARGET_BEYOND_HOUR_ANGLE_LIMIT",
                           f"The mount is at {height:.0f}° up, {hour_angle / 15:+.1f} h: past its limits. Stopped.")
-        self.meridian(night, hour_angle)
-
-    def meridian(self, night, hour_angle):
-        """A target begun before the meridian is slewed to again past it, which puts the tube on its other side: Ekos's own
-        way of doing that is left off, and would know nothing of the limits."""
-        if status() != RUNNING:
-            return
-        busy = next((j["name"] for j in jobs_now() if j["state"] == BUSY), None)
-        if not busy or ekoscapture.status() != ekoscapture.CAPTURING:
-            return
-        if hour_angle < 0:
-            self.east[busy] = True
-        elif hour_angle > CROSSED and self.east.pop(busy, None):
-            night.say(f"  {busy} has crossed the meridian: given again, for the tube's other side")
-            night.submit()
 
 
 def equip(home, camera, focuser, wheel, bands, phd2_at, dither):
@@ -557,7 +543,7 @@ def equip(home, camera, focuser, wheel, bands, phd2_at, dither):
     with open(inside / "config/kstarsrc", "a", encoding="utf-8") as kept:
         kept.write(settings() + f"\n[Guide]\nGuideAutoStar=true\nDitherEnabled=true\nDitherPixels={dither:g}\n"
                    f"DitherThreshold={phd2.SETTLE['pixels']:g}\nDitherTimeout={phd2.SETTLE['timeout']}\n"
-                   "\n[Mount]\nExecuteMeridianFlip=false\n")
+                   f"\n[Mount]\nExecuteMeridianFlip=true\nMeridianFlipOffsetDegrees={FLIP_AT}\n")
 
 
 def limits_in_the_driver(scope):
@@ -747,7 +733,8 @@ def night_on_kit(args, say=print):
 
 # --- the simulators ----------------------------------------------------------
 
-PARTS = ("science", "cloud", "faults", "reconnect", "kit", "slack")
+PARTS = ("science", "cloud", "faults", "reconnect", "kit", "slack", "before")
+SLACKED = ("slack", "before")           # with the real mount's slack; before: on EQMod without our change, where PHD2 is expected to fail
 INSTANCE = 5                            # PHD2's, one a part; the Capture trials (ekoscapture.py) have 2 and 3
 SLACK = 0.35                            # degrees in the real mount's RA gears (31 December 2026)
 CROSSING = 110                          # frames of `kit`'s first target: about eight minutes of them, so that it is still on it past the meridian
@@ -1034,7 +1021,7 @@ def kit(part, say=print):
     site = ekospolar.sky_at(config.example()["site"], 30)
     sidereal = mount.true_sidereal(site)
     mount.stop_on_termination()
-    pretend = ekosmount.Pretend(home, site, say, slack=SLACK if part == "slack" else 0)
+    pretend = ekosmount.Pretend(home, site, say, slack=SLACK if part in SLACKED else 0, forgets=part == "before")
     guider = session = None
     try:
         pretend.set(0.1, -0.1, 0.02, -0.02)
@@ -1083,7 +1070,7 @@ def kit(part, say=print):
         session.live.tell("focus_set_all_settings", focusExposure=1, focusGain=100, focusTicks=1500, focusMaxTravel=60000,
                           focusMaxSingleStep=20000, focusBacklash=0)
         time.sleep(1)
-        got = run_on(session, scope, site, folder, judging, say, horizon=False, stall=300)
+        got = run_on(session, scope, site, folder, judging, say, horizon=False, stall=480)       # focus, centring and a calibration from nothing took 300 on a busy computer
         check("every target has its good frames", got == {"crossing": {key(L, 1): CROSSING}, "second": {key(L, 1): 4}}, got)
         check("the crossing target was taken on both sides of the meridian", len({side for name, side in sides if name == "crossing"}) == 2,
               dict.fromkeys(sides))
@@ -1128,7 +1115,7 @@ def kit(part, say=print):
 def sim(part, say=print):
     """One part of a pretend night: [what went wrong]."""
     import mount
-    if part in ("kit", "slack"):
+    if part in ("kit", *SLACKED):
         return kit(part, say)
     wrong, order, began = [], [], time.monotonic()      # order: (target, good) of each frame as it came
 
@@ -1228,7 +1215,7 @@ def main():
         ekoscapture.prepare_night(config.example()["site"], home, INSTANCE + PARTS.index(args.part))
         with open(home / f".var/app/{ekospolar.APP}/config/kstarsrc", "a", encoding="utf-8") as kept:
             kept.write(settings())
-        if args.part in ("kit", "slack"):
+        if args.part in ("kit", *SLACKED):
             import kstarsdev
             os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)      # its home folder is another inside
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), home))

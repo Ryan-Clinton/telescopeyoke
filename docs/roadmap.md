@@ -525,6 +525,10 @@ or our session starting afresh. A frame turned down raises the number asked for 
 - **Slack in RA's gears** (0.35°, as the real mount's), with the driver told nothing of it: PHD2 calibrated while the tube stood still and the motor tracked. It learned RA at three times its rate and the wrong way round, called that
   complete, and drove its star off; and it kept that calibration for the next run. So the driver has to take the slack up (`[mount] ra_slack`, EQMod's own setting), and `phd2.py` now has a kept RA rate that cannot be the mount's calibrated again.
   With the driver told (`sim --part slack`), the same night passed: both sides of the meridian, PHD2 calibrated from nothing, 114 dithers, the star lost in none of 242 guide frames, the slack run through 9 times.
+- **The meridian is left to Ekos** (1 January 2027, evening). Until then our command gave the list again half a degree past south, as Ekos's own flip knew nothing of our limits; the driver now holds them, and the command
+  refuses to start without. Same pretend night, 0.35° of slack, the driver told of it: Ekos flipped the mount, centred again and had PHD2 guiding 45 s after it stopped for the swing; 110 good frames on both sides, 111 dithers, the star lost in none of 226
+  guide frames. On EQMod without our one-line change, told of the slack all the same (`sim --part before`): PHD2 learned RA at three times its rate and the wrong way round before the meridian was reached, one frame was
+  taken and the star driven 180 pixels off; stopped there, so that driver's flip was not seen. An earlier go was cut short by the trial's own rule (300 s without a frame, on a busy computer), now 480 s.
 - **Not in it**: a real cooler, the measured skyline (left out, as the pretend sky is not ours), a refocus inside a sequence (Capture's trial has it), a night longer than a quarter of an hour.
 
 **A stop is a stop.** `./ty ekosscheduler stop FOLDER`, or the Scheduler stopped in KStars, ends the night's imaging until `clear FOLDER`: the word is kept in the night's
