@@ -32,6 +32,7 @@ READS = {
     "guider": "/equipment/guider/info",
     "sequence": "/sequence/json",
     "last picture": "/image-history",
+    "pictures": "/image-history?count=true",
     "settings": "/profile/show?active=true",        # the person's site is in it: only phd2_address reads it, and passes on one address
 }
 EQUIPMENT = ("camera", "mount", "focuser", "filter wheel", "guider")

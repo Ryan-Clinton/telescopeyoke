@@ -54,6 +54,14 @@
       "type": "boolean",
       "description": "Followed to its end."
     },
+    "taken": {
+      "type": "integer",
+      "description": "The pictures this run took, where N.I.N.A. says."
+    },
+    "saved": {
+      "type": "integer",
+      "description": "How many of them N.I.N.A. had saved when the run was called over."
+    },
     "failed": {
       "type": "array",
       "items": {

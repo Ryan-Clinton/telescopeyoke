@@ -59,6 +59,7 @@ KEPT = config.DATA / "cache" / "nina"
 LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
 LOOK_S, LOST_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 45, 600, 60, 0.5, 8
+SAVES_S = 180          # a picture not yet saved after this long since the last one was, is not waited for
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
 ASTRAY_DEG = 0.01
@@ -542,10 +543,37 @@ def watched_over():
     nightorder.watched(chattools.begin, hours=nightorder.TRACK_H)
 
 
+def pictures(port):
+    """(exposures the open sequence has taken, pictures N.I.N.A. has saved since it was opened), each None where it does not say."""
+    try:
+        return sum(int(one.get("ExposureCount") or 0) for one in inside(nina.ask("sequence", port))), int(nina.ask("pictures", port))
+    except (OSError, TypeError, ValueError, interface.Refusal):
+        return None, None
+
+
+def all_saved(before, port, say, every, sleep):
+    """{"taken", "saved"} of this run, once N.I.N.A. has saved what it took. It looks for the stars in each picture first: 50 s for each of a
+    20-megapixel camera's (1 January 2027: a run was called done with one of its four on the disk)."""
+    waited_s, last = 0, None
+    while True:
+        (took0, kept0), (took, kept) = before, pictures(port)
+        if None in (took0, took):
+            return {}
+        done = {"taken": took - took0 if took >= took0 else took, "saved": max(0, kept - kept0)}
+        waited_s = waited_s + every if done == last else 0
+        if done["saved"] >= done["taken"] or waited_s >= SAVES_S:
+            return done
+        if last is None:
+            say(f"The telescope is parked. N.I.N.A. is still saving its pictures: {done['saved']} of {done['taken']} so far.")
+        last = done
+        sleep(every)
+
+
 def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
     """Stay with the sequence that is running to its end, saying each step as it comes; then see the mount parked. A look that fails
     between two that do not is nothing; N.I.N.A. gone for UNSEEN_S is an error, as nothing more can be asked of it."""
     last, over, seen, lost, home, ran = None, 0, time.monotonic(), False, False, time.time()
+    before = pictures(port)
 
     def stopped():
         return (records.read(KEPT / "stopped.json") or {}).get("at", 0) >= ran
@@ -571,7 +599,8 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
                 return {"ended": True, "stopped": True, "parked": home}
             if now["sequence"].get("finished"):         # its own last step let go of the equipment
                 if home:
-                    return {"ended": True, "parked": True, "failed": now["sequence"].get("failed") or []}
+                    return {"ended": True, "parked": True, "failed": now["sequence"].get("failed") or [],
+                            **all_saved(before, port, say, every, sleep)}
                 raise interface.Refusal("INVALID_REQUEST", "The sequence has ended and disconnected the mount, which was not seen parked before that: look at it, "
                                                            "or connect it in N.I.N.A. and ./ty emergency-park.")
             raise interface.Refusal("INVALID_REQUEST", "N.I.N.A. no longer runs the sequence and has no mount connected, as after it was closed and opened again. Connect "
@@ -591,7 +620,7 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
     if not parked:
         say("The sequence has ended and did not park the mount: parking it.")
         park(port)
-    return {"ended": True, "parked": True, "failed": failed}
+    return {"ended": True, "parked": True, "failed": failed, **all_saved(before, port, say, every, sleep)}
 
 
 def run(name=None, pattern=None, hours=None, replace=False, as_it_is=False, port=nina.PORT, say=print):
@@ -684,7 +713,9 @@ def lines(done):
         return ["The sequence was stopped part way. The mount is " + ("parked." if done["parked"] else "where it was stopped: ./ty ninanight park sends it home.")]
     if done.get("ended"):
         return ["The sequence has ended and the mount is parked, as it says itself." +
-                (f" N.I.N.A. says these steps FAILED: {', '.join(done['failed'])}." if done["failed"] else "")]
+                (f" N.I.N.A. says these steps FAILED: {', '.join(done['failed'])}." if done["failed"] else "") +
+                ("" if not done.get("taken") else f" All {done['taken']} pictures are saved." if done["saved"] >= done["taken"] else
+                 f" It took {done['taken']} pictures and has saved {done['saved']}: leave N.I.N.A. open, and look at its screen.")]
     if done.get("as_it_is"):
         return [f"Your own sequence, as it is: {done['places']} place(s), each inside the limits at some time tonight. N.I.N.A. has begun it."]
     if "target" not in done:

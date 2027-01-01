@@ -28,6 +28,7 @@ filter that night, so no figure from another telescope is assumed. Then:
   frames, otherwise focus or seeing);
 - **trailed**: stars drawn out (guiding, or the wind, flexure or the mount
   when guiding looked normal);
+- **cut short**: the same camera began its next frame before this one could have ended, so it did not last as long as its header says;
 - **off cooling target**: the sensor away from its set temperature;
 - **guide star lost**: PHD2 lost its star during the frame;
 - **no frames**: stretches with nothing saved, beyond the usual gap

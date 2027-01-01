@@ -61,7 +61,7 @@ def test_a_running_night_is_read(plugin):
     assert data["equipment"]["camera"] == {"connected": True, "Name": "Simulator", "IsExposing": True}
     assert data["last_picture"] == {"TargetName": "M33", "HFR": 2.1, "Stars": 340}
     assert "Targets > M33 > Smart Exposure" in "\n".join(nina.lines(data))
-    assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what != "settings"}
+    assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what not in ("settings", "pictures")}
 
 
 def test_a_dither_between_two_steps_is_still_a_running_night():

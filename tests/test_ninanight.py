@@ -485,3 +485,26 @@ def test_following_ends_at_a_stop_and_does_not_park_unasked(monkeypatch, tmp_pat
     ninanight.records.write(tmp_path / "stopped.json", {"at": ninanight.time.time() + when})
     done = ninanight.follow(say=lambda _: None, sleep=lambda s: None)
     assert done.get("stopped", False) == left_alone and bool(parked) != left_alone
+
+
+@pytest.mark.parametrize("stuck, saved", [(False, 4), (True, 2)])
+def test_a_run_is_over_when_its_pictures_are_saved(rig, monkeypatch, stuck, saved):
+    """1 January 2027: N.I.N.A. had one of four on the disk when the run was called done. One that stops saving is not waited for for ever."""
+    state, pattern = rig
+    ask, report, kept, said = ninanight.nina.ask, ninanight.nina.report, [7], []
+    monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {**report(port), "last_picture": None})
+    state["taken"] = 0
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: kept[0] if what == "pictures" else
+                        [*ask(what, port), {"Name": "4x5s_Container", "Items": [{"Name": "Take Exposure", "ExposureCount": state["taken"]}]}] if what == "sequence" else ask(what, port))
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
+    ninanight.start("M33", pattern, 1)
+
+    def sleep(_):
+        if state["running"]:
+            state.update(taken=4, running=False, parked=True)
+        elif not (stuck and kept[0] == 9):
+            kept[0] = min(11, kept[0] + 1)
+    done = ninanight.follow(say=said.append, sleep=sleep)
+    assert (done["taken"], done["saved"], done["parked"]) == (4, saved, True)
+    assert sum("still saving" in s for s in said) == 1
+    assert ("leave N.I.N.A. open" if stuck else "All 4 pictures are saved") in ninanight.lines(done)[0]

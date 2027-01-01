@@ -905,11 +905,32 @@ def references(rows):
 UNASSESSABLE = "unassessable"
 
 
+CUT_S, CUT_PART = 1.0, 0.05      # the times in a header may be whole seconds; and a little of a long exposure is no matter
+
+
+def cut_short(rows):
+    """Marks each frame that cannot have lasted as long as its header says: the same camera began another before it would have ended.
+    A capture program may keep such a frame as if it were whole (N.I.N.A. 3.2 with a Hypercam 183C, 1 January 2027: 3.8 s kept as 5 s)."""
+    by_camera = {}
+    for row in rows:
+        if row.get("start") and row.get("exposure"):
+            by_camera.setdefault(row.get("camera"), []).append(row)
+    for mine in by_camera.values():
+        mine.sort(key=lambda r: r["start"])
+        for a, b in zip(mine, mine[1:]):
+            lasted = b["start"] - a["start"]
+            if 0 < lasted < a["exposure"] - max(CUT_S, CUT_PART * a["exposure"]):
+                a["cut_to"] = lasted
+
+
 def judge(row, ref):
     """What spoiled a frame, if anything: [(cause, measured, inferred)],
     empty for a good frame. `measured` is what the figures show; `inferred`
     the likeliest reason, which they do not prove. With nothing to judge it
     against (no reference for its setup) it is UNASSESSABLE, never good."""
+    if row.get("cut_to"):
+        return [("cut short", f"marked {row['exposure']:g} s, and the same camera began its next {row['cut_to']:.1f} s after it",
+                 "the camera gave it back early: its slowest readout (speed, or USB limit, 0) may cure it")]
     if not ref:
         return [(UNASSESSABLE, "fewer than three frames with stars in its setup (night, target, filter, camera, "
                                "gain, exposure, scale): nothing to judge it against", "")]
@@ -1038,7 +1059,8 @@ def gather(folder, guide=None, say=None, paths=None):
 def report(rows, guide=None, left=(), nina=None):
     """The night in words and data: per setup, the gaps, and every file
     left out with why."""
-    refs = references(rows)
+    cut_short(rows)
+    refs = references([row for row in rows if not row.get("cut_to")])
     parts, lost = {}, {}
     for row in rows:
         key = setup(row)
