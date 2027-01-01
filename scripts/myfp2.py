@@ -26,6 +26,7 @@ from pathlib import Path
 
 import config
 import focuser
+import host
 
 URL = ("https://sourceforge.net/projects/arduinoascomfocuserpro2diy/files/ARDUINO%20FIRMWARE/"
        "myFP2_Firmware_338.zip/download")
@@ -240,6 +241,50 @@ INDI_PORT = 7625          # its own server: camera.py restarts the camera's (762
 DEVICE = "MyFocuserPro2"
 
 
+def plugged(path):
+    """Which plugging-in of a serial port this is, or None while it is not there: pulled and put back, it is another, name kept or not."""
+    try:
+        seen = os.stat(path)
+        return seen.st_ino, seen.st_ctime_ns
+    except OSError:
+        return None
+
+
+class Lead:
+    """The Nano's USB lead while the server runs. INDI's driver goes on saying it is connected to a port that has gone: on 1 January
+    2027 it left USB for 6 s, came back under another name, and the next run's focus moves did nothing."""
+    LOOK_S = 3
+
+    def __init__(self, port, named=None, clock=time.monotonic, find=None):
+        self.port, self.named, self.clock = port, named, clock
+        self.find = find or (lambda: host.serial_port(config.hardware().get("focuser", {}).get("serial_match", focuser.MATCH)))
+        self.mark, self.looked, self.gone, self.count = plugged(port), clock(), False, None
+
+    def look(self, client, say=print):
+        """The driver connected again to a lead that went and came back; True when it was."""
+        if self.clock() - self.looked < self.LOOK_S:
+            return False
+        self.looked = self.clock()
+        if not self.gone and plugged(self.port) == self.mark:
+            self.count = client.get(DEVICE, "ABS_FOCUS_POSITION", "FOCUS_ABSOLUTE_POSITION")
+            return False
+        if not self.gone:
+            self.gone = True
+            say(f"the focuser has left USB ({self.port}), last at {self.count}", flush=True)
+            client.set(DEVICE, "CONNECTION", DISCONNECT="On")
+        port = self.named or self.find()
+        if not port or plugged(port) is None:
+            return False
+        client.set(DEVICE, "DEVICE_PORT", PORT=port)
+        client.connect(DEVICE)
+        self.port, self.mark, self.gone = port, plugged(port), False
+        now = client.get(DEVICE, "ABS_FOCUS_POSITION", "FOCUS_ABSOLUTE_POSITION")
+        same = None not in (now, self.count) and float(now) == float(self.count)
+        say(f"the focuser is back on {port}, connected again, at {now}"
+            + ("" if same else f"; it was at {self.count} before, so check the focus"), flush=True)
+        return True
+
+
 def serve(port=None, camera=False):
     """INDI's myFocuserPro2 driver on its own server, connected to the Nano;
     left running (start it with ./ty bg) and stopped with it. Ekos and
@@ -278,13 +323,18 @@ def serve(port=None, camera=False):
                   f"{client.get(DEVICE, 'ABS_FOCUS_POSITION', 'FOCUS_ABSOLUTE_POSITION')}", flush=True)
             # The cooler watched for as long as a camera is on this server,
             # added by ekos.with_camera or here, and whoever is using it.
-            guards, failing = {}, 0
+            guards, failing, lead = {}, 0, Lead(serial_port, port)
             while server.poll() is None:
                 try:
                     if client is None:
                         client = indi.Indi(port=where)
                     client.pump(1)
                     indicam.service_watch(client, guards)
+                    try:
+                        lead.look(client)
+                    except indi.IndiError as problem:       # the Nano still starting: the next look tries again
+                        lead.gone = True
+                        print(f"the focuser did not connect yet: {problem}", flush=True)
                     failing = 0
                 except (OSError, indi.IndiError) as problem:
                     failing += 1
