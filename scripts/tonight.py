@@ -529,7 +529,7 @@ def build(cfg, date=None, offline=False, demo=False, most=MOST_CAMPAIGNS, weathe
         t["tags"] = target_tags(t, pollution, now)
     import filters
     for t in results:
-        t["moon_filter"] = filters.for_moon(t, pollution["sqm"] if pollution else 21.0)   # advice only
+        t["moon_filter"] = filters.for_moon(t, pollution["sqm"] if pollution else 21.0, cfg)   # advice only
     mid = len(night.unix) // 2
     # Moonrise and moonset only matter between dusk and dawn.
     moon_rise, moon_set = night.crossings(night.moon_alt, 0, night.sun_alt < 0)

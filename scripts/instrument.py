@@ -69,12 +69,12 @@ def missing_calibration(cfg, exposure, gain, band):
              "OFFSET": cfg["camera"].get("offset"), "TELESCOP": cfg["train"]["name"], "XBINNING": 1}
     if band:
         cards["FILTER"] = band
-    # Every answer reads whole masters, and one night's plan asks the same few 60 times over: kept until
+    # Every answer opens the masters, and one night's plan asks the same few 60 times over: kept until
     # the library's folder changes (a master is only ever added: stacking.keep_master).
     folder = stacking.library(camera)
     key = (str(folder), folder.stat().st_mtime_ns if folder.exists() else None, tuple(sorted(cards.items(), key=str)))
     if key not in _missing:
-        _missing[key] = tuple(stacking.MatchedCalibration(exposure, gain, header=cards).missing)
+        _missing[key] = tuple(stacking.MatchedCalibration(exposure, gain, header=cards, pixels=False).missing)
     return list(_missing[key])
 
 

@@ -256,6 +256,8 @@ when that was so, still says "Cannot move or change anything"; that this is the 
 - **Our own warm-up, on the real 183M, told the night had grown 12 °C colder than it was when cooling began**, 17:24 to 18:19. From -0.7 °C: the cooler drew nothing from 20 °C up, its 10 minutes ended it at 21.8 °C,
   and that was rightly called finished. From 7.4 °C and told no cooler power: the cooler off, the sensor watched and standing still at 22.7 °C, finished in 11 minutes. Indoors, the colder night only pretended;
   the early end, when the sensor has stopped rising, was not met. The camera starting its own cooler as it is opened took the sensor from 21.7 to 11.0 °C in the first test; turned off on opening (78e5fac3), from 21.9 to 19.9 °C in the second.
+- **A chat's first briefing**, asked here in the evening with the laptop busy: 65 s, and it had taken a chat 233 s at 15:11. To say which darks and flats are missing it read every one of them whole, for each exposure.
+  It reads their headers now: the same answers for four settings on the real library, 0.01 s where one took 14 s, and the briefing 12 to 23 s.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done

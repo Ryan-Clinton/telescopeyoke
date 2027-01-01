@@ -140,7 +140,7 @@ def settings_for(r, cfg):
         cards = {"INSTRUME": camera["name"], "EXPTIME": exposure, "GAIN": gain, "SET-TEMP": camera.get("tec_target"),
                  "READSPD": camera.get("readout_speed"), "OFFSET": camera.get("offset"),
                  "TELESCOP": cfg["train"]["name"], "XBINNING": 1, **({"FILTER": band} if band else {})}
-        if stacking.MatchedCalibration(exposure, gain, header=cards).flat_other_gain:
+        if stacking.MatchedCalibration(exposure, gain, header=cards, pixels=False).flat_other_gain:
             owed.append(f"no {band or 'plain'} flat at gain {gain}: measured with another gain's, and marked doubtful")
     return exposure, gain, owed
 

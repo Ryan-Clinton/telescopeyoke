@@ -183,7 +183,7 @@ class Calibration:
     matched = False
     missing = ()           # nothing is required of the 183C's calibration: science may use it as it is
 
-    def __new__(cls, exposure=None, gain=None, header=None):
+    def __new__(cls, exposure=None, gain=None, header=None, pixels=True):
         if cls is Calibration and dark_method(camera_from(header)) == "matched":
             return super().__new__(MatchedCalibration)
         return super().__new__(cls)
@@ -356,10 +356,14 @@ class MatchedCalibration(Calibration):
     the newest matching dark, flat (less its flat-dark) and bad-pixel map.
     `missing` says what is not there or does not match; science refuses a
     frame with anything missing (require()). The frame is still calibrated
-    with what there is, for a quick look or the stream, labelled uncalibrated."""
+    with what there is, for a quick look or the stream, labelled uncalibrated.
+    With `pixels` False only the headers are read: what is kept and what is missing, calibrating nothing
+    (1 January 2027: a chat's first briefing read every 20-megapixel master, for a minute or more)."""
     matched = True
+    pixels = True
 
-    def __init__(self, exposure, gain, header=None):
+    def __init__(self, exposure, gain, header=None, pixels=True):
+        self.pixels = pixels
         cards = dict(header or {})
         cards.setdefault("INSTRUME", camera_from(header))
         cards.setdefault("EXPTIME", exposure)
@@ -396,7 +400,7 @@ class MatchedCalibration(Calibration):
                 flat_dark = self._offset_dark(folder, flat_cards, exact=dark_stem(flat_cards))
             if flat_dark is None:
                 flat_dark = self._newest(folder, dark_stem(flat_cards), flat_cards, DARK_CARDS, "flat-dark")
-            if flat_dark is not None:
+            if flat_dark is not None and pixels:
                 light = raw - flat_dark
                 self.flat = np.clip(light / np.median(light), 0.2, None)
         mask = self._newest(folder, "badpixels", cards, (), "bad-pixel map")
@@ -420,10 +424,13 @@ class MatchedCalibration(Calibration):
                 head = hdul[0].header
                 if (float(head.get("EXPTIME") or 1e9) <= OFFSET_DARK_S and matches(head, cards, keys)
                         and read_alike(head, cards)
-                        and (not self.shape or hdul[0].data is None or hdul[0].data.shape == self.shape)):
+                        and (not self.shape or not hdul[0].shape or hdul[0].shape == self.shape)):
                     self.masters["flat-dark"] = path.name
-                    return hdul[0].data.astype(np.float32)
+                    return self._data(hdul[0])
         return None
+
+    def _data(self, hdu):
+        return hdu.data.astype(np.float32) if self.pixels else np.zeros(1, np.float32)
 
     def _newest(self, folder, stem, cards, keys, kind, quiet=False):
         found = versions(folder, stem)
@@ -431,7 +438,7 @@ class MatchedCalibration(Calibration):
             with fits.open(path) as hdul:
                 head = hdul[0].header
                 if matches(head, cards, keys) and (kind == "bad-pixel map" or read_alike(head, cards)):
-                    if self.shape and hdul[0].data is not None and hdul[0].data.shape != self.shape:
+                    if self.shape and hdul[0].shape and hdul[0].shape != self.shape:
                         continue          # another size of frame (binning, a cropped read): not this one's
                     self.masters[kind] = path.name
                     if kind != "bad-pixel map":
@@ -439,7 +446,7 @@ class MatchedCalibration(Calibration):
                     if kind == "flat":
                         # Its flat-dark is the flat's own settings', not the light's.
                         self._flat_cards = {k: head[k] for k in (*DARK_CARDS, *READ_CARDS, "NAXIS1", "NAXIS2") if k in head}
-                    return hdul[0].data.astype(np.float32)
+                    return self._data(hdul[0])
         if quiet:
             return None
         if kind in ("dark", "flat-dark"):
@@ -467,6 +474,8 @@ class MatchedCalibration(Calibration):
     def apply(self, mosaic):
         """(raw - dark) / flat, the dark matched and never scaled, and bad
         pixels replaced by the median of their neighbours."""
+        if not self.pixels:
+            raise ValueError("this calibration was only looked up, its pictures not read: nothing can be calibrated with it")
         frame = mosaic.astype(np.float32)
         for kind, master in (("dark", self.dark), ("flat", self.flat), ("bad-pixel map", self.bad)):
             if master is not None and master.shape != frame.shape:
