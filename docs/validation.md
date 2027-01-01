@@ -235,7 +235,9 @@ Centring (1 January 2027): N.I.N.A.'s own simulator camera showed the real sky (
 solved it. Through `ty ninanight`, M81 and M42 each started that far out, were corrected in one step to about 1" of the target by N.I.N.A.'s own solve, and gave four
 pictures. With the solve made to fail (six stars allowed), no picture was taken and the mount parked. N.I.N.A.'s "no sync" was on, as that camera's error stays
 whatever the mount is told. A picture of M42 taken outside a plan did not solve at the field size N.I.N.A. gives, for a reason not found.
-**Not shown:** real equipment, focusing or a meridian flip in it, or a whole night.
+A meridian flip in a 27-minute plan (NGC 2392): N.I.N.A.'s own flip step turned the simulated mount over five minutes after the meridian, solved and centred
+again, and imaging went on: 36 pictures before, 12 after, about a minute and a half between them, and parked at the end.
+**Not shown:** real equipment, focusing in it, or a whole night.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows
 
