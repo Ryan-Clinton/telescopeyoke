@@ -53,7 +53,7 @@ def go(scope, monkeypatch, hours, dec=40.0):
 def untaken(monkeypatch):
     """The GoTo as it was: RA's slack left where the move ended."""
     monkeypatch.setattr(mount.Mount, "from_behind", lambda self, target, site, offset, error, west: (west, error, True))
-    monkeypatch.setattr(mount.Mount, "until_following", lambda self, target: False)
+    monkeypatch.setattr(mount.Mount, "until_following", lambda self, target, most=0: None)
 
 
 @pytest.mark.parametrize("home", [(0.0, 0.0), (2.0, -1.5), (-2.0, 1.5)])
@@ -74,7 +74,7 @@ def test_as_it_was_the_tube_stood_still_after_a_swing(scope, monkeypatch):
 def test_as_it_was_a_correction_after_the_wait_opened_it_again(scope, monkeypatch):
     """03:10: the wait for RA over, the first solve is 45' out and its correction turns RA back."""
     untaken(monkeypatch)
-    monkeypatch.setattr(mount.Mount, "until_following", lambda self, target: mount.time.sleep(150))
+    monkeypatch.setattr(mount.Mount, "until_following", lambda self, target, most=0: mount.time.sleep(150))
     go(scope, monkeypatch, -1.0)
     simulator.set_sky(home=[0.75, 0.0])
     assert go(scope, monkeypatch, 0.5)[1] > 5, scope.said
@@ -94,3 +94,38 @@ def test_a_lead_out_is_still_caught(scope, monkeypatch):
     with pytest.raises(Refusal) as refused:
         go(scope, monkeypatch, -1.5)
     assert refused.value.code_name == "MOUNT_NOT_MOVING"
+
+
+@pytest.mark.parametrize("places", [(-1.0, 0.2), (1.0, -1.5), (-1.0, -1.5)])
+def test_a_driver_that_takes_the_slack_up_is_left_to_it(scope, monkeypatch, places):
+    simulator.set_sky(slack=[0.0, 2.1 / 60])                            # as the tube is once the driver has run through it
+    scope.s.takes_up_slack = lambda: True
+    monkeypatch.setattr(mount.Mount, "from_behind", lambda self, *a: pytest.fail("done twice"))
+    for hours in places:
+        outcome, drift = go(scope, monkeypatch, hours)
+        assert outcome == "centred" and drift < 0.5, scope.said
+
+
+@pytest.mark.parametrize("places", [(-1.0, 0.2), (-1.0, -1.5)])
+def test_a_driver_that_only_says_so_is_caught_by_the_stars(scope, monkeypatch, places):
+    scope.s.takes_up_slack = lambda: True
+    for hours in places:
+        outcome, drift = go(scope, monkeypatch, hours)
+        assert outcome == "centred" and drift < 0.5, scope.said
+    assert any("did not take RA's slack up" in line for line in scope.said)
+
+
+@pytest.mark.parametrize("driver", [True, False])
+def test_a_tube_standing_still_past_any_slack_stops_the_mount(scope, monkeypatch, driver):
+    go(scope, monkeypatch, -1.0)
+    scope.s.takes_up_slack = lambda: driver
+    look = mount.Mount.until_following
+
+    def out(self, *a):                      # the lead comes out as the swing ends
+        simulator.set_sky(lead_out=True)
+        return look(self, *a)
+    monkeypatch.setattr(mount.Mount, "until_following", out)
+    monkeypatch.setattr(mount.Mount, "measure_miss", lambda self, *a, **k: pytest.fail("went on to centre"))
+    with pytest.raises(Refusal) as refused:
+        go(scope, monkeypatch, 0.5)
+    assert refused.value.code_name == "MOUNT_NOT_MOVING" and not scope.s.tracking

@@ -364,8 +364,10 @@ the commands are in that README.
 
 - **Pictures after a swing past the meridian: one run on the sky, to confirm what now passes on a pretend mount** (1 January 2027, after
   [four tries](../nights/2026-12-31/ekos-imaging.md)). *The cause:* RA loses 0.3 to 0.4° in its gears at every reversal, and a swing to the west, or a centring correction back east, ends with RA
-  turning back: the tube then stands still for one to two minutes while RA tracks through it. *The change:* a centred GoTo that ends so backs RA off by 1° and comes at it again from
-  the east (`mount.py`, `from_behind`), as the surveys' places have since 22 November. After a swing it still looks whether RA follows, which takes two pictures when it does. *Shown:* the
+  turning back: the tube then stands still for one to two minutes while RA tracks through it. *The change:* EQMod takes the slack up itself (below), so a centred GoTo through it that ends
+  so only looks whether RA follows the sky, which takes two pictures when it does. Where the stars show the tube standing still all the same, or on a link whose driver does nothing of the kind (the handset,
+  Wi-Fi, the EQDIR lead), RA is backed off by 1° and comes at it again from the east (`mount.py`, `from_behind`), as the surveys' places have since 22 November. Still standing after 240 s of tracking, longer than
+  any slack lasts, the mount is stopped as not turning; until 1 January that answer was not acted on. Cloud is told apart from it, and stops nothing. *Shown:* the
   pretend mount now has the slack (`simulator.SLACK`, or `./ty simulator sky --slack RA DEC`, `--lead-out on`), and without the change it fails as the night did: tries 1, 2 and 4, and the small
   correction of 04:19 (15.2' then 13.9'; on the mount 15.0' then 13.3'). With it, east to west, west to east, from home and with home 2° out, all centre and follow at once
   (`tests/test_ra_slack.py`); the real EQMod, in its own simulation, makes the move in 5 s and ends 0.3' off (`./ty indimount sim`). One correction that does not show, smaller than 0.5°, is now

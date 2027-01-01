@@ -202,6 +202,11 @@ class IndiHandset:
         """Whether an axis can be turned at a speed of ours: EQMod's own setting, which INDI's other mounts do not have."""
         return bool(self._get("SLEWSPEEDS"))
 
+    def takes_up_slack(self):
+        """Whether EQMod has been told to run through RA's slack itself (kept_slack). That it is a build which does so after a GoTo is for the
+        stars to say: one before our change keeps the setting all the same."""
+        return self._get("USEBACKLASH", "USEBACKLASHRA") == "On"
+
     def _rate(self, axis, speed):
         """A fixed-rate turn of one axis (degrees a second, on top of tracking) or its stop."""
         name, plus, minus = (("TELESCOPE_MOTION_WE", "MOTION_WEST", "MOTION_EAST") if axis == RA else

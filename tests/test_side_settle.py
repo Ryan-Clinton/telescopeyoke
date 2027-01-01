@@ -24,7 +24,7 @@ def test_it_looks_after_a_swing_and_comes_from_the_east_after_a_turn_back(monkey
     waited, misses, behind = [], [(0.7, 0.1), (0.0, 0.0)], []
     monkeypatch.setattr(mount.Mount, "axes", lambda self: (axes.pop(0), 40.0))
     monkeypatch.setattr(mount.Mount, "from_behind", lambda self, target, site, offset, error, west: behind.append(1) or (west, error, True))
-    monkeypatch.setattr(mount.Mount, "until_following", lambda self, target: waited.append(1))
+    monkeypatch.setattr(mount.Mount, "until_following", lambda self, target, most: waited.append(1) or True)
     monkeypatch.setattr(mount.Mount, "west", lambda self: before)
     monkeypatch.setattr(mount.Mount, "clear_of_sun", lambda self, *a: None)
     monkeypatch.setattr(mount.Mount, "aim", lambda self, h, d, site, offset, error=None, west=None: (after, [0.0, 0.0], True))
@@ -52,5 +52,11 @@ def test_it_follows_once_the_pictures_stop_drifting(monkeypatch, scope):
 
 def test_it_gives_up_saying_so_when_the_tube_never_follows(monkeypatch, scope):
     monkeypatch.setattr(mount.Mount, "where_really", lambda self, ra, dec: {"ra": self.clock[0] * 15.04 / 3600, "dec": dec})
-    assert not scope.until_following({"ra": 0.0, "dec": 20.0})
-    assert "not seen to follow" in scope.said[-1]
+    assert scope.until_following({"ra": 0.0, "dec": 20.0}) is False
+    assert "standing still" in scope.said[-1]
+
+
+def test_cloud_is_not_taken_for_a_tube_that_stands_still(monkeypatch, scope):
+    monkeypatch.setattr(mount.Mount, "where_really", lambda self, ra, dec: None if self.clock[0] > 30 else
+                        {"ra": self.clock[0] * 15.04 / 3600, "dec": dec})
+    assert scope.until_following({"ra": 0.0, "dec": 20.0}) is None

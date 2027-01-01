@@ -14,7 +14,8 @@ Work since 0.5.0, to 1 January 2027. How far each is proven is in [Validation](d
   computer: on 1 January 2027 both worked the author's under the stars, but a plan left to run with the chat closed failed.
 - **Imaging, focus and guiding through KStars/Ekos, INDI and PHD2**: tried in full on simulators and, by day, on the real mount, camera and focuser; what
   it still has to show under the stars is [the next clear night](docs/development/next-clear-night.md).
-- **The slack in RA's gears is taken up** after a centred GoTo, and EQMod can be told of it (`[mount] ra_slack`, with our change to EQMod). Shown in simulation, not yet under the stars.
+- **The slack in RA's gears is taken up** after a centred GoTo: by EQMod where it is told of it (`[mount] ra_slack`, with our change to EQMod), by our own move on other links or where the stars show it was not. A mount still not
+  following the sky after that is stopped. Shown in simulation, not yet under the stars.
 - **The emergency park warms a camera Ekos holds**, as it does the keeper's.
 - **A camera opened only for a look has its cooler turned off**: one that starts its cooler by itself had cooled 11 °C in a minute.
 - **A cooled camera that does not say its cooler's power still finishes its warm-up**: the cooler goes off and the sensor is watched until it stands still.

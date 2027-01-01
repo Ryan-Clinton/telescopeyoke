@@ -321,9 +321,11 @@ SETTLE_LEAST = 0
 # After the tube changes sides RA tracks through its slack before the tube follows: 65, 95 and about 120 s, three of three on 1 January 2027 (the
 # last by plate solves, with every lead sound), the guide star running off at the sky's own rate, and PHD2 never settled.
 # The correction after it turned RA back into its slack again (03:12), and at 04:19, with no swing at all, one of 15' moved the tube by 1.7'.
-# So a GoTo that is centred ends with RA turning as the sky does (from_behind), as the surveys' places have since 22 November (SLACK_LEAD):
-# no slack is left to track through. After a swing the sky is still asked whether RA follows, which takes two pictures when it does.
-SIDE_SETTLE = 240       # the longest looked for, seconds
+# EQMod runs through that slack itself (`takes_up_slack`, [mount] ra_slack), for Ekos's slews as for ours, so it is left to it, and the sky is
+# asked whether RA follows, which takes two pictures when it does. On a link with nothing of the kind, or where the stars show the tube standing
+# still all the same, RA is backed off and comes at it again from the east (from_behind), as the surveys' places have since 22 November (SLACK_LEAD).
+SIDE_SETTLE = 240       # the longest looked for, seconds: RA tracks a degree in it, more than any slack, so a tube still standing is not turning
+DRIVER_SETTLE = 60      # the same where the driver has taken the slack up: nothing is left to wait for
 RA_SLACK = 0.5          # degrees of RA that may be lost in the gears after a reversal: 0.3 to 0.4 measured (11 December 2026)
 SETTLE_MOST = 26
 # Degrees short of a side's first survey place to go first, so that every
@@ -1982,15 +1984,18 @@ class Mount:
         centring = solve and self.can_solve
         before = self.west() if centring else None
         in_gear = stuck = False
+        by_driver = centring and getattr(self.s, "takes_up_slack", lambda: False)()
         for attempt in range(4 if solve else 1):
             hour_angle, dec, _ = where(target, site)
             # Corrected by the side the tube really came over, which is the
             # side any correction found below is kept for.
             began_at = wrap(self.axes()[0]) if centring else None
             west, error, steady = self.aim(hour_angle, dec, site, offset, error, west)
+            loose = False           # whether RA may have ended in its slack
             if centring and steady:
                 turned = wrap(self.axes()[0]) - began_at
-                if turned < 0 or (turned < RA_SLACK and not in_gear):
+                loose = turned < 0 or (turned < RA_SLACK and not in_gear)
+                if loose and not by_driver:
                     west, error, steady = self.from_behind(target, site, offset, error, west)
                 in_gear = True
             self.tracking(True)
@@ -2000,10 +2005,24 @@ class Mount:
                 self.say("  the tube changed sides again; aim left as it is, nothing kept")
                 return "reached"
             self.apply_drift_correction(site)
-            if before is not None and west != before:
+            swung = before is not None and west != before
+            if swung or (loose and by_driver):
+                self.say(f"  {'the tube has changed sides' if swung else 'RA turned back'}: looking whether RA follows the sky")
+                follows = self.until_following(target, DRIVER_SETTLE if by_driver else SIDE_SETTLE)
+                if follows is False and by_driver:
+                    self.say("  the mount's driver did not take RA's slack up")
+                    by_driver = False
+                    west, error, steady = self.from_behind(target, site, offset, error, west)
+                    self.tracking(True)
+                    if not steady:
+                        self.say("  the tube changed sides again; aim left as it is, nothing kept")
+                        return "reached"
+                    follows = self.until_following(target)
                 before = west
-                self.say("  the tube has changed sides: looking whether RA follows the sky")
-                self.until_following(target)
+                if follows is False:
+                    import moved
+                    self.stop()
+                    raise moved.refusal(f"RA tracked for {SIDE_SETTLE} s and the stars went by as if the tube stood still, for longer than its gears' slack lasts.")
             if solve and hasattr(self.s, "centre"):
                 self.say("  N.I.N.A. is centring it by its own plate solving")
                 self.s.centre(target)
@@ -2073,13 +2092,16 @@ class Mount:
         hour_angle, dec, _ = where(target, site)
         return self.aim(hour_angle, dec, site, offset, error, west)
 
-    def until_following(self, target):
+    def until_following(self, target, most=SIDE_SETTLE):
         """Tracking, until two plate solves a few seconds apart show the tube going with the sky: in RA's slack the motor turns and the
-        tube does not, and the picture's RA climbs at the sky's rate. True once it follows; no motion of its own."""
-        began, last = time.monotonic(), None
-        while time.monotonic() - began < SIDE_SETTLE:
+        tube does not, and the picture's RA climbs at the sky's rate. True once it follows, False when the last pictures of `most` seconds
+        show it standing still, None when they do not tell (cloud). No motion of its own."""
+        began, last, rate = time.monotonic(), None, None
+        while time.monotonic() - began < most:
             found, now = self.where_really(target["ra"], target["dec"]), time.monotonic()
-            if found and last and now - last[1] >= 4:
+            if not found:
+                last = rate = None
+            elif last and now - last[1] >= 4:
                 rate = wrap(found["ra"] - last[0]) * 3600 / (now - last[1]) / 15.04       # of the sky's own
                 if abs(rate) < 0.15:
                     self.say(f"  RA follows the sky, after {now - began:.0f} s")
@@ -2087,8 +2109,9 @@ class Mount:
             if found:
                 last = found["ra"], now
             time.sleep(6)
-        self.say(f"  RA not seen to follow the sky in {SIDE_SETTLE} s")
-        return False
+        still = rate is not None and 0.5 < rate < 1.5
+        self.say(f"  the stars show the tube standing still after {most} s" if still else f"  whether RA follows the sky could not be seen in {most} s")
+        return False if still else None
 
     def arrived(self, name, site, aim_off, outcome):
         """Tell the stream (director.py) how a GoTo to `name` ended: an
