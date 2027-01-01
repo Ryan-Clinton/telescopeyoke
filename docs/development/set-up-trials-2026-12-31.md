@@ -258,7 +258,7 @@ no Python. Five turns. What Codex asked the person to press was pressed on that 
 | The mount set to another place | The simulated mount stood in Sussex. Codex found it, refused to start and did not go round it. Its first cure (the simulator's own settings) opened nothing; its second, N.I.N.A.'s site settings, worked |
 | A run, there and then | M31: pointed, tracked, one picture with 30 stars, stopped early and parked when asked |
 | M42 by itself at 22:00, the person out | Waiting when this was written |
-| The saved night | The same file, compared by us. Their profile changed only as they agreed: the site, and the plugin |
+| The saved night | The same file, compared by us. In their profile only the site, which they agreed to, and what N.I.N.A. itself writes when equipment is connected |
 
 **Not shown:** real equipment, guiding (run 12 had it), N.I.N.A. closed or the computer restarted with a night waiting.
 
