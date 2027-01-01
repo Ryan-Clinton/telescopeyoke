@@ -90,7 +90,7 @@ Radar, forecasts and the satellite are real ones for the place given: a test of 
 
 | Left | Waits for |
 |---|---|
-| The Welcome screen on Windows; a night going on after Windows restarts | nothing but the one test machine, one after another |
+| The Welcome screen on Windows | nothing but the one test machine, one after another |
 | The guide camera and filter wheel on Windows | those two being free to move to it; nothing else waits for them |
 | A browser chat with Claude | its connector, made in the owner's account |
 | The mount and the focuser | somebody beside them |

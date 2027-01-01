@@ -349,6 +349,16 @@ simulated mount, `ninanight.py run` with four 5 s pictures each time. Each run w
 
 **Not shown:** the phone message from a real loss, stars from a real sky, a real mount, or a cooled camera in N.I.N.A.
 
+### 1 January 2027: Windows restarted in the middle of a night through N.I.N.A.
+
+The same Windows, all of the kit simulated, armed for one evening (`./ty nightorder arm --until 23:30`). First a night of M31 then M33, four pictures each, ran to its end and parked with nobody asking.
+Then a longer one was cut by a real restart of Windows at 19:41, M31 under way. The guard came back by itself at 19:52. The watch over the mount recorded at 19:58 that it had stopped
+answering and could not be stopped, and at 20:02 the night was recorded as lost, its mount perhaps still tracking, with what to do. Nothing was started. N.I.N.A. opened again and its mount
+connected by hand, the watch saw it still, and the night could be resumed.
+Found and mended: resumed, it left out M31 and went to M33 (seen right after, its runner ended by force: "M33 again first"); with no phone set up the warnings were kept nowhere; the night's
+state said somebody had asked for the stop.
+**Not shown:** a real mount, which would have gone on tracking for those 20 minutes and until N.I.N.A. was opened; the message on a phone; a night going on by itself, which with N.I.N.A. closed it cannot.
+
 ### 1 January 2027: a practice session on Windows, start to finish
 
 Windows 11 that had been tested on, no telescope, everything in the demo. The application's window opened and filled in (about a minute the first time). By command: the
