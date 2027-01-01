@@ -64,6 +64,16 @@ yet found anything new.
 - **Does not show:** a night watched for rain, a phone alert, or the satellite's cloud mask on Windows.
 - **Record:** [validation](validation.md#31-december-2026-rain-cloud-and-plate-solving-on-windows).
 
+## Can an agent set up a clean Windows with a real camera? 1 January 2027
+
+- **Evidence:** controlled software validation, with a real camera indoors; the owner was played by us.
+- **Question:** can Codex take a clean Windows 11 to a working camera and planner, with the owner only saying yes and answering?
+- **Done with:** a Hypercam 183C and no mount; the owner also fetched the camera maker's library.
+- **Result:** yes, in about 13 minutes of installing, and the same after a restart. The camera lost 2 s frames at its usual readout speed, its known fault, now
+  seen on a second operating system; the agent found that the slowest speed keeps them.
+- **Does not show:** stars, plate solving from that camera, a mount on Windows, or a night.
+- **Record:** [validation](validation.md#1-january-2027-an-agent-sets-up-a-clean-windows-with-a-real-camera).
+
 ## Does the filter wheel work on Windows? 31 December 2026
 
 - **Evidence:** instrument characterisation, indoors.

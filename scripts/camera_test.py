@@ -255,6 +255,8 @@ def timing_fit(rows):
                         f"before its shutter closes: the camera is exposing for about {per_second:.0%} of the "
                         "time asked, or less. Integration times are overstated by that much. --trail measures "
                         "the exposure itself." if short else
+                        f"Each second asked for adds {per_second:.2f} s to a frame, more than it should: the camera may be "
+                        "exposing for longer than asked. --trail measures the exposure itself." if per_second > 1.1 else
                         f"Each second asked for adds {per_second:.2f} s to a frame, as it should. That does "
                         "not prove the shutter is open that long; --trail measures the exposure itself.")}
 

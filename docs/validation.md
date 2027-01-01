@@ -354,6 +354,13 @@ the light pollution atlas and three airports answering; `.\ty clouds --approach`
 ASTAP solved a real frame of M33 with no hint in 12.1 s and near M33 in 0.8 s, the centre and angle the same as on Ubuntu. **Not shown:** the rain alarm
 through a night, a phone alert from Windows, the cloud mask there, or the whole step on a computer with none of the libraries yet.
 
+### 1 January 2027: an agent sets up a clean Windows with a real camera
+
+Codex, in an experienced owner's hands, put TelescopeYoke on a clean Windows 11 and took full frames (5440 x 3648) from a real Hypercam 183C, indoors, with no
+mount. This camera's [known fault](camera-fault.md) showed there too: at speed 2, 2 s frames came back after 1.5 s and were turned away, three in three; at
+speed 0 every frame from 0.1 to 15 s was kept. The set-up was the same after a restart. **Not shown:** stars, a solved picture of its own, a mount, a night.
+**Record:** [the set-up trials](development/set-up-trials-2026-12-31.md), run 13.
+
 ### 31 December 2026: the filter wheel turned on Windows
 
 A clean Windows 11 with the real Starlight Xpress wheel, indoors. A status had answered and a move did nothing; with the report number Windows' HID library

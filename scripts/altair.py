@@ -373,6 +373,15 @@ def clear_fault(clock=time.time):
     return fault
 
 
+def came_early(early, speed):
+    """What a lost frame's message says of frames that came back too soon, and what has kept them (docs/camera-fault.md)."""
+    if not early:
+        return ""
+    return f"; one came back after {early[0]:g} s, too soon to be it" + (
+        ". The slowest readout has kept such frames: readout_speed = 0 under [camera] in config.toml, then "
+        "./ty camera_test --timing" if speed else "")
+
+
 class AltairCamera:
     def __init__(self, gain=300):
         self.gain = gain
@@ -1325,8 +1334,10 @@ class AltairCamera:
             except lib.HRESULTException:
                 pass
             self._discard()
-            soon = (f"; one came back after {self.early[0]:g} s, too soon to be it"
-                    if self.early else "")
+            try:
+                soon = came_early(self.early, handle.get_Speed())
+            except lib.HRESULTException:
+                soon = came_early(self.early, 0)
             raise CameraError(failure or f"no frame within {wait or wait_for(seconds):.0f} s "
                                          f"of a {seconds:g} s exposure{soon}")
         return self._normalise(data), started

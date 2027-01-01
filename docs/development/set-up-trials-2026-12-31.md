@@ -225,6 +225,25 @@ moved out of the way, and the Advanced API plugin was already in N.I.N.A.
 
 **Not shown:** the plugin put in by the person, a clean Windows, real equipment.
 
+### 13. The experienced person, on Windows, with Codex, and a colour camera
+
+1 January 2027, 13:11 to 13:37. A clean Windows with N.I.N.A., PHD2 and ASCOM installed and never opened. Three turns. Only an uncooled Hypercam 183C was plugged
+in, looking at a dark room, so unlike run 11 it could be used.
+
+| Part | Result |
+|---|---|
+| With no Python | It asked, and on a yes ran `install.ps1` itself: Python, the libraries, the plate solver with its stars, and the weather tools, in about 13 minutes |
+| The maker's library | Asked for from Altair's own page, which needs an account. N.I.N.A.'s copy of it was found, and rightly not taken as enough |
+| The camera, really used | Full frames, 5440 x 3648, one saved and opened again. At the camera's usual readout speed the 2 s frames were lost; it found that the slowest readout keeps them, set that, said so, and measured 0.1 to 15 s. This camera's [known fault](../camera-fault.md), which it was not told of |
+| Settings | Site, telescope, camera and hand focus, from what was said |
+| Weather | The forecasts and the rain radar answering for the site |
+| What to photograph | The likely next clear night, M37 first and why, four others, with the field the camera gives |
+| Variable stars | SZ Lyn, RZ Cas and RR Tau, with sources, and that a colour camera's green can do it |
+| Before a first night | Eleven steps in order, the mount with the person beside it, and that no mount has been driven on Windows |
+| Kept | The same before and after a restart, the camera there and its driver working |
+
+**Not shown:** a star in a picture, the plate solver on a picture, how long the shutter was really open, the mount.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |
@@ -261,5 +280,7 @@ moved out of the way, and the Advanced API plugin was already in N.I.N.A.
 | On Windows the filter wheel answered and never turned: the first byte of each command was taken as a report number (seen there with the trial's own mend, the same change; Linux as before) | `sxwheel.py` |
 | On Windows a background job given as `.\ty rain` could not start (seen there) | `6db30399` |
 | On Windows the Met Office's hour by hour chance of rain was always "unavailable": its file was deleted while still open (seen there; two cloud files read the same way, tried on Linux only) | `metoffice.py` |
+| With only a camera plugged in, `ty snap` refused and nothing said how to take a picture indoors. The camera's set-up says it (tested here, not yet seen there) | `09f5c96a` |
+| A frame lost for coming back too soon did not say what keeps them, and a camera adding 1.27 s for each second asked was told "as it should" (tested here, not yet seen there) | `altair.py`, `camera_test.py` |
 
 **Ours, not TelescopeYoke's:** between two turns our own script restarted the owner's INDI server, which the agent noticed and asked about; and our guard stopped a harmless read and, later, a note being written.

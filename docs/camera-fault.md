@@ -124,6 +124,7 @@ setting, and whether the USB 3 link power states U1 and U2 are in use).
 | 30 Oct 22:57 to 31 Oct 03:13 | The control: the **3 m lead straight to the laptop**, no hub, laptop port 2-5 (where speed 2 lost a frame at 10:46) | 720 × 16 s at **speed 2** | **720 of 720**, no USB error: the fault stayed away direct as well, so the hub's 720 of 720 does not show the hub cures it |
 | 31 Oct 03:13 to 07:29 | Same, run again at once | 720 × 16 s at **speed 2** | **720 of 720**: 2,160 speed 2 frames in a row across the evening and night, hub and direct, without a loss |
 | 31 Oct 08:49 to 13:05 | Same, with every USB transfer on bus 2 recorded by usbmon (`logs/usbmon-bus2-20261031.txt`, kept off git) so a loss could be read packet by packet | 720 × 16 s at **speed 2** | **720 of 720**, no USB line in the kernel log; 109,898 of 112,806 transfers completed, the other 2,908 cancelled (-2, as the driver tidies up), none left waiting: 2,880 speed 2 frames in a row without a loss |
+| 1 Jan 2027 13:31 | **Another computer, Windows 11** (an OptiPlex 3050, straight into its USB 3), indoors, Altair's library 60.31589 | 0.5, 1 and 2 s at speed 2, then 0.1 to 15 s at speed 0 | **The fault, there too:** at speed 2 the 2 s frame came back after 1.5 s, three tries in three, with 0.5 and 1 s frames kept. Speed 0 kept every frame, three at each of seven exposures, each second asked for adding 1.27 s. So it goes with the camera, not with Linux or the laptop |
 
 ## What is ruled out
 
