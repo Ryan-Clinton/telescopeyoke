@@ -383,6 +383,10 @@ class IndiFocuser:
             self.client.set(self.device, "ABS_FOCUS_POSITION", FOCUS_ABSOLUTE_POSITION=target)
             # The count first: it reads what the driver has sent, which busy() only looks at.
             while (self.count(), self.busy()) != (target, False):
+                # The driver says nothing of a last change of 5 counts or less, so near the target it is asked outright
+                # (1 January 2027: it stood at 4671, had last said 4666, and a filter change was stopped for it).
+                if abs(self.count() - target) <= 5:
+                    self.client.ask_again(self.device)
                 if clock() > end:
                     raise RuntimeError(f"the focuser did not reach {target} in time (at {self.count()})")
         except BaseException:

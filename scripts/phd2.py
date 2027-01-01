@@ -37,7 +37,7 @@ import time
 from interface import Refusal
 
 PORT = 4400
-SETTLE = {"pixels": 1.5, "time": 10, "timeout": 300}    # PHD2's own settle test, as NINA's, but 300 s: after its calibration PHD2 starts the star ~30 px off and took over 90 s to pull it in (18 Dec 2026)
+SETTLE = {"pixels": 1.5, "time": 10, "timeout": 420}    # PHD2's own settle test, as NINA's, but 300 s: after its calibration PHD2 starts the star ~30 px off and took over 90 s to pull it in (18 Dec 2026); 420 since 1 Jan 2027: after the tube changes sides RA stands still for over a minute in its slack, the star was 60 px off, and 300 s ran out as it came in
 LOST_WAIT_S = 300          # lost or stopped this long while a frame waits: guided imaging stops
 CALL_S = 15.0
 EXPOSURE_MS = 2000         # what the guide camera ran all night at before PHD2 (docs/guide-camera-fault.md)

@@ -65,6 +65,9 @@ class FakeIndi:
                 self.at, self.going = self.going, None
                 self.props[(myfp2.DEVICE, "ABS_FOCUS_POSITION")]["state"] = "Ok"
 
+    def ask_again(self, device):
+        pass
+
     def get(self, device, name, element=None):
         return {"ABS_FOCUS_POSITION": str(self.at), "FOCUS_MAX": "40000"}[name]
 
@@ -95,6 +98,18 @@ def test_indi_move_converts_our_steps_and_keeps_our_position(tmp_path, monkeypat
     f.move(-64, clock=clock())                  # our 64 half-steps out: 200 of its counts up
     assert f.client.at == 20200
     assert records.read(tmp_path / myfp2.focuser.POSITION_FILE)["position"] == -16996
+
+
+def test_a_move_whose_last_counts_the_driver_did_not_say_is_seen_to_arrive(tmp_path, monkeypatch):
+    monkeypatch.setattr(myfp2.config, "DATA", tmp_path)
+    fake = FakeIndi(pumps=3)
+    said = [0]
+    plain = fake.get
+    fake.get = lambda d, n, e=None: str(fake.at - (0 if said[0] else 5)) if n == "ABS_FOCUS_POSITION" and fake.at != 20000 else plain(d, n, e)
+    fake.ask_again = lambda device: said.__setitem__(0, 1)
+    f = myfp2.IndiFocuser(fake, -3.125)
+    f.move(-64, clock=clock())
+    assert fake.at == 20200 and said == [1]
 
 
 def test_indi_move_not_reached_is_stopped_and_forgotten(monkeypatch):
