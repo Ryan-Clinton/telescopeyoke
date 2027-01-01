@@ -46,8 +46,8 @@ A question the sheet does not answer is answered "I don't know". Anything seen, 
 Each is Claude Code, then Codex. A fault found is mended and that run repeated from the clean system before the next.
 
 1. Ekos owner, Ubuntu, the newest KStars (3.8.6 with INDI 2.2.6, from Flathub), which most of them are likely to have. Needs a second kept system, with KStars set up and working on this kit.
-   It has our Altair driver, 2.10 (`c3ef51f`, [what it has been shown to do](offering-to-indi.md)), which has faults with the cooler, so nothing sets a temperature from this
-   system. It is to be made again with `777da6f`, which cooled the real camera on 1 January 2027. An INDI server on Ubuntu runs it and the Flathub KStars joins
+   It has our Altair driver, 2.10 (`777da6f`, [what it has been shown to do](offering-to-indi.md)), since 1 January 2027; the system before it had `c3ef51f`, with two cooler
+   faults, and is not used. An INDI server on Ubuntu runs it and the Flathub KStars joins
    that. Which driver runs, its version and its commit are checked on the restored copy and kept with the image. Its being there does not settle the camera's open fault.
 2. Second-hand, Ubuntu.
 3. Experienced, Ubuntu.
@@ -90,7 +90,7 @@ Radar, forecasts and the satellite are real ones for the place given: a test of 
 
 | Left | Waits for |
 |---|---|
-| The N.I.N.A. fixes of 1 January seen there; N.I.N.A. with the real 183C; the new Ubuntu image; the Welcome screen on Windows; a night going on after Windows restarts | nothing but the one test machine, one after another |
+| The Welcome screen on Windows; a night going on after Windows restarts | nothing but the one test machine, one after another |
 | The guide camera and filter wheel on Windows | those two being free to move to it; nothing else waits for them |
 | A browser chat with Claude | its connector, made in the owner's account |
 | The mount and the focuser | somebody beside them |
