@@ -33,6 +33,24 @@ either: the night waits cold.
 The phone hears "warmed up, safe to switch off" only when the session has ended. A warm-up the session goes on after
 (`./ty keeper stop --session-goes-on`, and Ekos's hand-over) is not sent.
 
+## When a warm-up is done
+
+When the cooler has nothing left to do. No air temperature is measured or needed, and none is used: the figure a warm-up
+heads for is what the sensor itself read before it was cooled, and a night grown colder than that never comes back to it.
+So a warm-up is finished when either is so, and the cooler is then turned off and read back as off:
+
+- the sensor is back where it began. Through INDI the cooler must also be drawing next to nothing there, as a hold begun
+  again on a cold camera began cold; else it goes on towards 20 °C;
+- the cooler draws nothing with its set point above the sensor, and the sensor has stopped rising (two looks a minute
+  apart by `altair.py`, 3 minutes by `indicam.py`). Air below 0 °C, or below the sensor's own target, is the same.
+
+Every warm-up is bounded: 10 minutes by `altair.py`, 45 by `indicam.py`, then the cooler goes off whatever was read. With no
+power reading, `altair.py` goes by its steps taken and the sensor's rise, and `indicam.py` by a sensor standing still after
+its ramp is over. 20 °C and the idle cooler are N.I.N.A.'s own rule (`CameraVM.WarmCamera`: it gives up waiting after 2
+minutes below 1 % with no progress, and turns the cooler off). Ekos's warm-up task also heads for 20 °C, waits
+10 minutes at most and does not look at the power. Tried on a pretend sensor (`tests/test_warm_up.py`), air from 15 to
+-8 °C; the real camera has not yet ended one this way.
+
 ## The exception: INDI and Ekos
 
 For a focus, `ekos.with_camera` hands the camera over cold. KStars's newer driver (2.2.6, `drivers/indi_altaircam_ccd`) is started

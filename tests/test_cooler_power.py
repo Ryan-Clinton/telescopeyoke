@@ -94,6 +94,9 @@ def test_warm_up_says_each_step():
         def put_Option(self, o, v):
             pass
 
+        def get_Option(self, o):
+            return 0
+
     class Lib:
         HRESULTException = RuntimeError
         ALTAIRCAM_OPTION_TEC = 1

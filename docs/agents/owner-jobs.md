@@ -384,7 +384,7 @@ the commands are in that README.
 - **Left from the night worked by browser chats** ([1 January 2027](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)), code, by day:
   1. Done 1 January: Ekos's frames hold this camera's 12 bits as they are (most 4094), and say so (`TY_BITS`).
   2. Under the stars, as mended by day on 1 January: a chat's pictures guided without being asked for; a move that waits for Ekos to open; the warm-up ending when the camera
-     gets no warmer; a plan finished with the chat closed.
+     gets no warmer, by the keeper as well as on Ekos ([the rule](../camera-session.md#when-a-warm-up-is-done)); a plan finished with the chat closed.
   3. ChatGPT calls itself read-only in a new chat: once the owner's plugin description no longer says "Cannot move or change anything", ask it on the pretend telescope for 10 degrees up,
      ten pictures and "Park it".
 - **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo"). Written and tried on a pretend board, EQMod itself on it (`./ty indimount sim --power`), 1 January: `indimount serve`

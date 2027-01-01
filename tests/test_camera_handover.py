@@ -20,6 +20,9 @@ class Handle:
     def put_Option(self, o, v):
         self.options.append((o, v))
 
+    def get_Option(self, o):
+        return dict(self.options).get(o, 1)
+
 
 class Lib:
     HRESULTException = RuntimeError
