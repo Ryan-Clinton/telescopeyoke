@@ -446,9 +446,10 @@ def unstackable(r):
 def words(r):
     """One line for a person, then what limited it and what it leaves owed."""
     nums = ((f"{r['requested']} asked, " if r["requested"] else "") + f"{r['captured'] or 0} taken, "
-            f"{r['accepted'] if r['accepted'] is not None else '?'} accepted, " +
+            f"{r['accepted'] if r['accepted'] is not None else '?'} accepted as it ran, " +
+            (f"{r['deferred']} left for the final stack to judge, " if r.get("deferred") else "") +
             ("none can be stacked (the sensor was not at its target temperature, so no dark fits)" if unstackable(r)
-               else f"{r['stacked'] if r['stacked'] is not None else 'pending'} stacked"))
+               else f"{r['stacked'] if r['stacked'] is not None else 'not yet'} stacked"))
     seconds = f", {r['integration_s']:.0f} s" if r["integration_s"] else ""
     deep = f", G {r['depth_g']:.2f}" if r["depth_g"] is not None else ""
     head = f"{Path(r['session']).name[9:13]} {r['field']}: {nums}{seconds}{deep}"

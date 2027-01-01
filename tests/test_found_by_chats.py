@@ -79,3 +79,14 @@ def test_a_watch_with_no_end_given_has_one_still_to_come(monkeypatch):
         skywatch.main()
     ahead = (datetime.strptime(asked["until"], "%H:%M") - datetime.now().replace(year=1900, month=1, day=1)).total_seconds() % 86400
     assert 2.9 * 3600 < ahead < 3.1 * 3600
+
+
+def test_frames_left_for_the_final_stack_are_said():
+    """"259 taken, 17 accepted, 220 stacked" read as if 242 had been thrown away."""
+    import collections
+
+    import outcome
+    r = collections.defaultdict(lambda: None, session="/x/M45/20261231-002429", field="M45", captured=259, accepted=17, deferred=242, stacked=220,
+                                limited_by=[], faults=[], owed=[])
+    head = outcome.words(r)[0]
+    assert "17 accepted as it ran, 242 left for the final stack to judge, 220 stacked" in head
