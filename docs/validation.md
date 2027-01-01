@@ -140,7 +140,7 @@ are the evidence.
 | Live stream on Twitch and YouTube | ✅ In use | since 20 October and 1 November |
 | The companion (another observatory's NINA and PHD2 night) | ⚠️ Partly | published logs of three other observatories, and the owner's own frames; never a stranger's frames and logs together, never live beside another observatory |
 | The application window | ⚠️ Partly | the demo only, on Ubuntu |
-| Windows | ⚠️ Partly | camera frames indoors; from the 0.5.0 zip on Windows 11 (Python 3.12, its libraries already there), `.\ty` ran the planner's demo, the pretend mount's GoTo to M31, the doctor and the night analysis, which measured one real frame and left out two stacks (23 December 2026); on a clean Windows 11 (31 December 2026) `install.ps1`, the filter wheel, plate solving, the rain radar, PHD2's simulator and the guard's timer; [plans through N.I.N.A.](#31-december-2026-a-pretend-night-through-nina) on simulated equipment; the application's window opened on the demo and filled in, its buttons not tried (1 January 2027); no real mount driven |
+| Windows | ⚠️ Partly | camera frames indoors; from the 0.5.0 zip on Windows 11 (Python 3.12, its libraries already there), `.\ty` ran the planner's demo, the pretend mount's GoTo to M31, the doctor and the night analysis, which measured one real frame and left out two stacks (23 December 2026); on a clean Windows 11 (31 December 2026) `install.ps1`, the filter wheel, plate solving, the rain radar, PHD2's simulator and the guard's timer; [plans through N.I.N.A.](#31-december-2026-a-pretend-night-through-nina) on simulated equipment; the application's window opened on the demo and filled in, and its "Go to" worked (1 January 2027); no real mount driven |
 | Several rigs at once, `--probe` | 🧪 Simulated | |
 
 Two things anyone using it should know. The 183C exposed for less time than
@@ -250,7 +250,8 @@ again, and imaging went on: 36 pictures before, 12 after, about a minute and a h
 Windows 11 that had been tested on, no telescope, everything in the demo. The application's window opened and filled in (about a minute the first time). By command: the
 pretend mount went to M81 and was centred, four 5 s frames were taken and accepted, the live picture showed the galaxy, and the mount went home. The
 finishing of the picture, left to a background job, was ended by Windows as the SSH session that had started it closed; started outside the session, as jobs now are, the
-same job went on after the session and finished. **Not shown:** the window's own buttons, the chat link started this way, or a real telescope.
+same job went on after the session and finished. The window's "Go to" gave its plan in 11 s, was confirmed and took the pretend mount to Jupiter; a plan left for minutes was refused.
+**Not shown:** the window's other buttons, the chat link started this way, or a real telescope.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows
 

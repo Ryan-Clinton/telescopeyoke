@@ -60,7 +60,8 @@ function age(seconds) {
 function notice(text, kind) {
   const node = el("div", { class: `notice ${kind || ""}`, text });
   $("notices").append(node);
-  setTimeout(() => node.remove(), kind === "failed" ? 12000 : 6000);
+  setTimeout(() => node.remove(), kind === "failed" ? 12000 : kind === "waiting" ? 90000 : 6000);
+  return node;        // "waiting" is taken away by whoever put it up, when the answer comes
 }
 
 function spark(node, values, flags) {
@@ -129,14 +130,18 @@ async function act(action, params) {
 }
 
 async function makePlan(action, params) {
+  const said = notice("Checking that move first...", "waiting");       // many seconds on a slow computer, and nothing else shows the press was taken
   const reply = await ask(`/api/plan/${action}`, params || {});
+  said.remove();
   if (!reply.ok) return showOutcome("failed", "Could not plan", reply.errors[0]);
   if (reply.data.refused) return showOutcome("refused", "Plan refused", reply.data.refused);
   showPlan(reply.data);
 }
 
 async function confirmPlan() {
+  const said = notice("Checking once more...", "waiting");
   const reply = await ask(`/api/confirm/${plan.id}`, {});
+  said.remove();
   if (!reply.ok) return showOutcome("failed", "Not started", reply.errors[0]);
   if (reply.data.refused) return showOutcome("refused", "Plan refused", reply.data.refused);
   if (reply.data.changed) {
