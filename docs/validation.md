@@ -251,6 +251,8 @@ when that was so, still says "Cannot move or change anything"; that this is the 
   schedule only ([result](results.md#does-a-fault-need-a-person-to-say-go-on-1-january-2027)). The same look clears a fault by hand (`./ty keeper clear`), where until now three commands cleared one with no look at all.
 - **That look on the real 183M, 14:37 to 14:39:** the fault of 05:42 cleared by `./ty keeper clear`, its USB power cut for 8 s and given back, the cooler drawing nothing, the sensor read at every look and not falling.
   It cooled to -5 °C after it the same afternoon. The recovery by itself in a night is still to be shown there.
+- **The emergency park with Ekos holding the camera**, the real mount and camera, indoors, 17:08: called about 11 s into a GoTo, it ended that command by force, had the mount home in 23 s, and the
+  camera was warmed by itself from 10.0 to 19.8 °C in 11 minutes, its cooler off. No imaging run was going; Ekos's hold is a process of its own, which a run's end does not touch.
 - **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
 
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done

@@ -26,7 +26,6 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
   and Ha 76 of 150 min (68 of 26 December, 8 of the 16th). OIII at gain 800: none that can be used
   (17 December's 30 min was aimed 26' east of the nebula, marked `not-for-pictures`), so OIII starts from nothing, moonless.
   The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
-- **The emergency park's warm-up while KStars has the camera** (needs the camera plugged in, no sky). On 28 December the run was ended by force, so it never gave the camera back, no keeper took it, and no warm-up was started. On 29 December, 17:36, Ekos's focus gave it back after the park and it was warmed, 21 s later. `warm_when_back` still waits only after a park that succeeds, and a run ended by force is not shown. Wanted: the camera taken back and warmed whatever became of the run and the move.
 
 Ekos first, as everything else needs focus; then the polar alignment (job 48); then PHD2.
 
