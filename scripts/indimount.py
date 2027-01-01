@@ -1284,6 +1284,10 @@ def serve(port=7624, say=print, at_home=False):
             raise
         say(f"INDI holds {mount.max_hour_angle():g} h from the meridian and {mount.SUN_DISTANCE}° from the Sun itself; read back" if far else
             f"INDI has no hour angle or Sun limit: {mount.max_hour_angle():g} h and {mount.SUN_DISTANCE}° are held by mount.py alone, not for Ekos or PHD2")
+        slack = float((config.hardware().get("mount") or {}).get("ra_slack") or 0)
+        if slack:
+            say(f"EQMod runs through RA's {slack:g}° of slack itself at each change of direction; read back" if kept_slack(client, slack) else
+                "EQMod did not keep RA's slack: a GoTo that ends going back may stand still for a minute or two")
         if camera.exists():
             _warm_camera(client, say)
         client.close()

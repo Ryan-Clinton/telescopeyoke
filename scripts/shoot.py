@@ -2165,6 +2165,9 @@ def image(args, session, exposure, moving, holding, tracker):
                                 header.setdefault(key, value)
                             if "XBINNING" in header:
                                 header.setdefault("YBINNING", header["XBINNING"])
+                            depth = config.hardware()["camera"].get("bit_depth")
+                            if "TY_BITS" not in header and depth and 2 ** depth - 2 <= int(mosaic.max()) < 2 ** depth:
+                                header["TY_BITS"] = (int(depth), "native ADC bits; values stored unscaled")     # Ekos's: its full pixels show it
                         except StoppedInEkos as problem:
                             # A person's stop, never a jam to open the camera again for.
                             print(f"  {problem}: this run ends", flush=True)
