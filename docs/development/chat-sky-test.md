@@ -19,6 +19,8 @@ Done by the agent at the telescope's computer:
    the polar axis and home have been measured since the kit went out (`./ty readiness`).
 2. Permit the one chat being used: `./ty chatlink status` gives its ID, then `./ty chatlink permit ID`. On 1 January 2027 both chats were connected and
    neither was permitted.
+   Then have the chat's app load the tools again, and use a new chat: in ChatGPT, Refresh tools in the plugin's settings. On 1 January 2027 this was left
+   out, and ChatGPT, still with the list from before it was permitted, answered the first prompt that it could only read.
 3. Arm the telescope for the night: `./ty nightorder arm`. The kit must be recorded outside.
 4. Dry-run both targets: `./ty mount goto M81 --solve --dry-run`, and the same for M82.
 
