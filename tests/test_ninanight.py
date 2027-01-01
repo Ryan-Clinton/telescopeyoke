@@ -38,6 +38,14 @@ def test_the_target_goes_everywhere_the_pattern_points_and_the_pattern_is_left_a
     once, limit = mine["Conditions"]["$values"]
     assert once["Iterations"] == 1 and (limit["Hours"], limit["Minutes"]) == (1, 30)
     assert ninanight.kind(whole) == "SequenceRootContainer"
+    assert [ninanight.kind(n) for n in whole["Items"]["$values"][-1]["Items"]["$values"]] == ["ParkScope"]
+
+
+def test_guiding_is_stopped_at_the_end_only_of_a_plan_that_guides():
+    """N.I.N.A. asks on its screen whether to start at all, where a step wants a guider and none is connected."""
+    guided = json.loads(json.dumps(FIELD))
+    guided["Items"]["$values"].append({"$type": "NINA.Sequencer.SequenceItem.Guider.StartGuiding, N", "Name": "Start Guiding"})
+    whole = ninanight.made(guided, M33, 1)
     assert [ninanight.kind(n) for n in whole["Items"]["$values"][-1]["Items"]["$values"]] == ["StopGuiding", "ParkScope"]
 
 

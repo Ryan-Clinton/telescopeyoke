@@ -163,8 +163,10 @@ def made(pattern, target, hours):
         if not any(kind(n) in ("ParkScope", "FindHome") for n in inside(whole["Items"]["$values"][-1])):
             raise interface.Refusal("INVALID_REQUEST", "The pattern does not park at its end: add 'Park Scope' to its end steps in N.I.N.A.")
         return whole
+    # Stopping a guider nobody has makes N.I.N.A. ask on its screen whether to start at all (1 January 2027).
+    last = [dict(step) for step in LAST if guides(whole) or kind(step) != "StopGuiding"]
     return box("SequenceRootContainer", f"TelescopeYoke {target['id']}",
-               [box("StartAreaContainer", "Start", [dict(UNPARK)]), box("TargetAreaContainer", "Targets", [whole]), box("EndAreaContainer", "End", [dict(step) for step in LAST])])
+               [box("StartAreaContainer", "Start", [dict(UNPARK)]), box("TargetAreaContainer", "Targets", [whole]), box("EndAreaContainer", "End", last)])
 
 
 # ------------------------------------------------------------ the checks
@@ -250,10 +252,14 @@ def ask_phd2(what, port):
         return None
 
 
+def guides(whole):
+    return any(kind(n) == "StartGuiding" for n in inside(whole))
+
+
 def unready_to_guide(whole, guider, port):
     """Why a sequence that guides could not, or None. N.I.N.A. calls PHD2 connected as soon as PHD2 is open, with none of PHD2's own
     equipment connected, and then images on unguided (seen 31 December 2026)."""
-    if not any(kind(n) == "StartGuiding" for n in inside(whole)):
+    if not guides(whole):
         return None
     if not guider["connected"]:
         return "The pattern guides, and no guider is connected in N.I.N.A.: connect it there first."
