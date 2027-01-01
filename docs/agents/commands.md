@@ -360,7 +360,8 @@ several targets, and compares where the pretend tube really ended. What Ekos sai
 
 `ekosmount.py bolts` and `ekosmount.py home` run our own KStars's bolt guide and True home on the real mount
 and camera: both move the mount, and `home` changes where it counts from. `--sim` tries either on a pretend
-mount, camera and sky, and can reach no real device. `bolts --learn` runs the guide's learning program first;
+mount, camera and sky, and can reach no real device. With the camera held for the night (`./ty indicam night`) the camera and its cooler are left to that hold: its
+KStars closes, ours runs, and the command ends once the night's is open again (about a minute more); it refuses while Ekos is taking pictures. `--sim --held` tries just that. `bolts --learn` runs the guide's learning program first;
 while it runs, `turned` says a turn is made, `voice` and `quiet` switch the spoken numbers, `learn` learns again:
 these four move nothing themselves. In a build that is a piece as it would be sent (`KSTARS_APP=~/kstars-dev/app-bolts-next`), which has no
 such orders, the person presses the guide's own Learn my mount and I have turned it. `--still MINUTES` leaves the bolts alone first, then a minute more with the mount not tracking (it stops and

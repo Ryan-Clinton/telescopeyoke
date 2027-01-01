@@ -126,7 +126,10 @@ def prepare(site, home, sim, centring=False, guide=False):
         for kept in (ekospolar.HOME / ".var/app" / ekospolar.APP / "data/kstars/astrometry" / path.name,
                      config.DATA / "cache" / path.name):
             if not path.exists() and kept.exists():
-                os.link(kept, path)
+                try:
+                    os.link(kept, path)
+                except OSError:         # kept on another disk
+                    shutil.copyfile(kept, path)
     ekospolar.prepare(site, home)
     ekos.keep_drivers(app / "config/kstarsrc")
     if centring:        # corrects by a second slew, never a sync: a sync would move the home EQMod holds
@@ -1133,6 +1136,89 @@ def work(args, site, skyline, scope, fifo, say, pretend=None):
         session.close()
 
 
+def pretend_night(home, say):
+    """`indicam.py night` on the pretend camera, in a process of its own as the real one is: cold, with KDE's own KStars open on it. Its
+    files are the pretend home's (held_for_the_night)."""
+    import ekoscold
+    import indicam
+    import jobs
+    import records
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    camera = ekoscold.PretendRig(ekoscold.PRETEND, 0, lambda line: say(f"  night: {line}"))
+    camera.target = round(camera.start) - 2
+    kept = {"pid": os.getpid(), "pid_start": jobs.started_at(os.getpid()), "boot": jobs.boot_id(), "target_c": camera.target, "opened": 0,
+            "away": 0, "furthest": 0.0}
+
+    def note(state, **more):
+        if state:
+            kept["state"] = state
+        kept["away"] += state == "the camera is away"
+        if kept["state"] == "ready":
+            kept["furthest"] = max(kept["furthest"], abs(camera.sensor() - camera.target))
+        kept.update(at=time.time(), cooler=camera.client.get(camera.cam, "CCD_COOLER", "COOLER_ON"), **more)
+        records.write(indicam.NIGHT_FILE, kept)
+
+    def begin():
+        mine = ekos.only_one()
+        try:
+            with open(home / "night-kstars.log", "a") as log:
+                kstars = subprocess.Popen(["flatpak", "run", "--no-documents-portal", "--env=QT_QPA_PLATFORM=offscreen", "--nosocket=pulseaudio",
+                                           "--nodevice=all", f"--filesystem={home}", ekos.APP], stdout=log, stderr=log, start_new_session=True)
+            ekos.keep_ours(kstars.pid)
+            ekos.open_ekos(kstars)
+            ekos.keep_ours(kstars.pid)
+            ekos.connect(ekoscold.PROFILE)
+            end = time.monotonic() + 60
+            while ekos.get("Ekos", "ekosStatus") != 2:
+                if time.monotonic() > end:
+                    raise RuntimeError("the night's Ekos did not come up")
+                time.sleep(1)
+            kept["opened"] += 1
+        finally:
+            mine.release()
+    indicam.hold(camera, lambda line: say(f"  night: {line}"), note, begin, lambda: bool(ekos.ours()), lambda: ekos.stop(anyone=True))
+
+
+@contextlib.contextmanager
+def held_for_the_night(home, say):
+    """The pretend camera in a night's hold for the block, which is given a list: what became of the hold, each part right or not."""
+    import multiprocessing
+
+    import altair
+    import ekoscold
+    import indicam
+    inside = home / "night"
+    shutil.rmtree(inside, ignore_errors=True)
+    inside.mkdir()
+    altair.FAULT_FILE, indicam.STEADY_S = str(inside / "cooler-fault.json"), 20.0
+    indicam.AIM_FILE, indicam.WATCH_FILE, indicam.NIGHT_FILE = (inside / f"indi-{name}.json" for name in ("aim", "cooler", "night"))
+    ekos.here, ekos.said_file, ekos.shown = lambda: inside, lambda: inside / "said.jsonl", lambda what, told: contextlib.nullcontext(told)
+    prepare(config.example()["site"], home, True)
+    ekoscold.set_profile(home / ".var/app" / ekospolar.APP / "data/kstars/userdb.sqlite", "CCD Simulator", "CCD Simulator", "--")
+    hold = multiprocessing.get_context("fork").Process(target=pretend_night, args=(home, say))
+    hold.start()
+    judged = []
+    try:
+        end = time.monotonic() + 900
+        while (indicam.night_now() or {}).get("state") != "ready":
+            if time.monotonic() > end or not hold.is_alive():
+                raise RuntimeError("the pretend night never had its camera ready")
+            time.sleep(1)
+        yield judged
+        time.sleep(3)                   # it writes itself at each look
+        kept = indicam.night_now() or {}
+        for what, good in (("the night's hold is up, its camera ready", kept.get("state") == "ready"),
+                           ("its KStars was opened a second time, and is open", kept.get("opened") == 2 and bool(ekos.ours())),
+                           ("the camera never left it", kept.get("away") == 0),
+                           (f"its cooler is on, the sensor never more than {kept.get('furthest', 99):.1f}° from its target",
+                            kept.get("cooler") == "On" and kept.get("furthest", 99) < 1)):
+            say(f"  {'ok  ' if good else 'FAIL'} {what}")
+            judged.append(good)
+    finally:
+        hold.terminate()
+        hold.join(240)
+
+
 def simulate(args, say):
     import mount
     site = config.example()["site"]
@@ -1152,7 +1238,14 @@ def simulate(args, say):
         if args.command == "bolts":
             pretend.scope.goto((mount.true_sidereal(site) + 8) % 360, 58, catch_up=False)
         with kstarswindow.private(home_folder(True)) if args.window else contextlib.nullcontext():
-            good = work(args, site, None, pretend.scope, pretend.fifo, say, pretend)
+            if args.held:
+                done = []
+                with held_for_the_night(home_folder(True), say) as judged:
+                    result = ekos.with_camera(say, lambda say: done.append(work(args, site, None, pretend.scope, pretend.fifo, say, pretend)) or {},
+                                              DOING[args.command], at_night=True)
+                good = done == [True] and result.get("night_back") is True and all(judged)
+            else:
+                good = work(args, site, None, pretend.scope, pretend.fifo, say, pretend)
     finally:
         pretend.close()
     say("all as given" if good else "NOT as expected")
@@ -1224,7 +1317,7 @@ def real(args, say):
     if restore:
         filters.turn_wheel(filters.DEFAULT, say=lambda line: say(f"  for the plate solve: {line}"))
     try:
-        result = ekos.with_camera(say, run, DOING[args.command])
+        result = ekos.with_camera(say, run, DOING[args.command], at_night=True)
     finally:
         if restore:
             filters.turn_wheel(restore, say=lambda line: say(f"  after the plate solve: {line}"))
@@ -1232,7 +1325,7 @@ def real(args, say):
         say(result["why"])
     if result["camera_back"] is False:
         say("THE CAMERA DID NOT GO BACK TO ITS KEEPER: see ./ty doctor")
-    return 0 if good and good[0] else 1
+    return 0 if good and good[0] and result.get("night_back") is not False else 1
 
 
 def main():
@@ -1265,7 +1358,11 @@ def main():
     parser.add_argument("--guide", action="store_true", help="focus: the guide scope's camera, focused by hand")
     parser.add_argument("--sweep", action="store_true", help="focus: the motor goes out, in through focus and back")
     parser.add_argument("--out", type=int, default=0, metavar="COUNTS", help="focus: the motor first goes this far out, for a hand to bring it in")
+    parser.add_argument("--held", action="store_true", help="with --sim: the pretend camera held cold for the night (indicam.py night), its "
+                        "KStars open, and both so again afterwards")
     args = parser.parse_args()
+    if args.held and not args.sim:
+        parser.error("--held goes with --sim: on the real kit the night's hold is found by itself")
     if args.hands_off and (args.command != "bolts" or args.learn):
         parser.error("--hands-off goes with bolts, without --learn")
     if (args.guide or args.sweep) and args.command != "focus" or args.guide and args.sweep:

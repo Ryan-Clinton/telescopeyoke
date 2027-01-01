@@ -702,8 +702,10 @@ def in_place(say=print):
         mine.release()
 
 
-def with_camera(say=print, run=None, what="Focusing with Ekos"):
-    """_with_camera, with what it says also on the status page as `what`, and Ekos this command's alone throughout."""
+def with_camera(say=print, run=None, what="Focusing with Ekos", at_night=False):
+    """_with_camera, with what it says also on the status page as `what`, and Ekos this command's alone throughout. `at_night`: where
+    the night has the camera (`indicam.py night`), `run` has a KStars of its own in the place of the night's, which then comes back."""
+    import indicam
     from interface import Refusal
     try:
         mine = only_one()
@@ -711,9 +713,53 @@ def with_camera(say=print, run=None, what="Focusing with Ekos"):
         return {"verified": False, "camera_back": None, "why": f"{why.message} The camera was left alone."}
     try:
         with shown(what, say) as told:
-            return _with_camera(told, run)
+            if night := indicam.night_now():
+                result = _at_night(told, run, night) if at_night else {
+                    "verified": False, "camera_back": None, "why": "the camera is held for the night (./ty indicam night), and was left alone"}
+            else:
+                result = _with_camera(told, run)
     finally:
         mine.release()
+    if result.pop("swapped", False):        # Ekos is free again from here, and the night's hold opens its own
+        result["night_back"] = back_at_night(say)
+    return result
+
+
+def _at_night(say, run, night):
+    """`run` while the night's hold keeps the camera, its cooler and its driver: the night's KStars is closed, which only ends its link to
+    the camera, and while this command has Ekos the hold cannot open it again (it tries each minute). Nothing here touches the cooler."""
+    result = {"verified": False, "camera_back": None}
+    if night.get("state") != "ready":
+        return {**result, "why": f"the night's camera is not ready ({night.get('state')}): nothing was changed"}
+    try:
+        if get("Capture", "status") not in (0, 6, 19):          # idle, aborted, complete, as in_place
+            return {**result, "why": "Ekos is taking pictures: nothing was changed"}
+    except EkosError as why:
+        return {**result, "why": f"the night's Ekos does not answer ({why}): nothing was changed"}
+    result["swapped"] = True
+    try:
+        say("the night's KStars closes; its hold keeps the camera as it is")
+        _stop()
+        result.update(run(say=say))
+    except (Exception, SystemExit) as e:        # the night's KStars comes back whatever happened
+        result["why"] = f"it failed with the night's camera: {e}"
+        say(result["why"])
+    return result
+
+
+def back_at_night(say, timeout=300):
+    """Whether the night's hold has its own Ekos open again, and has let go of it for whoever is next."""
+    say("waiting for the night's KStars to open again")
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        with suppress(Exception):       # not up yet, or still the hold's own while it opens
+            if ours() and get("Ekos", "ekosStatus") == 2:
+                only_one().release()
+                say("the night's KStars is open again")
+                return True
+        time.sleep(3)
+    say("THE NIGHT'S KSTARS HAS NOT OPENED AGAIN: see the ekos-night job's log")
+    return False
 
 
 def _with_camera(say, run):
