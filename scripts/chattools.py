@@ -655,6 +655,12 @@ def schedule_running():
     return schedule.runner() is not None
 
 
+def imaging():
+    """Whether an imaging run is going now, from its own activity line."""
+    import activity
+    return any(str(e.get("name", "")).startswith("shoot-") or e.get("session") for e in activity.now())
+
+
 def allowed(name, given=None):
     """Refused unless this tool may be used now."""
     import nightorder
@@ -680,6 +686,8 @@ def allowed(name, given=None):
     if name == "record_where_telescope_is" and given["where"] == "outside" and nightorder.standing():
         nightorder.tell("A chat has recorded the telescope as outside, and by your standing arming a permitted chat may now move it. If it is not outside: "
                         "./ty kitwatch --in.")
+    if name == "tell_imaging_run" and not imaging():
+        refuse("No imaging run is going, so there is nothing to tell. get_current_session says how the last one ended.", "NO_SESSION")
     if name == "record_home":
         at_its_home(nightorder)
     night = nightorder.state()["running"] if level in ("camera", "move") and name not in DURING else None

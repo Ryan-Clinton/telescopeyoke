@@ -306,6 +306,8 @@ def test_a_night_running_keeps_the_mount_and_a_paused_one_lends_it(ran, monkeypa
     night_ = {"paused": False}
     monkeypatch.setattr(nightorder, "state", lambda now=None: {"running": night_})
     assert refusal(ask("go_to", target="M31")) == refusal(ask("take_picture")) == "NIGHT_RUNNING"
+    assert refusal(ask("tell_imaging_run", order="recentre")) == "NO_SESSION"           # no run to tell
+    monkeypatch.setattr(chattools, "imaging", lambda: True)
     assert refusal(ask("tell_imaging_run", order="recentre")) is None and refusal(ask("stop_mount")) is None
     night_["paused"] = True
     assert refusal(ask("go_to", target="M31")) is None

@@ -1050,8 +1050,7 @@ def run(args):
     records.write(TRIED_FILE, kept, indent=None)
     if trusted:
         records.write(POLAR_FILE, kept, indent=None)
-    print("Adjust and run this again, or leave it and run './ty mount drift' to "
-          "cancel the drift it causes.")
+    print("Adjust and measure again, or leave it: the mount can cancel the drift it causes (./ty mount drift).")
     return result
 
 
