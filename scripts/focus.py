@@ -241,6 +241,9 @@ def half_flux_radius(lum, x, y, reach):
 STANDS_OUT = 8.0
 
 
+ALONE = 5               # stars with no other near them, from which only those are measured
+
+
 def measure_stars(lum, most=40):
     """(median half-flux radius, number of stars used) over the field's best
     stars, leaving out burnt-out ones; (None, 0) with fewer than two.
@@ -249,7 +252,12 @@ def measure_stars(lum, most=40):
     the faint ones are rings sunk in the sky's grain, and their radii are
     the grain's: on 6 October 2026 forty of them read 3.2 and wandered while
     the two real stars in the field went from 7 to 11. A hot pixel, which
-    has no radius at all, is left out too."""
+    has no radius at all, is left out too.
+
+    A star with another's light inside its circle reads wide, so stars on
+    their own are used where there are enough (1 January 2027: in the Double
+    Cluster six bright stars beside burnt-out ones read 5.5 in perfect focus,
+    and less as the focuser was turned away)."""
     stars = stacking.find_stars(lum, limit=120)
     sky = float(np.median(lum))
     grain = 1.4826 * float(np.median(np.abs(lum[::4, ::4] - sky))) or 1.0
@@ -263,7 +271,10 @@ def measure_stars(lum, most=40):
             continue
         radius = half_flux_radius(lum, x, y, reach=reach)
         if radius and radius >= 0.3:
-            found.append((flux, radius))
+            beside = any(0 < np.hypot(x2 - x, y2 - y) < 2 * reach and other > flux / 10 for x2, y2, other, *_ in stars)
+            found.append((flux, radius, beside))
+    alone = [(flux, radius) for flux, radius, beside in found if not beside]
+    found = alone if len(alone) >= ALONE else [(flux, radius) for flux, radius, _ in found]
     if len(found) < 2:
         return None, len(found)
     least = sorted(flux for flux, _ in found)[-2] / 3
