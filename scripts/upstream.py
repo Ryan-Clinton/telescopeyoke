@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -51,10 +52,14 @@ class Unread(Exception):
 
 def gh(where, **query):
     words = ["gh", "api", "-X", "GET", where] + [w for k, v in query.items() for w in ("-f", f"{k}={v}")]
-    try:
-        done = subprocess.run(words, capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired) as problem:
-        raise Unread(str(problem)) from problem
+    for wait in (20, 45, 0):        # GitHub allows 30 searches a minute, every session's together
+        try:
+            done = subprocess.run(words, capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as problem:
+            raise Unread(str(problem)) from problem
+        if not (wait and done.returncode and "rate limit" in done.stderr.lower()):
+            break
+        time.sleep(wait)
     if done.returncode:
         raise Unread(done.stderr.strip()[:200] or "gh failed")
     return json.loads(done.stdout)

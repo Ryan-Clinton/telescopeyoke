@@ -154,4 +154,19 @@ A row in `PROJECTS` (`scripts/upstream.py`), an `offering-to-NAME.md` written fr
 
 ## What it has been tried on
 
-Not yet.
+1 January 2027, each by a fresh session given the fault and not the answer; the first three were also kept from our own notes. One run each.
+
+| Case | Expected | Its verdict | Minutes, cost |
+|---|---|---|---|
+| EQMod tracks again after a stop in a guide pulse, as of 27 December | send | WORTH PREPARING, with the cause INDI merged our fix for | 10, $1.72 |
+| EQMod gives up a park | theirs already | ALREADY THEIRS, naming `067a24102` | 13, $1.43 |
+| Wrong exposure time in a picture's header | prepare a fix | WORTH PREPARING, once reproduced | 11, $1.42 |
+| TelescopeYoke's choosing of targets | keep | OURS TO KEEP | 3, $1.07 |
+| Learned bolts | on hold | ON HOLD | 1, $0.74 |
+| The Scheduler's lost device (`b19a6c5`) | prepare | WORTH PREPARING: needs a rebase, and two things our page had missed | 11, $2.12 |
+| The Inbuilt plugin (`a0ab1b2a9`), the whole procedure | ready | not finished: see below | |
+
+**Not shown yet:** the second half. The whole run stopped short of its builds, as the lab is shut while the camera is in use, so no package has been
+finished and `submission-reviewer` has not been run. It had by then found a reason not to send that branch as it is, in INDI's review of request 2599.
+The triages read the code and reproduced nothing, for the same reason. In the trials GitHub's search limit refused many searches; each was reported as not read,
+and the command now waits and tries again.

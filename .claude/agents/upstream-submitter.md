@@ -40,7 +40,8 @@ evidence tied to its commit is used, what has none is done.
   commit, checkout, build or fetch in them.
 - Other people's code, and any test that starts a server or a driver, runs in
   the sealed lab: `./ty bughunt lab cache/upstream-hunt/NAME --why "..."`,
-  its script in a here-document. If it refuses because the telescope is in
+  its script in a here-document, and nothing else on the line, no `cd` before
+  it. If it refuses because the telescope is in
   use, go on with reading. Never start `indiserver`, KStars or a driver
   outside it.
 - A build too long for a turn, a whole KStars, or anything on the kit: you
