@@ -499,8 +499,8 @@ def main(argv=None):
         picture, script = finish(args.palette, {b: work / f"{b}_stack.fits" for b in bands}, work, print)
         out = config.DATA / "web" / f"{stem_of(args.name, args.palette)}.jpg"
         out.parent.mkdir(exist_ok=True)
-        shutil.copy(picture, out)
-        shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
+        shutil.copyfile(picture, out)
+        shutil.copyfile(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
         records.write(out.with_suffix(".json"), {"name": args.name, "palette": args.palette, "picture": str(out),
                       "filters": {b: [{"stack": str(p)}] for b, p in stacks.items()}, "finish": script,
                       "made_by": "picture.py", "finished": True}, stamp=True)
@@ -517,10 +517,11 @@ def main(argv=None):
     (work / "OWNER").write_text(f"{os.getpid()}\n")   # this run's folder: tidy_work leaves it while it lives
     stacks = {band: stack_band(band, chosen[band], work, print) for band in bands}
     picture, script = finish(args.palette, stacks, work, print)
+    # copyfile, not copy: the desktop's D: refuses a file's permissions, and three finished pictures were lost to it (1 January 2027).
     out = config.DATA / "web" / f"{stem_of(args.name, args.palette)}.jpg"
     out.parent.mkdir(exist_ok=True)
-    shutil.copy(picture, out)
-    shutil.copy(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
+    shutil.copyfile(picture, out)
+    shutil.copyfile(picture.with_suffix(".fits"), out.with_suffix(".fits"))   # the finished picture, plate solved
     version = subprocess.run([*siril_words(), "--version"], capture_output=True, text=True)
     record = {"name": args.name, "palette": args.palette, "picture": str(out), "work": str(work),
               "filters": {band: [{k: v for k, v in g.items() if k not in ("lights", "calibration")}

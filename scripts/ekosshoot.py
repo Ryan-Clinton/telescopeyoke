@@ -132,7 +132,7 @@ def guide_profile():
         "/profile/1/camera/LastMenuChoice": (1, f"INDI Camera [{CAMERA}]"), "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{MOUNT}]"),
         "/profile/1/indi/INDIcam": (1, CAMERA), "/profile/1/indi/INDIcam_ccd": (3, 1), "/profile/1/indi/INDImount": (1, MOUNT),
         "/profile/1/frame/focalLength": (3, 300), "/profile/1/camera/pixelsize": (4, 5.2),
-        "/profile/1/guider/StarMinHFD": (4, 1.0)})     # the pretend star is as small as PHD2's usual 1.5, and with no air to move it stays refused
+        "/profile/1/guider/StarMinHFD": (4, 0.1)})     # the pretend star is as small as PHD2's usual 1.5, and with no air to move it stays refused
 
 
 class Seen(threading.Thread):
