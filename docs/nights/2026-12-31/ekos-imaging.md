@@ -36,3 +36,6 @@ had been without power for 3 min 41 s: [the conditions, and a test](cooler-after
 `indicam.py night` with a made-up target of 7 °C ended itself at 00:51 during a focus run and closed Ekos; `--uncooled`, made that night, leaves the cooler off.
 
 **Not explained:** IC 405 at 23:53, frame 4, is marked not guided with full guide coverage and no star lost (guide RMS 2.1").
+
+**A cold run, by a chat** (*03:32, M106, `chat-image-target`*): with the cooler back and Ekos holding the sensor at -5 °C, ten guided frames of 30 s, all kept as they were taken
+(8 of 10 in the stack), matched by themselves to the 30 s, -5 °C master dark. That was what piece 3 still owed.
