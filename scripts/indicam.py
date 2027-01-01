@@ -143,6 +143,12 @@ def open_at_once(name):
     """(client, name) the moment its temperature can be asked for, as Ekos may do: before the first reading, so none is waited for."""
     no_fault("not connected")
     client = indi.Indi("127.0.0.1", PORT)
+    # By its maker ("Altair"), as its driver names it with its model; a whole name stands.
+    found = [d for d in client.devices() if d == name or d.startswith(name + " ")]
+    if len(found) != 1:
+        client.close()
+        raise interface.Refusal("CAMERA_NOT_CONNECTED", f"{len(found)} cameras called {name} on INDI port {PORT}")
+    name = found[0]
     if client.get(name, "CONNECTION", "CONNECT") == "On":
         client.close()
         raise interface.Refusal("CAMERA_NOT_CONNECTED", f"{name} is connected already: this start begins with its connection")
