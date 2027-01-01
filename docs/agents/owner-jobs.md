@@ -98,7 +98,7 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   most of its start. Read PHD2's own start the same way after its first whole night.
 
 - Guiding is tuned with PHD2's own Guide Assistant, calibration review and logs, in normal operation.
-- The motion lock through EQMod, on the real mount: indoors with the mount powered at home (no sky needed), first chance. The stop and the park passed on 27 December 2026 (C1).
+- The motion lock through EQMod, on the real mount: indoors with the mount powered at home (no sky needed); needs the owner's word, as the lock file the test makes is only theirs to remove. The stop and the park passed on 27 December 2026 (C1).
 
 ### Setup and calibration
 
@@ -126,10 +126,10 @@ repository without the owner's word.
 
 | Step | Session | Next |
 |---|---|---|
-| 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure and C9 passed 30 December, and C12 but for `./ty readiness` looked at while it is held; next a night |
+| 1. The camera held by INDI all session | "Ekos Capture migration and camera ownership" the driver; "Ekos-sky-test" the runs on the camera | the cooler's cure and C9 passed 30 December, and C12 (its last check 1 January 2027); the driver's present build, 777da6f, passed on the camera 1 January; next a whole night |
 | 2. The mount's limits | "Ekos Capture migration and camera ownership" | written and passed on simulators, both in INDI's own telescope class ([what it does](../development/offering-to-indi.md#the-mounts-limits)); passed on the real mount, 1 January 2027 (C11) |
-| 3. Ekos Capture | the same | written, and passed on simulators ([what it showed](../roadmap.md#ekos-capture-on-simulators)); darks through Ekos passed on the cold camera (C12, 30 December); next S12 in clear gaps |
-| 4. Ekos Scheduler | "Ekos Scheduler migration" | its command for the real kit is written (`./ty ekosscheduler night`, 1 January 2027; [what it showed](../roadmap.md#ekos-scheduler-on-simulators)); next S10, in clear sky, once C11 has passed. Its [lost-device change for KStars](../development/offering-to-kstars.md#where-each-piece-stands) waits for the owner's own try and their word |
+| 3. Ekos Capture | the same | written, and passed on simulators ([what it showed](../roadmap.md#ekos-capture-on-simulators)); darks through Ekos passed on the cold camera (C12, 30 December); S12 passed on 31 December but for pictures after the tube changes sides and a refocus part way, which are next |
+| 4. Ekos Scheduler | "Ekos Scheduler migration" | its command for the real kit is written (`./ty ekosscheduler night`, 1 January 2027; [what it showed](../roadmap.md#ekos-scheduler-on-simulators)); next S10, in clear sky (C11 passed 1 January 2027). Its [lost-device change for KStars](../development/offering-to-kstars.md#where-each-piece-stands) waits for the owner's own try and their word |
 | 5. A whole night on it, then our code for each goes | "Ekos-sky-test" the night; each step's session its own code | waits for 1 to 4 |
 
 **[The outstanding tests](../development/ekos-sky-test.md)**, split by what needs stars and what doesn't, with what each has to show.

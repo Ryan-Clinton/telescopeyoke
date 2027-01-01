@@ -39,3 +39,12 @@ def test_another_run_does_not_wait(monkeypatch, tmp_path):
     for one in both:
         one.join(6)
     assert not together.broken
+
+
+def test_frames_all_taken_warm_are_said_to_be_that_and_not_missing(monkeypatch, tmp_path):
+    """31 December 2026: ten sessions with the cooler off ended "No raw frames in", with the frames there."""
+    import pytest
+    (tmp_path / "light-0001.fits").touch()
+    monkeypatch.setattr(restack.stacking, "on_target", lambda paths, say: [])
+    with pytest.raises(restack.interface.Refusal, match="None of the 1 frames"):
+        restack.collect([tmp_path], lambda *_: None)

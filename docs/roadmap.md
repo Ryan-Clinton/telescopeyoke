@@ -57,7 +57,7 @@ point 4): what is owed is finished on the setup that works before a trial puts i
 command has the real session at a time, and pretend runs are kept off the real kit ([how it works](architecture.md#the-way-into-ekos)).
 The code: `64111bc3`, `9d8590b7` and, for the filter wheel, `514075ac`. On the real telescope it has focused once, verified, and been stopped
 in mid focus once, both on 29 December ([result](results.md#ekos-focuses-through-its-one-way-in-29-december-2026)). Slewing, polar alignment and true home go through it too, with
-[records of their own](development/ekos-sky-test.md); Capture and the Scheduler have run on simulators only, but for Capture's frames on the real camera indoors.
+[records of their own](development/ekos-sky-test.md); Capture has taken a real night's frames, our own run in charge ([31 December](nights/2026-12-31/ekos-imaging.md)); the Scheduler has run on simulators, and short lists on the real camera indoors.
 What the seal round pretend runs does not cover is in [safety](agents/safety.md). Who has each of the five steps: [jobs owed](agents/owner-jobs.md#handing-the-night-to-ekos-who-has-what).
 
 No more is built into `keeper.py`, `altair.py` or `shoot.py`'s exposing than keeping them safe and working until then.
@@ -248,8 +248,8 @@ polar error at 20° steps, so guiding and Dec creep are off while it measures.
 |---|---|
 | 20° least altitude | EQMod's own floor, set and read back by `indimount.py serve`; Ekos Mount's altitude limit |
 | The measured skyline | not EQMod's: home is behind the house, and it would stop the mount there (below) |
-| 7.5 h from the meridian, either side | not held. Ekos's hour-angle limit, set to 2 h, let a GoTo to 4 h west go and tracked on there, and one to 5 h east (simulator, 29 December 2026): it is about a tube that should have flipped, and has no east side. EQMod has none. **Ours, in INDI's own telescope class (`TELESCOPE_LIMITS`): held for every program, on the simulator** (below) |
-| 40° from the Sun | none, by INDI's and KStars's source (29 December 2026). KStars warns in a window, only when the Sun itself is picked on its map. **The same change of ours holds it, on the simulator** |
+| 7.5 h from the meridian, either side | not held. Ekos's hour-angle limit, set to 2 h, let a GoTo to 4 h west go and tracked on there, and one to 5 h east (simulator, 29 December 2026): it is about a tube that should have flipped, and has no east side. EQMod has none. **Ours, in INDI's own telescope class (`TELESCOPE_LIMITS`): held for every program, on the simulator and, indoors, on the real mount (1 January 2027)** (below) |
+| 40° from the Sun | none, by INDI's and KStars's source (29 December 2026). KStars warns in a window, only when the Sun itself is picked on its map. **The same change of ours holds it, on the simulator and, indoors, on the real mount (1 January 2027)** |
 | The lock file; one command at a time; home recorded; pointing in doubt | none, by the same source |
 | Tracking on after the program that asked for it has died | INDI's Watchdog driver parks the mount when its client falls silent, and KStars already sends it the heartbeat. To be tried on simulators: it parks past `mount.py`, and must be off before KStars is closed on purpose. It runs beside the INDI server, so it covers a dead laptop only where that server is on another computer ([each setup](development/night-from-a-chat.md#if-the-telescopes-own-computer-dies)) |
 

@@ -125,7 +125,7 @@ in the private review repository, branch `weather-watcher-max-age` (`d3f2add`). 
 
 ## The Altair driver: the cooler
 
-`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (from 29 December 2026), on their master `381aa43`. The code to be sent ends at `8179e4a` (2.23) on `toupbase-headers`, with INDI's ramp at `ef5eb63`.
+`indi-toupbase`, the driver for Altair's cameras and ten other brands of the same make (from 29 December 2026), on their master `381aa43`. The code to be sent is branch `toupbase-offer`, whose tested build is `777da6f` (every test passed on the 183M, 1 January 2027, but C9, which was run on 2.23). Until 31 December it ended at `8179e4a` (2.23) on `toupbase-headers`, with INDI's ramp at `ef5eb63`; the two tables below are of that.
 To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) in the private review repository; `toupbase-cooler` there is an early version. **Nothing offered.**
 
 <a id="the-altair-driver-who-has-it"></a>
@@ -143,7 +143,7 @@ To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) 
 | Readout speed and set temperature in the header, the same branch | `7425e60` (2.14) | a request of its own; its test needs the cooler's fake camera |
 | INDI's ramp, `indi`, `ramp-from-last-step` | `7f2af4d`, `ef5eb63` | the driver's cold starts were all judged with it, so the two requests name each other. The first alone still steps again when asked twice |
 
-**What is shown on the camera, and on which build.** The six starts and the last line are of the build to be sent, 2.23 (`8179e4a`):
+**What is shown on the camera, and on which build.** The six starts and the last line are of 2.23 (`8179e4a`), then the build to be sent; what `777da6f` has shown is in the list after this table:
 
 | Shown | Build | So for the one to be sent |
 |---|---|---|
@@ -159,7 +159,7 @@ To read: `toupbase-headers` (`f5d8c9e`) and `indi-temperature-ramp` (`0a176de`) 
 
 **Before the requests are opened**, beside [the list for every change](#before-anything-is-offered) and [`./ty offer`](offering-upstream.md):
 - [x] **The start that never cooled** (30 December, 16:48, on 2.21: 12 minutes at 24 °C, the cooler off, [readings](../nights/2026-12-30/c9-6-target-dropped.json)) is explained and covered by a check that fails without the cure ([below](#the-start-that-never-cooled)): done on the fake camera. Done on the camera too, 31 December, two starts of two on `5e2bf3c`, whose code is 2.23's ([readings](../nights/2026-12-30/cooler-starts-lib62-heated.json)).
-- [x] The warm start with about 30% kept passes, then C9, on the commit to be sent: both on 2.23, 30 December. If the code changes after either, what it changes is tried again.
+- [x] The warm start with about 30% kept passes, then C9, on the commit to be sent: both on 2.23, 30 December. If the code changes after either, what it changes is tried again: the starts, the kept power and the capture run were, on `777da6f`, 1 January; C9 was not.
 - [x] **The makers' new library**, on the camera: the build of `5e2bf3c` with it, at the same time as the start that is owed above. INDI took version 62.33562 on 30 December (`0add439`, their [#1462](https://github.com/indilib/indi-3rdparty/pull/1462)), which leaves the driver's own source as it was; our runs on the camera are on 60.33015. On the camera, 31 December, with it: three starts of three cooled. With 31 % of its power kept: no plunge, settled in 183 s, at most 2.0 °C below its set point ([record](../nights/2026-12-30/cooler-power-kept-lib62.json)). The whole capture run, the starts and the kept power again, on the code as it is now: passed on 1 January on `777da6f` (below).
       Built with the new one that day (`05345c8`, `~/kstars-dev/toupbase-build/lib62/`): no warnings, every call it makes is there, all the checks on the fake camera pass. The library itself is not in those checks, so the plunge and its cure
       are still to be seen on the camera with it, or the request says they were not. The header's changes are names and version only; what changed inside is not known.

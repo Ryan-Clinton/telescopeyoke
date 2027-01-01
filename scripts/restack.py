@@ -95,7 +95,11 @@ def collect(sessions, say):
     and header) of the sessions, refused if they cannot go into one picture."""
     lights, exposures, gains, calibrations = [], [], set(), []
     for one in sessions:
-        found = stacking.one_setting(stacking.on_target(sorted(one.glob("light-*.fits")), say), say)
+        taken = sorted(one.glob("light-*.fits"))
+        found = stacking.one_setting(stacking.on_target(taken, say), say)
+        if taken and not found:
+            raise interface.Refusal("NO_SESSION", f"None of the {len(taken)} frames in {one} can be stacked: the cooled sensor was off "
+                                    "its target, or its temperature could not be read, so no dark fits them. Nothing is wrong with the stacking.")
         if not found:
             raise interface.Refusal("NO_SESSION", f"No raw frames in {one}.")
         _, header = stacking.load_light(found[0])

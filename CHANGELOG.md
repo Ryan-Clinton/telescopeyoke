@@ -6,12 +6,21 @@ proven is `docs/validation.md` ("Current conclusions").
 
 ## Not yet released
 
-Work since 0.5.0, to 31 December 2026. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
+Work since 0.5.0, to 1 January 2027. How far each is proven is in [Validation](docs/validation.md#current-conclusions).
 
 - **Operate a telescope through conversation, from an ordinary Claude or ChatGPT chat** ([how](docs/chat.md)), with no coding agent: setup, focus and
   bolts with you at the mount, a night's plan and changes to it, cloud waited out, faults, darks and results. The night goes on with the
   chat closed. Both have run whole nights on the simulated telescope ([what has been shown](docs/chat.md#what-has-been-shown)). On a real telescope the same tools are there for a chat you permit and arm for at its
-  computer; none has moved one yet.
+  computer: on 1 January 2027 both worked the author's under the stars, but a plan left to run with the chat closed failed.
+- **Imaging, focus and guiding through KStars/Ekos, INDI and PHD2**: tried in full on simulators and, by day, on the real mount, camera and focuser; what
+  it still has to show under the stars is [the next clear night](docs/development/next-clear-night.md).
+- **The slack in RA's gears is taken up** after a centred GoTo, and EQMod can be told of it (`[mount] ra_slack`, with our change to EQMod). Shown in simulation, not yet under the stars.
+- **The emergency park warms a camera Ekos holds**, as it does the keeper's.
+- **A camera opened only for a look has its cooler turned off**: one that starts its cooler by itself had cooled 11 °C in a minute.
+- **A cooled camera that does not say its cooler's power still finishes its warm-up**: the cooler goes off and the sensor is watched until it stands still.
+- **A cooler fault in the night is put right once by itself**, once its cooler is seen to be off; a second only when its cause is found.
+- **A failed Ekos focus that put the focuser back is known to be back**, a run that begins out of focus is focused, and a patrol shortened to its step's time is started in it.
+- The focuser's `travel` setting is gone: nothing read it.
 - **The pretend camera sees real fields**: a target's own stars from Gaia and its galaxy from the DSS2 survey, with noise, hot pixels, dim corners
   and dust, so its darks, bias and flats have something to correct. A night on the simulator now ends in a Siril picture. With no network it shows made-up stars, as before.
 - **A real night's frames can be played back on the pretend telescope** (`./ty simulator sky --replay M31 FOLDER`): exposures of 10 s and longer give the

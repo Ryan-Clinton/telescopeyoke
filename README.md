@@ -88,7 +88,7 @@ telescope, and Siril makes the pictures. What they lack is written in their own 
 and [offered to them](#kstars-and-indi): INDI took the first two changes on 29 December 2026.
 
 *The shape it is moving to. On the telescope today Ekos focuses and PHD2 guides, through INDI, and Siril makes the
-pictures; taking the frames and the night's order are still TelescopeYoke's own code. No real night has run on Ekos yet:
+pictures. Ekos took a real night's frames on 31 December, TelescopeYoke's own code in charge; its Scheduler has not run a real night yet:
 [how far the move has got](#moving-the-night-to-ekos).*
 
 **[What exactly is built on KStars, INDI and PHD2](https://ryanclinton.uk/projects/telescopeyoke/kstars-ekos-integration/)** · [job by job](#built-on-established-software) · [run the simulator nights yourself](#ekos-on-simulators)
@@ -181,7 +181,7 @@ fourteen more: [Conversations at the telescope](docs/conversations.md).
 ## Contributing back to KStars and INDI
 
 Where those programs lack something this telescope needed, it is written in
-their code, to their rules, tested here, and offered when it is ready. As of 30 December 2026. **Nothing here is in a released
+their code, to their rules, tested here, and offered when it is ready. As of 1 January 2027. **Nothing here is in a released
 KStars or INDI yet**, the merged changes included.
 
 | What | For | Where it stands |
@@ -201,11 +201,11 @@ Written and being tested, **not sent yet**:
 | A camera's cooler started gently and taken down in even steps, and a failed reading not taken for 0 °C | INDI's Altair driver and INDI itself | on the real camera: gentle cold starts, and two hours at -5 °C with Ekos taking 120 one-minute frames (within 0.4 °C in each; up to 0.6 °C out between and just after them). A warm start after a loss had plunged: [the cause is found](docs/development/cooler-plunge.md), and on the final driver every start has been gentle, one with 31% of the power kept and one after a real loss. A fault of our own in it is mended, but the start that showed it has not come again to prove that |
 | A filter wheel that loses its USB power found again, on the filter it was on | INDI's Starlight Xpress driver | on the real wheel: three power cuts of three, by itself after 8 s; after 30 s it says it is gone, so that it can be connected again ([record](docs/nights/2026-12-30/wheel-power-cut-8ab152b.json)) |
 | Frames that say their readout speed and set temperature, so darks can be matched | INDI's Altair driver | in all 40 good cold frames of two real runs, 30 December |
-| The mount's limits, by hour angle and distance from the Sun, whichever program moves it | INDI | simulator only; INDI is to be asked first whether it belongs there |
+| The mount's limits, by hour angle and distance from the Sun, whichever program moves it | INDI | held on the real mount, indoors, 1 January 2027; INDI is to be asked first whether it belongs there |
 | Autofocus that waits for cloud to pass, and frames without stars taken again | KStars | simulators |
 | Polar alignment not misled by the mount's own creep | KStars | simulated |
 | Faults of KStars's own: the southern correction triangle, a correction that never times out, and a stop that polar alignment goes on past | KStars | mended; tested on simulators |
-| The Inbuilt alignment plugin sending a GoTo the wrong way | INDI | mended; EQMod's simulator |
+| The Inbuilt alignment plugin sending a GoTo the wrong way | INDI | mended; on the real mount, indoors, 1 January 2027: each axis within 0.01° of what was due |
 | Which polar bolt to turn, and how far, learned from the mount | KStars | [on hold](docs/development/learned-bolts-handover.md) until the night's work has moved to Ekos |
 
 **On real equipment, on film:**
@@ -232,8 +232,8 @@ Each is marked with how far it has been proven: **sky** (under real stars),
   coding agent. Say the scope is out, and it has the focus checked, tells you
   which bolt to turn and how far, runs the night you asked for, finds out why the
   frames stopped, changes the plan and parks. [How](docs/chat.md).
-  *Simulated: whole nights by both, 31 December. On a real telescope: one set up
-  indoors and its filter wheel turned, by ChatGPT; none has moved a mount yet.*
+  *Simulated: whole nights by both, 31 December. On a real telescope, 1 January
+  2027: each worked the author's, targets centred and guided pictures taken; a plan left to run with the chat closed failed.*
 - **A coding agent runs the night, beyond answering questions.** You agree the objective;
   the agent writes the briefing, builds the schedule, watches the frames,
   replans when cloud comes and hands over to a fresh session.
@@ -334,20 +334,20 @@ that already do a job well.
 
 <a id="moving-the-night-to-ekos"></a>
 
-**Moving the night to Ekos**, as of 30 December 2026. **No real night has run on Ekos yet.**
+**Moving the night to Ekos**, as of 1 January 2027. **Ekos has taken a real night's frames; its Scheduler has not run a real night.**
 
 | Step | Where it stands |
 |---|---|
-| 1. [One way into Ekos](docs/architecture.md#the-way-into-ekos) for every script, `ekos.py` | done; on the telescope it has [focused once and been stopped in mid focus once](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026) |
-| 2. INDI holds the cooled camera all night | being tested indoors: 120 one-minute frames of 120 by Ekos at -5 °C; [lost on purpose](docs/development/cooler-plunge.md#the-three-hour-run-c9-every-go-what-failed-was-not-always-the-camera), it got cold again and Ekos finished its lists (30 December). Then 75 minutes held cold on Ekos, five darks taken and slowly warmed. A whole night is next |
-| 3. The mount's limits held for every program | written as a change to INDI's telescope class, not sent; simulator only |
-| 4. [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) takes the frames | simulators: a whole pretend night by Ekos, darks and flats included; and our own imaging run on its frames, guided and dithered, with filter offsets, refocusing, a drift put right and the meridian crossed |
+| 1. [One way into Ekos](docs/architecture.md#the-way-into-ekos) for every script, `ekos.py` | done; in use on the telescope for focus ([first, 29 December](docs/results.md#ekos-focuses-through-its-one-way-in-29-december-2026)) and, on 31 December, for the frames |
+| 2. INDI holds the cooled camera all night | being tested indoors: 120 one-minute frames of 120 by Ekos at -5 °C; [lost on purpose](docs/development/cooler-plunge.md#the-three-hour-run-c9-every-go-what-failed-was-not-always-the-camera), it got cold again and Ekos finished its lists (30 December). Then 75 minutes held cold on Ekos, five darks taken and slowly warmed. Outside, about an hour at -5 °C. A whole cold night is next |
+| 3. The mount's limits held for every program | written as a change to INDI's telescope class, not sent; held on the real mount, indoors, 1 January 2027 |
+| 4. [Ekos Capture](docs/roadmap.md#ekos-capture-on-simulators) takes the frames | under the stars, 31 December, our own run in charge: guided, dithered frames and filter changes; [pictures after the tube changed sides failed, four tries](docs/nights/2026-12-31/ekos-imaging.md). Simulators: a whole pretend night by Ekos, darks and flats included; and our own imaging run on its frames, guided and dithered, with filter offsets, refocusing, a drift put right and the meridian crossed |
 | 5. [Ekos's Scheduler](docs/roadmap.md#ekos-scheduler-on-simulators) runs the targets | simulators: a better target breaking in, cloud waited out, a lost camera, KStars killed and the night taken up again. Short lists on the real camera, indoors |
 | 6. A whole real night | not yet ([what has to be shown first](docs/development/ekos-sky-test.md)) |
 | 7. Our own code for it removed | our guider and autofocus are gone; the rest after step 6 |
 
-**Job by job.** A real night's pictures are still taken by TelescopeYoke's own
-code (`shoot.py`, `schedule.py`). How far Ekos has got with each job, on the
+**Job by job.** A real night is still run by TelescopeYoke's own
+code (`shoot.py`, `schedule.py`), on Ekos's frames or its own. How far Ekos has got with each job, on the
 telescope and on simulators:
 
 | Job | How far Ekos has got here |

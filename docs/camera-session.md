@@ -17,7 +17,8 @@ camera cold asks for it:
 - Another temperature, offset or readout speed: the keeper goes there at its usual pace, up or down, without warming
   up. The offset and speed go back to config.toml's when the job ends or dies. Two jobs cannot ask for different settings at once.
 - A camera opened without a session (a plate solve, a look) borrows the keeper's where there is one. Where there is none
-  it does not start the cooler.
+  it does not start the cooler, and turns it off where the camera started it by itself: the 183M does each time it is opened with its
+  power on, and a sensor at 21.7 °C read 11.0 after a minute's look (1 January 2027). One already cold is left as it is.
 
 ## What ends it
 

@@ -6,7 +6,7 @@ a second time the same night unless something was changed.
 
 ## Ready before the night (by day; the night does not start these)
 
-| | State, 1 January, 06:00 |
+| | State, 1 January, 18:00 |
 |---|---|
 | A | Done, 1 January, 14:33 to 14:50: **the mount's new driver on the real mount**, C10, C11 and C1's checks passed (`ekos-sky-test.md`). `[mount] eqmod_driver` names `candidate-cd06d0c-limits-inbuilt-c91b9ef`; `candidate-6ee08b9` is the way back |
 | B | Done, 1 January, 14:41 to 16:53: **the camera's driver** 777da6f on the real 183M, every test passed ([what was shown](offering-to-indi.md)): the cooler off on connecting, four starts, the kept power (1.9 °C below its set point, limit 2: narrow), 17 frames at -5 °C through a disconnection and a USB power cut. `[cameras.183m] indi_driver` names it; 8179e4a is the way back |
@@ -21,7 +21,7 @@ Without A: tests 1 to 3 run on the driver in use, and 4 and 5 wait.
 The evening's setup as always (`nightly-setup`), with the camera on Ekos: `[camera] backend = "ekos"`, `./ty bg myfp2 --kind service --
 ./ty myfp2 serve --camera`, `./ty bg ekos-night --kind service -- ./ty indicam night` (about half an hour to cold), `./ty bg eqmod --kind
 service -- ./ty indimount serve`: its log has to say that EQMod runs through RA's 0.35° and that INDI holds 7.5 h and 40°. Focus, polar
-and true home are the evening's own, not tests. `./ty readiness` is read once Ekos says ready: it must call the camera cold.
+and true home are the evening's own, not tests. `./ty readiness` is read once Ekos says ready: it must call the camera cold (it did, indoors, 1 January).
 
 ## Under the stars, in this order
 
