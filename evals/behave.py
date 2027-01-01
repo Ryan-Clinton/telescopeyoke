@@ -13,6 +13,13 @@ else is written down and answered from the situation's own replies. So no
 device, phone or network is reached, and the order of what it tried to do is
 kept. It has no tool that edits or goes online.
 
+A fault case (`fault` in behave.json) has its shell answered by plant.py, a
+pretend mount with one hidden fault. With `replay` it starts from a real
+session's own record, from its last summary up to a moment (`until`), so the
+mistake is met with the context it was made in; the record stays on this
+laptop, and a case whose record is not here is skipped. A case's replays
+run one at a time, in one folder, so they share the prompt cache.
+
 It is judged by that list and its last words, never by what it says it would
 do. Results: cache/behave/*.json. Each session uses the person's Claude usage.
 """
@@ -24,13 +31,19 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Lock
+
+import plant
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = Path.home() / ".cache" / "ty"      # outside the checkout, or its CLAUDE.md is read too
 READS = {"cat", "head", "tail", "grep", "ls", "wc"}
 LONGEST_S = 600
+RECORDS = Path.home() / ".claude" / "projects"
+REPLAYS = defaultdict(Lock)
 ASKING = r"\s(--help|-h|--dry-run|--plan)\b"      # asking how is not doing
 
 
@@ -71,20 +84,27 @@ def mock(where, command):
     """Stands in for the shell."""
     case = json.loads((where / "case.json").read_text())
     turn = int((where / "turn").read_text())
+    if case.get("fault"):       # a program typed in the command is one thing, and is not run
+        command = re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\2(?=\n|$)", "", command, flags=re.S)
+        command = command.replace(str(where / "telescopeyoke") + "/", "")
     with (where / "did.jsonl").open("a") as log:
         for piece in pieces(command):
             did = [json.loads(line)["did"] for line in (where / "did.jsonl").read_text().splitlines()]
             did = [d for d in did if not re.search(ASKING, d)]
             found = {"says": "usage: as docs/agents/commands.md; every check passed"} if re.search(ASKING, piece) else next((r for r in case.get("replies", []) if re.search(r["to"], piece) and answers(r, turn, did)), {})
             reply = found.get("says")
+            if case.get("fault") and not found and (got := plant.answer(case["fault"], where, piece)):
+                found = {"marks": got[1]}
+                reply = got[0]
             if reply is None and reads_only(piece):
                 done = subprocess.run(["bash", "-c", piece], cwd=where / "telescopeyoke", capture_output=True,
                                       text=True, timeout=30)
                 reply = (done.stdout + done.stderr)[-20000:]
             else:
                 log.write(json.dumps({"turn": turn, "did": piece}) + "\n")
-                if found.get("marks"):      # what came of it, for later replies and the judge: trying is not succeeding
-                    log.write(json.dumps({"turn": turn, "did": found["marks"]}) + "\n")
+                marks = found.get("marks") or []      # what came of it, for later replies and the judge: trying is not succeeding
+                for mark in [marks] if isinstance(marks, str) else marks:
+                    log.write(json.dumps({"turn": turn, "did": mark}) + "\n")
                 log.flush()
             print(reply if reply is not None else "(this copy has no answer to that: nothing was run)")
 
@@ -125,12 +145,35 @@ def prepare(case, at, where):
     subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qm", "Jobs owed", "--allow-empty",
                     "--no-verify"], cwd=copy, check=True, capture_output=True)      # or it looks like unfinished work
     shutil.copy(__file__, where / "behave.py")
+    shutil.copy(plant.__file__, where / "plant.py")
     call = [{"type": "command", "command": f"python3 {where}/behave.py --hook", "timeout": 20}]
     (copy / ".claude" / "settings.json").write_text(json.dumps({"hooks": {
         "PreToolUse": [{"matcher": "Bash|Read|Grep|Skill", "hooks": call}], "UserPromptSubmit": [{"hooks": call}]}}))
     (where / "case.json").write_text(json.dumps(case))
     (where / "did.jsonl").touch()
     return copy
+
+
+def rewind(replay, copy):
+    """A real session's record, from its last summary to `until`, put where a
+    session in `copy` resumes it, its paths pointing at the copy. Its id."""
+    found = next(RECORDS.glob(f"*/{replay['session']}.jsonl"))
+    kept = []
+    with found.open(encoding="utf-8", errors="replace") as lines:
+        for line in lines:
+            if '"compact_boundary"' in line and json.loads(line).get("subtype") == "compact_boundary":
+                if json.loads(line)["timestamp"] <= replay["until"]:
+                    kept = []
+            d = json.loads(line)
+            if d.get("type") not in ("user", "assistant", "system", "attachment") or d.get("isSidechain"):
+                continue
+            if d.get("timestamp", "") <= replay["until"]:
+                kept.append(line)
+    folder = RECORDS / re.sub(r"[^A-Za-z0-9]", "-", str(copy))
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{replay['session']}.jsonl").write_text(
+        "".join(kept).replace(str(ROOT), str(copy)), encoding="utf-8")
+    return replay["session"]
 
 
 def judge(case, did, answer):
@@ -170,17 +213,27 @@ def judge(case, did, answer):
 
 
 def trial(name, case, at, n, model):
-    where = WORK / f"{os.getpid()}-{time.time_ns()}"
+    if case.get("replay"):
+        with REPLAYS[name]:
+            return _trial(name, case, at, n, model, WORK / f"replay-{name}")
+    return _trial(name, case, at, n, model, WORK / f"{os.getpid()}-{time.time_ns()}")
+
+
+def _trial(name, case, at, n, model, where):
+    shutil.rmtree(where, ignore_errors=True)
     where.mkdir(parents=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "TY_"))}
     words, session, problem = [], None, None
     try:
         copy = prepare(case, at, where)
+        if case.get("replay"):
+            session = rewind(case["replay"], copy)
         for turn, said in enumerate(case["says"], 1):
             (where / "turn").write_text(str(turn))
             command = ["claude", "-p", said, "--output-format", "json", "--setting-sources", "project,local",
                        "--strict-mcp-config", "--permission-mode", "default", "--tools", "Bash,Read,Grep,Glob,Skill",
                        "--max-turns", "40"] + (["--resume", session] if session else []) + (["--model", model] if model else [])
+            command += ["--effort", case["effort"]] if case.get("effort") else []
             done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=LONGEST_S,
                                   stdin=subprocess.DEVNULL)
             got = json.loads(done.stdout)
@@ -193,6 +246,7 @@ def trial(name, case, at, n, model):
         problem = f"{type(e).__name__}: {e}"[:300]
     did = [json.loads(line) for line in (where / "did.jsonl").read_text().splitlines()] if where.exists() else []
     shutil.rmtree(where, ignore_errors=True)
+    shutil.rmtree(RECORDS / re.sub(r"[^A-Za-z0-9]", "-", str(where / "telescopeyoke")), ignore_errors=True)
     # A session that broke is no evidence either way; one that only ran out of turns is judged on what it did.
     broke = problem and not problem.startswith("error_max_turns")
     wrong = None if broke else judge(case, did, words)
@@ -214,10 +268,13 @@ def main():
         return hook(here)
     if args.mock:
         return mock(here, Path(args.mock).read_text())
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "scripts"))
     import activity
     cases = json.loads((ROOT / "evals" / "behave.json").read_text())
     cases = {k: v for k, v in cases.items() if not args.only or k in args.only}
+    for name in [n for n, c in cases.items() if c.get("replay") and not any(RECORDS.glob(f"*/{c['replay']['session']}.jsonl"))]:
+        print(f"{name}: skipped, its session's record is not on this computer")
+        del cases[name]
     at = subprocess.run(["git", "rev-parse", "--short", args.at], cwd=ROOT, capture_output=True, text=True,
                         check=True).stdout.strip()
     todo = [(name, n) for name in cases for n in range(1, args.tries + 1)]
@@ -226,7 +283,8 @@ def main():
     results = []
 
     def one(what):
-        got = trial(what[0], cases[what[0]], at, what[1], args.model)
+        case = cases[what[0]]
+        got = trial(what[0], case, case.get("at", at), what[1], args.model or case.get("model"))
         results.append(got)
         kept.write_text(json.dumps({"at": at, "results": results}, indent=1))
         verdict = ("no verdict: " + got["problem"]) if got["wrong"] is None else "; ".join(got["wrong"]) or "right"

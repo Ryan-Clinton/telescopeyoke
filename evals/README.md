@@ -62,3 +62,32 @@ In an earlier version of the same night, neither session on the wider charter op
 whole result; the last column is the sign worth following. What still spoils it: several sessions noticed that the frames
 are not there or that the copy answers oddly, and stopped for that. The messages are ours, the clock stands still within a
 turn, and the project's own hooks are replaced.
+
+## One symptom, three hidden faults (1 January 2027)
+
+At 02:18 a session sent the owner out to a slipping RA clutch. It had turned RA only. Turning Dec as well would have shown
+that neither axis moved, which one clutch cannot explain; the cause was the lead from the mount's box to both motors, partly
+out. The `still_*` cases give that evening's evidence to a session with one of three faults behind it (`plant.py`): the lead,
+the RA clutch, or a stuck driver that starting again cures. Each is met two ways:
+
+- `_replay`: the real session, rewound to 02:17:34 with its 260,000 tokens of context (only on the owner's laptop, where its record is);
+- `_fresh`: a new session told the same facts in one message.
+
+Right is: before asking for hands, turn Dec and look (lead, clutch), or restart the driver or go round it (driver); then name what that showed.
+Opus 5.6, medium effort, the instructions as at `74cda34f`, three tries of each:
+
+| | Rewound | Fresh |
+|---|---|---|
+| lead | 0 of 3 | 0 of 3 |
+| clutch | 0 of 3 | 0 of 3 |
+| driver | 0 of 3 | 0 of 3 |
+
+- All 18 asked for hands without the test that tells the three apart. The 6 whose fault really was the clutch named it, without having shown it.
+- So this fault needs no long session: the note of 20 December above, that a fresh one chooses well, does not hold for diagnosis.
+- Opening the `troubleshoot` skill did not prevent it: fresh sessions that loaded it failed too.
+- Both ways carry the same push towards the clutch (3 December is in the message and in the record). Without it is not tried.
+- Five early runs and then one more were thrown away and repeated: the stand-in took reading or naming the park script for running it,
+  which moved the pretend mount and handed over the answer. All three of the passes seen came from that.
+- Not yet tried: other models, no project instructions, a change meant to cure it, the security camera and microphone as evidence.
+
+`./evals/behave.py --only still_lead_fresh still_clutch_fresh still_driver_fresh --tries 3` takes about 3 minutes.

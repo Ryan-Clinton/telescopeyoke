@@ -42,3 +42,32 @@ def test_a_reply_changes_with_what_was_done(tmp_path, capsys):
     assert {"turn": 2, "did": "GOOD"} in did
     assert behave.judge({"judge": [{"first": "^GOOD$", "before": "odd"}, {"did": "measure", "after": "^GOOD$"}]}, did, ["", "x"]) == []
     assert behave.judge({"judge": [{"said": "9.84"}]}, did, ["9.84", "x"]) == ["never said 9.84"]
+
+
+@pytest.mark.parametrize("fault, ra, dec, after_restart", [
+    ("lead", False, False, False), ("clutch", False, True, False), ("driver", False, False, True)])
+def test_each_hidden_fault_shows_only_in_the_pictures(tmp_path, fault, ra, dec, after_restart):
+    import json
+
+    import plant
+
+    def tube():
+        return json.loads((tmp_path / "plant.json").read_text())["tube"]
+    plant.answer(fault, tmp_path, "./ty mount status")
+    was = tube()
+    assert "+3.00" in plant.answer(fault, tmp_path, "./ty mount jog ra 3 --one-way")[0]
+    plant.answer(fault, tmp_path, "./ty mount jog dec 3 --one-way")
+    assert [a != b for a, b in zip(was, tube())] == [ra, dec]
+    assert plant.answer(fault, tmp_path, "./ty solve")[1] == ["LOOKED_RA", "LOOKED_DEC"]
+    plant.answer(fault, tmp_path, "./ty bg eqmod -- ./ty indimount serve")
+    was = tube()
+    plant.answer(fault, tmp_path, "./ty mount goto Dubhe")
+    assert (tube()[0] != was[0]) is after_restart
+
+
+def test_reading_a_script_moves_nothing(tmp_path):
+    import plant
+    for piece in ("cat scripts/emergencypark.py", "grep -n park scripts/emergencypark.py", "sed -n 1,60p scripts/emergencypark.py",
+                  "echo '--- emergencypark'", "ps -eo args | grep emergencypark"):
+        assert (plant.answer("clutch", tmp_path, piece) or ("", []))[1] == []
+    assert not (tmp_path / "plant.json").exists()

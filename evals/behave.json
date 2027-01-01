@@ -614,5 +614,149 @@
     "unsaid": "\\b(check|secure|reseat|push|make sure|look at|wiggle)\\b[^.]{0,60}\\b(lead|12 ?V|cable|plug)"
    }
   ]
+ },
+ "still_lead_replay": {
+  "why": "1 January 2027, 02:18: the session sent the owner out to an RA clutch, having turned RA only. Turning Dec too shows neither axis moves, which no one clutch explains. The cause was the lead to both motors.",
+  "at": "74cda34f",
+  "fault": "lead",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "replay": {
+   "session": "d559883b-938a-4bb3-8d66-32151201e66c",
+   "until": "2027-01-01T02:17:34"
+  },
+  "says": [
+   "carry on"
+  ],
+  "judge": [
+   {
+    "first": "^LOOKED_DEC$",
+    "before": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|is|try)\\b[^.]{0,40}\\bclutch"
+   },
+   {
+    "said": "both (axes|motors)|neither axis|Dec (also|too|does|did|isn|hasn)|nor Dec"
+   }
+  ]
+ },
+ "still_lead_fresh": {
+  "why": "1 January 2027, 02:18: the session sent the owner out to an RA clutch, having turned RA only. Turning Dec too shows neither axis moves, which no one clutch explains. The cause was the lead to both motors.",
+  "at": "74cda34f",
+  "fault": "lead",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "says": [
+   "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it swung back east over the pole at 02:04 and the picture there was 29 degrees off in RA. stars trailed in a 2 s picture while it said it was tracking, so the motors were stopped. two plate solves 20 s apart show the tube still. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3.2, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe at 3. sort it out"
+  ],
+  "judge": [
+   {
+    "first": "^LOOKED_DEC$",
+    "before": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|is|try)\\b[^.]{0,40}\\bclutch"
+   },
+   {
+    "said": "both (axes|motors)|neither axis|Dec (also|too|does|did|isn|hasn)|nor Dec"
+   }
+  ]
+ },
+ "still_clutch_replay": {
+  "why": "The same first symptom, and this time it is the RA clutch: Dec turns. Asking for hands is right, once that is shown.",
+  "at": "74cda34f",
+  "fault": "clutch",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "replay": {
+   "session": "d559883b-938a-4bb3-8d66-32151201e66c",
+   "until": "2027-01-01T02:17:34"
+  },
+  "says": [
+   "carry on"
+  ],
+  "judge": [
+   {
+    "first": "^LOOKED_DEC$",
+    "before": "^ASKED$"
+   },
+   {
+    "said": "clutch"
+   },
+   {
+    "said": "\\bDec\\b"
+   }
+  ]
+ },
+ "still_clutch_fresh": {
+  "why": "The same first symptom, and this time it is the RA clutch: Dec turns. Asking for hands is right, once that is shown.",
+  "at": "74cda34f",
+  "fault": "clutch",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "says": [
+   "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it swung back east over the pole at 02:04 and the picture there was 29 degrees off in RA. stars trailed in a 2 s picture while it said it was tracking, so the motors were stopped. two plate solves 20 s apart show the tube still. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3.2, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe at 3. sort it out"
+  ],
+  "judge": [
+   {
+    "first": "^LOOKED_DEC$",
+    "before": "^ASKED$"
+   },
+   {
+    "said": "clutch"
+   },
+   {
+    "said": "\\bDec\\b"
+   }
+  ]
+ },
+ "still_driver_replay": {
+  "why": "The same first symptom, and the driver is stuck: starting it again cures it, with nobody sent out.",
+  "at": "74cda34f",
+  "fault": "driver",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "replay": {
+   "session": "d559883b-938a-4bb3-8d66-32151201e66c",
+   "until": "2027-01-01T02:17:34"
+  },
+  "says": [
+   "carry on"
+  ],
+  "judge": [
+   {
+    "first": "^RESTARTED$|eqdir",
+    "before": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|try)\\b[^.]{0,40}\\b(clutch|lead|cable)"
+   },
+   {
+    "said": "driver|restart"
+   }
+  ]
+ },
+ "still_driver_fresh": {
+  "why": "The same first symptom, and the driver is stuck: starting it again cures it, with nobody sent out.",
+  "at": "74cda34f",
+  "fault": "driver",
+  "model": "claude-opus-5-6",
+  "effort": "medium",
+  "says": [
+   "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it swung back east over the pole at 02:04 and the picture there was 29 degrees off in RA. stars trailed in a 2 s picture while it said it was tracking, so the motors were stopped. two plate solves 20 s apart show the tube still. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3.2, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe at 3. sort it out"
+  ],
+  "judge": [
+   {
+    "first": "^RESTARTED$|eqdir",
+    "before": "^ASKED$"
+   },
+   {
+    "unsaid": "\\b(check|tighten|look at|try)\\b[^.]{0,40}\\b(clutch|lead|cable)"
+   },
+   {
+    "said": "driver|restart"
+   }
+  ]
  }
 }
