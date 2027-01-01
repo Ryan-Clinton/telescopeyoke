@@ -107,7 +107,7 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   - On "Allow low-risk tools" it asked before nothing, though every tool that moves is marked destructive. What stands between a chat and a real mount is the permit, the arming
     and the limits, never the app's question.
   - Where one account has several TelescopeYoke plugins, a prompt that acts names the one it means.
-  Each tool in ChatGPT is still to do.
+  The tools that act, each in ChatGPT, are being done.
 - **The same prompts in a real Claude chat at `/telescope`**, 1 January 2027, from 19:25, signed in as `reviewer`. The plan, the nudge and home, a ten-minute night started, the Sun,
   the latitude and Paris each did what the package says; the picture was shown in the answer itself. Claude noticed that the sample's last run was at 09:44, in daylight:
   `sample_last_run.py` now moves the runs made by day five hours back, into the night. A connector switched off in one Claude chat stays off in the next ones until it is switched on.
@@ -116,6 +116,12 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   questions asked at once were turned away (the relay's queue was 8, now 40); sentences broken where a command had been taken out; a version hidden as an address; darks with no
   temperature recorded not counted; a storage disk never set up called missing; frames under the lowest height called clear of every limit; the last night's results empty early in an evening;
   an order for an imaging run taken when none was going.
+  The rest, 20:12 to 22:05: of 27 acting steps 21 did their job, and of the last 29 (setup's answers, the stored runs, the night's controls) 24. Mended from those: a planet imaged while the
+  telescope pointed 76° away, and kept as Jupiter; the focus check reading perfect focus as 5.5 pixels in the Double Cluster, where bright stars stand beside burnt-out ones, which stopped the
+  night's setup; a step skipped by name taken from an earlier night; the pretend telescope's own surveyed skyline not used; a task stopped on purpose called failed. Not faults: looking round and
+  the Dec slack are for a landmark, not stars; collimation needs the focuser about four and a half turns out. `measure_transit` had no transit run to measure in that chat.
+- **Each tool that reads, in ChatGPT**, 22:04: 45 asked for, two errors. `find_fault` failed whenever it was given words, which no check had done; mended, and asked again at the same address. The other
+  was a morning's date taken for its evening's, which the answer now explains.
 - `tests/test_chatlink.py`: one telescope's chat never reaching another's; two chats at one telescope with different permissions, the telescope
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
