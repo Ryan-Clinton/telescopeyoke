@@ -62,6 +62,10 @@
       "type": "integer",
       "description": "How many of them N.I.N.A. had saved when the run was called over."
     },
+    "never_came": {
+      "type": "integer",
+      "description": "Exposures of this run whose picture the camera never gave."
+    },
     "failed": {
       "type": "array",
       "items": {

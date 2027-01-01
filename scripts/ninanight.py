@@ -38,6 +38,7 @@ import config
 import interface
 import mount
 import nina
+import notify
 import phd2
 import records
 
@@ -59,6 +60,7 @@ KEPT = config.DATA / "cache" / "nina"
 LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
 LOOK_S, LOST_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 45, 600, 60, 0.5, 8
+GONE = 3               # pictures in a row that never came from the camera: its person is told, once a run
 SAVES_S = 180          # a picture not yet saved after this long since the last one was, is not waited for
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
@@ -552,14 +554,14 @@ def pictures(port):
 
 
 def all_saved(before, port, say, every, sleep):
-    """{"taken", "saved"} of this run, once N.I.N.A. has saved what it took. It looks for the stars in each picture first: 50 s for each of a
+    """{"taken", "saved", "never_came"} of this run, once N.I.N.A. has saved what it took. It looks for the stars in each picture first: 50 s for each of a
     20-megapixel camera's (1 January 2027: a run was called done with one of its four on the disk)."""
-    waited_s, last = 0, None
+    waited_s, last, lost = 0, None, nina.never_came(port)["pictures"]
     while True:
         (took0, kept0), (took, kept) = before, pictures(port)
         if None in (took0, took):
             return {}
-        done = {"taken": took - took0 if took >= took0 else took, "saved": max(0, kept - kept0)}
+        done = {"taken": took - took0 if took >= took0 else took, "saved": max(0, kept - kept0), "never_came": lost}
         waited_s = waited_s + every if done == last else 0
         if done["saved"] >= done["taken"] or waited_s >= SAVES_S:
             return done
@@ -569,11 +571,11 @@ def all_saved(before, port, say, every, sleep):
         sleep(every)
 
 
-def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
+def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None):
     """Stay with the sequence that is running to its end, saying each step as it comes; then see the mount parked. A look that fails
     between two that do not is nothing; N.I.N.A. gone for UNSEEN_S is an error, as nothing more can be asked of it."""
     last, over, seen, lost, home, ran = None, 0, time.monotonic(), False, False, time.time()
-    before = pictures(port)
+    before, told = pictures(port), False
 
     def stopped():
         return (records.read(KEPT / "stopped.json") or {}).get("at", 0) >= ran
@@ -608,6 +610,13 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep):
         seen, sequence = time.monotonic(), now["sequence"]
         over = 0 if sequence.get("running") else over + 1
         ran = ran if over else time.time()
+        gone = (now.get("never_came") or {}).get("in_a_row", 0)
+        if gone >= GONE and not told and not over:
+            told = True
+            words = (f"N.I.N.A.: the camera has given none of its last {gone} pictures, and the sequence goes on without them. In N.I.N.A., Equipment > Camera: "
+                     "disconnect it and connect it again; if that does not bring it back, its USB lead out and in.")
+            say(words)
+            (send or notify.send)(words)
         words = nina.lines(now)[-2 if now["last_picture"] else -1:]
         if words != last and not over:
             say("; ".join(w.strip() for w in words))
@@ -714,7 +723,8 @@ def lines(done):
     if done.get("ended"):
         return ["The sequence has ended and the mount is parked, as it says itself." +
                 (f" N.I.N.A. says these steps FAILED: {', '.join(done['failed'])}." if done["failed"] else "") +
-                ("" if not done.get("taken") else f" All {done['taken']} pictures are saved." if done["saved"] >= done["taken"] else
+                (f" {done['never_came']} picture(s) NEVER CAME from the camera." if done.get("never_came") else "") +
+                ("" if not done.get("taken") else f" Pictures saved: {done['saved']}, all it took." if done["saved"] >= done["taken"] else
                  f" It took {done['taken']} pictures and has saved {done['saved']}: leave N.I.N.A. open, and look at its screen.")]
     if done.get("as_it_is"):
         return [f"Your own sequence, as it is: {done['places']} place(s), each inside the limits at some time tonight. N.I.N.A. has begun it."]

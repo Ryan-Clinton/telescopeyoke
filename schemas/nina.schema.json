@@ -86,6 +86,19 @@
         }
       }
     },
+    "never_came": {
+      "type": "object",
+      "description": "Exposures whose picture the camera never gave N.I.N.A., since the sequence began.",
+      "properties": {
+        "pictures": {
+          "type": "integer"
+        },
+        "in_a_row": {
+          "type": "integer",
+          "description": "With no picture saved since."
+        }
+      }
+    },
     "last_picture": {
       "type": [
         "object",

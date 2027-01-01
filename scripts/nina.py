@@ -33,6 +33,7 @@ READS = {
     "sequence": "/sequence/json",
     "last picture": "/image-history",
     "pictures": "/image-history?count=true",
+    "events": "/event-history",
     "settings": "/profile/show?active=true",        # the person's site is in it: only phd2_address reads it, and passes on one address
 }
 EQUIPMENT = ("camera", "mount", "focuser", "filter wheel", "guider")
@@ -115,6 +116,24 @@ def device(name, info):
     return {"connected": True, **kept}
 
 
+def never_came(port):
+    """Exposures whose picture the camera never gave, since the sequence began and in a row by now. N.I.N.A. waits a minute for each, then goes
+    on to the next as if nothing were wrong, and its list of steps does not say (1 January 2027: a camera stopped answering, and every one after was lost)."""
+    count = {"pictures": 0, "in_a_row": 0}
+    try:
+        for one in ask("events", port) or []:
+            what = one.get("Event")
+            if what == "SEQUENCE-STARTING":
+                count = {"pictures": 0, "in_a_row": 0}
+            elif what == "IMAGE-SAVE":
+                count["in_a_row"] = 0
+            elif what == "CAMERA-DOWNLOAD-TIMEOUT":
+                count = {k: n + 1 for k, n in count.items()}
+    except (OSError, AttributeError, interface.Refusal):        # an older plugin: nothing is said of it
+        pass
+    return count
+
+
 def report(port=PORT):
     """Everything above in one answer. N.I.N.A. not being there is an answer, not a fault."""
     try:
@@ -126,6 +145,7 @@ def report(port=PORT):
     return {"answers": True, "plugin": plugin, "nina": str(ask("nina", port) or "").strip() or None,
             "equipment": {name: device(name, ask(name, port)) for name in EQUIPMENT},
             "sequence": sequence(ask("sequence", port)),
+            "never_came": never_came(port),
             "last_picture": said(last, PICTURE) if last else None}
 
 
@@ -145,13 +165,14 @@ def lines(data):
         said = ", ".join(f"{k} {v}" for k, v in one.items() if k not in ("connected", "Name"))
         out.append(f"  {name}: " + (f"{one.get('Name', 'connected')}{': ' + said if said else ''}" if one["connected"]
                                     else "not connected"))
-    seq = data["sequence"]
+    seq, gone = data["sequence"], data.get("never_came") or {}
     if not seq["loaded"]:
         out.append("  sequence: none open")
     else:
         now = ", ".join(" > ".join([*one["in"], one["step"]]) for one in seq["now"]) or "not running"
         out.append(f"  sequence: {now}; {seq['finished']} of {seq['steps']} steps finished"
-                   + (f"; FAILED: {', '.join(seq['failed'])}" if seq["failed"] else ""))
+                   + (f"; FAILED: {', '.join(seq['failed'])}" if seq["failed"] else "")
+                   + (f"; pictures the camera NEVER GAVE: {gone['pictures']}, the last {gone['in_a_row']} in a row" if gone.get("pictures") else ""))
     if data["last_picture"]:
         out.append("  last picture: " + ", ".join(f"{k} {v}" for k, v in data["last_picture"].items()))
     return out

@@ -26,6 +26,8 @@ ANSWERS = {
     "/equipment/guider/info": {"Connected": False},
     "/sequence/json": SEQUENCE,
     "/image-history": [{"TargetName": "M33", "HFR": 2.1, "Stars": 340, "Filter": "", "Gain": -1}],
+    "/event-history": [{"Event": e} for e in ("CAMERA-DOWNLOAD-TIMEOUT", "SEQUENCE-STARTING", "CAMERA-DOWNLOAD-TIMEOUT", "IMAGE-SAVE",
+                                              "CAMERA-DOWNLOAD-TIMEOUT", "CAMERA-DOWNLOAD-TIMEOUT")],
 }
 
 
@@ -60,6 +62,8 @@ def test_a_running_night_is_read(plugin):
     assert data["equipment"]["filter wheel"]["SelectedFilter"] == "Ha"
     assert data["equipment"]["camera"] == {"connected": True, "Name": "Simulator", "IsExposing": True}
     assert data["last_picture"] == {"TargetName": "M33", "HFR": 2.1, "Stars": 340}
+    assert data["never_came"] == {"pictures": 3, "in_a_row": 2}
+    assert "NEVER GAVE: 3, the last 2 in a row" in "\n".join(nina.lines(data))
     assert "Targets > M33 > Smart Exposure" in "\n".join(nina.lines(data))
     assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what not in ("settings", "pictures")}
 
@@ -88,7 +92,7 @@ def test_nothing_that_acts_can_be_asked():
     for path in nina.READS.values():
         if path == "/profile/show?active=true":     # only returns the settings (ProfileShow in its source); /profile/change-value is what sets one
             continue
-        assert path.split("?")[0].endswith(("/info", "/json", "/version", "/nina", "/image-history")), path
+        assert path.split("?")[0].endswith(("/info", "/json", "/version", "/nina", "/image-history", "/event-history")), path
 
 
 def test_no_sequence_open_and_no_picture_yet(plugin):

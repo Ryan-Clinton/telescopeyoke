@@ -507,4 +507,20 @@ def test_a_run_is_over_when_its_pictures_are_saved(rig, monkeypatch, stuck, save
     done = ninanight.follow(say=said.append, sleep=sleep)
     assert (done["taken"], done["saved"], done["parked"]) == (4, saved, True)
     assert sum("still saving" in s for s in said) == 1
-    assert ("leave N.I.N.A. open" if stuck else "All 4 pictures are saved") in ninanight.lines(done)[0]
+    assert "3 picture(s) NEVER CAME" in ninanight.lines({**done, "never_came": 3})[0] and "NEVER" not in ninanight.lines(done)[0]
+    assert ("leave N.I.N.A. open" if stuck else "Pictures saved: 4, all it took") in ninanight.lines(done)[0]
+
+
+def test_a_camera_that_stops_giving_pictures_is_told_to_its_person_once(rig, monkeypatch):
+    state, pattern = rig
+    report, gone, sent = ninanight.nina.report, [0], []
+    monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {**report(port), "last_picture": None, "never_came": {"pictures": gone[0], "in_a_row": gone[0]}})
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
+    ninanight.start("M33", pattern, 1)
+
+    def sleep(_):
+        gone[0] += 1
+        if gone[0] > 5:
+            state.update(running=False, parked=True)
+    ninanight.follow(say=lambda _: None, sleep=sleep, send=sent.append)
+    assert len(sent) == 1 and "none of its last 3 pictures" in sent[0]
