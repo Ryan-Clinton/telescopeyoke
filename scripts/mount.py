@@ -318,9 +318,10 @@ SETTLE = 10       # seconds to wait after a slew before photographing: the skyli
 # November 2 of about 27 survey pictures taken 2 s after a slew were trailed.
 # A trailed picture costs about 3 s to take again; the wait cost 2 s a place.
 SETTLE_LEAST = 0
-# After the tube changes sides RA tracks through its slack before the tube follows: 65 and 95 s, twice of twice at the meridian
-# (1 January 2027), the guide star running off at the sky's own rate, and PHD2 never settled. N.I.N.A. too has a settle time after its flip.
-SIDE_SETTLE = 130
+# After the tube changes sides RA tracks through its slack before the tube follows: 65, 95 and about 120 s, three of three on 1 January 2027 (the
+# last by plate solves, with every lead sound), the guide star running off at the sky's own rate, and PHD2 never settled.
+# N.I.N.A. too has a settle time after its flip.
+SIDE_SETTLE = 150
 SETTLE_MOST = 26
 # Degrees short of a side's first survey place to go first, so that every
 # place is reached moving west, as tracking turns the RA gears. 22 November

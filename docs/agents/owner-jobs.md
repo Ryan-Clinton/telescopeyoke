@@ -198,12 +198,8 @@ its job comes off this list.
 
 ## By day, with the kit (indoors or out)
 
-- **Does the 183M's cooler need its power off for some minutes after a power cut?** (the owner's idea, 1 January 2027: "there might be a safety cool off
-  period for the camera or needs to be off for a min or 2. note this we can test it during day sometime".) That night a mains cut of about 75 s (22:15:44) left
-  the cooler at 0.0 V; its USB off for 15 s did not bring it back, nor did everything off for about 65 s (00:04:45). Everything off for 3 min 42 s
-  (02:36:53 to 02:40:35) was followed by 0.2 V and a falling sensor, after about 40 s of 0.0 V. Seen once, and other leads were handled in that time, so not shown. Test, indoors,
-  the cooler off before any lead is touched: first make the fault (everything off about 75 s with the cooler on is what did it: ask the owner first, as
-  12 V returning to a cooler that is on can plunge the sensor), then off for 1, 2 and 4 minutes, `./ty keeper start` for 2 minutes after each.
+- **Does the 183M's cooler need its power off for some minutes after a power cut?** The owner's idea and words: [the exact conditions, and the test](../nights/2026-12-31/cooler-after-power-cut.md).
+  Indoors, by day; making the fault again cuts power to a cooler that is on, so it needs the owner's word.
 
 - **EQMod's 20° floor on the real mount**: `./ty indimount serve` now sets it and reads it back (19 December 2026, shown
   on its simulator by `./ty indimount sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.

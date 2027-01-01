@@ -411,7 +411,7 @@ def show_details(found):
     for key, value in (found.get("watched") or {}).items():
         shown = "not reported" if value is None else ("on" if value else "off") if key == "low_power" \
             else "off" if value == 0 else f"{value} ms"
-        print(f"{names[key] + ':':<16}{shown}")
+        print(f"{names.get(key, key) + ':':<16}{shown}")
     link = found.get("usb_link")
     if link:
         print(f"{'Link:':<16}port {link['port']} at {link['mbps']} Mb/s" + (" (USB 2)" if link["mbps"] < 5000 else ""))

@@ -1,7 +1,6 @@
 # 31 December 2026: imaging on Ekos's frames, under the sky
 
-[S12, piece by piece](../../development/ekos-sky-test.md) on the real camera, wheel, focuser, guider and mount, IC 405, 23:06 to 00:58 UT. Still being
-added to: pieces 4 and 6 are not finished. Every picture's figures: [ekos-imaging-frames.json](ekos-imaging-frames.json).
+[S12, piece by piece](../../development/ekos-sky-test.md) on the real camera, wheel, focuser, guider and mount, IC 405, 23:06 to 00:58 UT.  Every picture's figures: [ekos-imaging-frames.json](ekos-imaging-frames.json).
 The camera was **not cooled** (below): its sensor sat at 3 to 4 °C while exposing.
 
 | Piece | Result | What was seen |
@@ -9,21 +8,29 @@ The camera was **not cooled** (below): its sensor sat at 3 to 4 °C while exposi
 | 1 centre | passed, 23:06 | centred on frames Ekos took; the last two solves 1.4' and 0.2' off |
 | 2 focus | passed, 23:08 | HFR 1.53 against 1.92 usually, in the KStars already open, the camera kept |
 | 3 guided, dithered | passed but for two points, 23:21 | 10 of 10 kept, three dithers of 8 to 11" in the pictures, roundness 0.91 to 0.94, headers right. Frame 10 is marked not guided: thin cloud, the guide star lost for 13 s. No master dark matches an uncooled sensor, so **finding its dark is not shown** |
-| 4 filters | part shown, three tries | below |
+| 4 filters | passed at 01:37 but for a refocus falling due, not met | below |
 | 5 stop part way | passed, 00:58 | told after the third 30 s frame, it ended after the fourth; the next command had its own frame |
-| 6 meridian | not finished when this was written | NGC 2392, begun 00:59 |
+| 6 meridian | **not passed**, three tries | the tube swung and found its target twice; guiding never settled after it, so no picture after a swing: below |
 
 **Piece 4.** *23:22:* L 4 of 4; the wheel went to Ha and the focuser by +2 half-steps; PHD2 then found no guide star, in cloud. *23:50:* L 4 of 4, wheel and
 focuser to Ha and back (+2, -2), each filter in its headers; Ha three taken and one kept, its stars going from 152 to 15 in cloud; PHD2 found no star for the last L.
 *00:38:* L 4 of 4 taken and accepted, all out of focus (FWHM 17, usually 6.6); the focuser did not move for Ha and the run stopped, as it should.
-**Still owed:** Ha frames under a clear sky, L frames after the change back, and a refocus that falls due during a run.
+*01:19 to 01:37:* L 2 of 2, Ha 4 of 4; the change back stopped on a false alarm (the focuser
+had arrived, its driver does not say a last move of 5 counts or less: mended); then Ha 1 of 1 and L 2 of 2, every one guided. **Still owed:** a refocus that falls due during a run.
+
+**Piece 6.** *01:12, NGC 2392:* ten of ten kept, then the tube swung; RA did not follow the sky for about 65 s, the guide star ran 62 guide pixels off and PHD2's 300 s ran out.
+*01:50, NGC 2500:* nine of ten kept, swung, centred to 0.4'; RA did not follow for about 95 s, 89 pixels off, 420 s ran out. *02:02, NGC 2608:* swinging back east both axes stopped 29°
+short, and stayed still to every command, the board counting on. **The cause, found by the owner at 02:40: the lead from the mount's box to the RA and Dec motors had come partly out.** With it
+back, M37 by a swing to the west: RA stood still for about 120 s, then followed (0.7 s of RA in 16 s), by plate solves. So the standstill after a swing is there with the lead sound;
+a GoTo now waits 150 s after one. Not yet tried in a run. **Owed:** pictures after a swing.
 
 **The focuser on the third try.** It had dropped off USB at 00:14:06 and come back under another name; its INDI server went on holding the dead connection, still saying
 connected. Reconnected at 00:45. Ekos then focused at 4671, where it had been about 5750: why it had moved is not known. HFR 1.70. A run accepts pictures as badly
 out of focus as those four, and did.
 
 **The cooler.** Since power was lost at 22:15 it has drawn nothing (0 %, 0.0 V) when asked for cold, with the INDI driver and with our own program; before, 0.2 to 0.3 V. Restarting the
-camera's USB, re-seating its 12 V lead and powering everything down did not change it. Its TEC light stays off. The cause is not known.
+camera's USB, re-seating its 12 V lead and powering everything down did not change it. Its TEC light stays off. The cause is not known. It worked again at 02:45, after everything
+had been without power for 3 min 41 s: [the conditions, and a test](cooler-after-power-cut.md).
 `indicam.py night` with a made-up target of 7 °C ended itself at 00:51 during a focus run and closed Ekos; `--uncooled`, made that night, leaves the cooler off.
 
 **Not explained:** IC 405 at 23:53, frame 4, is marked not guided with full guide coverage and no star lost (guide RMS 2.1").

@@ -145,7 +145,7 @@ a gap that closes loses only the piece it was in: take the next one at the next 
 | 6 | when the target crosses the meridian, 15 min about it | `./ty shoot TARGET --guide --recentre 10 --minutes 15 --exposure 60` | the tube swings after the meridian, solved and centred there, PHD2 calibrates again, frames after it line up with those before (`flipped` in `frames.jsonl`) |
 
 **So far** (31 December 2026, uncooled, [the record](../nights/2026-12-31/ekos-imaging.md)): 1, 2 and 5 passed. 3 passed but for its master dark, which needs the sensor cold, and
-one frame of ten that cloud left unguided. 4 in part: still owed are Ha under a clear sky, L after the change back, and a refocus falling due. 6 is owed until the record has it.
+one frame of ten that cloud left unguided. 4 passed but for a refocus falling due, not met. 6 not passed: the tube swings and finds its target, guiding never settled after it; tried again with the wait made for it.
 
 *A drift taken back, cloud and frames turned down* need no piece of their own: they are met in 3 to 6, and `frames.jsonl` and the log say so. *After it:* `./ty schedule end` as
 every night; it closes Ekos and warms the camera, and waits to say so. *The way back*, at any moment: `./ty indicam night-end`, `backend = "altair"`, `./ty keeper start`. With no more than 20 minutes of clear sky:
