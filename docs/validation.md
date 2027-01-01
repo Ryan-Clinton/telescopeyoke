@@ -235,6 +235,16 @@ again when its scripts were newer, and the first briefing waited on a search for
 **ChatGPT failed it twice**, in new chats, the second after Refresh tools: it said the connection was read-only and asked the telescope nothing. Its plugin's description, written
 when that was so, still says "Cannot move or change anything"; that this is the cause is not yet tried.
 
+### 1 January 2027: what the night of 31 December left, by day
+
+- **On the real focuser:** its USB power cut for 8 s, it came back under another name and its INDI server connected it again at the same count (4196), four times more in the camera's tests.
+- **On the real camera, a fault found:** a new INDI driver (698831c) opened the camera twice after a USB power cut and told its cooler as on when it was told off. The service's own cooler
+  watch shut it at 05:42. Withdrawn; its mend (777da6f) has passed on a pretend camera only.
+- **On simulators:** a whole night on Ekos's frames in every part (guided, filters, moves, drift, refocus, across the meridian, stops and a kill), on that day's code, the pretend mount without slack.
+- **EQMod itself, in simulation or on a pretend board:** RA's slack taken up after a GoTo that ends going back, with our change and not without it; after a power cut away from home it goes
+  on from the place given back, and nothing turns.
+- **Not shown:** the slack taken up by EQMod on the real mount, guiding across the meridian on it, and its power really cut. The order for them: [the next clear night](development/next-clear-night.md).
+
 ### 31 December 2026: imaging on Ekos's frames under the sky, part done
 
 IC 405, the real camera (uncooled), wheel, focuser, guider and mount, once: centred and focused on Ekos's frames, ten guided 60 s frames of ten kept with their dithers, and a run
