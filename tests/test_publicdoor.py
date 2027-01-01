@@ -196,7 +196,7 @@ def test_an_answer_does_not_direct_the_chat():
 @pytest.mark.parametrize("said, sent", [
     ("clock: not set tonight: ./ty mount settime", "clock: not set tonight"), ("Set it only after looking: `./ty mount status`.", "Set it only after looking."),
     ("none running: ./ty kitwatch --out, then the rain watch (schedule.py's guard starts one)", "none running (schedule.py's guard starts one)"),
-    ("take them by day (./ty calibrate dark)", "take them by day")])
+    ("take them by day (./ty calibrate dark)", "take them by day"), ("polar-align and run ./ty mount findhome.", "polar-align.")])
 def test_a_command_left_out_leaves_a_whole_sentence(said, sent):
     assert publicview.clean(said) == sent
 

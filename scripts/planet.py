@@ -8,7 +8,8 @@
     ./ty planet Saturn --dry-run        say what it would do; the camera is not touched
 
 Point the telescope first: ./ty mount goto Saturn --solve. This moves
-nothing; it only uses the camera.
+nothing; it only uses the camera. Where the mount says it points somewhere
+else it is refused, or whatever is in view would be kept as the planet.
 
 A planet is small and bright, and the air blurs it differently from one
 hundredth of a second to the next. So it takes frames short enough to freeze
@@ -38,6 +39,7 @@ import records
 
 HALF = 128          # half the side of the square kept round the planet, in sensor pixels
 FULL = 4095         # the 183C's brightest reading (12 bits)
+NEAR = 5.0          # degrees: the handset's clock and the year's equinox put its figures up to about half a degree off
 AIM = 0.6           # the planet's brightest part is put at this share of FULL
 START_MS = 20.0     # first exposure tried when finding one
 GAIN = 300
@@ -181,6 +183,23 @@ def process(folder, keep, say=print):
             "exposure_ms": about["exposure_ms"], "picture": str(folder / "final.jpg")}
 
 
+def elsewhere(name, at=None):
+    """How far the mount says it points from the planet, in degrees, when that is more than NEAR; else None. Also None where the mount does not
+    answer (a telescope pointed by hand) or the name is no planet's, as there is nothing to compare."""
+    import mount
+    import schedule
+    import sky
+    at = at or schedule.mount_state()
+    try:
+        there = mount.find_target(name)
+    except interface.Refusal:
+        return None
+    if not at or at.get("ra_hours") is None or at.get("dec_deg") is None:
+        return None
+    off = float(sky.separation(at["ra_hours"] * 15, at["dec_deg"], there["ra"], there["dec"]))
+    return off if off > NEAR else None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("name", nargs="?", help="the planet, as it should be filed (Saturn, Jupiter, Mars)")
@@ -202,6 +221,10 @@ def main():
             raise interface.Refusal("INVALID_REQUEST", "Name the planet, or give --restack FOLDER.")
         if config.DEMO and args.name.lower() != "jupiter":
             raise interface.Refusal("DEMO_UNSUPPORTED", f"The pretend sky has the Moon and Jupiter, and no {args.name}.")
+        off = elsewhere(args.name)
+        if off:
+            raise interface.Refusal("NOT_POINTED_AT_SKY", f"The telescope points {off:.0f}° from {args.name}, so what is in view is not {args.name}. "
+                                    f"Go to {args.name} first, when it is high enough, then image it.")
         folder = config.DATA / "frames" / args.name / f"planet-{datetime.now():%Y%m%d-%H%M%S}"
         if args.dry_run:
             how = f"{args.exposure:g} ms" if args.exposure else "an exposure found from the planet's brightness"

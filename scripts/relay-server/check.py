@@ -168,6 +168,8 @@ def evening(mcp, check):
             return one(row)
         if name == "run_nina_sequence" and not fine and "no pretend N.I.N.A." in said:      # the pretend telescope is not run by one
             return name, True, f"rightly refused: {said[:200]}"
+        if given.get("target") == "Jupiter" and not fine and ("Jupiter is" in said or "from Jupiter" in said):       # not up at this hour, so not in view
+            return name, True, f"rightly refused: {said[:200]}"
         if name == "watch_star" and not fine and "limit" in said:       # the one star it knows is past the mount's reach for some hours of the day
             later.append(name)
             return name, True, f"rightly stopped at the limit; to be asked at another hour: {said[:200]}"

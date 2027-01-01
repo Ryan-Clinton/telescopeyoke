@@ -53,7 +53,7 @@ def clean(value, names=()):
         # What the owner has to type to let a chat act stays in; no other command does.
         return re.sub(r"/(?:home|Users)/[^\s/\"']+", "~", re.sub(
             # with the colon or comma that led to it, and not into a bracket after it: "not set tonight: ./ty ..." is left as "not set tonight"
-            r"[:,]?\s*\(?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule guard --install)(?:(?! \()[^`.;:)\n])*`?\)?", "", value))
+            r"[:,]?\s*\(?(?:and |then )?(?:run |with |by )?`?\./ty (?!nightorder arm|chatlink permit|mount sethome|schedule guard --install)(?:(?! \()[^`.;:)\n])*`?\)?", "", value))
     return value
 
 
@@ -516,11 +516,15 @@ def call(name, given, acts=False):
     return told(name, interface.run(name, lambda: HOW[name](checked(name, given, acts))))
 
 
+# Codes whose advice is for somebody typing a command: what went wrong is all in the message.
+SAID_WHOLE = {"INVALID_REQUEST", "NO_SESSION", "NOT_POINTED_AT_SKY"}
+
+
 def told(name, result):
     """An answer as the public door gives it: the reading itself, or in words why there is none."""
     if not result["ok"]:
         said = " ".join(filter(None, (clean(e.get(k), place()) for e in result["errors"] for k in ("message", "advice")
-                                     if k == "message" or "./ty nightorder arm" not in e["message"])))
+                                     if k == "message" or "./ty nightorder arm" not in e["message"] and e.get("code") not in SAID_WHOLE)))
         if not said or "Traceback" in said or 'File "' in said:      # a fault in the program: for its own computer, not a stranger's chat
             said = f"{name} failed on the telescope's computer. The rest can still be asked for."
         return {"content": [{"type": "text", "text": said}], "isError": True}
