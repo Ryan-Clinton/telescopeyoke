@@ -27,8 +27,6 @@ In order of use: [the next clear night](#the-next-clear-night), [by day with the
   (17 December's 30 min was aimed 26' east of the nebula, marked `not-for-pictures`), so OIII starts from nothing, moonless.
   The gain-800 picture so far: `./ty picture IC405 --gain 800 --palette SHH --sky 1 --on desktop` (sent to the owner, 27 December). Then flats at gain 800 in Ha and SII, not yet taken.
 - **The emergency park's warm-up while KStars has the camera** (needs the camera plugged in, no sky). On 28 December the run was ended by force, so it never gave the camera back, no keeper took it, and no warm-up was started. On 29 December, 17:36, Ekos's focus gave it back after the park and it was warmed, 21 s later. `warm_when_back` still waits only after a park that succeeds, and a run ended by force is not shown. Wanted: the camera taken back and warmed whatever became of the run and the move.
-- **`./ty indimount serve --at-home` on the real mount** (needs it powered): after a tube put home by hand with the mount left on,
-  the counts set to home without a power cycle. Passed on EQMod's simulator, 27 December 2026.
 
 Ekos first, as everything else needs focus; then the polar alignment (job 48); then PHD2.
 
@@ -43,8 +41,13 @@ Ekos first, as everything else needs focus; then the polar alignment (job 48); t
   result refuses doughnuts or no stars, and a soft check overrides readiness's focus.
 - The first refocus part way through a run, the camera cold (job 36 below): its `focusing again` and `focus:` lines, the star
   widths before and after, the sensor temperature in the frames either side. On since 20 December 2026; a focus that fails stops the run.
-- Why focus was about 2,090 counts further in on 20 December (12283) than on the 18th (14371): not known. Note the count and the
-  air temperature at each night's first focus; nothing more until it happens again.
+- **Why star focus is at another count after the kit has been handled** (gone through by the records, 1 January 2027). *Measured:* the count was sound each time and the
+  drawtube was not where it said. On 29 December Ekos ended at 9789; it still read 9788 on the 31st, with one tried move out and back between, and focus was then at 5847. On the 31st,
+  23:07, focus was at 5750 and frames at 23:50 were sharp; the kit was powered down and its leads handled; at 00:45 it still read 5750 and focus was at 4671. Nights in which nobody touched it moved
+  65 to 410. 6,400 counts were about 5 mm (18 December), so these are about 3 mm and 0.8 mm, both outward. *Ruled out:* a count lost at a power cut or a USB drop (it read the same before and after, and
+  again through the day's cuts). *Likely, not shown:* the firmware leaves the motor without current at rest (`coil power 0`), so only friction holds the drawtube against the camera's weight and a hand
+  on it. *What covers it:* the evening's first focus, and a run that begins out of focus stops for one (1226e547; test 2 of [the next clear night](../development/next-clear-night.md)).
+  *Left:* a mark on the drawtube, a power-down and a push by hand, with the coil current off and on (the owner's hands, two minutes). Ekos alone did not find focus from 4,000 counts out.
 - Donut Buster from a far defocus: with the start scan it did not find focus from 2,090 counts out (20 December 2026). Start near
   focus (the focus skill says how to find which way it lies).
 - One filter change by a kept offset after an Ekos focus, the HFR checked after it: `filters.change` ends
@@ -202,8 +205,6 @@ its job comes off this list.
 - **Does the 183M's cooler need its power off for some minutes after a power cut?** The owner's idea and words: [the exact conditions, and the test](../nights/2026-12-31/cooler-after-power-cut.md).
   Indoors, by day; making the fault again cuts power to a cooler that is on, so it needs the owner's word.
 
-- **EQMod's 20° floor on the real mount**: `./ty indimount serve` now sets it and reads it back (19 December 2026, shown
-  on its simulator by `./ty indimount sim`). Then one GoTo below the floor asked of EQMod itself, which must not move.
 - **Tabby's watch moved onto `photometry.py`** (no kit needed): the Photutils measurement is written and tried on the five
   kept L nights (`docs/nights/2026-12-20/photometry.md`); `starwatch.py` still records, judges and gates on its own sums.
   Before the windows of 14 and 16 January 2027.

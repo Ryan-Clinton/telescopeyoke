@@ -914,6 +914,20 @@ def far_limits(client, hand, mount, site, step, to, settle, hours, nearest):
         kept_limits(client, mount.max_hour_angle(), mount.SUN_DISTANCE)
 
 
+def under_floor(client, hand, mount, site, step):
+    """EQMod's own floor, as serve gave it: a GoTo 2° under it on the meridian asked past mount.py, and stopped at once if it goes."""
+    before, said = hand.axes(), "no answer of its own"
+    try:
+        hand._goto(mount.true_sidereal(site) % 360, site["latitude"] - 90 + mount.MIN_ALTITUDE - 2)
+        client.pump(2.0)
+        if hand._slewing():
+            hand._stop()
+    except Refusal as refusal:
+        said = refusal.message
+    moved = max(abs((a - b + 180) % 360 - 180) for a, b in zip(hand.axes(), before))
+    step(f"EQMod itself refuses a GoTo {mount.MIN_ALTITUDE - 2:g}° up", moved < 1 and said != "no answer of its own", f"moved {moved:.1f}°; {said}")
+
+
 INBUILT_PLACES = ((-2.0, 50), (-2.0 + 10 / 15, 60))      # hour angle, Dec: 10 degrees apart on each axis, two hours east
 
 
@@ -1067,7 +1081,7 @@ def limits(dry_run=False, say=print):
     somewhere safe. Then parked."""
     import mount
     site = config.load()["site"]
-    places = "GoTos 2.1 h west, 2.1 h east, 1.8 h west at Dec +60°, a 3 s turn of RA out and back, then 65° north of the Sun; then home"
+    places = "GoTos 2.1 h west, 2.1 h east, 1.8 h west at Dec +60°, a 3 s turn of RA out and back, then 65° north of the Sun, then 18° up in the south; then home"
     if dry_run:
         for hours in (2.1, -2.1, 1.8):
             mount.check_target({"ra": (mount.true_sidereal(site) - hours * 15) % 360, "dec": 60}, site, f"{hours:+g} h, Dec +60°")
@@ -1103,6 +1117,7 @@ def limits(dry_run=False, say=print):
     say(places)
     with m.stopped_if_it_fails():
         far_limits(client, hand, mount, site, step, to, settle, 2, 75)
+        under_floor(client, hand, mount, site, step)
     m.may_move()
     hand.go_home(timeout=180)
     step("parked at home", hand.parked())

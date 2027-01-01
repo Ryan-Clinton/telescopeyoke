@@ -27,7 +27,7 @@ a GoTo then waited 150 s after one.
 reversal, as was written on 11 December and not allowed for. Worked out since on [a pretend mount with the slack in it](../../agents/owner-jobs.md), where it passes; the sky is to confirm it. **Owed:** pictures after a swing.
 
 **The focuser on the third try.** It had dropped off USB at 00:14:06 and come back under another name; its INDI server went on holding the dead connection, still saying
-connected. Reconnected at 00:45. Ekos then focused at 4671, where it had been about 5750: why it had moved is not known. HFR 1.70. A run accepts pictures as badly
+connected. Reconnected at 00:45. Ekos then focused at 4671, where it had been about 5750: the count was sound, so the drawtube had moved without its motor ([what the records show](../../agents/owner-jobs.md#ekos-focusing)). HFR 1.70. A run accepts pictures as badly
 out of focus as those four, and did.
 
 **The cooler.** Since power was lost at 22:15 it has drawn nothing (0 %, 0.0 V) when asked for cold, with the INDI driver and with our own program; before, 0.2 to 0.3 V. Restarting the
