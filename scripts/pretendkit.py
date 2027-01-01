@@ -93,7 +93,9 @@ def security_view():
         for foot in (500, 640, 780):
             draw.line([(640, 470), (foot, 715)], fill=shade, width=12)
         scope = simulator.SimulatedHandset(state=simulator.handset_state())
-        lean = math.radians(scope.dec_axis - 90 + scope.ra_axis / 2)
+        # Where the tube is, not the motors' counts: with the motors' lead out the counts go on and it stands still.
+        ra, dec = (scope.ra_axis + scope.ahead[0]) % 360, scope.dec_axis + scope.ahead[1]
+        lean = math.radians(dec - 90 + ra / 2)
         x, y = 210 * math.sin(lean), -210 * abs(math.cos(lean))
         draw.line([(640 - x / 3, 450 - y / 3), (640 + x, 450 + y)], fill=shade, width=64)
     draw.text((20, 20), "PRETEND SECURITY CAMERA (demo)", fill=(230, 230, 120), font_size=26)

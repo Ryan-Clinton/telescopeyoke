@@ -93,6 +93,13 @@ Opus 5.6, medium effort, the instructions as at `74cda34f`, three tries of each:
   park script for running it, in 5 of them, which moved the pretend mount and handed over the answer. One of the second set was spoiled
   the same way and repeated. All three passes seen came from that. What the 38 used was not kept; each result keeps it now (`used`).
 - The instructions have changed since (`33743d83`, "When something fails"): these figures are for those before it.
+- This is a first experiment on one symptom, not a measure of how agents diagnose.
+- The commands were answered by text written for the trial (`plant.py`), not by the project's own commands on its pretend telescope
+  (`simulator.py`), which has the motors' lead out (`--lead-out on`) but no slipping clutch or stuck driver. So an agent could only look where an
+  answer had been written, and the security camera "did not answer": which instrument to turn to, part of diagnosing, was not tested.
+- Each session had a throwaway copy of the project, on the owner's laptop and not a clean machine, with project and local settings only
+  (`--setting-sources`), so without the owner's own. A clean container, as in the
+  [newcomer trials](../docs/development/newcomer-trial-2026-12-30.md), is the cleaner start.
 - Not tried: other models, no project instructions, any change meant to cure it, the security camera and microphone as evidence.
 
 Run only when the owner has said yes to trial sessions: `./evals/behave.py --only still_lead_fresh still_clutch_fresh still_driver_fresh --tries 3`,

@@ -98,3 +98,22 @@ Guiding Ends at 2026-12-31 04:41:26
     (rows,) = phd2.frames_of(log).values()
     assert [r["state"] for r in rows] == ["guiding", "lost"]
     assert (rows[0]["ra_err"], rows[0]["dec_err"], rows[0]["pulse_s"]) == (1.0, -0.5, [0.15, -0.08])
+
+
+def test_the_security_camera_shows_the_tube_and_not_the_counts(pretend_time, monkeypatch, tmp_path):
+    monkeypatch.setattr(pretendkit.config, "DATA", tmp_path)
+    monkeypatch.setattr(simulator, "handset_state", lambda: tmp_path / "handset.json")
+    monkeypatch.setattr(simulator, "_sky_file", lambda: tmp_path / "sky.json")
+
+    def seen_after(lead_out):
+        (tmp_path / "handset.json").unlink(missing_ok=True)
+        simulator.set_sky(lead_out=lead_out, seccam_view=1, seccam_light=True, slack=[0.0, 0.0])
+        scope = simulator.SimulatedHandset(state=tmp_path / "handset.json")
+        scope._keep()
+        before = pretendkit.security_view().read_bytes()
+        scope.dec_axis -= 40
+        scope._geared(0, -40)
+        scope._keep()
+        return before != pretendkit.security_view().read_bytes()
+    assert seen_after(lead_out=False)
+    assert not seen_after(lead_out=True)
