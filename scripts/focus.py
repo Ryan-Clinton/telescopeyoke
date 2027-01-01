@@ -615,7 +615,7 @@ def say_where(file=sys.stdout):
     if not name:
         print(f"Focus on a rich star field such as the Double Cluster (NGC 869): {plan}", file=file, flush=True)
         return
-    print(f"Focus on {name}, {plan['altitude_deg']:.0f}° up: a rich star field first (the Double Cluster "
+    print(f"Best field for focusing now, wherever the telescope points: {name}, {plan['altitude_deg']:.0f}° up: a rich star field first (the Double Cluster "
           f"leads), a bright star only when none is well up. Point there first: ./ty mount goto \"{name}\" "
           "--solve", file=file, flush=True)
 

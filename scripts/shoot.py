@@ -1918,7 +1918,7 @@ def cloud_step(stop, through_cloud, cloudy, paused_s, last_kept):
 def image(args, session, exposure, moving, holding, tracker):
     """The run's frames, from the first to the quality pass."""
     workers = max(1, stacking.cores() - 1)   # one core stays free for the camera and the stack
-    print(f"{session.name}: {args.frames or 'an open-ended run of'} frames of {exposure:g} s at gain {args.gain}; "
+    print(f"{session.name}: {args.frames or (f'{args.minutes:g} minutes of' if args.minutes else 'an open-ended run of')} frames of {exposure:g} s at gain {args.gain}; "
           f"calibration: matched to the first frame's own header, said when it comes; {workers} workers", flush=True)
     index, since_centre, since_dither, started = 0, 0, 0, time.monotonic()
     jams = 0          # times in a row the camera was opened again without a frame
