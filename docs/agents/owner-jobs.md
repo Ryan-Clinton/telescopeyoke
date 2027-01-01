@@ -380,8 +380,8 @@ the commands are in that README.
   1. Done 1 January: Ekos's frames hold this camera's 12 bits as they are (most 4094), and say so (`TY_BITS`).
   2. Under the stars, as mended by day on 1 January: a chat's pictures guided without being asked for; a move that waits for Ekos to open; the warm-up ending when the camera
      gets no warmer, by the keeper as well as on Ekos ([the rule](../camera-session.md#when-a-warm-up-is-done)); a plan finished with the chat closed.
-  3. ChatGPT calls itself read-only in a new chat: once the owner's plugin description no longer says "Cannot move or change anything", ask it on the pretend telescope for 10 degrees up,
-     ten pictures and "Park it".
+  3. ChatGPT lets go of a job of minutes (1 January, [the three tests](../validation.md#1-january-2027-the-real-telescope-worked-from-browser-chats)): `get_task` and `get_night_state` answer at once, so it asks
+     every second and gives up in half a minute. Have them wait for the next news, some 20 s at most, then ask it again on the pretend telescope for ten pictures and "Park it."; see that the stack shows in the chat.
 - **Coming back from a power cut to the mount, with nobody going out** (the owner, 31 December 2026: "add it to the todo"). Written and tried on a pretend board, EQMod itself on it (`./ty indimount sim --power`), 1 January: `indimount serve`
   keeps the counts every 5 s, notices the board switched on again or the lead gone, waits, gives the place back (nothing turns) and starts EQMod again; the schedule asks the stars where it
   stands before its next step, every 2 minutes under cloud. *Owed:* the real mount's power pulled away from home, indoors first (the counts come back, `./ty mount home` goes home), then

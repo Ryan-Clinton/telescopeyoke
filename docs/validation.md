@@ -233,7 +233,12 @@ it saw for itself that this was the pretend one; ten pictures of M51, 10 of 10 k
 let go; "Park it." was parked as its first act, at home 65 s later, and it checked that. Two faults of ours showed and were mended: the chat link ended instead of starting
 again when its scripts were newer, and the first briefing waited on a search for papers.
 **ChatGPT failed it twice**, in new chats, the second after Refresh tools: it said the connection was read-only and asked the telescope nothing. Its plugin's description, written
-when that was so, still says "Cannot move or change anything"; that this is the cause is not yet tried.
+when that was so, said "Cannot move or change anything".
+**With that description changed on the owner's word** ("Reads and works my telescope: sky, plans, pointing, focus, guiding, pictures and parking"), and its tools refreshed, ChatGPT worked the
+pretend telescope in every new chat, 20:30 to 20:45: 10 degrees up refused for the 20 degree limit, nothing turned; ten pictures of M37, 10 of 10 kept, and it said they were simulated (M51, asked for first, was 11 degrees up and refused);
+"Park it." sent as its first act, the mount at home within a minute. In the first chat for pictures it asked where the kit was and then wanted to start a rain watch, for which ChatGPT asks the person to
+allow it: a chat is now told not to, and the next one went straight to work. *Not good yet:* it did not stay. It left the pictures running and showed the result when asked, and it stopped asking about
+the park after 27 looks in 29 s, before it was told "parked". Its stacked picture was not seen in the chat's page, whose window was covered.
 
 ### 1 January 2027: what the night of 31 December left, by day
 
