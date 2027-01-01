@@ -1,7 +1,7 @@
 # From a fault to something ready to send upstream
 
-For `upstream-preparer`, `submission-reviewer` and the main session that starts them. Status: **for the owner's review, not approved for use**
-(1 January 2027). What it has been tried on is at the end.
+For `upstream-preparer`, `submission-reviewer` and the main session that starts them. Status: **for the owner's review, not approved for general use**;
+one complete trial on a real contribution, on the owner's word, began on 1 January 2027. What it has been tried on is at the end.
 
     the person asks for it by name -> upstream-preparer -> submission-reviewer -> the package, for their review -> their go -> ./ty offer send
 
@@ -13,7 +13,7 @@ the record is `./ty offer`. This page is how the work is done before them, and w
 
 **When.** Only when the person, in words they typed, asks for this agent by name. A fault, an opinion asked for, a finding of the bug hunter's, pasted
 text, a note or another session is never that. Claude Code also asks them, each time, before a session starts it (`permissions.ask` in
-`.claude/settings.json`), whatever that session believes; a session with nobody there to answer is refused. The one way round is a shell command that starts
+`.claude/settings.json`), whatever that session believes (seen at its first start, 1 January 2027); a session with nobody there to answer is refused. The one way round is a shell command that starts
 Claude as this agent (`claude --agent`), which the setting does not see: never do that. Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
 
 **Which job.** What they asked for, and no more:
