@@ -263,10 +263,7 @@ def check_schedule(plan=None, runner=None):
     left = [s for s in steps if s.get("status") in (None, "queued", "waiting", "running")]
     if not left:
         return _ok("schedule", "NOT", "nothing queued for tonight: plan it (./ty night, ./ty schedule add)")
-    try:
-        running = runner if runner is not None else schedule.alive(schedule.RUNNER.read_text(encoding="utf-8").strip())
-    except OSError:
-        running = False
+    running = runner if runner is not None else schedule.runner() is not None
     if not running:
         return _ok("schedule", "NOT", f"{len(left)} step(s) queued but no runner: ./ty bg schedule -- ./ty schedule run")
     return _ok("schedule", "ok", f"runner going, {len(left)} step(s) left, next: {left[0].get('label', '?')}")

@@ -168,7 +168,7 @@ def owner():
         held = records.read(OWNER_FILE)
     except ValueError:
         return None
-    if not held or not host.alive(held.get("pid")):
+    if not held or not host.alive(held.get("pid")) or host.given_again(held["pid"], OWNER_FILE):
         return None
     words = _command_of(held["pid"])
     if words is not None and held.get("argv") and words != held["argv"]:

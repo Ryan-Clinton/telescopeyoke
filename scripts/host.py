@@ -95,6 +95,27 @@ def alive(pid):
         return False
 
 
+def given_again(pid, path):
+    """Whether process `pid` began after the file holding its number was written, so the number is another program's now. Windows gives numbers out
+    again within minutes (1 January 2027: a schedule that had ended looked as if it ran, and a night was refused). Only there, where both times are
+    kept by the same clock; on Linux a process's start is counted from the boot, and a clock put right since would make a live one look new."""
+    if not WINDOWS:
+        return False
+    import ctypes
+    kernel = ctypes.windll.kernel32
+    handle = kernel.OpenProcess(0x1000, False, int(pid))
+    if not handle:
+        return False
+    try:
+        times = [ctypes.c_ulonglong() for _ in range(4)]
+        began = times[0].value / 1e7 - 11644473600 if kernel.GetProcessTimes(handle, *(ctypes.byref(t) for t in times)) else 0
+        return began > os.stat(path).st_mtime + 2
+    except OSError:
+        return False
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def private(path):
     """Make `path` readable and writable by this user only, before a secret
     goes in it. On Windows a mode does not do that, so the file stops

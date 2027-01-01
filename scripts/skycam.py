@@ -537,11 +537,7 @@ def not_cooled():
     holder = cameralock.holder()
     if holder and schedule.alive(holder[0]):
         return "another program has it"
-    try:
-        going = schedule.alive(int(schedule.RUNNER.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        going = False
-    if not going:
+    if schedule.runner() is None:
         return "no schedule is running"
     if not any(s.get("status") in ("queued", "running") and schedule.is_sky_step(s) for s in schedule.load()["steps"]):
         return "the schedule has nothing left under the sky"

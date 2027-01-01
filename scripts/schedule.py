@@ -200,12 +200,8 @@ def view(plan=None, now=None):
             s["start"], s["end"], s["progress"] = start, end, 0.0
         free = s["end"] if s["end"] is not None else free
         out.append(s)
-    try:
-        runner = alive(int(RUNNER.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        runner = False
     shown, left_out = in_order(out)
-    return {"steps": out, "now": now, "runner": runner, "shown": shown, "left_out": left_out}
+    return {"steps": out, "now": now, "runner": runner() is not None, "shown": shown, "left_out": left_out}
 
 
 def in_order(steps):
@@ -377,10 +373,7 @@ def _still_running(step):
         return alive(int(step["pid"]))
     if step.get("session"):
         return alive(step["session"])
-    try:
-        return alive(int(RUNNER.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return False
+    return runner() is not None
 
 
 @transaction
@@ -814,7 +807,7 @@ def runner():
         pid = int(RUNNER.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return pid if alive(pid) else None
+    return pid if alive(pid) and not host.given_again(pid, RUNNER) else None
 
 
 def lent():
@@ -2686,10 +2679,7 @@ def guard(say=print, send=None, run=subprocess.run, now=None, running=None):
     # follows it is queued if it has not been, and a kit put away has nothing
     # left watching it.
     at = ended_at(now)
-    try:
-        going = alive(RUNNER.read_text(encoding="utf-8").strip())
-    except OSError:
-        going = False
+    going = runner() is not None
     if at and not going and not (running or busy)():
         after_the_night(at, say)
         if kit_state() in PUT_AWAY:

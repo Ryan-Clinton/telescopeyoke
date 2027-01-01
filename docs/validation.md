@@ -272,8 +272,8 @@ Windows 11 that had been tested on, no telescope, everything in the demo. The ap
 pretend mount went to M81 and was centred, four 5 s frames were taken and accepted, the live picture showed the galaxy, and the mount went home. The
 finishing of the picture, left to a background job, was ended by Windows as the SSH session that had started it closed; started outside the session, as jobs now are, the
 same job went on after the session and finished. The window's "Go to" gave its plan in 11 s, was confirmed and took the pretend mount to Jupiter; a plan left for minutes was refused. "Start imaging" gave its
-plan in 13 s and took frames; STOP ended the run and the mount was still within 7 s.
-**Not shown:** the window's other buttons, the chat link started this way, or a real telescope.
+plan in 13 s and took frames; STOP ended the run and the mount was still within 7 s. Each of its 16 menu screens opened and filled in.
+**Not shown:** the Welcome screen of a new install, the other screens' buttons, the chat link started this way, or a real telescope.
 
 ### 31 December 2026: a running N.I.N.A. read on Windows
 
