@@ -393,6 +393,8 @@ the commands are in that README.
   7. **"Ekos is not open yet"** while the camera settles: a move that wants a picture waits for it, or says how long.
   8. **What a chat reads before starting a plan**: ChatGPT held back over the whole night's NO-GO and the 50 GB long-night figure, for forty pictures. Give both against the plan asked for.
   9. `TY_BITS` is missing from the header of frames taken through Ekos.
+  10. **The warm-up ends when the camera stops getting warmer** (`indicam.warm`): it waits for the temperature the cooling began at, less 1°, for up to 45 minutes, and on a night that
+      has got colder since that may never come, with the owner standing outside ("so unacceptable"). Done in 12 minutes that night, 0.1° past the mark. The slow rise itself stays.
   Not tried that night: a target 10° up refused, parking asked for in a chat, and a new chat asked "How did it go?" (the last needs no sky).
 - **From the night of 31 December 2026** ([the record](../nights/2026-12-31/ekos-imaging.md)), code, daylight: (1) `shoot.py` accepted four pictures far out of
   focus (FWHM 17, usually 6.6): judge a run's first frames against the usual, and say so; (2) the focuser's INDI server kept a dead connection after the focuser

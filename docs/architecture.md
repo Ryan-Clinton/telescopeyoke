@@ -54,7 +54,7 @@ night does not run on them yet.
 
 ## The shape of it: an ordinary chat at work
 
-Shown on the pretend telescope only. On a real one it is the same code, and no chat has used it to act yet
+Whole nights shown on the pretend telescope only. On a real one it is the same code: chats worked it step by step on 1 January 2027, and a plan left to run has yet to finish there
 ([validation](validation.md#31-december-2026-whole-pretend-nights-from-browser-chats)).
 
 ```mermaid
