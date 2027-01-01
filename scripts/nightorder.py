@@ -1204,13 +1204,21 @@ def never_ran(on, steps_):
 
 
 def last_night():
-    """The night this started that has ended since: completed (its own end reached, and parked), or ended. None while one is going."""
+    """The night this started that has ended since: completed (its own end reached, and parked), or ended, with what became of each step (a chat
+    told only "ended" left out that the plan had failed, 1 January 2027) and where the telescope is. None while one is going."""
+    import kitwatch
     import schedule
     kept = records.read(RUNNING, empty=None) or {}
     if not kept or not schedule.night_ended_since(kept["started"]):
         return None
-    end = next((s for s in reversed(schedule.load()["steps"]) if s["label"] == "Night's end"), {})
-    return {"plan": kept["plan"], "state": "completed" if end.get("status") == "done" else "ended"}
+    steps_ = [s for s in schedule.load()["steps"] if (s.get("finished") or 0) >= kept["started"]]
+    end = next((s for s in reversed(steps_) if s["label"] == "Night's end"), {})
+    failed = [s["label"] for s in steps_ if s["status"] == "failed"]
+    where = {"in": "recorded indoors", "out": "recorded outside", "bagged": "recorded outside, covered"}.get(kitwatch.status().get("state"))
+    return {"plan": kept["plan"], "state": "completed" if end.get("status") == "done" else "ended",
+            **({"failed": f"{', '.join(failed)} failed: tell the person"} if failed else {}), **({"telescope": where} if where else {}),
+            "steps": [{"what": s["label"], "status": s["status"], **{k: s[k] for k in ("why", "achieved", "accepted") if s.get(k) is not None}}
+                      for s in steps_]}
 
 
 def state(now=None):

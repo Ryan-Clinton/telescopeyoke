@@ -16,6 +16,7 @@ import config
 import doctor
 import interface
 import mount
+import records
 import stacking
 from planning.programmeplan import PROGRAMMES, discovery_tonight, last_run, programme_fields, watches  # noqa: F401
 
@@ -1460,12 +1461,20 @@ def observing(demo=False):
     except Exception as problem:   # no forecast must not hide the rest
         out["sky"] = {"error": str(problem)}
 
-    if focus.FOCUS_FILE.exists():
-        reading = json.loads(focus.FOCUS_FILE.read_text(encoding="utf-8"))
-        good = reading["hfr"] <= 1.1 * reading["best_hfr"]
-        out["optics"] = {"hfr": reading["hfr"], "best_hfr": reading["best_hfr"],
-                         "stars": reading["stars"], "age_s": round(time.time() - reading["saved"]),
-                         "focus_state": "good" if good else "soft"}
+    reading = json.loads(focus.FOCUS_FILE.read_text(encoding="utf-8")) if focus.FOCUS_FILE.exists() else None
+    # The hand aid's reading, or the newest check after a motor's focus where that is later: a focus an hour old was called 24 days old
+    # (1 January 2027).
+    checked = next((r for r in reversed(list(records.lines(focus.RUNS_FILE))) if r.get("checked_hfr")), None)
+    soft = records.read(focus.SOFT_FILE, empty=None)
+    if soft and soft.get("hfr") and soft["saved"] > (checked or {}).get("saved", 0):
+        checked = {"checked_hfr": soft["hfr"], "saved": soft["saved"]}
+    if checked and checked["saved"] > (reading or {}).get("saved", 0):
+        best = round(focus.usual_best() / focus.arcsec_per_pixel(), 2)
+        reading = {"hfr": checked["checked_hfr"], "best_hfr": best, "saved": checked["saved"], "good": checked["checked_hfr"] <= focus.GOOD_ENOUGH * best}
+    if reading:
+        good = reading.get("good", reading["hfr"] <= 1.1 * reading["best_hfr"])
+        out["optics"] = {**{k: reading[k] for k in ("hfr", "best_hfr", "stars") if k in reading},
+                         "age_s": round(time.time() - reading["saved"]), "focus_state": "good" if good else "soft"}
         if out["optics"]["age_s"] > OLD_READING_S:
             out["notes"].append(f"The focus reading is {_how_old(out['optics']['age_s'])} old: "
                                 "it says nothing about the focus now.")

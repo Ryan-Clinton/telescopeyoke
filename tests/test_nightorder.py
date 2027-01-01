@@ -449,3 +449,17 @@ def test_with_nina_each_target_is_a_run_of_the_persons_own_sequence(night, monke
     first, last = schedule.load()["steps"]
     assert first["command"][-5:] == ["./scripts/ninanight.py", "run", "M33", "--hours", "1.5"] and schedule.is_end(last)
     assert schedule.step_target(first["command"]) == "M33" and schedule.driving(first["command"])
+
+
+def test_a_night_that_ended_says_which_step_failed_and_where_the_telescope_is(night, monkeypatch):
+    """1 January 2027: told only that the night had "ended", a chat did not say its plan had failed, and offered to park a telescope already indoors."""
+    now = time.time()
+    nightorder.records.write(nightorder.RUNNING, {"plan": "x", "started": now - 900, "by": "a chat"})
+    monkeypatch.setattr(schedule, "night_ended_since", lambda when: True)
+    monkeypatch.setattr(schedule, "load", lambda: {"steps": [
+        {"label": "M81", "status": "done", "finished": now - 5000}, {"label": "M106", "status": "failed", "finished": now - 600, "achieved": "nothing"},
+        {"label": "Night's end", "status": "skipped", "finished": now - 500, "why": "not started: the night was ended"}]})
+    night["state"] = "in"
+    got = nightorder.last_night()
+    assert got["state"] == "ended" and "M106" in got["failed"] and got["telescope"] == "recorded indoors"
+    assert [s["what"] for s in got["steps"]] == ["M106", "Night's end"]
