@@ -1060,6 +1060,7 @@ def answers(open_wheel, seconds=25.0, clock=time.monotonic, sleep=time.sleep):
 
 
 SWITCH_WATCH_S = 60.0
+SWITCH_GUARDED_S = 15        # the service watches the cooler within this of the camera being connected, and keeps on, or the test ends
 
 
 def switch_wrong(rows, said):
@@ -1086,8 +1087,6 @@ def switch(args, clock=time.monotonic):
     import keeper
     if keeper.running() or ekos.running():
         raise Refusal("CAMERA_NOT_CONNECTED", "the keeper or KStars has the camera: close it first")
-    if not indicam.watched():
-        raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
     indicam.no_fault("not connected")
     looks, wrong, mine = [], [], ekos.only_one()
     try:
@@ -1104,6 +1103,8 @@ def switch(args, clock=time.monotonic):
                 client.set(camera, "CONNECTION", CONNECT="On")
                 while clock() - began < SWITCH_WATCH_S:
                     client.pump(0.5)
+                    if clock() - began > SWITCH_GUARDED_S and not indicam.watched(SWITCH_GUARDED_S):     # it starts once the camera is connected
+                        raise Refusal("CAMERA_NOT_CONNECTED", "the camera's INDI service is not watching its cooler")
                     if client.props.get((camera, "CCD_COOLER")):
                         sensor = client.get(camera, "CCD_TEMPERATURE", "CCD_TEMPERATURE_VALUE")
                         rows.append((round(clock() - began, 1), client.get(camera, "CCD_COOLER", "COOLER_OFF") == "On",
