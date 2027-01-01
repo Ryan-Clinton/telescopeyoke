@@ -200,6 +200,12 @@ The experiments listed when most of the code had met only a simulated sky.
 
 ## Night by night, newest first
 
+### 31 December 2026: imaging on Ekos's frames under the sky, part done
+
+IC 405, the real camera (uncooled), wheel, focuser, guider and mount, once: centred and focused on Ekos's frames, ten guided 60 s frames of ten kept with their dithers, and a run
+stopped part way. Not shown: a master dark found by a cold frame, a full filter change under a clear sky, a refocus during a run, the meridian.
+[The record](nights/2026-12-31/ekos-imaging.md).
+
 ### 31 December 2026: a pretend night killed part way
 
 On the pretend telescope (`TY_DEMO=1`), under a standing arming, with a night of M31, M81 and its end:

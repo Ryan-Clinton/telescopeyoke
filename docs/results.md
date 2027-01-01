@@ -136,7 +136,7 @@ yet found anything new.
   Slipped 20' off its target in two steps, the run saw it (33% of the frame) and went back to within 0.3'.
 - **Found on the way:** frames from the far side of the meridian could be lined up on nine chance matches, which made a false drift of 31%; mended (`stacking.line_up`), for any camera. INDI can write a guide chip's
   exposure in a picture's header.
-- **Limits:** short frames and short runs. On the real camera only darks have been taken this way, five at -5 °C indoors on 30 December ([C12](development/ekos-sky-test.md)); nothing of it is on the real wheel, focuser, guider or mount yet: that is S12.
+- **Limits:** short frames and short runs. On the real camera only darks have been taken this way, five at -5 °C indoors on 30 December ([C12](development/ekos-sky-test.md)); on the real wheel, focuser, guider and mount, part is shown, uncooled, on 31 December ([the record](nights/2026-12-31/ekos-imaging.md)).
 - **Record:** the roadmap, [Ekos Capture, on simulators](roadmap.md#ekos-capture-on-simulators).
 
 ## Can Ekos do the telescope's slewing and centring? 26 December 2026
