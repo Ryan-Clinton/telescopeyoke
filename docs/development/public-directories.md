@@ -102,11 +102,15 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   package says once two things were mended. The plan, the nudge and home, the ten-minute night, stop and park, the latitude refused and Paris left alone were right first time. What it found:
   - The Sun was refused as "not in the catalogue". It is now refused for being the Sun, with the reason; asked again, ChatGPT gave it.
   - The fresh sample's last run was M94 and its picture a star cluster, as copying had given every run one time. `sample_last_run.py` puts them in step (M81); asked again, they agree.
-  - **Open:** ChatGPT attached the picture as a file to open, three times of three, and did not show it in the answer.
+  - ChatGPT attached the picture as a file to open, three times of three, and did not show it in the answer. OpenAI's pages describe no way for a plain MCP
+    image to be shown: it takes a page of our own (`_meta.ui.resourceUri`), with a content policy and more to review. The file meets the test case, so not for this submission.
   - On "Allow low-risk tools" it asked before nothing, though every tool that moves is marked destructive. What stands between a chat and a real mount is the permit, the arming
     and the limits, never the app's question.
   - Where one account has several TelescopeYoke plugins, a prompt that acts names the one it means.
-  Each tool in ChatGPT, and everything in Claude, is still to do.
+  Each tool in ChatGPT is still to do.
+- **The same prompts in a real Claude chat at `/telescope`**, 1 January 2027, from 19:25, signed in as `reviewer`. The plan, the nudge and home, a ten-minute night started, the Sun,
+  the latitude and Paris each did what the package says; the picture was shown in the answer itself. Claude noticed that the sample's last run was at 09:44, in daylight:
+  `sample_last_run.py` now moves the sample's runs five hours back, into the night. A connector switched off in one Claude chat stays off in the next ones until it is switched on.
 - `tests/test_chatlink.py`: one telescope's chat never reaching another's; two chats at one telescope with different permissions, the telescope
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
