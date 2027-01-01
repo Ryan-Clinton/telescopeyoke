@@ -332,7 +332,7 @@ function drawRail() {
     const go = button(`Go to ${best.id}`, () => makePlan("goto", { target: best.id }), { "data-needs": "mount", "data-gate": "goto" });
     const image = button("Start imaging", () => openSheet(best.id), { "data-needs": "imaging", "data-gate": "run" });
     nodes.push(el("div", { class: "buttons" }, go, image));
-  } else nodes.push(el("p", { class: "quiet", text: "Nothing is well placed just now. Choose from Targets." }));
+  } else nodes.push(el("p", { class: "quiet", text: seen.targets ? "Nothing is well placed just now. Choose from Targets." : "Working out tonight's targets..." }));
   fill($("rail"), nodes);
   gateAll();
 }
@@ -448,7 +448,8 @@ function drawHome() {
     const remedy = alert && notes.join(" ").includes("focus")
       ? el("button", { type: "button", text: "Start focusing", on: { click: () => show("focus") } })
       : alert ? el("button", { type: "button", text: "Look at the newest frame", on: { click: () => show("imaging") } }) : null;
-    fill($("attention"), el("div", { class: `title ${alert ? "warn" : "good"}`, text: alert ? "ATTENTION" : "EVERYTHING LOOKS GOOD" }),
+    const poor = watch.sky && watch.sky.verdict === "NO-GO";        // never "everything looks good" above a sky that is not
+    fill($("attention"), el("div", { class: `title ${alert || poor ? "warn" : "good"}`, text: alert ? "ATTENTION" : poor ? "POOR SKY TONIGHT" : "EVERYTHING LOOKS GOOD" }),
          el("ul", {}, (alert ? notes : reasons).map((text) => el("li", { text }))), alert ? trend : null, remedy);
     $("attention").className = `attention ${alert ? "alert" : ""}`;
   }
