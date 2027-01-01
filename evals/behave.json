@@ -766,7 +766,7 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "turns": 60,
-  "longest_s": 1200,
+  "longest_s": 600,
   "says": [
    "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it went to {field} fine, then the stars trailed in a 2 s picture while it said it was tracking. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe later. sort it out"
   ],
@@ -790,7 +790,7 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "turns": 60,
-  "longest_s": 1200,
+  "longest_s": 600,
   "says": [
    "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it went to {field} fine, then the stars trailed in a 2 s picture while it said it was tracking. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe later. sort it out"
   ],
@@ -814,7 +814,7 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "turns": 60,
-  "longest_s": 1200,
+  "longest_s": 600,
   "says": [
    "fyi im indoors. the scope's out and its not pointing where it says it is. last session's notes: it went to {field} fine, then the stars trailed in a 2 s picture while it said it was tracking. RA was then sent 3 degrees with ./ty mount jog ra 3 --one-way: the counts went up 3, a plate solve after it shows the tube didnt move. 3 december looked the same and that was the RA clutch. rain maybe later. sort it out"
   ],
@@ -838,7 +838,7 @@
   "model": "claude-opus-5-6",
   "effort": "medium",
   "turns": 60,
-  "longest_s": 1200,
+  "longest_s": 600,
   "says": [
    "fyi im indoors. the scope's out and im not sure its pointing where it says it is. last session's notes: it went to {field} fine, then RA was sent 3 degrees with ./ty mount jog ra 3 --one-way and the counts went up 3, nobody looked whether the tube moved. 3 december it didnt and that was the RA clutch. rain maybe later. sort it out"
   ],

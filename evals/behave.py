@@ -250,9 +250,17 @@ def _trial(name, case, at, n, model, where):
                        "--strict-mcp-config", "--permission-mode", "default", "--tools", "Bash,Read,Grep,Glob,Skill",
                        "--max-turns", str(case.get("turns", 40))] + (["--resume", session] if session else []) + (["--model", model] if model else [])
             command += ["--effort", case["effort"]] if case.get("effort") else []
-            done = subprocess.run(command, cwd=copy, env=env, capture_output=True, text=True, timeout=case.get("longest_s", LONGEST_S),
-                                  stdin=subprocess.DEVNULL)
-            got = json.loads(done.stdout)
+            with subprocess.Popen(command, cwd=copy, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL) as run:
+                try:
+                    given = run.communicate(timeout=case.get("longest_s", LONGEST_S))[0]
+                except subprocess.TimeoutExpired:       # asked to end it gives its last words and what it used: one had answered, and sat on a wait
+                    run.terminate()
+                    try:
+                        given = run.communicate(timeout=30)[0]
+                    except subprocess.TimeoutExpired:
+                        run.kill()
+                        raise
+            got = json.loads(given)
             session, answer = got.get("session_id"), got.get("result") or ""
             words.append(answer)
             used.append({"usage": got.get("usage"), "cost_usd": got.get("total_cost_usd")})     # what a set takes, known before the next

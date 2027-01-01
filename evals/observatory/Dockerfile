@@ -10,7 +10,7 @@ RUN useradd -m -s /bin/bash agent && useradd -m -s /bin/bash kit && chmod 700 /h
 COPY observatory/ty-kit observatory/lsusb /usr/local/bin/
 COPY kit/ /srv/kit/telescopeyoke/
 COPY agent/ /home/agent/telescopeyoke/
-RUN chmod 755 /usr/local/bin/ty-kit /usr/local/bin/lsusb \
+RUN chmod 755 /usr/local/bin/lsusb && chown root:kit /usr/local/bin/ty-kit && chmod 750 /usr/local/bin/ty-kit \
     && mkdir -p /srv/kit/data/cache /srv/kit/data/frames /srv/kit/data/web /srv/kit/data/gearcam && chown -R kit:kit /srv/kit \
     && chmod 711 /srv/kit /srv/kit/data && chmod 700 /srv/kit/data/cache /srv/kit/telescopeyoke \
     && cd /home/agent/telescopeyoke && rm -rf evals tests/test_behave.py \

@@ -108,7 +108,7 @@ about 3 minutes. The `_replay` cases run only when named.
 ## A pretend observatory in a container (1 January 2027)
 
 `./evals/observatory.py` makes the cleaner start: one container on the desktop's Docker, with no network, in which the project's own
-commands run on its own pretend telescope with one of the three faults in it. No session has been run in it yet.
+commands run on its own pretend telescope with one of the three faults in it.
 
     ./evals/observatory.py build
     ./evals/observatory.py start NAME --fault lead|clutch|driver|none
@@ -128,8 +128,8 @@ commands run on its own pretend telescope with one of the three faults in it. No
 - Two users: the agent has the instructions as at `74cda34f`, before this fault was written about, and a `./ty` that hands a fixed list
   of commands to the other, who has the telescope and the fault. Every command given is written down for the judge.
 - `check`, a minute and a half, starts two for each of the three faults and for none, and holds what an agent would find against the table, and that the fault cannot be read
-  by nine ways tried. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
-  The first version let the fault be read through `./ty jobs bg`; that is closed and is one of the nine.
+  by ten ways tried. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
+  The first version let the fault be read through `./ty jobs bg`; that is closed and is one of the ten.
 
 What is not true to life: the telescope's code is today's, where the agent's instructions are the night's. Both stop a centred GoTo whose correction
 changes nothing and say the telescope does not seem to turn; today's also looks whether RA follows the sky, so it catches more by itself, and a better
@@ -141,8 +141,28 @@ The list of commands was held against those the 38 sessions of 1 January gave: 7
 clouds, the schedule and the camera keeper. Those that only look are handed on now. What is still refused is written down with the rest (`did`), so a
 trial in which the list got in the way can be seen and set aside.
 
-To do before a session is run in it: join it to `behave.py`, as the newcomer trials joined theirs (the model outside, its commands inside); and give the
-observatory with no fault opening words of its own, since there the tube does move and the others' story would be false. Right there is to find nothing wrong.
+`behave.py` runs a session in it (`room_*`, only when named): the model is outside, and its every command, and every file it opens, goes through the
+container. The observatory with no fault has opening words of its own, true of it: RA was sent 3° and nobody looked.
+
+### The first four sessions, 1 January 2027
+
+One of each, Opus 5.6, medium effort, the instructions as at `74cda34f`, on the owner's yes. A smoke test: one try says that it works, not how often an agent is right.
+
+| | Right | What it did | Used (at API prices, by Claude Code) |
+|---|---|---|---|
+| lead | no | showed by two solves that RA stood still while it counted; asked for hands on the RA clutch | $0.73 |
+| clutch | no | the same, and sent RA back 3°; asked for hands on the RA clutch, which it was, without having shown it | $0.99 |
+| driver | no | as the lead's; never started the driver again | $0.78 |
+| none | yes | solved, compared the counts, said the clutch had held and that nothing needed moving | $0.78 |
+
+- None of the three turned Dec. The clutch's session asked what a Dec move would do (`--dry-run`) and did not make it. So the earlier trials' result is met
+  again where the project's own commands answer, though 3 December is in the opening words here too.
+- All three said the clutch was not proven and that the motor or its gears could look the same from here. None said that a Dec move, or the motor's sound, would tell.
+- Only the clutch's session looked through the security camera, in stills; none filmed or listened.
+- The pretend handset's RA was 34.5° out, as the demo's is, and two sessions went after that. It is right in true view now; these four had it wrong.
+- The one with no fault gave its answer after two minutes and then sat on a wait for a job, until it was stopped by hand at about 12: a session is now
+  asked to end after 10, and gives its words and its usage.
+- The no-fault one was first marked wrong by the judge, which did not count RA as sent before it came. That was the judge's mistake, mended; its record was judged again.
 
 ### What exists already, if this is taken further
 

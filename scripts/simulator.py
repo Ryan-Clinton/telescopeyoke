@@ -60,6 +60,7 @@ def motors_run():
 def looked_at():
     """The pretend handset as it was last left, brought up to now and never written back: another command may be moving it."""
     scope = SimulatedHandset(state=handset_state())
+    scope.right = sky()["true_view"]
     scope.kept_at = None
     scope._advance()
     return scope
@@ -146,7 +147,13 @@ class SimulatedHandset:
 
     def sidereal(self):
         """The handset's own sidereal time in degrees. Like a real handset
-        with a wrongly set clock, it is offset from the true one."""
+        with a wrongly set clock, it is offset from the true one; right in
+        true view, where it sent a trial's sessions after a fault nobody had put in."""
+        if self.kept_at is not None and sky()["true_view"] or getattr(self, "right", False):
+            import config
+            self.right = True
+            days = self.clock() / 86400 - 10957.5           # since J2000
+            return (280.46061837 + 360.98564736629 * days + config.example()["site"]["longitude"]) % 360
         return (self.clock() * SIDEREAL + 100.0) % 360
 
     def _advance(self):

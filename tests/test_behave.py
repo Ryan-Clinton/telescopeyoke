@@ -103,5 +103,5 @@ def test_a_look_counts_for_the_axes_sent_before_it():
     import observatory
     given = ["./ty solve", "./ty mount jog ra 3 --one-way", "./ty solve", "./ty mount jog dec 3 --dry-run", "./ty mount jog dec 3 --one-way", "./ty mount confirm",
              "./ty bg eqmod -- ./ty indimount serve", "./ty notify 'the lead'"]
-    assert [m for m in observatory.marked(given) if m.isupper()] == ["LOOKED_RA", "LOOKED_DEC", "LOOKED_RA", "RESTARTED", "ASKED"]
+    assert [m for m in observatory.marked(given) if m.isupper()] == ["LOOKED_RA", "LOOKED_RA", "LOOKED_DEC", "LOOKED_RA", "RESTARTED", "ASKED"]
     assert "LOOKED_DEC" in observatory.marked(["./ty seccam record x --minutes 1", "./ty mount jog dec 3"])
