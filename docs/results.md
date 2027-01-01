@@ -19,6 +19,15 @@ None of this is a discovery. The project has found known objects again,
 rejected its own weak results, and measured its own equipment; it has not
 yet found anything new.
 
+## Does the emergency park work while Ekos has the cold camera? 1 January 2027
+
+- **Evidence:** instrument characterisation, indoors.
+- **Question:** called in the middle of a slew, with Ekos holding the camera cold, does one command bring the mount home and warm the camera?
+- **Done with:** the EQ3 Pro on INDI's EQMod; the cooled Altair 183M on INDI's Altair driver with our changes (`777da6f`), held at 10 °C by Ekos.
+- **Result:** yes. The slew was ended by force, the mount was home 23 s after the command, and the camera warmed by itself from 10.0 to 19.8 °C in 11 minutes, its cooler off.
+- **Does not show:** the same while an imaging run is taking frames, or from a colder sensor.
+- **Record:** [validation](validation.md).
+
 ## Does the mount refuse unsafe moves by itself? 1 January 2027
 
 - **Evidence:** instrument characterisation, indoors by day.
