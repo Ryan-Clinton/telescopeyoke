@@ -2049,7 +2049,8 @@ def rain_due(look=None):
 
 
 STALE_WATCH_S = 30 * 60
-SKY_STEPS = ("shoot.py", "patrol.py", "focus.py", "polaralign.py", "mosaic.py", "lucky.py", "moon.py", "starwatch.py")
+SKY_STEPS = ("shoot.py", "patrol.py", "focus.py", "polaralign.py", "mosaic.py", "lucky.py", "moon.py", "starwatch.py",
+             "ekosscheduler.py")
 
 
 def outdoor_unready(plan=None, kit=None, processes=None, beat=None):
@@ -2296,9 +2297,11 @@ def night_ended_since(t):
         return False
 
 
-def stop_observing(say=print, wait_s=30):
+def stop_observing(say=print, wait_s=60):
     """Stop the schedule's runner and every step it has running, by Ctrl-C
-    (so a run closes its frames and the guider), then by force."""
+    (so a run closes its frames and the guider), then by force. A minute: a
+    KStars that will not close takes 20 s by itself (1 January 2027), and a
+    step still there means no park."""
     import signal
     pids = []
     try:
@@ -2600,7 +2603,10 @@ def driving(line, names=IMAGING, ty=TY_MOVING):
 
 
 def busy():
-    """A process driving the mount or camera, by its command line."""
+    """A process driving the mount or camera: whatever holds the mount (Ekos's commands among them), or by its command line."""
+    import mount
+    if mount.owner():
+        return True
     for proc in Path("/proc").glob("[0-9]*"):
         try:
             line = [w.decode(errors="replace") for w in (proc / "cmdline").read_bytes().split(b"\0") if w]

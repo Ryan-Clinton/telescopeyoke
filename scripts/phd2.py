@@ -883,6 +883,31 @@ def many_stars(text):
     return "\n".join(out) + "\n"
 
 
+RA_RATE_OUT = 1.6       # a kept RA rate this many times the mount's own guide rate, or as many times under, is calibrated again
+
+
+def sound_ra_rate(text, say=print):
+    """PHD2's settings file told not to use a kept calibration whose RA rate cannot be the mount's. One taken while the
+    motor ran through slack in RA's gears sees the sky drift past a tube standing still: three times the rate, and the
+    wrong way round, so that its guiding drives the star off (1 January 2027, on simulators). PHD2 only warns, and uses it
+    at every start after."""
+    head = "[profile/1/scope/calibration]"
+    if head not in text:
+        return text
+    kept = dict(line.partition("=")[::2] for line in text.split(head, 1)[1].split("\n[", 1)[0].splitlines() if "=" in line)
+    try:
+        rate, scale, where, guide = (float(kept[k]) for k in ("xRate", "image_scale", "declination", "ra_guide_rate"))
+    except (KeyError, ValueError):
+        return text
+    if min(rate, scale, guide) <= 0 or abs(where) > math.radians(60):
+        return text
+    times = rate * 1000 * scale / math.cos(where) / (guide * 3600)
+    if 1 / RA_RATE_OUT <= times <= RA_RATE_OUT:
+        return text
+    say(f"  guide: PHD2's kept RA rate is {times:.1f} times the mount's guide rate: it calibrates again")
+    return "\n".join("AutoLoadCalibration=0" if line.startswith("AutoLoadCalibration=") else line for line in text.splitlines()) + "\n"
+
+
 DEC_RATE_OUT = 1.3      # a kept Dec rate this many times what RA's says, or as many times under, is not used
 
 
@@ -1024,7 +1049,7 @@ def _hidden_phd2(instance, settings, home_name):
     # PHD2 names its settings by the instance, all but the first (the demo's and the tests' are never the first).
     config = home / (".PHDGuidingV2" + (f"-instance{instance}" if instance > 1 else ""))
     if config.exists():
-        config.write_text(true_dec_rate(many_stars(reuse_calibration(config.read_text()))))
+        config.write_text(true_dec_rate(sound_ra_rate(many_stars(reuse_calibration(config.read_text())))))
     forget_dead(home / f"phd2.{instance}")
     log = open(home / "phd2.log", "w")
     app = subprocess.Popen(["phd2", "-i", str(instance)], env=env,

@@ -8,6 +8,7 @@ AutoLoadCalibration=1
 xRate=0.000837035
 yRate=0.001616435
 declination=0.356852
+image_scale=9.54931
 ra_guide_rate=0.00207771
 dec_guide_rate=0.00207771
 last_issue=3
@@ -34,6 +35,15 @@ def test_a_sound_rate_and_what_cannot_be_judged_are_left():
     for text in (KEPT.replace("0.001616435", "0.00095"), KEPT.replace("declination=0.356852", "declination=1.2"),
                  KEPT.replace("dec_guide_rate=0.00207771", "dec_guide_rate=0.00103"), "[profile/1]\n"):
         assert phd2.true_dec_rate(text, say=None) == text
+
+
+def test_a_calibration_taken_in_ras_slack_is_not_used_again():
+    said = []
+    sound = phd2.reuse_calibration(KEPT)
+    assert "ra_guide_rate=0.00207771" in KEPT and phd2.sound_ra_rate(sound, say=said.append) == sound and not said
+    wrong = phd2.sound_ra_rate(sound.replace("xRate=0.000837035", "xRate=0.0021"), say=said.append)
+    assert "AutoLoadCalibration=0" in wrong and "AutoLoadCalibration=1" not in wrong and len(said) == 1
+    assert phd2.sound_ra_rate("[profile/1]\n", say=None) == "[profile/1]\n"
 
 
 def test_several_stars_are_turned_on_and_nothing_else():

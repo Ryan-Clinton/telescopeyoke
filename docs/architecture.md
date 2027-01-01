@@ -444,7 +444,7 @@ a missed one fails only when that line runs.
 | [`ekoscapture.py`](../scripts/ekoscapture.py) | Ekos Capture run by us over D-Bus as the only program that exposes; `EkosCamera` gives its frames to `camera.py` (`backend = "ekos"`). Shown on simulators, not in a night's run |
 | [`ekosshoot.py`](../scripts/ekosshoot.py) | A night's run by `shoot.py`, and every other user of the camera, on Ekos's frames with all devices pretend |
 | [`ekoscold.py`](../scripts/ekoscold.py) | The Scheduler's list run on the cooled camera indoors, the camera lost and cooled again; its trial, not a night's work |
-| [`ekosscheduler.py`](../scripts/ekosscheduler.py) | A night's targets given to Ekos's own Scheduler, its frames judged by us, the plan changed as it runs; being tried on simulators, not in a night's run |
+| [`ekosscheduler.py`](../scripts/ekosscheduler.py) | A night's targets given to Ekos's own Scheduler, its frames judged by us, the plan changed as it runs; `night` is for the real telescope, tried on simulators only so far |
 | [`ekossim.py`](../scripts/ekossim.py) | Tries the seal round pretend runs on throwaway programs, and `ekos.py`'s own session on simulators |
 | [`ekospolar.py`](../scripts/ekospolar.py) | Ekos's polar alignment with the moves made by us, over the link of Ekos's own remote app; on the real mount since 26 December 2026, through `ekosmount.py` |
 | [`bigwindows.py`](../scripts/bigwindows.py) | Ekos and the Bolt Guide opened full size (used by `ekosmount.py`) |

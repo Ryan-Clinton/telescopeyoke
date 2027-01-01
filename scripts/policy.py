@@ -139,7 +139,7 @@ COMMANDS = {
     "ekoscapture.py": ("local_write", {"bench": "hardware"}, {}),   # bench: the 183M through Ekos; sim: simulators
     "ekosshoot.py": ("local_write", {}, {}),     # shoot.py on Ekos's frames, every device pretend, in a network of its own
     "ekoscold.py": ("local_write", {"bench": "hardware", "starts": "hardware", "wheel": "hardware", "hand": "hardware", "firstturn": "hardware", "switch": "hardware"}, DRY),   # bench: the 183M cooled, the wheel turned; sim: simulators
-    "ekosscheduler.py": ("local_write", {"stop": "hardware"}, {}),   # stop: ends an exposure; sim: simulators; write, clear: files only
+    "ekosscheduler.py": ("local_write", {"stop": "hardware", "night": "hardware"}, DRY),   # stop: ends an exposure; night: Ekos moves the real mount; sim: simulators; write, clear: files only
     "simulator.py": ("local_write", {}, {}),     # sky: the demo's pretend sky (refused outside the demo)
     "ekospolar.py": ("local_write", {}, {}),     # Ekos's polar alignment on simulators, in a network of its own
     "ekossim.py": ("local_write", {}, {}),       # whether a pretend run can touch anything real, and ekos.py on simulators

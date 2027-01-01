@@ -183,7 +183,7 @@ def clear_the_mount(say):
 
 
 MOVES = {"mount.py", "shoot.py", "patrol.py", "polaralign.py", "polaris.py", "landmark.py", "horizon.py", "moon.py", "planet.py",
-         "ekosmount.py", "hometest.py", "leadtest.py", "sessiontest.py", "phd2.py", "focus.py", "schedule.py", "starwatch.py",
+         "ekosmount.py", "ekosscheduler.py", "hometest.py", "leadtest.py", "sessiontest.py", "phd2.py", "focus.py", "schedule.py", "starwatch.py",
          "nightsetup.py", "ninanight.py"}
 
 

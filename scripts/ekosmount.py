@@ -58,6 +58,7 @@ PROFILE = "TY mount"
 MOUNT_PORT, PORT = 7624, 7625           # indimount serve's server; the focuser's, which the camera joins
 SCOPE = ("Sky-Watcher", "150P", 150)
 SIM_DRIVER = kstarsdev.HOME / "indi-1.9.9/indi_eqmod_pretend"     # EQMod 1.2 on the libraries kept from INDI 1.9.9
+SLACK_DRIVER = SIM_DRIVER.with_name("indi_eqmod_pretend_slack")      # the same with slack in its gears, and the cure our EQMod has for it
 INDEXES = range(4107, 4113)             # for the 183M's 67' x 45' field: quads from 22'
 # What the pretend mount is out by: home on each axis, then the polar axis east of the pole and too high, degrees.
 PRETEND = (-3.2, 2.4, 0.5, -0.4)
@@ -171,7 +172,8 @@ class Pretend:
     """EQMod in simulation on the mount's port, and INDI's camera simulator beside it: the picture
     is of where the pretend mount really points (our EQMod's EQUATORIAL_PE, from the `sky` file)."""
 
-    def __init__(self, home, site, say=print):
+    def __init__(self, home, site, say=print, slack=0):
+        """`slack`: degrees of it in the RA gears, and EQMod told of it, as `indimount serve` tells the real one."""
         import indi
         import indimount
         import mount
@@ -187,10 +189,10 @@ class Pretend:
         camera.chmod(0o755)
         if not self.fifo.exists():
             os.mkfifo(self.fifo)
-        env = dict(os.environ, PRETEND_SKY=str(self.sky))
+        env = dict(os.environ, PRETEND_SKY=str(self.sky), PRETEND_SLACK=str(slack))
         self.servers = [subprocess.Popen(["indiserver", "-p", str(port), "-u", str(home / f"{port}.sock"), *more], env=env,
                                          stdout=open(home / f"{port}.log", "w"), stderr=subprocess.STDOUT)
-                        for port, more in ((MOUNT_PORT, [str(SIM_DRIVER)]), (PORT, ["-f", str(self.fifo), str(camera)]))]
+                        for port, more in ((MOUNT_PORT, [str(SLACK_DRIVER if slack else SIM_DRIVER)]), (PORT, ["-f", str(self.fifo), str(camera)]))]
         try:
             time.sleep(1.5)
             self.indi = client = indi.Indi(port=MOUNT_PORT)
@@ -206,6 +208,8 @@ class Pretend:
             hand.simulation_ok = True
             hand.set_site(*place)
             client.set(EQMOD, "POLLING_PERIOD", PERIOD_MS="250")
+            if slack and not indimount.kept_slack(client, slack):
+                sys.exit("the pretend EQMod would not take the slack")
             self.scope = mount.Mount(handset=hand, watch=False)
             say("  a pretend mount: home out by {:+.1f}° and {:+.1f}°, its axis {:+.2f}° east of the pole and "
                 "{:+.2f}° too high".format(*PRETEND))
@@ -213,13 +217,15 @@ class Pretend:
             self.close()
             raise
 
-    def stars(self):
+    def stars(self, wide=9, swings=False):
         """Stars some pixels across, as in a real picture: with no focuser beside it the simulator's are of
-        two or three pixels in all, and KStars's live solver finds too few."""
+        two or three pixels in all, and KStars's live solver finds too few. `swings`: the picture upside down
+        with the tube on the other side, as a real one; this camera is not told the side, and PHD2 was then steered by a picture that had not turned."""
+        self.swings = swings
         import indi
         camera = indi.Indi(port=PORT)
         camera.wait_for("CCD Simulator", "SIM_FOCUSING", 20)
-        camera.set("CCD Simulator", "SIM_FOCUSING", SIM_SEEING=9)
+        camera.set("CCD Simulator", "SIM_FOCUSING", SIM_SEEING=wide)
         camera.pump(1)
         camera.close()
         self.turning = threading.Thread(target=self._turn_pictures, daemon=True)
@@ -239,8 +245,10 @@ class Pretend:
                     continue
                 turn = picture_turn(mount.true_sidereal(self.site) - float(ra) * 15, float(dec), *self.now[2:],
                                     self.site["latitude"])
+                if self.swings and truth.get(EQMOD, "TELESCOPE_PIER_SIDE", "PIER_EAST") == "On":
+                    turn += 180
                 if given is None or abs(turn - given) > 0.003:
-                    camera.set("CCD Simulator", "SIMULATOR_SETTINGS", SIM_ROTATION=PICTURE_WAY * turn)
+                    camera.set("CCD Simulator", "SIMULATOR_SETTINGS", SIM_ROTATION=mount.wrap(PICTURE_WAY * turn))
                     given = turn
                 camera.pump(0.05)
         except (OSError, indi.IndiError):
@@ -1069,11 +1077,13 @@ def keep(path, result):
 
 
 class Session(ekospolar.Kstars):
-    """KStars on the mount and camera: EQMod joined to the camera's INDI server for as long as it runs."""
+    """KStars on the mount and camera: EQMod joined to the camera's INDI server for as long as it runs. `also`: what else its home
+    is given before it is opened (ekosscheduler.py's focuser, wheel and PHD2)."""
 
-    def __init__(self, site, home, fifo, sim, say, centring=False, guide=False):
+    def __init__(self, site, home, fifo, sim, say, centring=False, guide=False, also=lambda home: None):
         self.home, self.fifo, self.log, self.guide = home, fifo, None, guide
         prepare(site, home, sim, centring, guide)
+        also(home)
         self.full_size = bigwindows.keep(("Ekos -", "Bolt Guide"))      # read from beside the telescope
         self._mount("start")
         try:

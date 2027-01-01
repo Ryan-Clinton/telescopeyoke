@@ -343,6 +343,11 @@ service up with the camera and no keeper. `ekoscold.py sim` is the same on simul
 `ekoscold.py wheel` cuts the filter wheel's USB power (the camera's and the focuser's with it) standing, turning and for 30 s, and says whether its INDI driver gets it back to its filter; `--wheel-driver FILE` tries another build, there and in `bench`. Before that every place both ways and a minute standing, the wheel's answers timed. About 6 minutes, no cooling.
 `ekoscold.py hand` is the wheel's driver with someone beside it, told aloud what to do: it turns to every place, stays quiet as it is connected, and its USB lead is pulled twice. For what INDI asks a person to see and hear; `--wheel-driver FILE` names the build. About 5 minutes, no cooling.
 `ekoscold.py firstturn` says what the wheel answers, half second by half second, as its power comes back with no driver asking it for a filter. About 2 minutes.
+`ekosscheduler.py night FOLDER` runs that night on the real telescope, until its targets are done or dark ends (S10 in `docs/development/ekos-sky-test.md`).
+`write FOLDER` makes the folder from the schedule's imaging steps; `--target M33 --frames L:10,Ha:5 --exposure 60 --guide` is one target without it. It needs the
+mount's server and the focuser's up, the camera held, and EQMod on the build that has our limits in it: it reads them back and refuses without. It moves the mount,
+focuser and wheel, and never cools, parks or stops for weather; the mount is left standing. `--dry-run` says which targets fit and what is missing, moving nothing.
+Start it as a step of the night's schedule (`schedule.py add`), so the night's end stops it before the park. `sim --part kit` is the same on simulators, across the meridian.
 `ekosscheduler.py stop FOLDER` stops that night for good: Ekos now, and every session after, until `clear FOLDER`, which starts nothing.
 
 `ekossim.py seal` tries whether a pretend run can end or reach anything outside it (20 seconds, throwaway programs, no KStars); `ekossim.py focus`

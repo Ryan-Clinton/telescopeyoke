@@ -5,8 +5,12 @@ a good frame are ours; slewing, focus, centring, guiding, the order and the expo
   ./ty ekosscheduler write [FOLDER]   the imaging steps of our schedule as Ekos's own files (a .esl list and a .esq
                                       sequence a target), and the steps that stay ours
   ./ty ekosscheduler stop FOLDER      that night stopped for good: no session starts it again until `clear FOLDER`
+  ./ty ekosscheduler night FOLDER     that night on the real telescope, until its targets are done or dawn (--dry-run: what it
+                                      would do). EQMod and the focuser's INDI service running, the camera with its keeper or
+                                      held by `indicam.py night`. `write` makes the folder; or with --target: one target
   ./ty ekosscheduler sim [--part P]   a night on KStars's, INDI's and PHD2's simulators, in a network of their own:
-                                      science, cloud, faults
+                                      science, cloud, faults; kit: `night` itself, on a pretend EQMod;
+                                      slack: that, with the real mount's slack in its gears and EQMod taking it up
 
 How it holds together: everything is in the night's folder, so nothing is counted twice. Ekos counts the frames there;
 we judge each one and raise the number its sequence asks for by those turned down. A target Ekos calls complete that is
@@ -14,14 +18,19 @@ still short of good ones is given back at once. A change of plan is the list wri
 loaded, the Scheduler started: Ekos takes up each target where its folder says it was. A restart is the same.
 
 It never parks, closes INDI, watches the weather or touches the cooler: those stay as they are here.
-Not used by a night yet: no command of this file starts anything on the real telescope; `stop` would stop its Ekos.
+`night` has a KStars of its own (cache/ekosscheduler/kstars), with the mount, the wheel and PHD2 in its profile; the one the focus
+and the pictures use is left as it is. It holds the mount as every command that moves it does, and watches the limits itself
+beside the mount's own. When it ends the mount stands still where it is: `./ty schedule end`, or the next step, takes it from there.
 """
 import argparse
+import contextlib
 import json
+import math
 import os
 import re
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -37,6 +46,7 @@ import records
 IDLE, RUNNING, ABORTED = 0, 2, 5        # Ekos::SchedulerState (kstars/ekos/ekos.h, 3.8.6)
 BUSY, COMPLETE = 3, 7                   # Ekos::SchedulerJobStatus: the target being worked on; done, as Ekos counts
 MIN_ALTITUDE = 20                       # the mount's own floor here (mount.py)
+NO_ANGLE = -181                         # the framing as it comes. At -1, which was none until 3.8, a newer KStars waits for the camera to be turned by hand
 RETRY_S = 60                            # Ekos tries a target again this long after it gave one up (cloud, a lost star)
 PASSES = 6                              # lists started in a row without one good frame more, before we stop asking
 STALL_S = 600                           # a target worked on this long, and its exposure, without a frame: given again
@@ -84,7 +94,7 @@ def schedule_list(jobs, folder, profile, now=None, horizon=True):
         steps = job["steps"] if "steps" in job else ["Track", *(["Focus"] if job.get("focus", True) else []), "Align", *(["Guide"] if job.get("guide", True) else [])]
         return (f"<Job><JobType lead='true'/><Name>{escape(job['name'])}</Name><Group></Group>"
                 f"<Coordinates><J2000RA>{job['ra'] / 15:.7f}</J2000RA><J2000DE>{job['dec']:.7f}</J2000DE></Coordinates>"
-                f"<PositionAngle>-1</PositionAngle><Sequence>{escape(str(sequence_file(folder, job)))}</Sequence>"
+                f"<PositionAngle>{NO_ANGLE}</PositionAngle><Sequence>{escape(str(sequence_file(folder, job)))}</Sequence>"
                 f"<StartupCondition>{begin}</StartupCondition>"
                 f"<Constraints><Constraint value='{job.get('min_altitude', MIN_ALTITUDE):g}'>MinimumAltitude</Constraint>"
                 f"{'<Constraint>EnforceArtificialHorizon</Constraint>' if horizon else ''}</Constraints>"
@@ -207,7 +217,9 @@ class Night:
     known): under cloud the Scheduler is stopped, tracking and unparked, until it is not. Without `jobs` the night is
     taken up from its folder."""
 
-    def __init__(self, folder, jobs=None, judge=None, profile="Simulators", horizon=True, sky=lambda: None, stall=STALL_S, say=print):
+    def __init__(self, folder, jobs=None, judge=None, profile="Simulators", horizon=True, sky=lambda: None, stall=STALL_S, say=print,
+                 all_night=False):
+        self.all_night, self.asked = all_night, 0.0     # never given up: cloud can last for hours
         self.folder, self.profile, self.horizon, self.sky, self.say = Path(folder), profile, horizon, sky, say
         self.folder.mkdir(parents=True, exist_ok=True)
         self.file = self.folder / "night.json"
@@ -325,8 +337,13 @@ class Night:
                 if asked != band:
                     self.say(f"  {path.name} was asked for in {asked} and taken in {band}: turned down")
                     good = False
-                # Under the filter asked for: Ekos counts its files by their names, so that is where one more is wanted.
-                known[path.name] = [key(asked, read[0]["EXPTIME"]), good]
+                took = float(read[0]["EXPTIME"])
+                wanted = float(named[1]) if (named := re.search(r"_([\d.]+)_secs_", path.name)) else took
+                if abs(wanted - took) > 0.01 * wanted:
+                    self.say(f"  {path.name} was asked for at {wanted:g} s and its header says {took:g} s: turned down")
+                    good = False
+                # As it was asked for: Ekos counts its files by their names, so that is where one more is wanted.
+                known[path.name] = [key(asked, wanted), good]
                 new, self.moved = new + 1, time.monotonic()
                 self.passes = 0 if good else self.passes
                 short = short or not good
@@ -380,8 +397,10 @@ class Night:
 
     def again(self):
         """Asked once more for what is owed, but not for ever: PASSES times without one good frame ends it."""
-        self.passes += 1
-        if self.due() and self.passes > PASSES:
+        if self.all_night and self.passes >= PASSES and time.monotonic() - self.asked < RETRY_S:
+            return True
+        self.passes, self.asked = self.passes + 1, time.monotonic()
+        if self.due() and self.passes > PASSES and not self.all_night:
             stop()
             self.say(f"  {PASSES} lists in a row brought no good frame: not asking again")
             return False
@@ -406,10 +425,332 @@ class Night:
         return {j["name"]: {k: n[0] for k, n in self.tally(j).items()} for j in self.jobs}
 
 
+# --- the real telescope --------------------------------------------------------
+
+STEP_S = 600                            # how finely a target's time above the limits is looked at
+CROSSED = 0.5                           # degrees past the meridian at which a target begun before it is slewed to again
+WATCH_S = 2
+
+
+def above(hour_angle, dec, latitude):
+    """The altitude of a place, all in degrees."""
+    h, d, lat = (math.radians(x) for x in (hour_angle, dec, latitude))
+    return math.degrees(math.asin(math.sin(lat) * math.sin(d) + math.cos(lat) * math.cos(d) * math.cos(h)))
+
+
+def dark(site, now=None):
+    """(start, end) of the dark there is now, or of the next: the Sun lower than an imaging run goes on to (shoot.DAWN_SUN)."""
+    import mount
+    import numpy as np
+    import shoot
+    from astropy.coordinates import AltAz, get_sun
+    from astropy.time import Time
+    now = now or time.time()
+    at = now + np.arange(0, 2 * 86400, 300)
+    times = Time(at, format="unix")
+    high = get_sun(times).transform_to(AltAz(obstime=times, location=mount.location(site))).alt.deg > shoot.DAWN_SUN
+    if high.all():
+        return float(at[-1]), float(at[-1])     # a summer's night
+    first = int(np.argmin(high))
+    return float(at[first]), float(at[first + int(np.argmax(high[first:]))]) if high[first:].any() else float(at[-1])
+
+
+def within(job, site, end, now=None, skyline=True):
+    """(the job with its start and end inside what the mount and the skyline allow, None), or (None, why it cannot be taken)."""
+    import mount
+    import shoot
+    from astropy.time import Time
+    begin, last = max(now or time.time(), job.get("start") or 0), min(end, job.get("until") or end)
+    first = until = why = None
+    at = begin
+    while at < last:
+        hour_angle, dec, altitude = mount.where(job, site, Time(at, format="unix"))
+        bad = (f"{altitude:.0f}° up" if altitude < max(MIN_ALTITUDE, job.get("min_altitude", 0)) else
+               f"{hour_angle / 15:+.1f} h from the meridian" if abs(hour_angle) / 15 > mount.max_hour_angle() - shoot.LIMIT_MARGIN else
+               skyline and mount.behind(hour_angle, dec, altitude, site))
+        if bad:
+            why = bad
+            if first is not None:
+                break
+        elif first is None:
+            first = at
+        if not bad:
+            until = min(at + STEP_S, last)
+        at += STEP_S
+    if first is None:
+        return None, str(why or "its time is over")
+    return dict(job, start=first if first > begin else job.get("start"), until=until), None
+
+
+class Watch:
+    """The limits kept beside Ekos, which knows nothing of ours: where the mount really points, asked of its driver. Called by the
+    night's loop; raises when the night has to end, and whoever holds the mount stops it."""
+
+    def __init__(self, scope, site, floor=MIN_ALTITUDE):
+        self.scope, self.site, self.floor, self.at, self.bad, self.east = scope, site, floor, 0.0, 0, {}
+
+    def __call__(self, night):
+        import ekosmount
+        import mount
+        from interface import Refusal
+        self.scope.still_allowed()          # the motion lock
+        ekosmount.keep_reading(self.scope)
+        if time.monotonic() - self.at < WATCH_S:
+            return
+        self.at = time.monotonic()
+        if self.scope.slewing():
+            self.bad = 0
+            return
+        ra, dec = self.scope.radec()
+        hour_angle = mount.wrap(mount.true_sidereal(self.site) - ra)
+        height = above(hour_angle, dec, self.site["latitude"])
+        out = height < self.floor - 0.5 or abs(hour_angle) / 15 > mount.max_hour_angle() and abs(dec) < 85     # home is at the pole
+        self.bad = self.bad + 1 if out else 0
+        if self.bad > 1:                    # twice, so one garbled answer ends nothing
+            raise Refusal("TARGET_BELOW_ALTITUDE_LIMIT" if height < self.floor - 0.5 else "TARGET_BEYOND_HOUR_ANGLE_LIMIT",
+                          f"The mount is at {height:.0f}° up, {hour_angle / 15:+.1f} h: past its limits. Stopped.")
+        self.meridian(night, hour_angle)
+
+    def meridian(self, night, hour_angle):
+        """A target begun before the meridian is slewed to again past it, which puts the tube on its other side: Ekos's own
+        way of doing that is left off, and would know nothing of the limits."""
+        if status() != RUNNING:
+            return
+        busy = next((j["name"] for j in jobs_now() if j["state"] == BUSY), None)
+        if not busy or ekoscapture.status() != ekoscapture.CAPTURING:
+            return
+        if hour_angle < 0:
+            self.east[busy] = True
+        elif hour_angle > CROSSED and self.east.pop(busy, None):
+            night.say(f"  {busy} has crossed the meridian: given again, for the tube's other side")
+            night.submit()
+
+
+def equip(home, camera, focuser, wheel, bands, phd2_at, dither):
+    """The night's own KStars given what ekosmount.py's has not: the focuser, the wheel, PHD2 with Auto star, our focus settings
+    and filters, and the Scheduler's settings (KStars closed)."""
+    import ekosmount
+    import ekospolar
+    import filters
+    import phd2
+    inside = home / ".var/app" / ekospolar.APP
+    host, _, port = phd2_at.rpartition(":")
+    with contextlib.closing(sqlite3.connect(inside / "data/kstars/userdb.sqlite")) as db, db:
+        (profile,) = db.execute("select id from profile where name=?", (ekosmount.PROFILE,)).fetchone()
+        db.execute("update profile set guidertype=1, guiderhost=?, guiderport=? where id=?", (host or "127.0.0.1", int(port), profile))
+        for device, role in ((focuser, "Focuser"), (wheel, "Filter")):
+            if device != camera:            # INDI's pretend camera has a wheel in it
+                db.execute("insert into driver (label, role, profile) values (?, ?, ?)", (device, role, profile))
+        db.execute("update opticaltrains set focuser=?, filterwheel=?, guider=? where profile=?", (focuser, wheel, camera, profile))
+        (train,) = db.execute("select id from opticaltrains where profile=?", (profile,)).fetchone()
+        kept = db.execute("select settings from opticaltrainsettings where opticaltrain=(select id from opticaltrains where profile="
+                          "(select id from profile where name=?))", (ekos.PROFILE,)).fetchone()
+        focus = dict((json.loads(kept[0]) if kept else {}).get("1", {}), **ekos.SETTINGS, focusFilter=bands[0])
+        db.execute("insert into opticaltrainsettings (opticaltrain, settings) values (?, ?)", (train, json.dumps({"1": focus}).encode()))
+        if wheel != camera:
+            db.execute("delete from filter where Vendor=?", (wheel,))
+            for band in bands:
+                steps, why = filters.offset_of(band)
+                counts = 0 if why else round(steps * config.hardware()["focuser"].get("indi_scale", 1))
+                db.execute("insert into filter (Vendor, Model, Type, Color, Offset, UseAutoFocus) values (?, '', '', ?, ?, ?)",
+                           (wheel, band, counts, int(bool(why))))       # none measured: Ekos focuses in that filter itself
+    with open(inside / "config/kstarsrc", "a", encoding="utf-8") as kept:
+        kept.write(settings() + f"\n[Guide]\nGuideAutoStar=true\nDitherEnabled=true\nDitherPixels={dither:g}\n"
+                   f"DitherThreshold={phd2.SETTLE['pixels']:g}\nDitherTimeout={phd2.SETTLE['timeout']}\n"
+                   "\n[Mount]\nExecuteMeridianFlip=false\n")
+
+
+def limits_in_the_driver(scope):
+    """Refused unless the mount's driver holds the limits itself: Ekos's slews pass by mount.py's checks."""
+    import indimount
+    import mount
+    from interface import Refusal
+    client, device = scope.s.c, indimount.DEVICE
+    client.pump(1)
+    hours, sun = (client.get(device, "TELESCOPE_LIMITS", x) for x in ("HOUR_ANGLE", "SUN_DISTANCE"))
+    floor = client.get(device, "HORIZONLIMITSLIMITGOTO", "HORIZONLIMITSLIMITGOTOENABLE")
+    if hours is None or not 0 < float(hours) <= mount.max_hour_angle() + 0.01 or float(sun) < mount.SUN_DISTANCE - 0.01 or floor != "On":
+        raise Refusal("HANDSET_NOT_SUPPORTED", "The mount's driver does not hold our limits itself, and Ekos sends its own slews: "
+                      "C11 of docs/development/ekos-sky-test.md first, then that build in [mount] eqmod_driver.")
+
+
+def sky_now(site, night):
+    """The security camera's word on the part of the sky being worked on, "cloud" or "clear"; None where it has none."""
+    import skycam
+    said = skycam.newest()
+    if not said:
+        return None
+    word = said["state"]
+    if said["method"] == "map" and (jobs := night.due()):
+        names = {j["name"] for j in jobs_now() if j["state"] == BUSY}
+        job = next((j for j in jobs if j["name"] in names), jobs[0])
+        word = skycam.over(job["ra"], job["dec"], site)
+    return word if word in ("cloud", "clear") else None
+
+
+def run_on(session, scope, site, folder, judge, say, sky=lambda night: None, watch=None, meanwhile=lambda night: None, **more):
+    """The night in `folder` by the Scheduler of an open KStars. The mount stands still afterwards, however it ends."""
+    import ekosmount
+    watch = watch or Watch(scope, site)
+    night = Night(folder, None, judge, profile=ekosmount.PROFILE, say=say, all_night=True, **more)
+    night.sky = lambda: sky(night)
+
+    def both(night):
+        watch(night)
+        if session.kstars.poll() is not None:
+            raise RuntimeError("KStars was closed")
+        meanwhile(night)
+    try:
+        with scope.stopped_if_it_fails():
+            try:
+                return night.run(both, every=1)
+            except BaseException:
+                with contextlib.suppress(Exception):
+                    call("stop")            # first: a Scheduler left going would slew again after the stop below
+                raise
+    finally:
+        with contextlib.suppress(Exception):
+            if status() not in (IDLE, ABORTED):
+                stop()
+        scope.tracking(False)
+        say("the mount stands still where it is")
+
+
+def one_target(args, find):
+    """A job from the command line."""
+    found = find(args.target)
+    return {"name": plain(args.target), "ra": found["ra"], "dec": found["dec"], "guide": args.guide, "start": None, "until": None,
+            "focus": not args.no_refocus,
+            "frames": [{"filter": band, "count": int(count), "exposure": args.exposure, "gain": args.gain, "dither": args.dither}
+                       for band, _, count in (part.partition(":") for part in args.frames.split(","))]}
+
+
+def night_on_kit(args, say=print):
+    """`night`: the real mount, camera, wheel, focuser and PHD2."""
+    import ekosmount
+    import filters
+    import indi
+    import indicam
+    import mount
+    import myfp2
+    import phd2
+    import shoot
+    from interface import Refusal
+    if config.DEMO:
+        raise Refusal("DEMO_UNSUPPORTED", "Ekos drives the real mount and camera: `sim --part kit` is its pretend run.")
+    site, camera = config.load()["site"], config.hardware()["camera"]
+    folder, kept = args.folder.resolve(), args.folder / "night.json"
+    if args.target:
+        if kept.exists():
+            raise Refusal("INVALID_REQUEST", f"{folder} has a night already: without --target it goes on with that.")
+        jobs = [one_target(args, mount.find_target)]
+    else:
+        jobs = json.loads(kept.read_text(encoding="utf-8"))["jobs"]
+    if mark(folder).exists():
+        raise Refusal("INVALID_REQUEST", f"That night was stopped: ./ty ekosscheduler clear {folder}")
+    (begin, end), taken = dark(site), []
+    say(f"dark from {datetime.fromtimestamp(begin):%H:%M} to {datetime.fromtimestamp(end):%H:%M}")
+    bands = [b.strip() for b in config.hardware()["filterwheel"]["filters"].split(",")]
+    for job in jobs:
+        fits, why = within(job, site, end, begin)
+        if unknown := {f["filter"] for f in job["frames"]} - set(bands):
+            fits, why = None, f"no filter {', '.join(map(str, unknown))} in the wheel"
+        if not fits:
+            say(f"  left out: {job['name']} ({why})")
+            continue
+        for frame in fits["frames"]:
+            frame.update(gain=frame.get("gain") or (config.hardware().get("imaging") or {}).get("gain", 1500),
+                         offset=camera.get("offset"), speed=camera.get("readout_speed"))
+        taken.append(fits)
+        say(f"  {fits['name']}: " + ", ".join(f"{f['count']} x {f['exposure']:g} s {f['filter']}" for f in fits["frames"])
+            + f", {datetime.fromtimestamp(fits.get('start') or time.time()):%H:%M} to {datetime.fromtimestamp(fits['until']):%H:%M}"
+            + (", guided" if fits.get("guide", True) else ""))
+    if not taken:
+        raise Refusal("INVALID_REQUEST", "No target can be taken tonight: nothing was started.")
+    if begin - time.time() > 1800 and not args.dry_run:
+        raise Refusal("INVALID_REQUEST", "It is not dark for more than half an hour yet: nothing was started.")
+    if mount.motion_locked():
+        raise Refusal("MOTION_LOCKED", f"Motion is locked: {mount.motion_locked()}")
+    if mount.eqmod_serving() != ekosmount.MOUNT_PORT:
+        raise Refusal("MOUNT_NOT_CONNECTED", "EQMod is not up: ./ty bg indimount --kind service -- ./ty indimount serve")
+    if ekos.indi_count() is None:
+        raise Refusal("MOUNT_NOT_CONNECTED", "The focuser's INDI service is not up: ./ty bg myfp2 --kind service -- ./ty myfp2 serve --camera")
+    scope = mount.Mount()
+    limits_in_the_driver(scope)
+    if args.dry_run:
+        say("DRY RUN: the mount's driver holds our limits; nothing was started or moved.")
+        return 0
+    scope.may_move()                        # holds the mount for this command, or refuses
+    mount.stop_on_termination()
+    folder.mkdir(parents=True, exist_ok=True)
+    before = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {}
+    records.write(kept, {"jobs": taken, "judged": before.get("judged", {})})
+    home, fifo, wheel, got = config.DATA / "cache/ekosscheduler/kstars", myfp2.here() / "indi.fifo", "SX Wheel", []
+    # Its devices, focus settings and trains are the rig's as they are now, never an older night's.
+    (home / ".var/app" / ekos.APP / "data/kstars/userdb.sqlite").unlink(missing_ok=True)
+    guided = any(j.get("guide", True) for j in taken)
+    judges = {}
+
+    def judge(name):
+        word = judges.setdefault(name, ekoscapture.Judge())
+
+        def one(path, header, pixels):
+            good = word(path, header, pixels)
+            say(f"  {name}: {path.name} {'good' if good else 'turned down, ' + word.said[-1][3]}")
+            return good
+        return one
+
+    def work(say=say):
+        guider = phd2.Supervisor(say=say) if guided else None
+        with open(fifo, "w") as pipe:
+            pipe.write(f"start {args.wheel_driver}\n")
+        session = None
+        try:
+            client = indi.Indi(port=indicam.PORT)
+            client.wait_for(wheel, "CONNECTION", 20)
+            client.connect(wheel)
+            places = client.wait_for(wheel, "FILTER_NAME", 20)["items"]
+            client.set(wheel, "FILTER_NAME", **{f"FILTER_SLOT_NAME_{n}": bands[n - 1] if n <= len(bands) else str(n)
+                                                for n in range(1, len(places) + 1)})
+            client.close()
+            if guider:
+                guider.creep_off()
+                guider._connect()           # this rig's own profile, camera and mount, or it refuses
+            scale = (guider.scale if guider else None) or 9.55
+            session = ekosmount.Session(site, home, fifo, False, say, centring=True, also=lambda home: equip(
+                home, indicam.listed(), ekos.FOCUSER, wheel, bands, phd2.address(), shoot.GUIDED_DITHER / scale))
+            session.live.tell("align_set_all_settings", alignAccuracyThreshold=ekosmount.CENTRED, alignBinning="2x2", alignGain=1500,
+                              alignExposure=2, alignUseCurrentFilter=False, alignFilter=bands[0])
+            time.sleep(1)
+            got.append(run_on(session, scope, site, folder, judge, say, sky=lambda night: sky_now(site, night)))
+        finally:
+            try:
+                if session:
+                    session.close()
+            finally:
+                with contextlib.suppress(Exception):
+                    filters.set_unknown("Ekos's Scheduler had the wheel and the focuser")
+                with open(fifo, "w") as pipe:
+                    pipe.write(f"stop {args.wheel_driver}\n")
+                if guider:
+                    guider.stop()
+        return {}
+    result = ekos.with_camera(say, work, "Imaging with Ekos's Scheduler", at_night=True)
+    if result.get("why"):
+        say(result["why"])
+    if result["camera_back"] is False:
+        say("THE CAMERA DID NOT GO BACK TO ITS KEEPER: see ./ty doctor")
+    for name, good in (got[0] if got else {}).items():
+        say(f"{name}: " + ", ".join(f"{n} good {what} s" for what, n in good.items()))
+    return 0 if got and result.get("night_back") is not False else 1
+
+
 # --- the simulators ----------------------------------------------------------
 
-PARTS = ("science", "cloud", "faults", "reconnect")
+PARTS = ("science", "cloud", "faults", "reconnect", "kit", "slack")
 INSTANCE = 5                            # PHD2's, one a part; the Capture trials (ekoscapture.py) have 2 and 3
+SLACK = 0.35                            # degrees in the real mount's RA gears (31 December 2026)
+CROSSING = 110                          # frames of `kit`'s first target: about eight minutes of them, so that it is still on it past the meridian
 L, R = ekoscapture.WHEEL_L, ekoscapture.WHEEL_R
 
 
@@ -673,9 +1014,122 @@ def _reconnect(rig, night_of, target, order, check):
     check("stopped at that moment: nothing is connected or started", status() == IDLE and not rig.connected())
 
 
+def kit(part, say=print):
+    """`night`'s own way of working, on a pretend EQMod (ekosmount.py's), INDI's pretend camera and focuser, and PHD2 on both: its
+    KStars and profile, the limits watched, the meridian, PHD2 and the mount left standing. [what went wrong]. Not here: the
+    camera's handing over (ekosmount's --held), the real wheel, and the driver's own limits (the pretend one has none)."""
+    import ekosmount
+    import ekospolar
+    import ekosshoot
+    import mount
+    import phd2
+    from interface import Refusal
+    wrong, began = [], time.monotonic()
+
+    def check(what, ok, detail=""):
+        if not ok:
+            wrong.append(what)
+        say(f"{(time.monotonic() - began) / 60:5.1f} min  {'ok  ' if ok else 'FAIL'} {what}{': ' + str(detail) if detail != '' else ''}")
+    home, focuser, camera = sim_home(part), "Focuser Simulator", ekoscapture.CAMERA
+    site = ekospolar.sky_at(config.example()["site"], 30)
+    sidereal = mount.true_sidereal(site)
+    mount.stop_on_termination()
+    pretend = ekosmount.Pretend(home, site, say, slack=SLACK if part == "slack" else 0)
+    guider = session = None
+    try:
+        pretend.set(0.1, -0.1, 0.02, -0.02)
+        with open(pretend.fifo, "w") as pipe:
+            pipe.write("start indi_simulator_focus\n")
+        scope = pretend.scope
+        port = phd2.PORT + INSTANCE + PARTS.index(part) - 1
+        # As this rig's PHD2, EQMod and its camera by one server: here the camera's, which EQMod is joined to.
+        guider = (INSTANCE + PARTS.index(part), dict(ekosshoot.guide_profile(), **{
+            "/profile/1/indi/INDIport": (3, ekosmount.PORT), "/profile/1/scope/LastMenuChoice": (1, f"INDI Mount [{ekosmount.EQMOD}]"),
+            "/profile/1/indi/INDImount": (1, ekosmount.EQMOD)}), f"phd2-scheduler-{part}")
+        # Calibrated afresh: PHD2 keeps its calibration, and a wrong one from an earlier run drove the next off its star.
+        shutil.rmtree(config.DATA / f"cache/phd2-scheduler-{part}", ignore_errors=True)
+        guider, _ = phd2._hidden_phd2(*guider)
+        # Six minutes of the sky's turning before the meridian (PHD2 takes up to five to calibrate), and one well past it.
+        jobs = [{"name": name, "ra": (sidereal - west) % 360, "dec": dec, "guide": True,
+                 "frames": [{"filter": L, "exposure": 1, "count": n, "dither": 3}]}         # as long as PHD2's: they share a camera here
+                for name, west, dec, n in (("crossing", -1.5, 50, CROSSING), ("second", 25, 45, 4))]
+        end = time.time() + 3 * 3600
+        low = dict(jobs[0], name="low", ra=(sidereal + 150) % 360, dec=5)
+        fits = [within(j, site, end, skyline=False) for j in (*jobs, low)]
+        check("targets inside the limits are taken, one below them is not", all(f[0] for f in fits[:2]) and not fits[2][0], fits[2][1])
+        folder = home / "night"
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir()
+        records.write(folder / "night.json", {"jobs": [f[0] for f in fits[:2]], "judged": {}})
+        order, sides = [], []
+
+        def judging(name):
+            word = ekoscapture.Judge()
+
+            def judge(path, header, pixels):
+                good = word(path, header, pixels)
+                order.append((name, good))
+                pretend.indi.pump(0.5)          # the frame's own header has none: the camera's server is not the mount's
+                side = "west" if pretend.indi.get(ekosmount.EQMOD, "TELESCOPE_PIER_SIDE", "PIER_WEST") == "On" else "east"
+                sides.append((name, side))
+                say(f"            {name}: {path.name} {'good' if good else 'turned down, ' + word.said[-1][3]}, tube {side}")
+                return good
+            return judge
+        session = ekosmount.Session(site, home, pretend.fifo, True, say, centring=True, also=lambda home: equip(
+            home, camera, focuser, camera, [L], f"127.0.0.1:{port}", 2))
+        # Wide: a star of under a pixel on the guide chip is a hot pixel to PHD2.
+        pretend.stars(18, swings=True)
+        session.live.tell("align_set_all_settings", alignAccuracyThreshold=ekosmount.CENTRED, alignExposure=2)
+        session.live.tell("focus_set_all_settings", focusExposure=1, focusGain=100, focusTicks=1500, focusMaxTravel=60000,
+                          focusMaxSingleStep=20000, focusBacklash=0)
+        time.sleep(1)
+        got = run_on(session, scope, site, folder, judging, say, horizon=False, stall=300)
+        check("every target has its good frames", got == {"crossing": {key(L, 1): CROSSING}, "second": {key(L, 1): 4}}, got)
+        check("the crossing target was taken on both sides of the meridian", len({side for name, side in sides if name == "crossing"}) == 2,
+              dict.fromkeys(sides))
+        said = (home / "kstars.log").read_text(errors="replace")
+        for what, words in (("solved and centred by Ekos", "alignment is complete"), ("focused by Ekos", "focusing train"),
+                            ("PHD2 guiding for Ekos", "guiding is in progress"), ("dithered through PHD2", "Dithering succeeded")):
+            check(what, words in said, f"{said.count(words)} times")
+        guided, lost = guide_frames(config.DATA / f"cache/phd2-scheduler-{part}/PHD2")
+        check("PHD2 kept its star", guided and lost <= guided // 10, f"lost in {lost} of {guided} guide frames")
+
+        def still():
+            pretend.indi.pump(1)
+            return not scope.slewing() and pretend.indi.get(ekosmount.EQMOD, "TELESCOPE_TRACK_STATE", "TRACK_ON") != "On"
+        check("at the end: the Scheduler idle, the mount standing still", status() in (IDLE, ABORTED) and still())
+        # The same night wanting more, its floor put above the target: the watch has to end it.
+        kept = json.loads((folder / "night.json").read_text())
+        kept["jobs"] = [dict(kept["jobs"][1], name="third", until=None)]
+        records.write(folder / "night.json", kept)
+        try:
+            run_on(session, scope, site, folder, judging, say, horizon=False, watch=Watch(scope, site, floor=89))
+            ended = "it went on"
+        except Refusal as why:
+            ended = why.message
+        time.sleep(20)
+        check("past a limit: the night ended, the mount stopped, Ekos not starting again",
+              "past its limits" in ended and status() in (IDLE, ABORTED) and still(), ended)
+        asked = time.monotonic()
+        session.close()
+        session = None
+        check("Ekos closed well inside the minute the night's end gives a step", time.monotonic() - asked < 30, f"{time.monotonic() - asked:.0f} s")
+    finally:
+        try:
+            if session:
+                session.close()
+        finally:
+            pretend.close()
+            if guider:
+                phd2._end(guider)
+    return wrong
+
+
 def sim(part, say=print):
     """One part of a pretend night: [what went wrong]."""
     import mount
+    if part in ("kit", "slack"):
+        return kit(part, say)
     wrong, order, began = [], [], time.monotonic()      # order: (target, good) of each frame as it came
 
     def check(what, ok, detail=""):
@@ -728,13 +1182,30 @@ def write(folder, say=print):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["write", "stop", "clear", "sim"])
-    parser.add_argument("folder", nargs="?", type=Path, help="write: where (default cache/ekosscheduler/DATE-TIME); stop, clear: the night's")
+    parser.add_argument("command", choices=["write", "night", "stop", "clear", "sim"])
+    parser.add_argument("folder", nargs="?", type=Path, help="write: where (default cache/ekosscheduler/DATE-TIME); night, stop, clear: the night's")
+    parser.add_argument("--dry-run", action="store_true", help="night: what it would take and when, and whether it could start; nothing moves")
+    parser.add_argument("--target", help="night: this one in a new folder, in place of `write`'s list; with --frames and --exposure")
+    parser.add_argument("--frames", default="L:10", help="night --target: good frames by filter, L:10,Ha:5 (default L:10)")
+    parser.add_argument("--exposure", type=float, default=60, help="night --target: seconds (default 60)")
+    parser.add_argument("--gain", type=int, help="night --target: the camera's (default as shoot.py)")
+    parser.add_argument("--guide", action="store_true", help="night --target: guided by PHD2")
+    parser.add_argument("--dither", type=int, default=-1, help="night --target: frames between dithers")
+    parser.add_argument("--no-refocus", action="store_true", help="night --target: the focus left as it is")
+    parser.add_argument("--wheel-driver", default="indi_sx_wheel", help="night: the filter wheel's INDI driver")
     parser.add_argument("--part", choices=PARTS, default="science", help="sim: which part; they can run side by side")
     args = parser.parse_args()
     if args.command == "write":
         write((args.folder or config.DATA / "cache/ekosscheduler" / f"{datetime.now():%Y%m%d-%H%M%S}").resolve())
         return
+    if args.command == "night":
+        from interface import Refusal
+        if not args.folder or not args.target and not (args.folder / "night.json").exists():
+            parser.error("which night? The folder `write` made, or a new one with --target")
+        try:
+            sys.exit(night_on_kit(args, lambda line: print(line, flush=True)))
+        except Refusal as why:
+            sys.exit(f"{why.code_name}: {why.message}")
     if args.command in ("stop", "clear"):
         if not args.folder or not (args.folder / "night.json").exists():
             parser.error("which night? Its folder, the one with night.json")
@@ -757,6 +1228,9 @@ def main():
         ekoscapture.prepare_night(config.example()["site"], home, INSTANCE + PARTS.index(args.part))
         with open(home / f".var/app/{ekospolar.APP}/config/kstarsrc", "a", encoding="utf-8") as kept:
             kept.write(settings())
+        if args.part in ("kit", "slack"):
+            import kstarsdev
+            os.environ["KSTARS_DEV"] = str(kstarsdev.HOME)      # its home folder is another inside
         sys.exit(ekospolar.sealed(sys.argv[1:], Path(__file__).resolve(), home))
     from interface import Refusal
     try:
