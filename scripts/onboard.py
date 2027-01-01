@@ -324,7 +324,7 @@ def steps(check=True):
         add("GoTo allowed", ready["goto"], "checked now",
             "the mount answers and nothing in its setting-up refuses a GoTo" if ready["goto"] else
             f"refused: {blocked}" if blocked else "not until the mount is connected",
-            doctor.GOTO_NEXT.get(blocked, "connect the mount first"), now=True)
+            doctor.goto_next(blocked), now=True)
         add("imaging ready", ready["imaging"], "checked now",
             "the camera, its driver and the plate solver, as doctor.py finds them",
             "./ty doctor --need imaging, plugging in as it asks", now=True)

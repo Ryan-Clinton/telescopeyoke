@@ -146,4 +146,4 @@ def test_a_plugin_others_can_reach_is_said_with_how_to_close_it(monkeypatch):
 
 def test_a_missing_plugin_comes_with_what_to_press():
     said = " ".join(nina.lines({"answers": False}))
-    assert "Available > Advanced API" in said and "Requires restart" in said and "Cancel" in said and "Do not sync" in said
+    assert "Available > Advanced API" in said and "Requires restart" in said and "Cancel" in said and "From N.I.N.A. to Mount" in said

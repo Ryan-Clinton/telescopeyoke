@@ -132,8 +132,8 @@ def report(port=PORT):
 PUT_IN = ("To put the plugin in, in N.I.N.A.: Plugins (left) > Available > Advanced API (the list is by name) > Install, then the same button, now "
           "'Requires restart'.",
           "Windows' firewall then asks about N.I.N.A.: Cancel keeps it to this computer.",
-          "Then connect the camera and the mount under Equipment. If N.I.N.A. asks whether to synchronise the site, the person says which place is "
-          "right; 'Do not sync' changes neither.")
+          "Their latitude and longitude go under Options > General > Astrometry, if they are not there. Then connect the camera and the mount under "
+          "Equipment; asked whether to synchronise the site, 'From N.I.N.A. to Mount' (no night is started on a mount set to another place).")
 
 
 def lines(data):

@@ -249,7 +249,7 @@ class AlpacaHandset:
             if problem == "SITE_DIFFERS":
                 latitude, longitude = _quiet(self.client, "sitelatitude"), _quiet(self.client, "sitelongitude")
                 raise Refusal("GOTO_REFUSED", f"The mount's driver has its site at {latitude:.3f}°, {longitude:.3f}°, "
-                              "not this computer's: ./ty mount settime gives it this one.")
+                              "not this computer's: " + getattr(self.client, "SITE_BY", "./ty mount settime gives it this one") + ".")
         if self.client.get("atpark"):
             if not self.can["canunpark"]:
                 raise Refusal("GOTO_REFUSED", "The mount is parked and its driver cannot unpark it from here.")

@@ -155,7 +155,11 @@ def goto_blocked():
     if _demo() or mount_link() == "handset":
         return None
     if mount_link() == "nina":
-        return None                 # N.I.N.A.'s own state, which check_handset asks for
+        import ninanight
+        try:
+            return ninanight.site_blocked()
+        except (Exception, Refusal):      # not answering, or no mount in it: check_handset says which, and the mount is not ready
+            return None
     if mount_link() == "alpaca":
         return alpaca_blocked()
     if mount_link() == "indi":
@@ -243,6 +247,14 @@ GOTO_NEXT = {"HOME_NOT_RECORDED": "with the mount at home, ./ty mount sethome",
              "SITE_DIFFERS": "./ty mount settime, which gives the driver this computer's site and clock"}
 
 
+def goto_next(blocked):
+    """What lets a GoTo go again, for goto_blocked's code."""
+    if mount_link() == "nina" and blocked in ("SITE_DIFFERS", "SITE_UNKNOWN"):
+        import ninanight
+        return ninanight.SITE_IN_NINA
+    return GOTO_NEXT.get(blocked, "connect the mount first")
+
+
 def check_alpaca():
     """The mount through its ASCOM driver: what it is, and whether mount.py
     can use it. Reads only (connecting is not moving)."""
@@ -306,7 +318,10 @@ def check_direct():
 def through_nina():
     import ninanight
     try:
-        return OK, f"mount \"{ninanight.Driver().get('name')}\", through N.I.N.A."
+        name = ninanight.Driver().get("name")
+        if ninanight.site_blocked():
+            return WARN, f"mount \"{name}\", through N.I.N.A.: its site is not this one's, {GOTO_REFUSED_WORDS}: {ninanight.SITE_IN_NINA}"
+        return OK, f"mount \"{name}\", through N.I.N.A."
     except (Exception, Refusal) as error:      # a Refusal is a SystemExit
         return FAIL, getattr(error, "message", str(error))
 

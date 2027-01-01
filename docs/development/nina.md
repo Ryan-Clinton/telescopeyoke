@@ -73,6 +73,9 @@ or arming between, and it runs beside a desktop client. Ours needs about ten of 
 1. **Read** its profile (`existing.py`) and its state, from a real N.I.N.A. with ASCOM's simulators. Nothing can move.
    A mount connected for the first time makes N.I.N.A. ask on its screen whose site is right, its own or the mount's, and the plugin's connect call
    hangs until somebody answers (31 December 2026). It is the person's question: tell them to look at N.I.N.A.; a connect that times out is not a broken mount.
+   The place has to be right: a GoTo and a night are both refused while the mount in N.I.N.A. is set to another place than `config.toml`'s, as its driver
+   chooses its side of the pier by it. They put theirs under Options > General > Astrometry, connect the mount again and answer 'From N.I.N.A. to Mount'
+   (1 January 2027: a simulated mount stood in Sussex for an owner in Belfast, the check called it ready, and a night would have been started on it).
 2. **`nina.py`**: is it there, what is connected, what is it doing, the last frames. In `./ty onboard`, `context` and the chat.
 3. **A night** (`ninanight.py`): tonight's target into a copy of the person's sequence, checked, loaded, started, watched, stopped and parked, on simulators.
    The pattern has one target, slews nowhere else, waits for no hour of its own, parks at its end, and has its slew or centring directly under the target: after

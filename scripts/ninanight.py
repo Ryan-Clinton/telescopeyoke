@@ -95,12 +95,18 @@ def own():
     return not config.DEMO and config.hardware().get("mount", {}).get("link") == "nina"
 
 
+# As N.I.N.A. 3.2 shows it (1 January 2027). TelescopeYoke cannot do it: the plugin has no call for the mount's place.
+SITE_IN_NINA = ("in N.I.N.A., put your latitude and longitude under Options > General > Astrometry, then under Equipment > Mount disconnect and "
+                "connect again, and answer its question with 'From N.I.N.A. to Mount'")
+
+
 class Driver:
     """The mount N.I.N.A. has, answering as an Alpaca telescope does, so that alpaca.AlpacaHandset and all of mount.py above it (the
     limits, the lock, the hold on the mount) work it with nothing of their own. Home is N.I.N.A.'s park."""
     SAID = {"rightascension": "RightAscension", "declination": "Declination", "atpark": "AtPark", "slewing": "Slewing",
             "sitelatitude": "SiteLatitude", "sitelongitude": "SiteLongitude", "name": "Name", "canpark": "CanPark",
             "canslewasync": "CanSlew", "cansettracking": "CanSetTrackingEnabled", "tracking": "TrackingEnabled"}
+    SITE_BY = SITE_IN_NINA
     FIXED = {"canslew": False, "canfindhome": False, "canunpark": True, "athome": False, "canmoveaxis": False, "axisrates": []}
 
     def __init__(self, port=nina.PORT):
@@ -424,6 +430,17 @@ def refuse_unwatched():
                                                    "./ty mount link nina, where N.I.N.A. is what runs this telescope.")
 
 
+def site_blocked(port=nina.PORT):
+    """SITE_DIFFERS or SITE_UNKNOWN where the mount in N.I.N.A. is not set to this site, or None. The driver chooses its side of the pier and
+    keeps its own limits by it."""
+    import alpaca
+    if not mount.own_site_set():
+        return None                     # refused for that by itself (SITE_NOT_SET)
+    site = config.load()["site"]
+    problem = alpaca.site_problem(Driver(port), site["latitude"], site["longitude"])
+    return None if problem == "SITE_UNKNOWN" and config.hardware()["mount"].get("alpaca_trust_site") else problem
+
+
 def ready_for_one(port):
     """N.I.N.A.'s state, where a sequence may be started in it."""
     now = nina.report(port)
@@ -434,6 +451,9 @@ def ready_for_one(port):
     missing = [one for one in ("camera", "mount") if not now["equipment"][one]["connected"]]
     if missing:
         raise interface.Refusal("INVALID_REQUEST", f"Not connected in N.I.N.A.: {', '.join(missing)}. Connect it there first.")
+    if blocked := site_blocked(port):
+        raise interface.Refusal("GOTO_REFUSED", f"The mount in N.I.N.A. {'is set to another place than' if blocked == 'SITE_DIFFERS' else 'does not say it is at'} "
+                                         f"this computer's site, and no night is started on it: {SITE_IN_NINA}.")
     return now
 
 

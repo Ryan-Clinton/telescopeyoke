@@ -543,7 +543,8 @@ class Mount:
             site = (config.load() if self.site_set else config.example())["site"]
             self.can_solve = False
             driver = ninanight.Driver()
-            self.s = alpaca.AlpacaHandset(driver, lambda: true_sidereal(site), site=(site["latitude"], site["longitude"]))
+            self.s = alpaca.AlpacaHandset(driver, lambda: true_sidereal(site), site=(site["latitude"], site["longitude"]),
+                                          trust_site=bool(mount_settings().get("alpaca_trust_site", False)))
             self.s.centre, self.s.moving = ninanight.centre, driver.moving
         elif mount_settings().get("link") == "indi":
             # Through INDI's EQMod driver, which owns the port so PHD2 can

@@ -133,6 +133,9 @@ def test_near_the_sun_is_refused():
     assert refused.value.code_name == "TARGET_NEAR_SUN"
 
 
+HERE = config.example()["site"]
+
+
 @pytest.fixture
 def rig(monkeypatch, tmp_path):
     """N.I.N.A. as far as ninanight asks it."""
@@ -153,7 +156,8 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(ninanight, "KEPT", tmp_path / "nina")
     monkeypatch.setattr(ninanight, "waited", lambda asked, *_: asked())
     monkeypatch.setattr(ninanight, "checked", lambda *_: {"from": "", "to": "", "lowest_deg": 40.0})
-    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: tree() if what == "sequence" else {"AtPark": state["parked"]})
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: tree() if what == "sequence" else {
+        "Connected": True, "Name": "Sim", "AtPark": state["parked"], "SiteLatitude": state.get("latitude", HERE["latitude"]), "SiteLongitude": HERE["longitude"]})
     monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {
         "answers": True, "sequence": ninanight.nina.sequence(tree()), "equipment": {"camera": {"connected": True}, "mount": {"connected": True, "AtPark": state["parked"]},
                                           "guider": state.get("guider", {"connected": False})}})
@@ -165,6 +169,25 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(ninanight, "own", lambda: True)
     (tmp_path / "p.json").write_text(json.dumps(FIELD), encoding="utf-8")
     return state, tmp_path / "p.json"
+
+
+@pytest.mark.parametrize("latitude", [HERE["latitude"] - 3.5, None])
+def test_a_mount_set_to_another_place_starts_no_night_and_is_not_called_ready(rig, monkeypatch, latitude):
+    """1 January 2027: N.I.N.A.'s simulated mount was in Sussex for an owner in Belfast, and the check called it ready."""
+    import doctor
+    state, pattern = rig
+    monkeypatch.setattr(doctor, "_demo", lambda: False)
+    monkeypatch.setattr(doctor, "mount_link", lambda: "nina")
+    assert doctor.goto_blocked() is None and doctor.check_handset()[0] == doctor.OK
+    state["latitude"] = latitude
+    for begin in (lambda: ninanight.start("M33", pattern, 1), ninanight.start_as_it_is):
+        with pytest.raises(Refusal, match="From N.I.N.A. to Mount") as refused:
+            begin()
+        assert refused.value.code_name == "GOTO_REFUSED"
+    assert not {"load", "start"} & set(state["asked"])
+    blocked = doctor.goto_blocked()
+    assert blocked == ("SITE_DIFFERS" if latitude else "SITE_UNKNOWN") and "Astrometry" in doctor.goto_next(blocked)
+    assert doctor.check_handset()[0] == doctor.WARN
 
 
 def test_a_night_started_stopped_and_parked(rig):
