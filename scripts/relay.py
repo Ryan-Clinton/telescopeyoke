@@ -539,7 +539,7 @@ button[value=allow]{{background:#e6e9ef;color:#0b0f17}}code{{background:#141a26;
 {}</main></body></html>"""
 
 
-def consent(ask, problem=""):
+def consent(ask, problem="", login=""):
     e = html.escape
     fields = {"response_type": "code", "code_challenge_method": "S256", **{k: v for k, v in ask.items() if k not in ("name", "door", "granted")}}
     hidden = "".join(f'<input type="hidden" name="{e(k)}" value="{e(v)}">' for k, v in fields.items())
@@ -551,9 +551,9 @@ def consent(ask, problem=""):
             "its camera also needs it armed there, for a night or for every night." if public else
             "It can only read. It cannot move the telescope, use the camera or change anything, unless someone at the telescope's computer "
             "separately permits this chat to run a night.")
-    also = (f"""<details><summary>Sign in with a test account</summary><p>For reviewers. It opens a pretend telescope.</p>
-<label for="login">Login</label> <input id="login" name="login" autocomplete="off" maxlength="60">
-<label for="password">Password</label> <input id="password" name="password" type="password" autocomplete="off" maxlength="100"></details>
+    also = (f"""<details{" open" if login else ""}><summary>Sign in with a test account</summary><p>For reviewers. It opens a pretend telescope.</p>
+<label for="login">Login</label> <input id="login" name="login" value="{e(login)}" autocomplete="username" maxlength="60">
+<label for="password">Password</label> <input id="password" name="password" type="password" autocomplete="current-password" maxlength="100"></details>
 <p>Your site's name and coordinates are not sent. The region it is in could still be worked out from the answers.</p>
 <p>What passes through this service, and what it keeps: <a href="{PRIVACY}">privacy</a>.</p>""" if public else "")
     return PAGE.format(f"""<h1>Connect your telescope to a chat</h1>
@@ -562,7 +562,7 @@ def consent(ask, problem=""):
 <p>On the telescope's computer, run <code>./ty chatlink code</code> and type the code it shows.</p>
 {f'<p class="bad" role="alert">{e(problem)}</p>' if problem else ''}
 <form method="post" action="/oauth/authorize">{hidden}<label for="pair">One-time code</label>
-<input id="pair" name="pair" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" autofocus>{also}
+<input id="pair" name="pair" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="40" autofocus>{also}
 <button name="action" value="allow">Allow</button><button name="action" value="deny">Deny</button></form>
 <p><b>Only do this if you have just asked your own chat to connect.</b> If someone sent you this page, choose Deny: it would connect
 their account, not yours.</p>""")
@@ -707,8 +707,9 @@ class Handler(BaseHTTPRequestHandler):
         self.note(f"allow {'given' if back else 'refused: wrong or old code'}")
         if back:
             return self.send(303, Location=back)
-        return self.send(403, consent(ask, "That code is not right, or its ten minutes are over. Make a new one and try again."),
-                         "text/html; charset=utf-8")
+        login = query.get("login", "")[:60] if ask["door"] == "telescope" else ""
+        return self.send(403, consent(ask, "That test login and password do not match. Check both and type the password again." if login else
+                                      "That code is not right, or its ten minutes are over. Make a new one and try again.", login), "text/html; charset=utf-8")
 
     def unauthorised(self, door="mcp", short=False):
         """No good sign-in (401), or with `short` a good one that did not ask to operate the telescope (403, RFC 6750 3.1)."""

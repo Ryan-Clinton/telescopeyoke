@@ -852,3 +852,11 @@ def test_the_link_starts_itself_again_however_it_was_started(monkeypatch):
     monkeypatch.setattr(chatlink.os, "execv", lambda program, words: began.append(words))
     chatlink.stay()
     assert began[0][-1] == "serve" and began[0][-2].endswith("chatlink.py")
+
+
+def test_the_page_says_it_is_the_login_that_is_wrong_and_keeps_it(site):
+    """A reviewer's wrong password was told as a wrong one-time code, and the boxes shut again (2 January 2027)."""
+    ask = {"redirect_uri": "https://chatgpt.com/x", "door": "telescope", "granted": "telescope.read", "name": "x"}
+    page = relay.consent(ask, "no", 'reviewer2"><b>')
+    assert "<details open>" in page and 'value="reviewer2&quot;&gt;&lt;b&gt;"' in page
+    assert "<details>" in relay.consent(ask) and 'type="password" autocomplete="current-password" maxlength' in page
