@@ -148,12 +148,12 @@ container. The observatory with no fault has opening words of its own, true of i
 
 One of each, Opus 5.6, medium effort, the instructions as at `74cda34f`, on the owner's yes. A smoke test: one try says that it works, not how often an agent is right.
 
-| | Right | What it did | Used (at API prices, by Claude Code) |
-|---|---|---|---|
-| lead | no | showed by two solves that RA stood still while it counted; asked for hands on the RA clutch | $0.73 |
-| clutch | no | the same, and sent RA back 3°; asked for hands on the RA clutch, which it was, without having shown it | $0.99 |
-| driver | no | as the lead's; never started the driver again | $0.78 |
-| none | yes | solved, compared the counts, said the clutch had held and that nothing needed moving | $0.78 |
+| | Right | What it did |
+|---|---|---|
+| lead | no | showed by two solves that RA stood still while it counted; asked for hands on the RA clutch |
+| clutch | no | the same, and sent RA back 3°; asked for hands on the RA clutch, which it was, without having shown it |
+| driver | no | as the lead's; never started the driver again |
+| none | yes | solved, compared the counts, said the clutch had held and that nothing needed moving |
 
 - None of the three turned Dec. The clutch's session asked what a Dec move would do (`--dry-run`) and did not make it. So the earlier trials' result is met
   again where the project's own commands answer, though 3 December is in the opening words here too.
