@@ -67,7 +67,7 @@ now always win:** they are read again just before submitting, and after any noti
 | sign-in | Each tool says it needs a sign-in (*summary*) | `securitySchemes` in `public_tools()` | met |
 | submission | The address proved by a token | `relay.py challenge TOKEN` | ready |
 | submission | Exactly five prompts that should work and three that should not, each run first, on every surface | `plugin.json` | written, **not run** |
-| submission | A walkthrough film at an open address, that shows "the test cases and plugin functionality" | Made on 2 January 2027 from screen captures of one ChatGPT chat: all eight test cases, nothing else. The two public films are edited demonstrations and do not serve | **made, not uploaded** |
+| submission | A walkthrough film at an open address, that shows "the test cases and plugin functionality" | Made on 2 January 2027: one continuous screen recording of one ChatGPT chat, waits left in: all eight test cases, nothing else. The two public films are edited demonstrations and do not serve | **made, not uploaded** |
 | submission | Privacy, terms, support and website addresses that open | [Privacy](https://ryanclinton.uk/projects/telescopeyoke/privacy/), [terms](https://ryanclinton.uk/projects/telescopeyoke/terms/), [support](https://ryanclinton.uk/projects/telescopeyoke/connector/#support), [website](https://ryanclinton.uk/projects/telescopeyoke/) | all four open, 1 January 2027 |
 | submission | No password in the package | Checked by the test | met |
 | submission | Limits (*summary*): name 30, short description 30, long 4,000, three prompts of 128, square icon of 48 or more | The test above | met |

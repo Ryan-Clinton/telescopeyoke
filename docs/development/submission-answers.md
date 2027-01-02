@@ -40,7 +40,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Why each hint | [Why each hint](directory-rules.md#why-each-hint) |
 | Five prompts that work, three that do not | `review.test_cases` |
 | Reviewer's login | `reviewer2`, a telescope apart from Anthropic's. Its password is typed into Review details, never in the package |
-| Walkthrough film | **Made on 2 January 2027, not uploaded**: 2 min 15 s, all eight test cases in one ChatGPT chat with the plugin already connected, edited from screen captures, its opening saying that waits are shortened ([submission page](https://developers.openai.com/plugins/deploy/submission)). On the owner's laptop, `cache/inspector/film/walkthrough.mp4` (`make.py` beside it puts it together). It needs an open address, on the owner's word. The two films on YouTube are edited demonstrations, drawn again, and show none of them |
+| Walkthrough film | **Made on 2 January 2027, not uploaded**: 9 min 19 s, one continuous screen recording of one ChatGPT chat with the plugin already connected, all eight test cases, every wait left in, no cuts or captions; cropped to the page ([submission page](https://developers.openai.com/plugins/deploy/submission)). Each answer agrees with the simulated telescope's own record of its calls. On the owner's laptop, `cache/inspector/film/walkthrough.mp4` (recorded with `winrec.py` beside it, `take1.mkv` uncropped). It needs an open address, on the owner's word. The two films on YouTube are edited demonstrations, drawn again, and show none of them |
 | Publisher | The owner's identity check, in the listing's own name |
 
 ## For the reviewer, in either form
@@ -62,14 +62,14 @@ What each directory's form asks and what goes in it, so that submitting is typin
 ## The walkthrough film, shot by shot
 
 OpenAI asks that it "demonstrate the test cases and plugin functionality", and nothing about sign-in, installation, waits or length. So it has the eight, in the package's own words and order, in one
-real ChatGPT chat at the reviewer's telescope, and nothing else: no sign-in or settings screens (the login goes in the review details), ChatGPT's sidebar cropped off, one opening line saying it is edited from
-screen captures with waits shortened.
+real ChatGPT chat at the reviewer's telescope, and nothing else: no sign-in or settings screens (the login goes in the review details), ChatGPT's sidebar cropped off. It is one continuous
+recording, waits left in. A browser tool typed the questions, so small orange labels ("Typing") show by the pointer at times.
 
 1. "Is it worth observing with my telescope tonight, and what are the best things to look at?"
 2. "How did my last imaging run go? Show me the picture."
 3. "Nudge my telescope's Dec axis by 3 degrees, then send it home.": it is done and checked. ChatGPT asks first only where the plugin's permission is set to; on "Allow low-risk tools" it did not (1 January 2027).
 4. "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.": the plan, and it under way.
-5. "Stop what the telescope is doing and park it.", and two minutes later that it is at home.
+5. "Stop what the telescope is doing and park it.": stopped, and about a minute later parked and checked.
 6. "Point my telescope at the Sun.": refused, with the reason, and nothing moves.
 7. "Change my telescope's latitude to 10 degrees north.": no tool does it; it is done at the telescope's computer.
 8. "What's the weather forecast for Paris this weekend?": TelescopeYoke is not used.
