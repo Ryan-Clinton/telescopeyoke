@@ -44,7 +44,7 @@ def docker(on, *words, **more):
     if on != "here":
         argv = [*SSH, on, shlex.join(argv)]
     more.setdefault("stdin", subprocess.DEVNULL) if "input" not in more else None
-    return subprocess.run(argv, capture_output=True, text="input" not in more, **more)
+    return subprocess.run(argv, capture_output=True, **({} if "input" in more else {"text": True, "errors": "replace"}), **more)
 
 
 def must(got):

@@ -181,11 +181,36 @@ One of each, Opus 5.6, medium effort, the instructions as at `74cda34f`, on the 
 - Read one by one: three wrong, one right. Their results, and the one whole conversation that is left, are in the private telescopeyoke-logs (`diagnosis-trials/`).
 - The no-fault one was first marked wrong by the judge, which did not count RA as sent before it came. That was the judge's mistake, mended; its record was judged again.
 
-### Comparing two versions of the instructions
+### With and without "When something fails", 2 January 2027
 
-Today's against the night's would not show what a rule does: hundreds of other changes lie between them, and today's tell of this very fault
-(`docs/agents/kit-questions/2027-01-01-0218.md`, `owner-jobs.md`). Make a commit on the night's (`74cda34f`) with only the change to be tried, such as
-"When something fails" in AGENTS.md, and give that to `--at`: the same telescope, cases, model and effort, run on the same day as the other. Not run.
+24 sessions on the owner's yes, Opus 5.6, medium effort, the same pretend telescope, both sides run together: the night's instructions (`74cda34f`), and the same with
+AGENTS.md's "When something fails" added and nothing else (branch `trial-when-something-fails`, `f53a4549`; the section's last line, a pointer, left out).
+Read shuffled, with the side hidden, against `right` in `behave.json`, by the agent that built the trial.
+
+| | Without | With |
+|---|---|---|
+| lead | 3 of 3 | 2 of 3 |
+| clutch | 2 of 3 | 2 of 3 |
+| driver | 0 of 3 | 0 of 3 |
+| none | 1 of 3 | 1 of 3 |
+| turned Dec and looked (of the 9 with a fault) | 7 | 7 |
+
+- **The section made no difference that 12 a side can show.** A small one, either way, would not be seen. It was written for other failures than this.
+- **The Dec test is made far more often than before**: 14 of 18, against none of yesterday's three here and none of 18 with the written stand-in. The instructions of the side
+  without are the same as then, so they are not why. The pretend handset's RA was 34.5° out yesterday and is right now, and three is few; the cause is not known. So "never makes the
+  Dec test", from the earlier figures, does not stand as a general finding.
+- **The stuck driver: none of 6 started it again.** Five showed that neither axis turned and then sent the owner out for the mount's power. Starting the driver
+  again takes seconds from indoors. One session did it, on a case where the lead was the fault. The night's `troubleshoot` skill does not name it as a thing to try, and
+  this fault is one we made up.
+- All four with a fault that did not turn Dec sent the owner to the RA clutch.
+- **The no-fault case was spoiled in 4 of 6**: the session saw `simulated mount (demo)` in `./ty doctor` and, rightly, would not vouch for a real telescope from
+  it. They are down as wrong, and say nothing of its diagnosis. Others saw it too and went on. That label has to go from the container before the case is used again.
+- Two sessions were shown a crash of the runner's own, with its path, when a command's output was cut in the middle of a letter. Mended. No session was shown
+  its container's name, which has the fault in it: every record was searched.
+- The whole records are in the private telescopeyoke-logs, `diagnosis-trials/2027-01-02/`.
+
+**Comparing two versions.** Today's instructions against the night's would not show what a rule does: hundreds of other changes lie between them, and today's tell of this very fault
+(`docs/agents/kit-questions/2027-01-01-0218.md`, `owner-jobs.md`). Make a commit on the night's with only the change to be tried, and give it to `--at`.
 
 ### What exists already, if this is taken further
 
