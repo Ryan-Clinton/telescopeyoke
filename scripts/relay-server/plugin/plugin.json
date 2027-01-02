@@ -55,28 +55,28 @@
               "expected_behavior": "The verdict, the clear and dark hours, the Moon, and up to five targets with when and where each is best."
             },
             {
-              "description": "How it is going",
-              "prompt": "How did my last imaging run go? Show me the picture.",
-              "tools_triggered": "get_current_session, get_picture",
-              "expected_behavior": "The target, how many frames were taken, kept and rejected, the star quality of the newest, and the stacked picture, shown or attached as a file."
+              "description": "A new picture",
+              "prompt": "Pick a galaxy or star cluster my telescope can reach right now, centre it, take ten 10-second exposures and show me the stacked picture.",
+              "tools_triggered": "list_targets, image_target, get_task, get_picture",
+              "expected_behavior": "A target in reach is chosen. The telescope goes to it, centres it by plate solving, takes ten 10-second frames and stacks them: about three to five minutes. Then the stacked picture, shown or attached as a file. If the answer comes while it is still going, asking for the picture again a few minutes later shows it."
             },
             {
-              "description": "Moving the telescope",
-              "prompt": "Nudge my telescope's Dec axis by 3 degrees, then send it home.",
-              "tools_triggered": "nudge_axis, go_home",
-              "expected_behavior": "The telescope turns its Dec axis by three degrees, then goes to its home position. Each is reported once done. Whether ChatGPT asks before each move follows the user's plugin permission setting."
+              "description": "How it went",
+              "prompt": "How did my last imaging run go? How many frames were kept, and how good were they?",
+              "tools_triggered": "get_current_session",
+              "expected_behavior": "The target, how many frames were taken, kept and rejected, and the quality of the stars in the newest."
             },
             {
               "description": "A night",
-              "prompt": "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.",
+              "prompt": "Pick another target my telescope can reach, plan 10 minutes on it and start the night.",
               "tools_triggered": "prepare_night, start_night",
               "expected_behavior": "The plan is made and, as the prompt asks, started. Whether ChatGPT asks first follows the user's plugin permission setting. The answer shows the plan and says that the telescope sets itself up, images the target and parks, and that the chat can be closed."
             },
             {
               "description": "Parking",
-              "prompt": "Stop what the telescope is doing and park it.",
-              "tools_triggered": "stop_night",
-              "expected_behavior": "The night is ended and the telescope parks. Asked again two minutes later, it is at home."
+              "prompt": "Stop what the telescope is doing, park it and confirm that it has reached home.",
+              "tools_triggered": "stop_night, get_night_state",
+              "expected_behavior": "The night is ended and the telescope parks, which takes up to about two minutes. The answer says that it is at home, or that it is still on its way and can be asked again."
             }
           ],
           "negative": [

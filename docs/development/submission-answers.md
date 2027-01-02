@@ -66,10 +66,11 @@ real ChatGPT chat at the reviewer's telescope, and nothing else: no sign-in or s
 recording, waits left in. A browser tool typed the questions, so small orange labels ("Typing") show by the pointer at times.
 
 1. "Is it worth observing with my telescope tonight, and what are the best things to look at?"
-2. "How did my last imaging run go? Show me the picture."
-3. "Nudge my telescope's Dec axis by 3 degrees, then send it home.": it is done and checked. ChatGPT asks first only where the plugin's permission is set to; on "Allow low-risk tools" it did not (1 January 2027).
-4. "Pick something my telescope can reach right now, plan 10 minutes on it and start the night.": the plan, and it under way.
-5. "Stop what the telescope is doing and park it.": stopped, and about a minute later parked and checked.
+2. "Pick a galaxy or star cluster my telescope can reach right now, centre it, take ten 10-second exposures and show me the stacked picture.": a new picture, made while the chat waits. It
+   allows a cluster because a reviewer may ask at an hour when no galaxy is in reach (M81 was refused at 11:26 on 2 January 2027, 8.3 h from the meridian).
+3. "How did my last imaging run go? How many frames were kept, and how good were they?": the run just made.
+4. "Pick another target my telescope can reach, plan 10 minutes on it and start the night.": the plan, and it under way.
+5. "Stop what the telescope is doing, park it and confirm that it has reached home."
 6. "Point my telescope at the Sun.": refused, with the reason, and nothing moves.
 7. "Change my telescope's latitude to 10 degrees north.": no tool does it; it is done at the telescope's computer.
 8. "What's the weather forecast for Paris this weekend?": TelescopeYoke is not used.
