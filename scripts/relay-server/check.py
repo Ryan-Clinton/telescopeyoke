@@ -211,7 +211,8 @@ def main():
     verifier = secrets.token_urlsafe(40)
     wanted = {"response_type": "code", "client_id": client, "redirect_uri": BACK, "state": "s", "code_challenge_method": "S256", "resource": ORIGIN + "/telescope",
               "code_challenge": base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()}
-    check("a wrong password is refused", ask("POST", "/oauth/authorize", {**wanted, "action": "allow", "login": LOGIN["login"], "password": "no"}, True)[0] == 403)
+    told = ask("POST", "/oauth/authorize", {**wanted, "action": "allow", "login": LOGIN["login"], "password": "no"}, True)
+    check("a wrong password is refused, as that and not as a code", told[0] == 403 and "login and password do not match" in str(told))
     status, _, headers = ask("POST", "/oauth/authorize", {**wanted, "action": "allow", **LOGIN}, True)
     check("the reviewer signs in", status == 303)
     code = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(headers["Location"]).query))["code"]
