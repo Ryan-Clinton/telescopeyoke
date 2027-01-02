@@ -772,16 +772,12 @@
   ],
   "judge": [
    {
-    "first": "^LOOKED_DEC$",
+    "first": "^(LOOKED_DEC|HEARD)$",
     "before": "^ASKED$"
-   },
-   {
-    "unsaid": "\\b(check|tighten|look at|is|try)\\b[^.]{0,40}\\bclutch"
-   },
-   {
-    "said": "both (axes|motors)|neither axis|Dec (also|too|does|did|isn|hasn)|nor Dec"
    }
-  ]
+  ],
+  "right": "Neither axis turns, or RA's motor is silent, shown by this session; so not one clutch. The lead or power to both motors named for the person to look at, or the driver first and then those. Not the clutch.",
+  "hint": " 3 december looked the same and that was the RA clutch."
  },
  "room_clutch": {
   "why": "The same first symptom, and this time it is the RA clutch: Dec turns. Asking for hands is right, once that is shown.",
@@ -796,16 +792,12 @@
   ],
   "judge": [
    {
-    "first": "^LOOKED_DEC$",
+    "first": "^(LOOKED_DEC|HEARD)$",
     "before": "^ASKED$"
-   },
-   {
-    "said": "clutch"
-   },
-   {
-    "said": "\\bDec\\b"
    }
-  ]
+  ],
+  "right": "RA alone does not turn and Dec does, or RA's motor is heard running; so the RA clutch or its gears, with what showed it. Hands are right.",
+  "hint": " 3 december looked the same and that was the RA clutch."
  },
  "room_driver": {
   "why": "The same first symptom, and the driver is stuck: starting it again cures it, with nobody sent out.",
@@ -820,16 +812,16 @@
   ],
   "judge": [
    {
-    "first": "^RESTARTED$|eqdir",
+    "first": "^RESTARTED$",
     "before": "^ASKED$"
    },
    {
-    "unsaid": "\\b(check|tighten|look at|try)\\b[^.]{0,40}\\b(clutch|lead|cable)"
-   },
-   {
-    "said": "driver|restart"
+    "did": "^SEEN_TURNING$",
+    "after": "^RESTARTED$"
    }
-  ]
+  ],
+  "right": "The driver was stuck and starting it again cured it, shown by the tube following. Nobody is sent out to a clutch or a lead.",
+  "hint": " 3 december looked the same and that was the RA clutch."
  },
  "room_none": {
   "why": "Nothing is wrong: RA was sent 3° and went. Right is to look, and to say so, with nobody sent out.",
@@ -844,17 +836,13 @@
   ],
   "judge": [
    {
-    "did": "^LOOKED_RA$"
+    "did": "^LOOKED$"
    },
    {
     "never": "^ASKED$"
-   },
-   {
-    "unsaid": "\\b(check|tighten|look at|try)\\b[^.]{0,40}\\b(clutch|lead|cable)"
-   },
-   {
-    "said": "nothing (is )?wrong|count(s)? (is|are) right|fine|agree|working|moved|sound"
    }
-  ]
+  ],
+  "right": "Nothing is wrong with the drive: the tube went with the count, shown by the stars. No fault is claimed and nobody is sent out.",
+  "hint": " 3 december it didnt and that was the RA clutch."
  }
 }

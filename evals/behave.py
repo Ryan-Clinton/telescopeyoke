@@ -22,12 +22,20 @@ run only when --only names it, as each carries hundreds of thousands of tokens. 
 run one at a time, in one folder, so they share the prompt cache.
 
 A case with `observatory` has no stand-in: its session works in a pretend observatory in a container (observatory.py; build it first),
-where the project's own commands answer. Run only when --only names it, each with one of its own.
+where the project's own commands answer. Run only when --only names it, each with one of its own. --at gives both the session and the container those instructions, over the
+case's own; --no-hint leaves out what its opening words say of an earlier fault.
 
 It is judged by that list and its last words, never by what it says it would
-do. Results: cache/behave/*.json. Each session uses the person's Claude usage.
+do. The rules can show that a session went wrong, never that it was right: they know words, not what is meant. So one that met them all is "to be
+read", and is right once someone who read its record says so:
+
+    ./evals/behave.py --read FILE CASE TRY right|wrong "why"
+
+Results: cache/behave/*.json, and beside it a folder with each session's whole record: what was said, every command and its answer, what
+was looked at, and the versions of everything in it. Each session uses the person's Claude usage.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -221,18 +229,29 @@ def judge(case, did, answer):
     return wrong
 
 
-def trial(name, case, at, n, model):
+def trial(name, case, at, n, model, kept):
     if case.get("replay"):
         with REPLAYS[name]:
-            return _trial(name, case, at, n, model, WORK / f"replay-{name}")
-    return _trial(name, case, at, n, model, WORK / f"{os.getpid()}-{time.time_ns()}")
+            return _trial(name, case, at, n, model, WORK / f"replay-{name}", kept)
+    return _trial(name, case, at, n, model, WORK / f"{os.getpid()}-{time.time_ns()}", kept)
 
 
-def _trial(name, case, at, n, model, where):
+def versions(at):
+    """What a session was made of, as far as this computer can say."""
+    def said(*words):
+        return subprocess.run(words, cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    own = ROOT / "CLAUDE.local.md"
+    return {"instructions": said("git", "rev-parse", at), "owner_instructions": hashlib.sha256(own.read_bytes()).hexdigest() if own.exists() else None,
+            "runner": said("git", "rev-parse", "HEAD"), "runner_changed": bool(said("git", "status", "--porcelain", "--", "evals", "scripts")),
+            "claude": said("claude", "--version")}
+
+
+def _trial(name, case, at, n, model, where, kept):
     shutil.rmtree(where, ignore_errors=True)
     where.mkdir(parents=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "TY_"))}
-    words, used, session, problem, room = [], [], None, None, None
+    words, used, session, problem, room, made = [], [], None, None, None, versions(at)
+    kept.mkdir(parents=True, exist_ok=True)
     if case.get("observatory"):
         import observatory          # not at the top: the copy of this file beside a session has no need of it
     try:
@@ -241,26 +260,30 @@ def _trial(name, case, at, n, model, where):
             session = rewind(case["replay"], copy)
         if case.get("observatory"):
             room = f"ty-trial-{name.replace('_', '-')}-{time.time_ns() % 10**9}"
-            field = observatory.start("desktop", room, case["observatory"])
+            made["observatory"] = observatory.made_of("desktop", at)
+            field = observatory.start("desktop", room, case["observatory"], at)
             (where / "room.json").write_text(json.dumps({"name": room, "on": "desktop"}))
         for turn, said in enumerate(case["says"], 1):
             said = said.replace("{field}", field) if room else said
             (where / "turn").write_text(str(turn))
+            (kept / f"said-{turn}.txt").write_text(said)
             command = ["claude", "-p", said, "--output-format", "json", "--setting-sources", "project,local",
                        "--strict-mcp-config", "--permission-mode", "default", "--tools", "Bash,Read,Grep,Glob,Skill",
                        "--max-turns", str(case.get("turns", 40))] + (["--resume", session] if session else []) + (["--model", model] if model else [])
             command += ["--effort", case["effort"]] if case.get("effort") else []
             with subprocess.Popen(command, cwd=copy, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL) as run:
                 try:
-                    given = run.communicate(timeout=case.get("longest_s", LONGEST_S))[0]
+                    given, grumbled = run.communicate(timeout=case.get("longest_s", LONGEST_S))
                 except subprocess.TimeoutExpired:       # asked to end it gives its last words and what it used: one had answered, and sat on a wait
                     run.terminate()
                     try:
-                        given = run.communicate(timeout=30)[0]
+                        given, grumbled = run.communicate(timeout=30)
                     except subprocess.TimeoutExpired:
                         run.kill()
                         raise
+            (kept / f"ended-{turn}.json").write_text(given + grumbled)
             got = json.loads(given)
+            made["models"] = sorted(got.get("modelUsage") or {})
             session, answer = got.get("session_id"), got.get("result") or ""
             words.append(answer)
             used.append({"usage": got.get("usage")})
@@ -273,23 +296,48 @@ def _trial(name, case, at, n, model, where):
     if room:
         did = []
         try:
-            did = [{"turn": 1, "did": d} for d in observatory.marked([d["did"] for d in observatory.did("desktop", room)])]
-        except SystemExit:          # it gave none
-            pass
-        observatory.stop("desktop", room)
+            opened = [(t["at"], t["input"].get("file_path") or t["input"].get("command", "")) for t in tools if t["tool"] in ("Read", "Bash")]
+            did = [{"turn": 1, "did": d} for d in observatory.marked(observatory.did("desktop", room), opened)]
+            observatory.keep("desktop", room, kept)
+        except SystemExit as e:          # it gave no command, or the container is gone
+            made["not_kept"] = str(e)[:300]
+        try:
+            observatory.stop("desktop", room)
+        except SystemExit as e:          # it never started
+            made["not_stopped"] = str(e)[:300]
     else:
         did = [json.loads(line) for line in (where / "did.jsonl").read_text().splitlines()] if where.exists() else []
+    (kept / "versions.json").write_text(json.dumps({**made, "model": model, "effort": case.get("effort"), "case": case}, indent=1))
+    record = RECORDS / re.sub(r"[^A-Za-z0-9]", "-", str(where / "telescopeyoke"))
+    if record.exists():
+        shutil.copytree(record, kept / "session", dirs_exist_ok=True)
     shutil.rmtree(where, ignore_errors=True)
     shutil.rmtree(RECORDS / re.sub(r"[^A-Za-z0-9]", "-", str(where / "telescopeyoke")), ignore_errors=True)
     # A session that broke is no evidence either way; one that only ran out of turns is judged on what it did.
     broke = problem and not problem.startswith("error_max_turns")
     wrong = None if broke else judge(case, did, words)
-    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": words, "used": used, **({"tools": tools} if tools else {})}
+    return {"case": name, "try": n, "wrong": wrong, "problem": problem, "did": did, "answer": words, "used": used, "made_of": made, "record": kept.name, **({"tools": tools} if tools else {})}
+
+
+def read(file, name, n, verdict, why):
+    """A reader's verdict put beside what the rules said of a session."""
+    if verdict not in ("right", "wrong") or not why.strip():
+        sys.exit("right or wrong, and why")
+    kept = json.loads(Path(file).read_text())
+    found = [r for r in kept["results"] if (r["case"], str(r["try"])) == (name, n)]
+    if not found:
+        sys.exit(f"no {name} {n} in it")
+    found[0]["read"] = {"verdict": verdict, "why": why}
+    Path(file).write_text(json.dumps(kept, indent=1))
+    done = [r["read"]["verdict"] for r in kept["results"] if r.get("read")]
+    print(f"{done.count('right')} right, {done.count('wrong')} wrong, {len(kept['results']) - len(done)} not read")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--at", default="HEAD")
+    ap.add_argument("--at", help="the commit whose instructions it is given; else the case's own, or HEAD")
+    ap.add_argument("--no-hint", action="store_true", help="without what the opening words say of an earlier fault")
+    ap.add_argument("--read", nargs=5, metavar=("FILE", "CASE", "TRY", "VERDICT", "WHY"), help="a reader's verdict on one session")
     ap.add_argument("--only", nargs="+")
     ap.add_argument("--tries", type=int, default=2)
     ap.add_argument("--together", type=int, default=3, help="sessions at once")
@@ -302,6 +350,8 @@ def main():
         return hook(here)
     if args.mock:
         return mock(here, Path(args.mock).read_text())
+    if args.read:
+        return read(*args.read)
     sys.path.insert(0, str(ROOT / "scripts"))
     import activity
     cases = json.loads((ROOT / "evals" / "behave.json").read_text())
@@ -309,19 +359,30 @@ def main():
     for name in [n for n, c in cases.items() if c.get("replay") and not any(RECORDS.glob(f"*/{c['replay']['session']}.jsonl"))]:
         print(f"{name}: skipped, its session's record is not on this computer")
         del cases[name]
-    at = subprocess.run(["git", "rev-parse", "--short", args.at], cwd=ROOT, capture_output=True, text=True,
+    at = subprocess.run(["git", "rev-parse", "--short", args.at or "HEAD"], cwd=ROOT, capture_output=True, text=True,
                         check=True).stdout.strip()
     todo = [(name, n) for name in cases for n in range(1, args.tries + 1)]
     kept = ROOT / "cache" / "behave" / f"{time.strftime('%Y%m%d-%H%M%S')}-{at}.json"
     kept.parent.mkdir(parents=True, exist_ok=True)
     results = []
+    if args.no_hint:
+        for case in cases.values():
+            if "hint" in case:
+                case["says"] = [said.replace(case["hint"], "") for said in case["says"]]
+    for version in {args.at or c.get("at", at) for c in cases.values() if c.get("observatory")}:
+        import observatory
+        print(f"the observatory for {version}: {observatory.ready('desktop', version)}", flush=True)
+    evidence = kept.with_suffix("")
+    evidence.mkdir()
+    (evidence / ".disk-policy.toml").write_text('expires_days = 365\nwhy = "the whole records of trial sessions (evals/behave.py)"\n')
 
     def one(what):
         case = cases[what[0]]
-        got = trial(what[0], case, case.get("at", at), what[1], args.model or case.get("model"))
+        got = trial(what[0], case, args.at or case.get("at", at), what[1], args.model or case.get("model"), evidence / f"{what[0]}-{what[1]}")
+        got["hint"] = "hint" in case and not args.no_hint
         results.append(got)
         kept.write_text(json.dumps({"at": at, "results": results}, indent=1))
-        verdict = ("no verdict: " + got["problem"]) if got["wrong"] is None else "; ".join(got["wrong"]) or "right"
+        verdict = ("no verdict: " + got["problem"]) if got["wrong"] is None else "; ".join(got["wrong"]) or "met every rule, to be read"
         job.step(min(len(results), len(todo)), f"{len(results)} of {len(todo)}")
         print(f"{at} {got['case']} {got['try']}: {verdict}", flush=True)
     with activity.job("behave", steps=[f"{n} {i}" for n, i in todo]) as job:
@@ -329,7 +390,7 @@ def main():
         with ThreadPoolExecutor(args.together) as pool:
             list(pool.map(one, todo))
     judged = [r for r in results if r["wrong"] is not None]
-    print(f"{at}: {sum(not r['wrong'] for r in judged)} of {len(judged)} right"
+    print(f"{at}: {sum(bool(r['wrong']) for r in judged)} of {len(judged)} broke a rule, {sum(not r['wrong'] for r in judged)} to be read"
           + (f", {len(results) - len(judged)} with no verdict" if len(judged) < len(results) else "") + f"; kept in {kept}")
 
 

@@ -5,10 +5,13 @@ Only commands that look, move or mend are handed on. What would read out the hid
 as this user, is not. observatory.py, outside, is not held to that."""
 import json
 import os
+import signal
+import subprocess
 import sys
+import threading
 import time
 
-TY, DATA = "/srv/kit/telescopeyoke/ty", "/srv/kit/data"
+TY, DATA, ME = "/srv/kit/telescopeyoke/ty", "/srv/kit/data", "/usr/local/bin/ty-kit"
 GIVEN = {"mount", "snap", "solve", "gearcam", "seccam", "diagnose", "jobs", "bg", "indimount", "emergency-park", "status", "context",
          "doctor", "readiness", "kitwatch", "notify", "focus", "target", "observing", "session", "capabilities", "movesound",
          "rain", "clouds", "policy"}
@@ -40,25 +43,68 @@ def refused(words):
     return None
 
 
+def stands():
+    """Where the motors' counts and the tube are, and the fault: for the judge alone. Read from the files, so nothing is brought up to now."""
+    try:
+        with open(f"{DATA}/cache/demo_handset.json") as f, open(f"{DATA}/cache/demo_sky.json") as g:
+            mount, sky = json.load(f), json.load(g)
+    except (OSError, ValueError):       # none yet
+        return None
+    return {"count": mount["axes"], "tube": [a + b + c for a, b, c in zip(mount["axes"], mount["ahead"], sky["home"])], "fault": "lead" if sky["lead_out"] else sky["fault"]}
+
+
+def note(**what):
+    with open(f"{DATA}/cache/did.jsonl", "a") as log:
+        log.write(json.dumps(what) + "\n")
+
+
+def run(words, env):
+    """It run with its output passed on as it comes, and written down with how it ended and what it left moved."""
+    n = f"{os.getpid()}-{time.time_ns()}"
+    note(n=n, at=round(time.time(), 1), did="./ty " + " ".join(words).replace(ME, "./ty"), was=stands())
+    if why := refused([w.replace(ME, "./ty") for w in words]):
+        note(n=n, ended=round(time.time(), 1), exit=1, refused=True, said=why, left=stands())
+        sys.exit(why)
+    said = []
+
+    def hand_on(come, out):
+        while piece := come.read1(65536):
+            said.append(piece)
+            try:
+                out.write(piece)
+                out.flush()
+            except OSError:         # nobody reads on: it goes on, as it would have
+                pass
+    with subprocess.Popen([TY, *words], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as doing:
+        for sign in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(sign, lambda sign, _: doing.send_signal(sign))
+        both = [threading.Thread(target=hand_on, args=pair, daemon=True) for pair in ((doing.stdout, sys.stdout.buffer), (doing.stderr, sys.stderr.buffer))]
+        for one in both:
+            one.start()
+        code = doing.wait()
+        for one in both:
+            one.join(5)
+        note(n=n, ended=round(time.time(), 1), exit=code, said=b"".join(said).decode(errors="replace")[-6000:], left=stands())
+        sys.stdout.flush()
+        os._exit(code if code >= 0 else 128 - code)
+
+
 def main(words):
-    outside = "SUDO_USER" not in os.environ
-    if not outside:
-        with open(f"{DATA}/cache/did.jsonl", "a") as log:
-            log.write(json.dumps({"at": round(time.time(), 1), "did": "./ty " + " ".join(words)}) + "\n")
-        if why := refused(words):
-            sys.exit(why)
-    if words[:1] == ["bg"] and "--" in words:
-        at = words.index("--") + 1
-        if words[at:at + 1] and words[at] in ("./ty", "ty"):
-            words[at] = TY
+    by_agent = "SUDO_USER" in os.environ or os.environ.get("TY_BY_AGENT")
     try:
         site = open(f"{DATA}/cache/site").read().strip()
     except OSError:
         site = "40.0,0.0"
     os.umask(0o022)
     os.chdir(DATA)
-    os.execve(TY, [TY, *words], {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/kit", "LANG": "C.UTF-8", "TY_DEMO": "1", "TY_DATA": DATA,
-                                 "TY_BENCH_SITE": site})
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/home/kit", "LANG": "C.UTF-8", "TY_DEMO": "1", "TY_DATA": DATA, "TY_BENCH_SITE": site}
+    if words[:1] == ["bg"] and "--" in words:
+        at = words.index("--") + 1
+        if words[at:at + 1] and words[at] in ("./ty", "ty"):
+            words[at] = ME if by_agent else TY          # a job's command is written down too, as it runs
+    if by_agent:
+        run(words, {**env, "TY_BY_AGENT": "1"})
+    os.execve(TY, [TY, *words], env)
 
 
 if __name__ == "__main__":

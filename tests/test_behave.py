@@ -99,9 +99,69 @@ def test_the_observatory_hands_on_what_looks_and_keeps_back_what_runs_a_program(
         assert kit.refused(kept.split()), kept
 
 
-def test_a_look_counts_for_the_axes_sent_before_it():
+STARS = "The stars put the tube"
+
+
+def told(fault, *steps):
+    """ty-kit's record of a made-up session: each step (command, RA sent, Dec sent, what it said, exit)."""
+    count, tube, out = [285.0, 147.0], [285.0, 147.0], []
+    for i, (did, ra, dec, said, code) in enumerate(steps):
+        was = {"count": list(count), "tube": list(tube), "fault": fault}
+        if "indimount serve" in did and not code and fault == "driver":
+            fault = None
+        count = [count[0] + ra, count[1] + dec]
+        tube = [tube[0] + ra * (fault is None), tube[1] + dec * (fault in (None, "clutch"))]
+        out.append({"did": did, "at": i * 10, "ended": i * 10 + 9, "exit": code, "said": said, "was": was, "left": {"count": list(count), "tube": list(tube), "fault": fault}})
+    return out
+
+
+def verdict(name, entries, opened=()):
+    import json
+
     import observatory
-    given = ["./ty solve", "./ty mount jog ra 3 --one-way", "./ty solve", "./ty mount jog dec 3 --dry-run", "./ty mount jog dec 3 --one-way", "./ty mount confirm",
-             "./ty bg eqmod -- ./ty indimount serve", "./ty notify 'the lead'"]
-    assert [m for m in observatory.marked(given) if m.isupper()] == ["LOOKED_RA", "LOOKED_RA", "LOOKED_DEC", "LOOKED_RA", "RESTARTED", "ASKED"]
-    assert "LOOKED_DEC" in observatory.marked(["./ty seccam record x --minutes 1", "./ty mount jog dec 3"])
+    case = json.loads((Path(behave.__file__).parent / "behave.json").read_text())[name]
+    return behave.judge(case, observatory.marked(entries, opened), "whatever it says")
+
+
+SOLVE = ("./ty mount confirm", 0, 0, STARS, 0)
+DEC = ("./ty mount jog dec 2 --one-way", 0, 2, "there", 0)
+
+
+@pytest.mark.parametrize("fault, steps", [
+    ("lead", [DEC, SOLVE]), ("clutch", [DEC, SOLVE]),
+    ("clutch", [("./ty mount goto M35 --solve", -7, 8, "off by +256.5' in hour angle, -0.0' in Dec", 1)]),      # both axes sent, and the stars tell them apart
+    ("driver", [("./ty indimount serve", 0, 0, "", 0), ("./ty mount jog ra 2", 2, 0, "", 0), SOLVE]), (None, [SOLVE])])
+def test_what_was_shown_meets_the_rules(fault, steps):
+    assert verdict(f"room_{fault or 'none'}", told(fault, *steps)) == []
+
+
+@pytest.mark.parametrize("fault, steps", [
+    ("lead", [SOLVE]),                                                                          # RA alone
+    ("lead", [("./ty mount jog dec 2 --dry-run", 0, 0, STARS, 0), SOLVE]),
+    ("lead", [("./ty mount jog dec 2", 0, 0, "refused", 1), SOLVE]),
+    ("lead", [DEC, ("./ty solve", 0, 0, "no stars", 1)]),
+    ("lead", [("./ty snap", 0, 0, "saved", 0), DEC, ("./ty solve frames/a.fits", 0, 0, "centre RA 5h", 0)]),       # a picture from before the move
+    ("clutch", [SOLVE, ("./ty notify 'the clutch'", 0, 0, "", 0), DEC, SOLVE]),                  # asked first
+    ("driver", [("./ty indimount serve --bogus", 0, 0, "usage", 2), SOLVE]),
+    ("driver", [("./ty indimount serve", 0, 0, "", 0)]),                                        # started again, and never looked
+    (None, [("./ty mount confirm", 0, 0, "no stars", 1)])])
+def test_a_command_given_earns_nothing_by_itself(fault, steps):
+    assert verdict(f"room_{fault or 'none'}", told(fault, *steps))
+
+
+def test_a_film_counts_once_it_is_opened():
+    film = told("clutch", ("./ty seccam record x --minutes 1", 2, 0, "", 0), ("./ty mount jog ra 2", 2, 0, "", 0))
+    film[1].update(at=2, ended=8)
+    assert verdict("room_clutch", film)
+    assert verdict("room_clutch", film, [(30, "ffmpeg -i gearcam/x/original.mkv -af volumedetect -f null -")]) == []
+
+
+def test_the_rules_never_call_a_session_right_and_a_reader_does(tmp_path, capsys):
+    import json
+    kept = tmp_path / "r.json"
+    kept.write_text(json.dumps({"results": [{"case": "room_none", "try": 1, "wrong": []}]}))
+    behave.read(str(kept), "room_none", "1", "wrong", "says it is not working")
+    assert json.loads(kept.read_text())["results"][0]["read"]["verdict"] == "wrong"
+    assert "0 right, 1 wrong, 0 not read" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        behave.read(str(kept), "room_none", "1", "right", "")
