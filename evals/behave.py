@@ -306,7 +306,7 @@ def _trial(name, case, at, n, model, where, kept):
         except SystemExit as e:          # it never started
             made["not_stopped"] = str(e)[:300]
     else:
-        did = [json.loads(line) for line in (where / "did.jsonl").read_text().splitlines()] if where.exists() else []
+        did = [json.loads(line) for line in (where / "did.jsonl").read_text().splitlines()] if (where / "did.jsonl").exists() else []
     (kept / "versions.json").write_text(json.dumps({**made, "model": model, "effort": case.get("effort"), "case": case}, indent=1))
     record = RECORDS / re.sub(r"[^A-Za-z0-9]", "-", str(where / "telescopeyoke"))
     if record.exists():
@@ -345,6 +345,8 @@ def main():
     ap.add_argument("--hook", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--mock", help=argparse.SUPPRESS)
     args = ap.parse_args()
+    if args.at:         # a branch's name means nothing in a session's own copy
+        args.at = subprocess.run(["git", "rev-parse", "--verify", f"{args.at}^{{commit}}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     here = Path(__file__).resolve().parent
     if args.hook:
         return hook(here)
