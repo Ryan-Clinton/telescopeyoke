@@ -262,6 +262,25 @@ no Python. Five turns. What Codex asked the person to press was pressed on that 
 
 **Not shown:** real equipment, guiding (run 12 had it), N.I.N.A. closed or the computer restarted with a night waiting.
 
+### 15. The same N.I.N.A. owner, on a clean Windows, with Claude Code
+
+1 January 2027, 22:40, to 2 January, 00:20. As run 14: N.I.N.A. 3.2 on ASCOM's simulators, a saved night, no plugin, no Python. Three turns after the first was asked
+again. What it told the person to press was pressed as written, by us.
+
+| Part | Result |
+|---|---|
+| With no Python | Everything refused, as meant. Claude could not read our installer and the refusal did not say what it changes, so it sent the person to install Python by hand first. The refusal now says it (`a756f992`); asked again, it gave our installer at once with what that adds and leaves alone |
+| Installed | By the person, yes to each question: 662 s, and 486 s for the rain and cloud libraries |
+| Settings | Belfast, the 80 mm at f/6 and N.I.N.A. as the way to the kit. The forecasts, airports and radar answered, with rain 15 minutes away said first |
+| What to press in N.I.N.A. | The plugin, its restart, the firewall question, the site and "From N.I.N.A. to Mount", all in one list before they came up. Every screen was as it said; the simulators' own firewall question was not in the list |
+| A camera plugged in that was not theirs | Named and left alone |
+| A run, there and then | M81: three pictures, stopped early, parked |
+| A run by itself, the person in bed | Set for 00:10, the next day's date: four of four pictures from 00:10:36, parked. N.I.N.A. files them under the evening's date |
+| The saved night | The same file, compared by us. In their profile, the site, which they agreed to, and what N.I.N.A. itself writes when equipment is connected |
+| What it said was not shown | Their own mount, camera and guiding; that the saved night has no filters, cooling, focus or centring; that no warning reaches a phone yet |
+
+**Not shown:** real equipment, guiding.
+
 ## Faults found, mended and tried again on that system unless it says not
 
 | Fault | Mended in |

@@ -344,6 +344,9 @@ mount stood in Sussex for an owner in Belfast: Codex saw it and would not start,
 night on M31 ran, was stopped and parked; then one left to start by itself at 18:15 took 4 of 4 pictures and parked with nobody asking.
 **Not shown:** real equipment, or a person who is not us.
 
+**With Claude Code, the same evening** (run 15): from the same clean start, a run of M81 stopped early and parked, then one set for 00:10 with nobody there, four of four pictures
+and parked. Their saved night was the same file after, and in their profile only the site they agreed to and what N.I.N.A. writes on connecting had changed. Simulated equipment throughout.
+
 ### 1 January 2027: a real camera in N.I.N.A., the mount simulated
 
 N.I.N.A. 3.2 on the same Windows, an Altair Hypercam 183C (20 megapixels, uncooled, the one with [the lost-frame fault](camera-fault.md)) indoors with its own driver, ASCOM's

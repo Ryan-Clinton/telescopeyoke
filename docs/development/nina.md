@@ -82,7 +82,7 @@ or arming between, and it runs beside a desktop client. Ours needs about ten of 
    a slew that failed N.I.N.A. images on, and only skipping that set stops it (its "skip to the end instructions" does not, in 3.2). The plugin
    can't put back the sequence that was open, only show it: one we did not load is replaced only with `--replace`, once the person has saved it.
 4. **Onboarding** someone with a working N.I.N.A.: their files and settings the same before and after, but for the plugin they agreed to. Done with Codex on simulators
-   (1 January 2027, `set-up-trials-2026-12-31.md`, run 12), on a Windows that was not clean and had the plugin in already; then on a clean one (run 14), its person putting the plugin in from what they were told.
+   (1 January 2027, `set-up-trials-2026-12-31.md`, run 12), on a Windows that was not clean and had the plugin in already; then on a clean one (run 14), its person putting the plugin in from what they were told; and with Claude Code on a clean one (run 15), its unattended run started after midnight.
 5. **Real equipment** indoors, with someone beside the mount; then a night. Begun 1 January 2027 with a real camera and the simulated mount
    ([validation](../validation.md#1-january-2027-a-real-camera-in-nina-the-mount-simulated)).
    N.I.N.A. finds the stars in each picture before it saves it, so its pictures reach the disk after the sequence has ended; and a picture the camera never gives is
