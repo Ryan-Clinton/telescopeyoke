@@ -703,11 +703,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, consent(ask), "text/html; charset=utf-8")
         if query.get("action") != "allow":
             return self.send(303, Location=self.oauth.back(ask, error="access_denied"))
-        back = self.oauth.allow(ask, query.get("pair", ""), query.get("login", ""), query.get("password", ""))
+        # A space picked up in the copying is not part of either.
+        back = self.oauth.allow(ask, query.get("pair", ""), query.get("login", "").strip(), query.get("password", "").strip())
         self.note(f"allow {'given' if back else 'refused: wrong or old code'}")
         if back:
             return self.send(303, Location=back)
-        login = query.get("login", "")[:60] if ask["door"] == "telescope" else ""
+        login = query.get("login", "").strip()[:60] if ask["door"] == "telescope" else ""
         return self.send(403, consent(ask, "That test login and password do not match. Check both and type the password again." if login else
                                       "That code is not right, or its ten minutes are over. Make a new one and try again.", login), "text/html; charset=utf-8")
 

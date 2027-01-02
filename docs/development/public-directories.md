@@ -131,6 +131,9 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   gone and back; a permission taken back while it is away; tokens of the wrong door, revoked, spent, expired; a new key; deletion leaving nothing;
   registration closed, open and full; malformed requests; nothing left in any table however a connection ends; made-up sites in one square asked about
   as one place.
+- The sign-in page by hand, in a real Chrome against a relay of the test's own (`tests/signin.mjs`, run by `tests/test_chatlink.py`, 2 January 2027): a wrong password, what the page then says,
+  only the password typed again, and a one-time code. It was written after the author could not sign in at ChatGPT's request that morning: the page called a wrong test login a wrong code, emptied the
+  login box after each try, and took a space copied with the password as part of it. All three are mended in `relay.py`. **Not on the live relay yet.**
 - `scripts/relay-server/check.py`, from outside through Cloudflare, as a reviewer: sign-in, refusals, and every tool that reads. With `--act`, an evening on the
   pretend telescope through the public door: setup's questions, moves, focus, a polar measurement, pictures, and a night started, paused, resumed and ended.
   On 31 December, on the live server through Cloudflare (registration closed), and before that on the author's laptop: 41 of the 89 acting tools asked for, all answered, every task run to its end and the telescope

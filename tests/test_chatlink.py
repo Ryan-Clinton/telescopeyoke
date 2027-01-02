@@ -4,9 +4,13 @@ import base64
 import hashlib
 import http.client
 import json
+import os
+import shutil
+import subprocess
 import threading
 import time
 import urllib.parse
+from pathlib import Path
 
 import pytest
 
@@ -860,3 +864,21 @@ def test_the_page_says_it_is_the_login_that_is_wrong_and_keeps_it(site):
     page = relay.consent(ask, "no", 'reviewer2"><b>')
     assert "<details open>" in page and 'value="reviewer2&quot;&gt;&lt;b&gt;"' in page
     assert "<details>" in relay.consent(ask) and 'type="password" autocomplete="current-password" maxlength' in page
+
+
+@pytest.mark.skipif(not (shutil.which("google-chrome") and shutil.which("node")), reason="needs Chrome and Node")
+def test_signing_in_by_hand_in_a_real_browser(site, tmp_path):
+    """Get the password wrong, be told so, type only that again (with a space picked up in the copying), and be let in; and by a code."""
+    rig, key = site.store.add("pretend", pretend=True)
+    password = site.store.reviewer(rig, "reviewer2")
+
+    def typed(*steps):
+        ask = urllib.parse.urlencode(site.request(site.client(), resource=f"{site.origin}/telescope"))
+        got = subprocess.run(["node", Path(__file__).with_name("signin.mjs"), f"http://127.0.0.1:{site.port}/oauth/authorize?{ask}", json.dumps(steps)],
+                             capture_output=True, text=True, timeout=60, env={**os.environ, "SIGNIN_TMP": str(tmp_path)})
+        assert not got.returncode, got.stderr
+        return json.loads(got.stdout)
+    wrong, right = typed({"login": "reviewer2", "password": "no"}, {"password": f" {password} "})
+    assert "login and password do not match" in wrong["said"] and wrong["open"] and wrong["login"] == "reviewer2" and not wrong["password"]
+    assert right["went"].startswith(BACK + "?") and "code=" in right["went"]
+    assert "code is not right" in (by := typed({"pair": "WRONG"}, {"pair": site.pair(key)}))[0]["said"] and by[1]["went"].startswith(BACK + "?")
