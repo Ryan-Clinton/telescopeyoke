@@ -166,13 +166,17 @@ def seen_here():
     if config.DEMO:
         return {"usb": [], "running": [], "doing": [], **existing.NOTHING}
     import newhardware
-    return {"usb": newhardware.usb_inventory(), "running": running(), "doing": nina.doing(), **existing.report()}
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor() as both:          # each is a PowerShell on Windows, ten seconds on a small computer (2 January 2027)
+        usb, going = both.submit(newhardware.usb_inventory), both.submit(host.processes)
+        going = going.result()
+        return {"usb": usb.result(), "running": running(going), "doing": nina.doing(going), **existing.report()}
 
 
-def running():
+def running(going=None):
     """The observatory software going now, whose devices are not to be
     touched: by its processes' names, asking it nothing."""
-    names = {Path(words[0]).name.lower().removesuffix(".exe") for _, words in host.processes() if words}
+    names = {Path(words[0]).name.lower().removesuffix(".exe") for _, words in (host.processes() if going is None else going) if words}
     return [shown for name, shown in OBSERVATORY.items() if name in names]
 
 

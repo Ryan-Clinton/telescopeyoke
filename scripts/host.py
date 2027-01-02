@@ -263,7 +263,7 @@ def windows_ports(listing=None):
         command = "Get-PnpDevice -PresentOnly -Class Ports | ForEach-Object { $_.FriendlyName }"
         try:
             listing = subprocess.run(["powershell", "-NoProfile", "-Command", command],
-                                     capture_output=True, text=True, timeout=30).stdout
+                                     capture_output=True, text=True, timeout=30, **QUIET).stdout
         except (OSError, subprocess.SubprocessError):
             return []
     return sorted((m.group(1), line.strip()) for line in listing.splitlines()
@@ -306,7 +306,7 @@ def usb_devices(listing=None):
                        "ForEach-Object { $_.InstanceId + '|' + $_.FriendlyName }")
             try:
                 listing = subprocess.run(["powershell", "-NoProfile", "-Command", command],
-                                         capture_output=True, text=True, timeout=30).stdout
+                                         capture_output=True, text=True, timeout=30, **QUIET).stdout
             except (OSError, subprocess.SubprocessError):
                 return []
         for line in listing.splitlines():

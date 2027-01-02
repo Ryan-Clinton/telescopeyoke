@@ -225,10 +225,10 @@ def network_lines(is_open, port=PORT):
             "    " + CLOSE_IT.format(port=port)]
 
 
-def doing():
+def doing(going=None):
     """The lines above where N.I.N.A. is running on this computer, else none. For onboarding and the briefing,
     which a slow or broken N.I.N.A. must not stop."""
-    if not any(words and Path(words[0]).name.lower() in ("nina", "nina.exe") for _, words in host.processes()):
+    if not any(words and Path(words[0]).name.lower() in ("nina", "nina.exe") for _, words in (host.processes() if going is None else going)):
         return []
     try:
         said = report()
