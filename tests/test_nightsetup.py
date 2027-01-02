@@ -473,3 +473,10 @@ def test_a_pretend_night_is_set_up_by_day_and_a_real_one_is_not(monkeypatch):
     monkeypatch.setattr(nightsetup.config, "DEMO", False)
     with pytest.raises(interface.Refusal, match="05:00 has passed"):
         nightsetup.Setup(clock=lambda: nine)
+
+
+def test_a_field_to_set_up_on_at_every_hour_of_the_sky():
+    """None was high enough from 11:30 to 17:00 sidereal, a spring evening's sky: the night's setup waited and waited (2 January 2027)."""
+    site = {"latitude": 51.48, "longitude": 0.0}
+    import polaralign
+    assert [h for h in range(24) if not polaralign.where(site, sidereal=h * 15.0)] == []

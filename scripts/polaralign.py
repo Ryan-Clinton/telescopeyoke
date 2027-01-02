@@ -214,7 +214,8 @@ def positions(start_ha, dec, west, site, step=STEP, skyline=None):
 # to start the night from (4 November 2026: the Double Cluster was good for
 # focus, but its polar turns ran into the house; one field should do both).
 RICH_FIELDS = ["NGC 869", "M37", "NGC 7789", "M11", "M35", "M36", "M38", "M52", "NGC 663",
-               "NGC 457", "M103", "M34", "M39", "M44"]
+               "NGC 457", "M103", "M34", "M39", "M44",
+               "M3", "M13", "M92"]       # globulars, for the spring: from 11:30 to 17:00 sidereal none of the others is up, and a setup waited for hours
 FOCUS_ALTITUDE = 45.0   # degrees: lower, the air's blur spoils the focus reading
 
 
