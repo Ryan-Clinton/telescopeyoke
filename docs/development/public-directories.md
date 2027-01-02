@@ -143,6 +143,9 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
   ALeRCE having answered with an error; `measure_transit`, the check's own sample being 16 frames where it takes 20: it now runs longer). `watch_star` was refused, Tabby's Star being past the
   mount's limit at that hour; asked again at 07:40, it watched the star and measured it. That a N.I.N.A. sequence runs is still not shown through this door.
   Nor, on this version, is a picture of a planet (`image_moon_or_planet` was refused, the telescope not being on Jupiter) or a collimation figure (`check_collimation` ran, with no defocused star to measure).
+- **By day a night did not start, and no check had seen it** (2 January 2027, found while recording the walkthrough in ChatGPT). From 05:00 to 13:00 the setup said its time was over (`dcc85477`); then,
+  from 11:30 to 17:00 sidereal, it waited for a star field that was not up, as a real telescope's would on a spring evening (`16d19570`). The check of a whole evening passed in between, as it stops the night before
+  any imaging. On both fixes a night asked for at 09:57 set up, took 105 frames of M81, all accepted, and parked itself at 10:06. The eight prompts were then answered as they should be in ChatGPT, 09:49 to 10:15.
 - **All 106 on one version, `1a66d992`, 1 January 2027, before those fixes.** Asked through the MCP Inspector at the public address, 12:37 to 14:04, each task to
   its end: 105 did what they are for, and `run_nina_sequence` refused in words, as it should with no N.I.N.A. there: that a sequence runs has not been shown through this door. `watch_star` and `measure_transit` are among them. Nothing that should never
   be told was. `search_star_archive` passed at the second asking, its public archive being down at the first. One progress answer came back from the Inspector unreadable, which ended

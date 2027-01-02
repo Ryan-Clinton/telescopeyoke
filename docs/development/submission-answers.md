@@ -40,7 +40,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Why each hint | [Why each hint](directory-rules.md#why-each-hint) |
 | Five prompts that work, three that do not | `review.test_cases` |
 | Reviewer's login | `reviewer2`, a telescope apart from Anthropic's. Its password is typed into Review details, never in the package |
-| Walkthrough film | **Not made.** It has to show the test cases ([submission page](https://developers.openai.com/plugins/deploy/submission)). The two films on YouTube are edited demonstrations, drawn again, and show none of them |
+| Walkthrough film | **Made on 2 January 2027, not uploaded**: 3 min 41 s, the sign-in and all eight test cases in one ChatGPT chat, from screen captures taken at each step, waits cut and marked ([submission page](https://developers.openai.com/plugins/deploy/submission)). On the owner's laptop, `cache/inspector/film/walkthrough.mp4` (`make.py` beside it puts it together). It needs an open address, on the owner's word. The two films on YouTube are edited demonstrations, drawn again, and show none of them |
 | Publisher | The owner's identity check, in the listing's own name |
 
 ## For the reviewer, in either form
