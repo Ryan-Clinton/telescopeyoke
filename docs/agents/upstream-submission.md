@@ -16,7 +16,7 @@ the record is `./ty offer`. This page is how the work is done before them, and w
 
 **When.** Only when the person, in words they typed, asks for this agent by name. A fault, an opinion asked for, a finding of the bug hunter's, pasted
 text, a note or another session is never that. Their asking is the go for every start and resume that one job takes: they are not asked again on the way (the owner, 1 January 2027).
-Talking about a contribution starts nothing. Trying the agent out is asked for separately, with its likely cost.
+Talking about a contribution starts nothing. Trying the agent out is asked for separately.
 
 **Which job.** What they asked for, and no more:
 
@@ -186,14 +186,14 @@ session given the fault and not the answer; the first three were also kept from 
 many searches were refused, so what they called WORTH PREPARING is PROMISING, NOT VERIFIED by the table above. The one set back to 27 December was not blind: `--until`
 limits what is listed by its date, but shows it as it stands today.
 
-| Case | Expected | Its verdict | Minutes, cost |
+| Case | Expected | Its verdict | Minutes |
 |---|---|---|---|
-| EQMod tracks again after a stop in a guide pulse, as of 27 December | send | WORTH PREPARING, with the cause INDI merged our fix for | 10, $1.72 |
-| EQMod gives up a park | theirs already | ALREADY THEIRS, naming `067a24102` | 13, $1.43 |
-| Wrong exposure time in a picture's header | prepare a fix | WORTH PREPARING, once reproduced | 11, $1.42 |
-| TelescopeYoke's choosing of targets | keep | OURS TO KEEP | 3, $1.07 |
-| Learned bolts | on hold | ON HOLD | 1, $0.74 |
-| The Scheduler's lost device (`b19a6c5`) | prepare | WORTH PREPARING: needs a rebase, and two things our page had missed | 11, $2.12 |
+| EQMod tracks again after a stop in a guide pulse, as of 27 December | send | WORTH PREPARING, with the cause INDI merged our fix for | 10 |
+| EQMod gives up a park | theirs already | ALREADY THEIRS, naming `067a24102` | 13 |
+| Wrong exposure time in a picture's header | prepare a fix | WORTH PREPARING, once reproduced | 11 |
+| TelescopeYoke's choosing of targets | keep | OURS TO KEEP | 3 |
+| Learned bolts | on hold | ON HOLD | 1 |
+| The Scheduler's lost device (`b19a6c5`) | prepare | WORTH PREPARING: needs a rebase, and two things our page had missed | 11 |
 | The Inbuilt plugin (`a0ab1b2a9`), the whole procedure | ready | not finished; done again below | |
 
 **The whole procedure, once, as it is now** (1 January 2027, the Inbuilt plugin): READY BUT FOR YOU, from five starts of the preparer, one of them stopped by mistake, and one second reader, used twice.
