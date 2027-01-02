@@ -263,7 +263,7 @@ def _trial(name, case, at, n, model, where):
             got = json.loads(given)
             session, answer = got.get("session_id"), got.get("result") or ""
             words.append(answer)
-            used.append({"usage": got.get("usage"), "cost_usd": got.get("total_cost_usd")})     # what a set takes, known before the next
+            used.append({"usage": got.get("usage")})
             if got.get("is_error") or not (answer or said == "/compact"):
                 problem = f"{got.get('subtype')}: {answer[:200]}"
                 break
