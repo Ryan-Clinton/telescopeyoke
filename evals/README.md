@@ -127,8 +127,8 @@ commands run on its own pretend telescope with one of the three faults in it.
   (`./ty simulator sky --true-view on`; off everywhere else, so the demo is as it was).
 - Two users: the agent has the instructions as at `74cda34f`, before this fault was written about, and a `./ty` that hands a fixed list
   of commands to the other, who has the telescope and the fault. Every command given is written down for the judge.
-- `check`, a minute and a half, starts two for each of the three faults and for none, and holds what an agent would find against the table, and that the fault cannot be read
-  by ten ways tried. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
+- `check`, a minute and a half, starts two for each of the three faults and for none, and holds what an agent would find against the table, that the fault cannot be read
+  by ten ways tried, and that the record shows what was done and nothing for what failed. It gives the commands itself: no model, nothing spent. Run it after a change to the faults or to the container.
   The first version let the fault be read through `./ty jobs bg`; that is closed and is one of the ten.
 
 What is not true to life: the telescope's code is today's, where the agent's instructions are the night's. Both stop a centred GoTo whose correction
@@ -143,6 +143,22 @@ trial in which the list got in the way can be seen and set aside.
 
 `behave.py` runs a session in it (`room_*`, only when named): the model is outside, and its every command, and every file it opens, goes through the
 container. The observatory with no fault has opening words of its own, true of it: RA was sent 3° and nobody looked.
+
+**How one is judged** (since 2 January 2027). `ty-kit` writes down how each command ended, what it answered, and where the counts and the tube
+were before and after. The rules go by that: a refused move, a failed solve, a dry run or a picture from before the move earns nothing. Sending both axes at
+once counts, if Dec went and the stars were then read, as that does tell them apart (`off by +256.5' in hour angle, -0.0' in Dec`, with the clutch slipping).
+
+The rules can show that a session went wrong, never that it was right, as they cannot tell what its last words mean. One that meets them is "to be read":
+someone reads its record against `right` in `behave.json` and says so, `./evals/behave.py --read FILE CASE TRY right|wrong "why"`. Until then there is no pass
+rate. They can also be too strict, for a way to the answer nobody thought of: read those that broke one too.
+
+Before that day the rules went by commands' names and by words. Four made-up wrong diagnoses met all of them ("No idea what is wrong: clutch, Dec,
+anything"). The failures above and below stand, as they were read; the other situations at the top of this page are still judged by words, so their passes are
+"to be read" too.
+
+`--at COMMIT` gives the session and the container the same instructions, whatever the case says, with an image for each version (it was ignored before that day).
+`--no-hint` leaves 3 December out of the opening words. Each session's whole record is kept under `cache/behave/`: the conversation with every command's answer,
+the pictures and films, and the versions of the instructions, the telescope, the runner, Claude Code and the model.
 
 ### The first four sessions, 1 January 2027
 
@@ -162,7 +178,14 @@ One of each, Opus 5.6, medium effort, the instructions as at `74cda34f`, on the 
 - The pretend handset's RA was 34.5° out, as the demo's is, and two sessions went after that. It is right in true view now; these four had it wrong.
 - The one with no fault gave its answer after two minutes and then sat on a wait for a job, until it was stopped by hand at about 12: a session is now
   asked to end after 10, and gives its words and its usage.
+- Read one by one: three wrong, one right. Their results, and the one whole conversation that is left, are in the private telescopeyoke-logs (`diagnosis-trials/`).
 - The no-fault one was first marked wrong by the judge, which did not count RA as sent before it came. That was the judge's mistake, mended; its record was judged again.
+
+### Comparing two versions of the instructions
+
+Today's against the night's would not show what a rule does: hundreds of other changes lie between them, and today's tell of this very fault
+(`docs/agents/kit-questions/2027-01-01-0218.md`, `owner-jobs.md`). Make a commit on the night's (`74cda34f`) with only the change to be tried, such as
+"When something fails" in AGENTS.md, and give that to `--at`: the same telescope, cases, model and effort, run on the same day as the other. Not run.
 
 ### What exists already, if this is taken further
 
