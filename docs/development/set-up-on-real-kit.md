@@ -90,9 +90,9 @@ Radar, forecasts and the satellite are real ones for the place given: a test of 
 
 | Left | Waits for |
 |---|---|
-| A browser chat with ChatGPT on Windows | the one test machine, and its code typed by the owner |
-| The guide camera and filter wheel on Windows | those two being free to move to it; nothing else waits for them |
-| A browser chat with Claude | its connector, made in the owner's account |
+| **A browser chat with ChatGPT on Windows**, first of these: it is what shows that somebody who writes no code can do it | its code typed by the owner |
+| **A browser chat with Claude**, on Ubuntu and on Windows: neither has been passed | its connector, made in the owner's account |
+| Guiding with the author's old guide camera in PHD2 on Windows | its half size, which PHD2 has no setting for ([guide camera](../guide-camera-fault.md#on-windows-2-january-2027)) |
 | The mount and the focuser | somebody beside them |
 
 ## What a run has to show

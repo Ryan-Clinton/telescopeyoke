@@ -20,7 +20,7 @@ is the history of what has been tried.
 | Part | Hardware | Software |
 |---|---|---|
 | Mount | Sky-Watcher EQ3 Pro, on an EQDIR lead (CP2102) since 9 December; the handset's serial lead is broken, the SynScan Wi-Fi adapter is the spare | INDI's EQMod (`[mount] link = "indi"`), so that PHD2 can share it; the project's own link (`eqdir`) for maintenance |
-| Guiding | Altair GPCAM MT9M034M on an Orion 50 mm guide scope | PHD2, through EQMod. The only guider. On Linux this early camera reaches PHD2 only through INDI 1.9.9's driver, not a newer INDI. On Windows it needs Altair's driver (in their SDK zip) and PHD2's "Altair Camera (2015/2016)": being tried |
+| Guiding | Altair GPCAM MT9M034M on an Orion 50 mm guide scope | PHD2, through EQMod. The only guider. On Linux this early camera reaches PHD2 only through INDI 1.9.9's driver, not a newer INDI. On Windows it needs Altair's driver (in their SDK zip) and PHD2's "Altair Camera (2015/2016)", which takes frames and [is not yet fit to guide with](guide-camera-fault.md#on-windows-2-january-2027) |
 | Focus | a home-built NEMA 17 and TMC2209 on an Arduino Nano | myFocuserPro2's firmware (its DRV8825 build), INDI, and Ekos's autofocus. The project's own firmware and focusing engines are retired |
 | Camera and filters | Altair Hypercam 183M PRO TEC, cooled; Starlight Xpress 7-position wheel | the project's own camera keeper; handed to Ekos cold for each focus |
 | Optics | Explorer 150P with a 0.9x coma corrector, 675 mm f/4.5 | ASTAP for plate solving |

@@ -277,6 +277,21 @@ trigger mode and gives the driver the first streamed frame whose whole exposure 
 came. PHD2 has no stall in its log after it: guiding 21:07 to 22:38 (1 s exposures, 2 s from 21:47) and 00:21 to 01:09,
 about 2 hours 15 minutes in all, ended by cloud and rain. A whole night under PHD2 has not been seen yet.
 
+### On Windows, 2 January 2027
+
+Windows 11, the camera on the kit's own hub, Altair's signed driver, the legacy library PHD2 brings (`AltairCam_legacy.dll`). The same fault and the same cure as on Linux:
+
+| 1 s exposures, asked of the library | Frames |
+|---|---|
+| 640 x 480 (2 x 2), USB speed 0 | 12 of 12, in 13 s |
+| 640 x 480, USB speed 4 | 7 in 23 s |
+| 1280 x 960, speed 0 | 2 in 18 s |
+| 1280 x 960, speed 0, its "real time" on, as PHD2 sets it | 9 in 18 s |
+
+PHD2 2.6 ("Altair Camera (2015/2016)") connects to it and takes frames, and **is not fit to guide with it**: 5 in 50 s with a gap of 12 s, at 1 s. It sets
+speed 0 and has no setting for 2 x 2; its "Reduced Resolution" crops. What would mend it is what `shim.c` does on Linux, as a library in front of that one, or the
+setting in PHD2 itself. On 31 December the same camera gave no frame there at all, in a first try not explained. Newer cameras do not use this library.
+
 ### The filter wheel is a separate question
 
 On 6 November the filter wheel and the guide camera also failed together

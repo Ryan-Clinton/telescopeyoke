@@ -62,10 +62,10 @@ def test_a_running_night_is_read(plugin):
     assert data["equipment"]["filter wheel"]["SelectedFilter"] == "Ha"
     assert data["equipment"]["camera"] == {"connected": True, "Name": "Simulator", "IsExposing": True}
     assert data["last_picture"] == {"TargetName": "M33", "HFR": 2.1, "Stars": 340}
-    assert data["never_came"] == {"pictures": 3, "in_a_row": 2}
-    assert "NEVER GAVE: 3, the last 2 in a row" in "\n".join(nina.lines(data))
+    assert data["never_came"] == {"pictures": 3, "in_a_row": 2, "lately": 3}
+    assert "NEVER GAVE: 3, 3 of the last 6" in "\n".join(nina.lines(data))
     assert "Targets > M33 > Smart Exposure" in "\n".join(nina.lines(data))
-    assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what not in ("settings", "pictures")}
+    assert set(asked) == {"/v2/api" + path for what, path in nina.READS.items() if what not in ("settings", "pictures", "profiles") and not what.endswith(" choices")}
 
 
 def test_a_dither_between_two_steps_is_still_a_running_night():
@@ -92,7 +92,7 @@ def test_nothing_that_acts_can_be_asked():
     for path in nina.READS.values():
         if path == "/profile/show?active=true":     # only returns the settings (ProfileShow in its source); /profile/change-value is what sets one
             continue
-        assert path.split("?")[0].endswith(("/info", "/json", "/version", "/nina", "/image-history", "/event-history")), path
+        assert path.split("?")[0].endswith(("/list-devices", "/profile/show", "/info", "/json", "/version", "/nina", "/image-history", "/event-history")), path
 
 
 def test_no_sequence_open_and_no_picture_yet(plugin):

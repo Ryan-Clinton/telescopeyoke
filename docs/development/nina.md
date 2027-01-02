@@ -53,8 +53,16 @@ plugins stay as they are, and we change the target and how much of it.
 A sequence is known as ours by everything the plugin lists of it but its progress, so one the person has edited is theirs, and is not replaced unasked. The plugin does not
 list every setting of every step: an edit to one it leaves out is not seen.
 
-When N.I.N.A. itself is closed or ends part way, its mount goes on tracking and nothing here can reach it: that is said, and a park says NOT parked. Somebody opens N.I.N.A., answers
-which profile, and connects the mount; then stop and park work again. Not built: opening N.I.N.A. and connecting its equipment from here.
+When N.I.N.A. itself is lost part way, its mount goes on tracking and nothing here can reach it. What was connected and the profile are kept as each run begins, so:
+- **it crashed or was killed under a run**: after 45 s it is opened again in that profile, its equipment connected, and the target begun again for the time left, once. Only on a mount that
+  says it is still tracking: one that does not may have lost its power, and its place. A person's own sequence (`--as-it-is`) cannot be put back, so the mount is parked;
+- **Windows restarted under a night**: the ten-minute guard opens it and connects it the same way. Under a standing arming the night then goes on; armed for one night, its person is told. The
+  guard runs only once somebody is signed in to Windows;
+- **its person closed it** (N.I.N.A.'s own log ends with everything let go): it is left closed, and that is said. Then, or where it will not open or connect, a park says NOT parked until
+  somebody opens it and connects the mount.
+
+A camera that has not given three of its last six pictures is disconnected and connected again with the sequence stopped for it, which then goes on, once a run; its person is told, and told again if it goes on. Never one being
+cooled: disconnecting it stops its cooler at once, so that stays theirs.
 
 A stop leaves the mount where it was stopped, with the watch over its limits; only a sequence that ends by itself is parked for the person.
 

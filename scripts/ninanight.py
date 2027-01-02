@@ -21,13 +21,16 @@ target is checked over all the time it may be imaged, and three quarters of
 an hour more for the pattern's own start; the copy is given its hours as a
 limit; and a pattern that would slew anywhere else, or wait for a time of its
 own, is refused. The person's file is only read. Watching it is ./ty nina.
-Tried with simulated equipment only.
+If N.I.N.A. is lost in the middle of a run (a crash, a restart of Windows) it is
+opened again with what it had connected; closed by its person, it is left closed.
+A camera that stops giving pictures is disconnected and connected again, once.
 """
 import argparse
 import contextlib
 import hashlib
 import http.client
 import json
+import os
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -35,6 +38,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import config
+import host
 import interface
 import mount
 import nina
@@ -54,13 +58,17 @@ ACTS = {
     "track": ("GET", "/equipment/mount/tracking"),
     "slew": ("GET", "/equipment/mount/slew"),
     "warm": ("GET", "/equipment/camera/warm?minutes=-1"),         # over the minutes in the person's own profile
+    "disconnect camera": ("GET", "/equipment/camera/disconnect"),
+    **{f"connect {one}": ("GET", f"/equipment/{one}/connect") for one in nina.DEVICES},
 }
 TRACK, TRACK_OFF = 0, 4          # the plugin's own numbers for sidereal and stopped
 KEPT = config.DATA / "cache" / "nina"
 LOOK_EVERY = timedelta(minutes=5)
 LONGEST_H = 12
 LOOK_S, LOST_S, UNSEEN_S, PARKS_ITSELF_S, SAME_S, TRACK_S = 15, 45, 600, 60, 0.5, 8
-GONE = 3               # pictures in a row that never came from the camera: its person is told, once a run
+GONE = 3               # pictures of the last nina.LATELY that never came: the camera is connected again, once a run, and after that its person is told
+OPENS_S, CONNECTS_S = 120, 60
+SHORTEST_H = 0.1         # less than this left of a run is not begun again
 SAVES_S = 180          # a picture not yet saved after this long since the last one was, is not waited for
 SLACK_H = 0.75           # the pattern's start (cooling, focusing) comes before its target's own time begins
 SHORT_WAIT_S = 300
@@ -208,6 +216,123 @@ def warm(port=nina.PORT):
         return False
     act("warm", port=port)
     return True
+
+
+# ------------------------------------------------------------ N.I.N.A. lost, and its camera
+
+class Closed(interface.Refusal):
+    """N.I.N.A. is no longer running, in the middle of a run, and its person did not close it."""
+
+
+def remember(port=nina.PORT):
+    """What N.I.N.A. has connected and the profile it is in, kept as a run begins: what open_again() puts back."""
+    import jobs
+    had = {}
+    for one in nina.DEVICES:
+        with contextlib.suppress(OSError, interface.Refusal):       # an older plugin may not know them all
+            had.update({one: d["Id"] for d in nina.ask(f"{one} choices", port) or [] if d.get("Connected") and d.get("Id")})
+    profile = next((p.get("Id") for p in nina.ask("profiles", port) or [] if p.get("IsActive")), None)
+    records.write(KEPT / "connected.json", {"at": time.time(), "boot": jobs.boot_id(), "profile": profile, "devices": had})
+
+
+def is_open():
+    return any(words and words[0].replace("\\", "/").rpartition("/")[2].lower() in ("nina", "nina.exe") for _, words in host.processes())
+
+
+def closed_by_its_person(folder=None):
+    """Whether N.I.N.A. was closed as a person closes it: it then lets go of everything, the safety monitor last, and its log ends so (3.2, seen
+    2 January 2027). One that crashed or was killed ends anywhere. A restart of Windows is told apart by lost_to_a_restart()."""
+    logs = sorted(Path(folder or Path(os.environ.get("LOCALAPPDATA", "")) / "NINA/Logs").glob("*.log"), key=lambda f: f.stat().st_mtime)
+    return bool(logs) and any("SafetyMonitorVM.cs|Disconnect|" in line for line in logs[-1].read_text(encoding="utf-8", errors="replace").strip().splitlines()[-5:])
+
+
+def lost_to_a_restart():
+    """Whether this computer has started again since the run began. Windows' start is worked out to the minute, which may round either way."""
+    import jobs
+    then, now = (records.read(KEPT / "connected.json") or {}).get("boot"), jobs.boot_id()
+    try:
+        return abs(int(then.removeprefix("boot-")) - int(now.removeprefix("boot-"))) > 2
+    except (AttributeError, ValueError):
+        return bool(then and now) and then != now
+
+
+def answers(port):
+    try:
+        return bool(nina.ask("version", port))
+    except (OSError, interface.Refusal):
+        return False
+
+
+def connected(one, port):
+    try:
+        return bool((nina.ask(one, port) or {}).get("Connected"))
+    except (OSError, interface.Refusal):
+        return False
+
+
+def listed_as(one, which, port):
+    """Whether this device is connected in N.I.N.A., or None where it is not in its list (yet)."""
+    try:
+        return next((bool(d.get("Connected")) for d in nina.ask(f"{one} choices", port) or [] if d.get("Id") == which), None)
+    except (OSError, interface.Refusal):
+        return None
+
+
+def open_again(port=nina.PORT):
+    """N.I.N.A. opened in the profile the run had, with the same equipment connected. None, or why not. It moves nothing by itself."""
+    had = records.read(KEPT / "connected.json") or {}
+    if not had.get("devices", {}).get("mount"):
+        return "what it had connected was not kept"
+    if not answers(port):
+        if is_open():
+            return "N.I.N.A. is open and does not answer: it may be asking something on its screen"
+        if closed_by_its_person() and not lost_to_a_restart():
+            return "it was closed by somebody, so it is left closed"
+        programs = sorted(Path(os.environ.get("ProgramFiles", r"C:\Program Files")).glob("N.I.N.A*/NINA.exe"))
+        if not programs:
+            return "N.I.N.A. was not found on this computer"
+        host.left_running([str(programs[-1]), *(["--profileid", had["profile"]] if had.get("profile") else [])])
+        if not waited(lambda: answers(port), OPENS_S, 2.0):
+            return f"it was opened and has not answered in {OPENS_S} s: look at its screen"
+    missing = []
+    for one in (d for d in nina.DEVICES if d in had["devices"]):
+        # It answers before it has looked for its devices, and a connect asked then is an "unknown error" (2 January 2027).
+        if not waited(lambda: listed_as(one, had["devices"][one], port) is not None, CONNECTS_S, 2.0):
+            missing.append(f"{one} (N.I.N.A. does not list it)")
+            continue
+        if listed_as(one, had["devices"][one], port):
+            continue                    # asked again, it would let go of it first
+        try:
+            act(f"connect {one}", port=port, timeout=CONNECTS_S, to=had["devices"][one])
+        except interface.Refusal as odd:
+            missing.append(f"{one} ({odd})")
+    if not (connected("mount", port) and connected("camera", port)):
+        return "N.I.N.A. is open again and not all of its equipment would connect: " + ("; ".join(missing) or "the mount or the camera")
+    return None
+
+
+def camera_again(port, sleep=time.sleep):
+    """The camera disconnected and connected again under a sequence, which goes on from where it was. None, or why not. Never one that is
+    being cooled: letting go of it stops its cooler at once, which is its person's to choose."""
+    here = nina.ask("camera", port) or {}
+    if here.get("CoolerOn"):
+        return "it is being cooled, and disconnecting it would stop its cooler at once"
+    which = next((d.get("Id") for d in nina.ask("camera choices", port) or [] if d.get("Connected")), None)
+    if not which:
+        return "N.I.N.A. does not say which camera it has"
+    asked = time.time()
+    act("stop", port=port)
+    if not waited(lambda: not running(port), 30):
+        return "its sequence would not stop for it"
+    act("disconnect camera", port=port, timeout=CONNECTS_S)
+    sleep(5)
+    act("connect camera", port=port, timeout=CONNECTS_S, to=which)
+    if not waited(lambda: connected("camera", port), 20):
+        return "it did not connect again"
+    if (records.read(KEPT / "stopped.json") or {}).get("at", 0) >= asked:
+        return "the run was stopped meanwhile"
+    begin(port)
+    return None
 
 
 # ------------------------------------------------------------ the copy
@@ -489,6 +614,7 @@ def start(name, pattern, hours, replace=False, port=nina.PORT):
 def begin(port):
     if mount.motion_locked():
         raise interface.Refusal("MOTION_LOCKED", f"Loaded, not started. Motion is locked: {mount.motion_locked()}")
+    remember(port)
     act("start", port=port)
     if not waited(lambda: running(port), 15):
         raise interface.Refusal("INVALID_REQUEST", "Loaded, and N.I.N.A. has not begun: look at its screen, where its own checks may be asking something.")
@@ -553,10 +679,10 @@ def pictures(port):
         return None, None
 
 
-def all_saved(before, port, say, every, sleep):
+def all_saved(before, port, say, every, sleep, lost_before=0):
     """{"taken", "saved", "never_came"} of this run, once N.I.N.A. has saved what it took. It looks for the stars in each picture first: 50 s for each of a
     20-megapixel camera's (1 January 2027: a run was called done with one of its four on the disk)."""
-    waited_s, last, lost = 0, None, nina.never_came(port)["pictures"]
+    waited_s, last, lost = 0, None, lost_before + nina.never_came(port)["pictures"]
     while True:
         (took0, kept0), (took, kept) = before, pictures(port)
         if None in (took0, took):
@@ -571,11 +697,12 @@ def all_saved(before, port, say, every, sleep):
         sleep(every)
 
 
-def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None):
+def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None, mend=False):
     """Stay with the sequence that is running to its end, saying each step as it comes; then see the mount parked. A look that fails
-    between two that do not is nothing; N.I.N.A. gone for UNSEEN_S is an error, as nothing more can be asked of it."""
+    between two that do not is nothing; N.I.N.A. gone for UNSEEN_S is an error, as nothing more can be asked of it.
+    `mend` (a run's own): N.I.N.A. lost is Closed at once, for run() to open again, and a camera gone silent is connected again."""
     last, over, seen, lost, home, ran = None, 0, time.monotonic(), False, False, time.time()
-    before, told = pictures(port), False
+    before, told, mended, lost_before = pictures(port), False, False, 0
 
     def stopped():
         return (records.read(KEPT / "stopped.json") or {}).get("at", 0) >= ran
@@ -591,6 +718,8 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None)
             if time.monotonic() - seen > LOST_S and not lost:
                 lost = True
                 say("N.I.N.A. does not answer: closed, or ended? Its mount goes on as it was, and nothing here can stop it until N.I.N.A. is open again with the mount connected.")
+                if mend and not stopped() and not is_open() and not closed_by_its_person():
+                    raise Closed("INVALID_REQUEST", "N.I.N.A. ended by itself in the middle of the run.")
             sleep(every)
             continue
         there = now["equipment"]["mount"]
@@ -602,7 +731,7 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None)
             if now["sequence"].get("finished"):         # its own last step let go of the equipment
                 if home:
                     return {"ended": True, "parked": True, "failed": now["sequence"].get("failed") or [],
-                            **all_saved(before, port, say, every, sleep)}
+                            **all_saved(before, port, say, every, sleep, lost_before)}
                 raise interface.Refusal("INVALID_REQUEST", "The sequence has ended and disconnected the mount, which was not seen parked before that: look at it, "
                                                            "or connect it in N.I.N.A. and ./ty emergency-park.")
             raise interface.Refusal("INVALID_REQUEST", "N.I.N.A. no longer runs the sequence and has no mount connected, as after it was closed and opened again. Connect "
@@ -610,11 +739,24 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None)
         seen, sequence = time.monotonic(), now["sequence"]
         over = 0 if sequence.get("running") else over + 1
         ran = ran if over else time.time()
-        gone = (now.get("never_came") or {}).get("in_a_row", 0)
-        if gone >= GONE and not told and not over:
-            told = True
-            words = (f"N.I.N.A.: the camera has given none of its last {gone} pictures, and the sequence goes on without them. In N.I.N.A., Equipment > Camera: "
-                     "disconnect it and connect it again; if that does not bring it back, its USB lead out and in.")
+        gone = now.get("never_came") or {}
+        if gone.get("lately", 0) >= GONE and not told and not over:
+            many, why = f"the camera has not given {gone['lately']} of its last {nina.LATELY} pictures", None
+            if mend and not mended:
+                mended = True
+                try:
+                    why = camera_again(port, sleep)
+                except (OSError, interface.Refusal) as odd:
+                    why = str(odd)
+                if why is None:
+                    lost_before += gone["pictures"]         # N.I.N.A. counts from the last start of the sequence
+            else:
+                why = "it was once already" if mended else "only a run started from here does that"
+            told = why is not None
+            goes_on = "the sequence goes on" if running(port) else "the run ends here: the mount is parked next"
+            words = f"N.I.N.A.: {many}. " + ("It was disconnected and connected again, and the sequence goes on." if why is None else
+                                             f"It was not connected again from here ({why}), and {goes_on}. In N.I.N.A., Equipment > Camera: disconnect it and "
+                                             "connect it again; if that does not bring it back, its USB lead out and in.")
             say(words)
             (send or notify.send)(words)
         words = nina.lines(now)[-2 if now["last_picture"] else -1:]
@@ -629,7 +771,7 @@ def follow(port=nina.PORT, say=print, every=LOOK_S, sleep=time.sleep, send=None)
     if not parked:
         say("The sequence has ended and did not park the mount: parking it.")
         park(port)
-    return {"ended": True, "parked": True, "failed": failed, **all_saved(before, port, say, every, sleep)}
+    return {"ended": True, "parked": True, "failed": failed, **all_saved(before, port, say, every, sleep, lost_before)}
 
 
 def run(name=None, pattern=None, hours=None, replace=False, as_it_is=False, port=nina.PORT, say=print):
@@ -642,11 +784,40 @@ def run(name=None, pattern=None, hours=None, replace=False, as_it_is=False, port
         watched_over()
         done = start_as_it_is(port) if as_it_is else start(name, pattern, hours, replace, port)
         say("; ".join(lines(done)))
-        return {**done, **follow(port, say)}
+        began = time.monotonic()
+        try:
+            return {**done, **follow(port, say, mend=True)}
+        except Closed:
+            return {**done, **gone_on(name, pattern, hours, began, port, say)}
     except (KeyboardInterrupt, SystemExit) as why:
         if done.get("started") and not isinstance(why, interface.Refusal):
             stop(port)
         raise
+
+
+def gone_on(name, pattern, hours, began, port, say, send=None):
+    """After N.I.N.A. was lost under a run: opened again, and the target begun again for the time that was left, once. Only on a mount still
+    tracking, or parked: one that is neither may have lost its power, and its place with it. A person's own sequence is gone from its screen with
+    it, and cannot be put back from here: the mount is parked."""
+    def tell(words):
+        say(words)
+        (send or notify.send)(words)
+    say("N.I.N.A. ended by itself in the middle of the run. Opening it again.")
+    if why := open_again(port):
+        raise interface.Refusal("INVALID_REQUEST", f"N.I.N.A. ended in the middle of the run and is not back: {why}. Its mount may still be TRACKING, and nothing "
+                                                   "here can stop it until N.I.N.A. is open with the mount connected, or the mount is switched off.")
+    at = nina.ask("mount", port) or {}
+    if not (at.get("TrackingEnabled") or at.get("AtPark")):
+        raise interface.Refusal("INVALID_REQUEST", "N.I.N.A. ended in the middle of the run and was opened again, and the mount does not say it is still tracking: it "
+                                                   "may have lost its power, and its place with it. Look at it.")
+    left = (hours or 0) - (time.monotonic() - began) / 3600
+    if not name or left < SHORTEST_H:
+        park(port)
+        tell("N.I.N.A. ended in the middle of the run. It was opened again and the mount is parked.")
+        return {"ended": True, "parked": True, "failed": ["N.I.N.A. ended part way"]}
+    again = start(name, pattern, left, True, port)
+    tell(f"N.I.N.A. ended in the middle of the run. It was opened again, and {again['target']} goes on for the {left * 60:.0f} minutes left.")
+    return {**again, **follow(port, say, mend=False)}
 
 
 def astray(tree, target):

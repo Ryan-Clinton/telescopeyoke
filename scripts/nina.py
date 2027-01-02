@@ -37,6 +37,9 @@ READS = {
     "settings": "/profile/show?active=true",        # the person's site is in it: only phd2_address reads it, and passes on one address
 }
 EQUIPMENT = ("camera", "mount", "focuser", "filter wheel", "guider")
+# Everything it can have connected, by the plugin's own names, the mount first: what was connected is connected again in this order (ninanight.open_again).
+DEVICES = ("mount", "camera", "filterwheel", "focuser", "rotator", "guider", "flatdevice", "dome", "switch", "safetymonitor", "weather")
+READS.update({f"{one} choices": f"/equipment/{one}/list-devices" for one in DEVICES}, profiles="/profile/show")
 # What is passed on of each device. Never the whole answer: the mount's holds the person's site.
 FIELDS = {
     "camera": ("Name", "IsExposing", "Temperature", "TemperatureSetPoint", "CoolerOn", "CoolerPower", "Battery"),
@@ -48,10 +51,10 @@ FIELDS = {
 PICTURE = ("Filename", "TargetName", "Filter", "ExposureTime", "Gain", "Stars", "HFR", "RmsText", "Temperature", "Date")
 
 
-def ask(what, port=PORT, timeout=5):
+def ask(what, port=PORT, timeout=None):
     """The plugin's answer to one of READS, or None where it says it has none.
     OSError when nothing answers."""
-    line = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    line = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout or (20 if what.endswith("choices") else 5))      # it looks for devices to list them
     try:
         line.request("GET", "/v2/api" + READS[what])
         said = json.loads(line.getresponse().read())
@@ -98,6 +101,7 @@ def sequence(tree):
             "failed": [name for name, status, _ in found if status == "FAILED"]}
 
 
+LATELY = 6
 UNSAID = ("CoolerPower", "Battery", "Gain")      # -1 where the camera does not say
 
 
@@ -117,21 +121,25 @@ def device(name, info):
 
 
 def never_came(port):
-    """Exposures whose picture the camera never gave, since the sequence began and in a row by now. N.I.N.A. waits a minute for each, then goes
-    on to the next as if nothing were wrong, and its list of steps does not say (1 January 2027: a camera stopped answering, and every one after was lost)."""
-    count = {"pictures": 0, "in_a_row": 0}
+    """Exposures whose picture the camera never gave: since the sequence began, in a row by now, and among the last LATELY. N.I.N.A. waits a minute for each, then goes
+    on to the next as if nothing were wrong, and its list of steps does not say (1 January 2027: a camera stopped answering, and every one after was lost). In a row is
+    not enough to go by: each picture is saved up to a minute after it came, in among later losses, and a camera that lost 7 of 12 never lost three "in a row"
+    (2 January 2027)."""
+    count, lately = {"pictures": 0, "in_a_row": 0}, []
     try:
         for one in ask("events", port) or []:
             what = one.get("Event")
             if what == "SEQUENCE-STARTING":
-                count = {"pictures": 0, "in_a_row": 0}
+                count, lately = {"pictures": 0, "in_a_row": 0}, []
             elif what == "IMAGE-SAVE":
                 count["in_a_row"] = 0
+                lately.append(0)
             elif what == "CAMERA-DOWNLOAD-TIMEOUT":
                 count = {k: n + 1 for k, n in count.items()}
+                lately.append(1)
     except (OSError, AttributeError, interface.Refusal):        # an older plugin: nothing is said of it
         pass
-    return count
+    return {**count, "lately": sum(lately[-LATELY:])}
 
 
 def report(port=PORT):
@@ -172,7 +180,7 @@ def lines(data):
         now = ", ".join(" > ".join([*one["in"], one["step"]]) for one in seq["now"]) or "not running"
         out.append(f"  sequence: {now}; {seq['finished']} of {seq['steps']} steps finished"
                    + (f"; FAILED: {', '.join(seq['failed'])}" if seq["failed"] else "")
-                   + (f"; pictures the camera NEVER GAVE: {gone['pictures']}, the last {gone['in_a_row']} in a row" if gone.get("pictures") else ""))
+                   + (f"; pictures the camera NEVER GAVE: {gone['pictures']}, {gone['lately']} of the last {LATELY}" if gone.get("pictures") else ""))
     if data["last_picture"]:
         out.append("  last picture: " + ", ".join(f"{k} {v}" for k, v in data["last_picture"].items()))
     return out

@@ -156,7 +156,7 @@ def rig(monkeypatch, tmp_path):
     monkeypatch.setattr(ninanight, "KEPT", tmp_path / "nina")
     monkeypatch.setattr(ninanight, "waited", lambda asked, *_: asked())
     monkeypatch.setattr(ninanight, "checked", lambda *_: {"from": "", "to": "", "lowest_deg": 40.0})
-    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0: tree() if what == "sequence" else {
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0, *_: [] if what.endswith((" choices", "profiles")) else tree() if what == "sequence" else {
         "Connected": True, "Name": "Sim", "AtPark": state["parked"], "SiteLatitude": state.get("latitude", HERE["latitude"]), "SiteLongitude": HERE["longitude"]})
     monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {
         "answers": True, "sequence": ninanight.nina.sequence(tree()), "equipment": {"camera": {"connected": True}, "mount": {"connected": True, "AtPark": state["parked"]},
@@ -357,7 +357,7 @@ def test_stopped_from_outside_it_stops_the_sequence(rig, monkeypatch):
     state, pattern = rig
     monkeypatch.setattr(ninanight, "watched_over", lambda: None)
 
-    def cut(*_):
+    def cut(*_, **__):
         raise KeyboardInterrupt
     monkeypatch.setattr(ninanight, "follow", cut)
     with pytest.raises(KeyboardInterrupt):
@@ -515,7 +515,7 @@ def test_a_run_is_over_when_its_pictures_are_saved(rig, monkeypatch, stuck, save
 def test_a_camera_that_stops_giving_pictures_is_told_to_its_person_once(rig, monkeypatch):
     state, pattern = rig
     report, gone, sent = ninanight.nina.report, [0], []
-    monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {**report(port), "last_picture": None, "never_came": {"pictures": gone[0], "in_a_row": gone[0]}})
+    monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {**report(port), "last_picture": None, "never_came": {"pictures": gone[0], "lately": gone[0]}})
     monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
     ninanight.start("M33", pattern, 1)
 
@@ -524,4 +524,109 @@ def test_a_camera_that_stops_giving_pictures_is_told_to_its_person_once(rig, mon
         if gone[0] > 5:
             state.update(running=False, parked=True)
     ninanight.follow(say=lambda _: None, sleep=sleep, send=sent.append)
-    assert len(sent) == 1 and "none of its last 3 pictures" in sent[0]
+    assert len(sent) == 1 and "not given 3 of its last 6 pictures" in sent[0]
+
+
+@pytest.fixture
+def lost(rig, monkeypatch):
+    """A run of an hour under which N.I.N.A. goes, and what then happens to it: the program started, how its log ends, what the mount says."""
+    state, pattern = rig
+    monkeypatch.setattr(ninanight, "LOST_S", -1)
+    monkeypatch.setattr(ninanight, "watched_over", lambda: None)
+    monkeypatch.setattr(ninanight, "site_blocked", lambda port=0: None)
+    state.update(gone=False, tracking=True, by_hand=False, opened=[], told=[], loose=[])
+    report, ask = ninanight.nina.report, ninanight.nina.ask
+
+    def asked(what, port=0, timeout=5):
+        if state["gone"]:
+            raise OSError("nobody there")
+        if what.endswith(" choices"):
+            return [{"Id": "No_Device", "Connected": False}, {"Id": f"My.{what.split()[0]}", "Connected": what.split()[0] in ("mount", "camera") and what.split()[0] not in state["loose"]}]
+        if what == "profiles":
+            return [{"Id": "p1", "IsActive": True}]
+        return {**ask(what), "TrackingEnabled": state["tracking"]} if what == "mount" else ask(what)
+    monkeypatch.setattr(ninanight.nina, "ask", asked)
+    monkeypatch.setattr(ninanight.nina, "report", lambda port=0: {"answers": False} if state["gone"] else {**report(), "last_picture": None, "never_came": state.get("never_came")})
+    monkeypatch.setattr(ninanight.nina, "lines", lambda now: ["sequence: running"])
+    monkeypatch.setattr(ninanight, "is_open", lambda: False)
+    monkeypatch.setattr(ninanight, "closed_by_its_person", lambda folder=None: state["by_hand"])
+    monkeypatch.setattr(ninanight.notify, "send", state["told"].append)
+    monkeypatch.setattr(ninanight.Path, "glob", lambda self, what: iter([self / "NINA.exe"]))
+
+    def launch(words, **_):
+        state["opened"].append(words)
+        state.update(gone=False, open=[], running=False, loose=["mount", "camera"])
+    monkeypatch.setattr(ninanight.host, "left_running", launch)
+    return state, pattern
+
+
+def going(state, monkeypatch, then):
+    """The run's own sleeps: what happens at each of them, in order, and after those its sequence ends and parks."""
+    todo = iter(then)
+    follow = ninanight.follow
+    monkeypatch.setattr(ninanight, "follow", lambda port=0, say=None, **more: follow(port, lambda _: None, sleep=lambda _: next(todo, lambda: state.update(running=False, parked=True))(), **more))
+
+
+def test_nina_lost_under_a_run_is_opened_again_and_the_target_gone_on_with(lost, monkeypatch):
+    state, pattern = lost
+    going(state, monkeypatch, [lambda: state.update(gone=True)])
+    done = ninanight.run("M33", pattern, 1, say=lambda _: None)
+    assert [a for a in state["asked"] if a.startswith("connect")] == ["connect mount", "connect camera"]
+    assert state["opened"][0][1:] == ["--profileid", "p1"] and len(state["opened"]) == 1
+    assert state["asked"].count("load") == state["asked"].count("start") == 2 and done["parked"] and done["target"] == "M33"
+    assert len(state["told"]) == 1 and "goes on for the 60 minutes left" in state["told"][0]
+
+
+@pytest.mark.parametrize("how, words", [("by_hand", "closed by somebody"), ("no power", "may have lost its power")])
+def test_and_not_when_somebody_closed_it_or_the_mount_lost_its_place(lost, monkeypatch, how, words):
+    state, pattern = lost
+    going(state, monkeypatch, [lambda: state.update(gone=True, by_hand=how == "by_hand", tracking=False)] + [lambda: None] * 3)
+    monkeypatch.setattr(ninanight, "UNSEEN_S", -1 if how == "by_hand" else 600)
+    with pytest.raises(Refusal) as refused:
+        ninanight.run("M33", pattern, 1, say=lambda _: None)
+    assert state["asked"].count("start") == 1 and bool(state["opened"]) == (how == "no power")
+    assert how == "by_hand" or words in str(refused.value)
+    assert how != "by_hand" or words in ninanight.open_again(0)
+
+
+def test_the_persons_own_sequence_cannot_be_put_back_so_the_mount_is_parked(lost, monkeypatch):
+    state, _ = lost
+    state.update(open=["Theirs"])
+    going(state, monkeypatch, [lambda: state.update(gone=True)])
+    done = ninanight.run(as_it_is=True, say=lambda _: None)
+    assert state["asked"].count("start") == 1 and state["asked"][-1] == "park" and done["failed"]
+
+
+@pytest.mark.parametrize("cooling, again", [(False, 0), (False, 1), (True, 0)])
+def test_a_silent_camera_is_connected_again_once_but_never_one_being_cooled(lost, monkeypatch, cooling, again):
+    state, pattern = lost
+    ask = ninanight.nina.ask
+    monkeypatch.setattr(ninanight.nina, "ask", lambda what, port=0, timeout=5: {**ask(what), "CoolerOn": cooling} if what == "camera" else ask(what, port))
+    going(state, monkeypatch, [lambda: state.update(never_came={"pictures": 3, "lately": 3})] + [lambda: state.update(never_came=None)] * bool(not cooling or again) + [lambda: state.update(never_came={"pictures": 3, "lately": 3})] * again + [lambda: None] * 3)
+    done = ninanight.run("M33", pattern, 1, say=lambda _: None)
+    mended = [a for a in state["asked"] if a in ("stop", "disconnect camera", "connect camera", "start")]
+    assert mended == (["start"] if cooling else ["start", "stop", "disconnect camera", "connect camera", "start"]) and done["parked"]
+    assert len(state["told"]) == 1 + again and ("being cooled" if cooling else "connected again, and") in state["told"][0]
+    assert not again or "once already" in state["told"][1]
+
+
+def test_a_camera_that_does_not_come_back_ends_the_run_parked_and_says_so(lost, monkeypatch):
+    state, pattern = lost
+    act = ninanight.act
+
+    def dead(what, *a, **k):
+        if what == "connect camera":
+            raise Refusal("INVALID_REQUEST", "N.I.N.A. refused 'connect camera'")
+        return act(what, *a, **k)
+    monkeypatch.setattr(ninanight, "act", dead)
+    going(state, monkeypatch, [lambda: state.update(never_came={"pictures": 3, "lately": 3})] + [lambda: None] * 9)
+    assert ninanight.run("M33", pattern, 1, say=lambda _: None)["parked"] and state["asked"][-1] == "park"
+    assert "the run ends here" in state["told"][0] and "goes on" not in state["told"][0]
+
+
+def test_a_log_says_whether_somebody_closed_nina(tmp_path):
+    assert not ninanight.closed_by_its_person(tmp_path)
+    (tmp_path / "a.log").write_text("x\n2027|INFO|WeatherDataVM.cs|Disconnect|305|Disconnected Weather Device\n2027|INFO|SafetyMonitorVM.cs|Disconnect|221|Disconnected Safety Monitor\n\n")
+    assert ninanight.closed_by_its_person(tmp_path)
+    (tmp_path / "a.log").write_text("SafetyMonitorVM.cs|Disconnect|\n" + "2027|INFO|taking a picture\n" * 9)
+    assert not ninanight.closed_by_its_person(tmp_path)

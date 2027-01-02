@@ -652,7 +652,16 @@ def recover(now=None, launch=None, look=None):
     if through_nina() and kitwatch.status().get("state") == "out":      # before the arming is looked at: a restart ends one night's by itself
         at = (look or schedule.mount_state)()
         if not at:
-            return give_up("N.I.N.A. is closed, as a restart leaves it, or has no mount connected. The mount may still be TRACKING, and nothing here can "
+            import ninanight
+            try:
+                why = ninanight.open_again()
+            except (OSError, interface.Refusal) as odd:
+                why = str(odd)
+            at = None if why else (look or schedule.mount_state)()
+            if at and not standing:         # the watch over its limits goes on (guard_again), which could not reach it before
+                return give_up("N.I.N.A. was lost with it, and is open again with its equipment connected. The night had been armed for once, which a restart ends")
+        if not at:
+            return give_up(f"N.I.N.A. is closed, as a restart leaves it, or has no mount connected, and it could not be put back from here ({why}). The mount may still be TRACKING, and nothing here can "
                            "stop it until N.I.N.A. is open with the mount connected again: do that first, or switch the mount off")
     if not standing:
         return False

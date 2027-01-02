@@ -96,6 +96,10 @@
         "in_a_row": {
           "type": "integer",
           "description": "With no picture saved since."
+        },
+        "lately": {
+          "type": "integer",
+          "description": "Among the last 6 pictures saved or lost."
         }
       }
     },
