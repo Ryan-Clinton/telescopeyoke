@@ -138,7 +138,7 @@ def _night(a):
            "darkness": dark, "moon": rep["moon"], "skyline_measured": made["skyline"],
            "best_tonight": [_target(t) for t in agent.big_targets(rep, limit=12 if much else 5)]}
     if much or not said:
-        out["notes"] = said.get("notes") or ["no forecast available"]
+        out["notes"] = said.get("notes") or [] if said else ["no forecast available"]      # a forecast with nothing to add is still a forecast
     return {**out, "sunset": rep["sunset"], "sunrise": rep["sunrise"]} if much else out
 
 

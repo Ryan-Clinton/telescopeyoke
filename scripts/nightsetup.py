@@ -48,6 +48,7 @@ BOLTS_MIN = 15          # how long Ekos reads the bolts out for
 SERVICE_S = 120
 END_S = 3               # a child stopped is given this long: with the 2 s after it, inside what the emergency park gives this
 USUAL_END = "05:00"
+DEMO_H = 8             # a pretend night asked for in daylight
 LONGEST_H = 16          # a night: a --until further off than this has passed already
 KNOCKED = 0.5           # degrees a plate solve may miss the aim by, polar and home measured, before something has moved
 SAME_SOFT = 0.15        # two soft readings this close are focus, not cloud
@@ -89,7 +90,8 @@ class Setup:
         end = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         self.end = (end + timedelta(days=end <= now)).timestamp()
         if self.end - self.began > LONGEST_H * 3600 and until is None:
-            self.end = dark_until(self.began)       # asked for late in a long night
+            # Asked for late in a long night. The pretend sky is dark at any hour, and a directory's reviewer may come by day.
+            self.end = self.began + DEMO_H * 3600 if config.DEMO else dark_until(self.began)
         if not self.began < self.end <= self.began + LONGEST_H * 3600:
             raise interface.Refusal("INVALID_REQUEST", f"{until or USUAL_END} has passed: --until a later time, for a setup that is wanted now.")
         self.child, self.field, self.log = None, None, []

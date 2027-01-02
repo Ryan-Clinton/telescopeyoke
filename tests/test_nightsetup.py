@@ -462,3 +462,14 @@ def test_the_pretend_telescope_focuses_with_its_own_motor(monkeypatch, demo, sai
         with pytest.raises(nightsetup.Stuck, match="no motor focuser"):
             night.refocus()
     assert night.times("focus --auto") == turned
+
+
+def test_a_pretend_night_is_set_up_by_day_and_a_real_one_is_not(monkeypatch):
+    """A reviewer's morning: "start the night" failed on the simulated telescope from 05:00 to 13:00 (2 January 2027)."""
+    nine = time.mktime((2027, 1, 2, 9, 38, 0, 0, 0, -1))
+    monkeypatch.setattr(nightsetup, "dark_until", lambda when: when)
+    monkeypatch.setattr(nightsetup.config, "DEMO", True)
+    assert nightsetup.Setup(clock=lambda: nine).end == nine + nightsetup.DEMO_H * 3600
+    monkeypatch.setattr(nightsetup.config, "DEMO", False)
+    with pytest.raises(interface.Refusal, match="05:00 has passed"):
+        nightsetup.Setup(clock=lambda: nine)

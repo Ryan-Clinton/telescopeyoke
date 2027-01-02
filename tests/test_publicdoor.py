@@ -250,3 +250,14 @@ def test_the_reviewers_telescope_is_open_and_only_ever_a_pretend_one(monkeypatch
 def test_the_sun_is_refused_for_being_the_sun(name):
     got = json.loads(at_the_door("simulate_goto", target=name)["result"]["content"][0]["text"])
     assert got["allowed"] is False and "never points at the Sun" in got["why"]
+
+
+def test_a_forecast_with_nothing_to_add_is_not_told_as_none(monkeypatch):
+    """ChatGPT told a tester the forecast was unavailable beside the clear hours from it (2 January 2027)."""
+    def told(weather):
+        rep = {"weather": weather, "date": "2027-01-02", "moon": {}, "targets": [], **dict.fromkeys(("dark_level", "dark_start", "dark_end", "dark_hours", "sunset", "sunrise"))}
+        monkeypatch.setattr(publicview, "_plan", lambda: {"rep": rep, "clear": None, "skyline": False})
+        monkeypatch.setattr("agent.big_targets", lambda *a, **k: [])
+        return publicview._night({"detail": True})["notes"]
+    assert told({"verdict": "GO", "notes": []}) == [] and told({"verdict": "GO", "notes": ["windy"]}) == ["windy"]
+    assert told(None) == ["no forecast available"]
