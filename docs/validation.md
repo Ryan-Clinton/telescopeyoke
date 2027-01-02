@@ -360,6 +360,22 @@ simulated mount, `ninanight.py run` with four 5 s pictures each time. Each run w
 
 **Not shown:** the phone message from a real loss, stars from a real sky, a real mount, or a cooled camera in N.I.N.A.
 
+### 2 January 2027: N.I.N.A. lost under a run, the camera's losses mended, and the wheel and guide camera on Windows
+
+The same Windows, the day after, nobody at it. Code `fadefc50`.
+- **N.I.N.A. killed while it imaged** (simulated equipment): it was open again in its own profile, its four devices connected and the target begun again 77 s later; 8 of 8 pictures
+  came, and the mount was parked. An earlier try failed: the plugin answers before N.I.N.A. has listed its devices, and a connect asked then is refused. It now waits for each.
+- **The real 183C, at the readout speed where it loses pictures** (the mount simulated): in a first run of twelve, seven never came and nothing was done, as the rule was three in a row and late saves
+  came in among the losses. With three of the last six as the rule: one picture of the first four, then the camera disconnected and connected again in 8 s and the sequence gone on with, where
+  it was, with no slew; six of the next eight came. The camera's own fault is as it was.
+- **Windows restarted under a pretend night** (simulated equipment, armed for the one night): back in two minutes, and 11 minutes after that the guard opened N.I.N.A. and connected its equipment.
+  The mount was asked, and was still: the simulated one forgets everything in a restart. The night was not gone on with, as a restart ends such an arming, and the message kept for its person said so.
+  Seven minutes before, another had said the telescope could not be stopped, which was true until N.I.N.A. was back.
+- **The real filter wheel**: each of seven places asked for and confirmed, about 1.7 s a move.
+- **The real guide camera**: every frame asked for at 640 x 480, and stalls at full size, which is all PHD2 gives it, so it is not fit to guide with there ([figures](guide-camera-fault.md#on-windows-2-january-2027)).
+
+**Not shown:** a night going on by itself after a restart under a standing arming, a real mount still tracking when N.I.N.A. comes back, a cooled camera, or guiding.
+
 ### 1 January 2027: the application's Welcome screen and Settings on a clean Windows
 
 Windows 11 with Git, N.I.N.A. (never opened) and the ASCOM platform, and no Python. `install.ps1 -Python -Stars` ran to its end in 11 minutes with nobody at the keyboard (Python,
