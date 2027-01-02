@@ -60,8 +60,8 @@ Each is Claude Code, then Codex. A fault found is mended and that run repeated f
    and the wheel are real, the rest is the demo's. To pass, with each chat: connected from the browser alone; the kit found out of Ekos; set up to its end; a setting changed on
    the owner's yes; the indoor checks made; Ekos unchanged after; and with the permission taken back, refused.
 6. The same as 5 on Windows, from its clean system, once the chat link has been seen to work there: KStars and N.I.N.A. set-ups both found.
-7. The same people on Windows, once its clean system is ready. What is there for them today: camera frames, and no mount driven yet
-   ([what is proven](../validation.md)). Most Windows owners will have N.I.N.A., not Ekos; TelescopeYoke reads its logs (`companion.py`) and its equipment profile (`existing.py`, written from its source and not yet tried on a real one).
+7. The same people on Windows. Done by 2 January 2027 with both agents: second-hand, experienced, and, in the Ekos owner's place, somebody with N.I.N.A., as most Windows owners
+   will have ([runs 8, 9 and 11 to 15](set-up-trials-2026-12-31.md)). Camera frames are real there; the mount has only been a simulated one ([what is proven](../validation.md)).
 
 Within a run: the camera and wheel, the mount's lead out; then, with the owner beside it, the focuser and the mount. The first part can be done with nobody there, and its result is kept apart:
 what waits for the owner is not a failure of the set-up.
