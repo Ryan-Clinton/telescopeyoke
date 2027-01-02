@@ -138,7 +138,7 @@ its own code, and that a chat can stop it without arming, as can anyone at the t
 - **The version to submit is now `1a66d992` with that evening's fixes on it** (the server's `VERSION-DEPLOYED` lists them), 1 January 2027. A whole evening asked for from outside on it, 23:26 to 23:32:
   60 checks, none failed. The remaining tools asked again on it, to 00:38 on 2 January: every one did what it is for or refused for a right reason, two of them at the second asking (`find_transients`,
   ALeRCE having answered with an error; `measure_transit`, the check's own sample being 16 frames where it takes 20: it now runs longer). `watch_star` was refused, Tabby's Star being past the
-  mount's limit at that hour: it is asked again in the morning.
+  mount's limit at that hour; asked again at 07:40, it watched the star and measured it. That a N.I.N.A. sequence runs is still not shown through this door.
 - **All 106 on one version, `1a66d992`, 1 January 2027, before those fixes.** Asked through the MCP Inspector at the public address, 12:37 to 14:04, each task to
   its end: 105 did what they are for, and `run_nina_sequence` refused in words, as it should with no N.I.N.A. there: that a sequence runs has not been shown through this door. `watch_star` and `measure_transit` are among them. Nothing that should never
   be told was. `search_star_archive` passed at the second asking, its public archive being down at the first. One progress answer came back from the Inspector unreadable, which ended
