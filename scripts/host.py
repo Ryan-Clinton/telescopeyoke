@@ -165,10 +165,42 @@ def windows_words(rows):
     return found
 
 
+def windows_processes():
+    """Windows' process table as [{"ProcessId", "CommandLine"}], asked of Windows itself: 0.03 s where PowerShell took nine on a small
+    computer, and the same words wherever both gave them (2 January 2027). A process that may not be looked into has None."""
+    import ctypes
+    from ctypes import wintypes as w
+    kernel, inner, listed = ctypes.WinDLL("kernel32"), ctypes.WinDLL("ntdll"), ctypes.WinDLL("psapi")
+    kernel.OpenProcess.restype, kernel.OpenProcess.argtypes, kernel.CloseHandle.argtypes = w.HANDLE, (w.DWORD, w.BOOL, w.DWORD), (w.HANDLE,)
+    inner.NtQueryInformationProcess.argtypes = w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.ULONG, ctypes.c_void_p
+
+    class Text(ctypes.Structure):
+        _fields_ = [("length", w.USHORT), ("room", w.USHORT), ("at", ctypes.c_void_p)]
+    pids, size = (w.DWORD * 16384)(), w.DWORD()
+    if not listed.EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(size)):
+        raise OSError("Windows did not list its processes")
+    rows, kept = [], ctypes.create_string_buffer(70000)         # a command line is at most 32,767 characters
+    for pid in pids[:size.value // ctypes.sizeof(w.DWORD)]:
+        line, handle = None, kernel.OpenProcess(0x1000, False, pid)         # PROCESS_QUERY_LIMITED_INFORMATION
+        if handle:
+            if inner.NtQueryInformationProcess(handle, 60, kept, len(kept), None) == 0:         # ProcessCommandLineInformation, Windows 8.1 on
+                text = Text.from_buffer(kept)
+                line = ctypes.wstring_at(text.at, text.length // 2) if text.at else None
+            kernel.CloseHandle(handle)
+        rows.append({"ProcessId": pid, "CommandLine": line})
+    return rows
+
+
 def processes():
     """[(pid, [command words])] of the running processes: /proc on Linux,
-    the process table through PowerShell on Windows; [] if neither answers."""
+    Windows' own table there, through PowerShell if it will not say; [] if none answers."""
     if WINDOWS:
+        try:
+            rows = windows_processes()
+            if any(r["CommandLine"] for r in rows):
+                return windows_words(rows)
+        except (OSError, AttributeError, ValueError):
+            pass
         import json
         try:
             out = subprocess.run(["powershell", "-NoProfile", "-Command",

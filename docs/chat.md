@@ -113,7 +113,8 @@ On the telescope's computer, open the application and go to the Welcome screen, 
 3. **Let that chat act,** once ([what that means](#permission-and-arming)).
 4. **Arm the telescope:** for one night, or once for every night it is outside. After that you need not come back to this computer for it.
 
-The buttons are tried on Ubuntu. On Windows the same link starts, stops and is kept going, and has not yet carried a chat there; the guard that sees a
+The buttons are tried on Ubuntu. On Windows the link comes back by itself after a restart, "Let it work the telescope" is tried, and a ChatGPT chat has read the
+set-up and put in settings through it (2 January 2027); its code and arming buttons are not tried there; the guard that sees a
 telescope home is there too (`.\ty schedule guard --install`), not yet run on Windows.
 
 By command, for a computer with no screen: `./ty chatlink on https://YOUR-RELAY`, `./ty chatlink code`, then the two under
