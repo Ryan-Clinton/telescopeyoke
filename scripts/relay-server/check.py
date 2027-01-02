@@ -72,7 +72,7 @@ SETUP = [
     ("help_hand_focus", {"minutes": 1}), ("guide_here", {"minutes": 2}, "", ("set_guiding_strength", {"axis": "ra", "strength": 0.7})), ("point_at", {"bearing": 75, "height": 22}),
     ("remember_landmark", {"name": "steeple"}), ("look_around", {"across": 2, "down": 2}),
     ("turn_to_landmark", {"name": "steeple"}), ("measure_dec_slack", {"rounds": 1}), ("go_to", {"target": "UP"}), ("take_calibration_frames", {"kind": "bias", "frames": 5}),
-    ("image_target", {"target": "STAR", "minutes": 2, "exposure": 4, "gain": 400}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
+    ("image_target", {"target": "STAR", "minutes": 4, "exposure": 4, "gain": 400}, "", ("tell_imaging_run", {"order": "recentre"})), ("stack_run", {"run": "STAR"}),
     ("image_target", {"target": "SPARSE", "minutes": 2, "exposure": 4}), ("stack_run", {"run": "SPARSE"}), ("make_reference", {"run": "SPARSE"}),
     ("measure_transit", {"run": "STAR", "planet": "PLANET"}), ("go_to", {"target": "HIGH"}), ("help_turn_bolts", {}),
     ("image_moon_or_planet", {"target": "Jupiter"}), ("patrol_field", {"programme": "m31-novae", "minutes": 1}), ("watch_star", {"star": "KIC 8462852", "minutes": 5}),

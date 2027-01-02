@@ -309,7 +309,7 @@ def measured(session, name, size, say=print, stack=None, solve=None, gaia=None, 
     stacking.require_frames(frames, "Photometry")
     groups = batches(frames, size)
     if len(groups) < 2:
-        raise interface.Refusal("NO_SESSION", f"{session.name}: too few frames for {size}-frame batches.")
+        raise interface.Refusal("NO_SESSION", f"{session.name}: too few frames to measure a change: {len(frames)} usable, and it takes two groups of {size}, so {2 * size} or more.")
     say(f"{session.name}: {len(groups)} batches of {size} frames")
     images = stack(groups, done=progress(len(groups), say)) if stack is vet.stacked else stack(groups)
     say("lining the stacks up with the star catalogue")
