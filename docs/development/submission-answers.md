@@ -40,7 +40,7 @@ What each directory's form asks and what goes in it, so that submitting is typin
 | Why each hint | [Why each hint](directory-rules.md#why-each-hint) |
 | Five prompts that work, three that do not | `review.test_cases` |
 | Reviewer's login | `reviewer2`, a telescope apart from Anthropic's. Its password is typed into Review details, never in the package |
-| Walkthrough film | **Made on 2 January 2027, not uploaded**: 9 min 19 s, one continuous screen recording of one ChatGPT chat with the plugin already connected, all eight test cases, every wait left in, no cuts or captions; cropped to the page ([submission page](https://developers.openai.com/plugins/deploy/submission)). Each answer agrees with the simulated telescope's own record of its calls. On the owner's laptop, `cache/inspector/film/walkthrough.mp4` (recorded with `winrec.py` beside it, `take1.mkv` uncropped). It needs an open address, on the owner's word. The two films on YouTube are edited demonstrations, drawn again, and show none of them |
+| Walkthrough film | **Made on 2 January 2027, not uploaded**: 9 min 15 s, one continuous screen recording of one ChatGPT chat with the plugin already connected, all eight test cases, every wait left in, no cuts or captions; the page at three quarters size and scrolled as each answer came, cropped to the chat ([submission page](https://developers.openai.com/plugins/deploy/submission)). The answers agree with the simulated telescope's own record of its calls. On the owner's laptop, `cache/inspector/film/walkthrough.mp4` (recorded with `deskrec.py`, scrolled by `follow.js`, `take2.mkv` uncropped). It needs an open address, on the owner's word. The two films on YouTube are edited demonstrations, drawn again, and show none of them |
 | Publisher | The owner's identity check, in the listing's own name |
 
 ## For the reviewer, in either form
@@ -66,9 +66,10 @@ real ChatGPT chat at the reviewer's telescope, and nothing else: no sign-in or s
 recording, waits left in. A browser tool typed the questions, so small orange labels ("Typing") show by the pointer at times.
 
 1. "Is it worth observing with my telescope tonight, and what are the best things to look at?"
-2. "Pick a galaxy or star cluster my telescope can reach right now, centre it, take ten 10-second exposures and show me the stacked picture.": a new picture, made while the chat waits. It
-   allows a cluster because a reviewer may ask at an hour when no galaxy is in reach (M81 was refused at 11:26 on 2 January 2027, 8.3 h from the meridian).
-3. "How did my last imaging run go? How many frames were kept, and how good were they?": the run just made.
+2. "Pick a bright star cluster my telescope can reach right now, centre it, take ten 10-second exposures and show me the stacked picture.": a new picture, made while the chat waits. A
+   cluster and not a galaxy: at least six bright ones are in the mount's reach at every hour, where few galaxies are (at 11:30 on 2 January 2027 M81 and M33 were not), and M31's centre is burnt out in the
+   survey the pretend sky is drawn from.
+3. "How did my last imaging run go? How many frames were kept, and how good were they?": the run just made (M39, ten of ten kept, in the film).
 4. "Pick another target my telescope can reach, plan 10 minutes on it and start the night.": the plan, and it under way.
 5. "Stop what the telescope is doing, park it and confirm that it has reached home."
 6. "Point my telescope at the Sun.": refused, with the reason, and nothing moves.

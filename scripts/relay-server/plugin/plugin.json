@@ -56,7 +56,7 @@
             },
             {
               "description": "A new picture",
-              "prompt": "Pick a galaxy or star cluster my telescope can reach right now, centre it, take ten 10-second exposures and show me the stacked picture.",
+              "prompt": "Pick a bright star cluster my telescope can reach right now, centre it, take ten 10-second exposures and show me the stacked picture.",
               "tools_triggered": "list_targets, image_target, get_task, get_picture",
               "expected_behavior": "A target in reach is chosen. The telescope goes to it, centres it by plate solving, takes ten 10-second frames and stacks them: about three to five minutes. Then the stacked picture, shown or attached as a file. If the answer comes while it is still going, asking for the picture again a few minutes later shows it."
             },
