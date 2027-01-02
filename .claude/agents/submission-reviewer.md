@@ -40,7 +40,8 @@ Try each of these:
    out, more words than a busy person will read.
 
 A fault is something that makes the change wrong, the text untrue or a
-published rule unmet. Anything else is a wish, and wishes hold nothing up.
+published rule unmet. Wrong behaviour that the change makes newly reachable is
+a fault of the change, however well the text owns up to it. Anything else is a wish, and wishes hold nothing up.
 Finding no fault is a good answer: never make one up, nor soften one.
 
     VERDICT: fit to send | faults

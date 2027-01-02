@@ -15,7 +15,7 @@ The one list of what is still to go to INDI or KStars. Every session adds what i
 
 | What | Detail | Waits for |
 |---|---|---|
-| The Inbuilt alignment plugin is not given the mount's type or the sync points when it is chosen | [page](offering-to-indi.md#the-inbuilt-alignment-plugin) | prepared, 1 January 2027; two decisions of the owner's |
+| The Inbuilt alignment plugin is not given the mount's type or the sync points when it is chosen | [page](offering-to-indi.md#the-inbuilt-alignment-plugin) | being finished, 2 January 2027; then two decisions of the owner's |
 | EQMod forgets a goto's direction, so its backlash setting does nothing after it | [page](offering-to-indi.md#eqmods-backlash-setting-a-gotos-direction-forgotten-found-1-january-2027-waiting-to-be-prepared) | put here by the owner; preparing; the real mount's test before it is sent |
 | The Altair driver: the cooler's start, failed readings, a temperature asked for too soon | [page](offering-to-indi.md#the-altair-driver-the-cooler) | the texts' last reading; who watched the camera; no offer record begun |
 | The same driver: a camera unplugged | the same | goes after the cooler, whose test it uses |

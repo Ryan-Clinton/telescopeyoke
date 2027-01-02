@@ -99,14 +99,14 @@ asks INDI whether the refusal should be kept through a restart. On the 28th: an 
 
 ## The Inbuilt alignment plugin
 
-INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger), on their master `a08ee542`. **Prepared, not sent** (1 January 2027): `1eddfce27`, in
+INDI's core library, `libs/alignment` (29 December 2026, B13 in the bug ledger), on their master `a08ee542`. **Being finished, not sent** (2 January 2027): `e8dbcb917`, in
 `cache/upstream-hunt/inbuilt-plugin/core`, in place of `a0ab1b2a9`, which is not to be sent. The package, `report.md` first, is in the private ledger's repository, `cache/offers/packages/inbuilt-plugin`; the offer is
 `indi-inbuilt-plugin` in `./ty offer`, whose text and branch are still the old ones. Left: two decisions of the owner's, in that report.
 
 - **What was wrong**: choosing the Inbuilt plugin gave it neither the mount's type nor the sync points, as every other plugin gets. In the installed EQMod's own simulation, with its Align Method on
   Alignment Subsystem (not the default), no sync and a change from Nearest to Inbuilt, a goto turned RA 33.6° and Dec 29.1° the wrong way where 9.0° and 10.0° were due; at 33° S, 129.9° and 209.1°.
   After one or three syncs the target was not a number, and EQMod refused it. The eight turns first reported were the Skywatcher Alt-Az driver on a fake mount, not EQMod.
-- **The change**: the same two calls, and two older weaknesses they would newly reach. Seven new tests, all failing without it; each part taken out fails its own. INDI's four test programs that
+- **The change**: the same two calls, and two older weaknesses they would newly reach. Eight new tests, all failing without it; each part taken out fails its own. INDI's four test programs that
   use this code pass, five other drivers build, and with request 2599 merged in both sides' tests pass. In EQMod's own simulation every turn is within 0.03° of the one due. How far it goes wrong
   without the change follows the sidereal time, so the figures above are one evening's.
 - **For the mount**: `./ty indimount inbuilt`; `sim` runs the same steps on EQMod's simulator. There on 30 December: with the mend every axis within 0.02° of the turn due, without a sync and

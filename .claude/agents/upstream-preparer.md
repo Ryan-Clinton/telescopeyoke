@@ -73,8 +73,11 @@ owner's go.
 - A search that failed, or was read in part, says nothing. A test that was not
   run did not pass.
 - Report what goes against sending as plainly as what goes for it.
-- No scope added, no second fault mended on the way: it is its own finding,
-  one line in the report.
+- **Wrong behaviour the change makes newly reachable is a fault of the change**, older cause or not: a wrong place where there was an
+  error or no answer, above all. Mend it, or the verdict is UNFINISHED. Saying so in the request does not settle it. What a run
+  should show is what is right for the user, never what the code happens to do.
+- No scope added, no second fault mended on the way, unless the change makes it
+  newly reachable: it is its own finding, one line in the report.
 - Nothing private of the owner's in anything to be sent: no site, address,
   home path, or session link.
 

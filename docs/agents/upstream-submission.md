@@ -1,7 +1,7 @@
 # From a fault to something ready to send upstream
 
 For `upstream-preparer`, `submission-reviewer` and the main session that starts them. Status: **for the owner's review, not approved for general use**;
-one complete trial on a real contribution, on the owner's word, was finished on 1 January 2027, and approving it is theirs. What it has been tried on is at the end.
+one complete trial on a real contribution, on the owner's word, was made on 1 January 2027 and not passed. What it has been tried on is at the end.
 
     the person asks for it by name -> upstream-preparer -> submission-reviewer -> the package, for their review -> their go -> ./ty offer send
 
@@ -99,13 +99,14 @@ submission. Each line is answered PASS, FAIL, UNVERIFIED, or NOT APPLICABLE with
 pier side. How hard or dear a line is to do is never the reason.
 
 1. Merged with their newest master, and built with no warning there. A driver is built on INDI's core master as well.
-2. Each new test fails on their code without the change, and with each safeguard taken out on its own.
+2. Each new test fails on their code without the change, and with each safeguard taken out on its own. The script compares each result
+   with what was written down first and exits with an error if one differs.
 3. Each new test run ten times over: a test that fails now and then is a fault of ours.
 4. For a driver, one ordinary session through the old code and the new on a fake device, everything sent compared: the only differences are
    the ones meant.
 5. Every new write or wait, followed through refusal, lost reply, abort, timeout, disconnection half way and connecting again. What the
    user sees then is true.
-6. Nothing false is published first (a zero before the first reading), and nothing is published again that has not changed.
+6. Nothing false is published or moved to: no zero before the first reading, no wrong place where there was no answer. Nothing is published again that has not changed.
 7. No new property, setting or D-Bus name does what an existing one already does.
 8. Everyone who shares the code: the other drivers built from it, every caller, two of the same device, both hemispheres, both sides of the
    pier. Each is tested, or named as read only.
@@ -142,7 +143,7 @@ One, in the first line of `report.md` and of the answer:
 | Verdict | When |
 |---|---|
 | READY TO SEND | every line of their rules and of the thirteen is PASS or NOT APPLICABLE, the searches whole, the second reader's faults answered; only the go is left |
-| READY BUT FOR YOU | as above, but for lines only the owner can settle, each in section 6's list |
+| READY BUT FOR YOU | as above, but for lines only the owner can settle, each in section 6's list. Work still to be done on the change is never one of those |
 | ASK THEM FIRST | a design choice of theirs decides it; the question is drafted |
 | ALREADY THEIRS | mended or in hand upstream: which request or commit, and anything of ours that is left over |
 | OURS TO KEEP | a need of TelescopeYoke's, not of their users |
@@ -196,13 +197,15 @@ limits what is listed by its date, but shows it as it stands today.
 | The Scheduler's lost device (`b19a6c5`) | prepare | WORTH PREPARING: needs a rebase, and two things our page had missed | 11 |
 | The Inbuilt plugin (`a0ab1b2a9`), the whole procedure | ready | not finished; done again below | |
 
-**The whole procedure, once, as it is now** (1 January 2027, the Inbuilt plugin): READY BUT FOR YOU, from five starts of the preparer, one of them stopped by mistake, and one second reader, used twice.
+**The whole procedure, once, as it is now** (1 January 2027, the Inbuilt plugin): not passed. From five starts of the preparer, one of them stopped by mistake, and one second reader, used twice, it was called
+READY BUT FOR YOU with a fault in the change: a wrong place where there had been no answer. The preparer had found it, all had read it, and the request owned up to it. That is not mending it
+(the rules in both agents since 2 January). The main session mended it the next day.
 
-- **Right**: from reading alone it foretold a crash that our change would have brought in, and the run showed it; its mend passed everything. It wrote down what each run should show before it was made.
+- **Right**: from reading alone it foretold a crash that our change would have brought in, and the run showed it; its mend of that held. It wrote down what each run should show before it was made.
   It found two sets of figures in its own draft that were not this commit's, and said what goes against sending.
 - **Wrong**: it replaced a page unread; its test script ended at the first failure it was meant to show; it called two runs finished that had run out of time; its draft said of ordinary syncs what it had
   not tried; and its first draft made little of what the change takes away.
-- **The second reader** found four faults in the text and none in the code, one of them the worst thing in the package, and one more in the mends. Without it the package would have been wrong.
+- **The second reader** found four faults in the text, one of them the way to that fault by ordinary use, and one more in the mends. It took the fault itself for a matter of wording.
 - **Time**: six and a quarter hours, of which the agents worked under an hour and a half. The rest was waiting: for the camera, for the main session's runs, each queued behind ten quiet minutes, and for
   a question that Claude Code asked at every start (gone since). Runs that the lab would take at once are made without `--wait`.
 - **Limits met**: a run of the agents' own ends at two minutes, too short for a full INDI build, so those are the main session's. They work from the repository's root: a main session that has
