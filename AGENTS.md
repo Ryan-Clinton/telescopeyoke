@@ -148,6 +148,27 @@ moon`, and the camera through `ty lucky capture` and `ty collimation`. Anything 
 re-centres), `ninanight.py start` and `park` (through N.I.N.A.), `patrol.py` (through those two; not with `--plan`, `--analyse` or `--dry-run`), `focus.py --field` (which goes to a bright star to focus on), `polaralign.py`, `polaris.py find` and `align`, `landmark.py check`, `horizon.py`, `indimount.py limits`. `mount.py drift` and `shoot.py --assist` change
 a motor's creep rate. `mount.py stop` is always allowed.
 
+## When something fails
+
+The owner, 1 January 2027; for every session and every kind of work (observing, development, tests, backups), not the camera alone.
+
+- **What was asked for stays asked for.** A fault on the way (a driver that crashed, a lead that dropped, a guard that shut something off,
+  a test that failed) is part of the work: find it, mend it, go on, with no second go. Only a changed scope or risk is asked about.
+- **A command that failed is not a task that can't be done.** Before anything is called blocked, or theirs to do: read the error itself and
+  the log, find which part was refused and whether the work needs that part, and try the other supported ways. A backup was said for
+  a day, to 1 January, to need the owner's password. The disk took every file; it refused only their dates and owners, which nothing needed.
+- **A guard is satisfied by evidence, not by a yes.** A kept fault, a refusal or a lock of ours is lifted by showing that what it guards against is over
+  (the cooler seen off, the place confirmed by the stars), through its own command. Never by deleting its file, and never by asking the owner to say so: their yes shows nothing.
+  If no command can show it, that is the thing to build. (Not such guards: `MOTION_LOCKED` and a stop, which a person gave and only they lift, and a tool call refused. They stand.)
+- **Tries are counted.** Once by itself; again only with the cause found and something changed; after that it stays shut while the
+  cause is looked for without the kit. A fault nobody can explain is not retried in hope.
+- **One thing stopped stops only itself.** Everything that does not need it goes on, in the same turn.
+- **Theirs to do** is only what nothing here can find out or do: hands on the kit, a fact about the room or the kit that no camera or reading
+  shows, a password that is really needed, and what is already theirs (spending, publishing, deleting originals). Then say what was found, what
+  was tried, and why it needs them, once. An old note that something waits for them is a claim to check, not the state.
+- **Storage:** data first, dates and owners second; a copy counts once its contents are checked; nothing is deleted to make room unless
+  its copy is proven (`./ty storage`, `./ty backup status`).
+
 ## Safety invariants (do not weaken these)
 
 1. **No approval asking.** What the person asks for, and every slew of the
