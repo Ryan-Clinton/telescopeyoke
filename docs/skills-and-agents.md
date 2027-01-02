@@ -387,7 +387,7 @@ differently).
 | Hook | Matches | Refuses |
 |---|---|---|
 | `motion-lock` | Bash, Edit, Write, PowerShell | Anything that removes, moves, empties, truncates or links over `MOTION_LOCKED`, by any path to it, or edits the code that reads it to skip it |
-| `no-inline-hardware` | Bash, PowerShell | `python -`, `python -c`, `python3 -c`, `py -c`, a here-document to Python, or PowerShell's equivalents, importing `mount`, `direct`, `focuser`, `camera`, `indi`, `altair` or `serial` |
+| `no-inline-hardware` | Bash, PowerShell | `python -`, `python -c`, `python3 -c`, `py -c`, a here-document to Python, or PowerShell's equivalents, importing `mount`, `direct`, `focuser`, `camera`, `indi`, `altair`, `simulator` or `serial` and using it. An edit of a source file that holds such an import as text is let through, and so is printing a module's value or source; a program it cannot parse is refused on its words (2 January 2027: of 250 refusals, 184 had used no such module) |
 | `no-motion` | Bash, PowerShell | From a subagent: any line `policy.classify_text` calls `hardware` or `external` |
 | `no-self-kill` | Bash | `pkill -f` or `pgrep -f` on a name in the same line |
 | `no-secrets-out` | Bash, Read | Printing the `[telegram]` section or a token from `config.toml` |
@@ -396,7 +396,7 @@ differently).
 | `owner-only` | Bash, PowerShell | From a subagent: recording the owner's go, sending an offer or saying what became of it, marking a finding as the owner's choice |
 | `preparer-places` | Read, Grep, Glob, Edit, Write, Bash, PowerShell, in `upstream-preparer`'s own frontmatter | Reading outside `docs/` and `cache/upstream-hunt/`; writing outside the second, or in a `.git` folder; any command but the sealed lab, `./ty bughunt find` and `./ty upstream` |
 | `log` | every tool (PostToolUse) | Nothing: it writes the decision record (below) |
-| `running.py` | SessionStart, UserPromptSubmit | Nothing: the jobs running, waiting and queued, and every event still open, with each message; a reminder to record `--busy-until` when the person asks for work to go on |
+| `running.py` | SessionStart (off UserPromptSubmit since 31 December 2026, for speed) | Nothing: the jobs running, waiting and queued, and every event still open |
 | `keepgoing.py` | Stop | Sends the agent back once, with the reason, when the person asked for work until a time and nothing runs or is queued, or when a job event has not been acted on and acked |
 
 The hooks are meant to refuse every one of these, fed the JSON Claude Code

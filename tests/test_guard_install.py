@@ -15,7 +15,14 @@ def install(monkeypatch, tmp_path, data, home):
     monkeypatch.setattr(config, "HOME", home)
     monkeypatch.setattr(config, "DATA", data)
     monkeypatch.setattr(schedule.sys, "platform", "win32")
-    schedule.install(say=lambda *_: None, run=lambda words, **_: asked.append(words) or subprocess.CompletedProcess(words, 0, "", ""))
+    monkeypatch.setattr(schedule, "GUARDED", tmp_path / "guarded")
+
+    def run(words, **_):
+        asked.append(words)
+        if "/Run" in words:         # Windows runs it, and it comes to its end: else install waits its whole minute
+            schedule.GUARDED.touch()
+        return subprocess.CompletedProcess(words, 0, "", "")
+    schedule.install(say=lambda *_: None, run=run)
     return asked
 
 

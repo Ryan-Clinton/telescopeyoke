@@ -565,7 +565,7 @@ protections.
   and says `./ty jobs --requeue JOB`, which queues it again as it was
   asked. Never by itself: a camera or mount command waits for the agent or
   the person, and keeps its own protections.
-- **Hooks**: `running.py` with each message; `keepgoing.py` sends the
+- **Hooks**: `running.py` at the start of a session; `keepgoing.py` sends the
   agent back at most three times in fifteen minutes (it cannot loop), and
   what is undone stays open in front of the agent with each message.
 - **Scripts with real progress**: the dark test (each temperature, each

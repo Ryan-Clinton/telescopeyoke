@@ -13,9 +13,10 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
 - motion-lock: nothing removes, moves, empties or replaces MOTION_LOCKED,
   by any path or pattern that would reach it, and no edit takes the code
   that reads it out.
-- no-inline-hardware: no python -c, python -, or here-document that imports
+- no-inline-hardware: no python -c, python -, or here-document that uses
   the mount, the focuser, the camera or the serial port: hardware only
-  through the project's commands.
+  through the project's commands. An edit of a source file that holds such
+  an import as text, or printing a module's value or source, is not use.
 - no-motion: a subagent runs nothing policy.py calls hardware or external.
 - no-self-kill: no pkill -f or pgrep -f, which match their own command line.
 - no-secrets-out: nothing prints config.toml whole, its Telegram section,
@@ -53,6 +54,7 @@ starting, a timeout). The rules (docs/skills-and-agents.md):
   there and never in a .git folder, and its shell runs ./ty upstream and the two
   things lab-only lets through. It reads strangers' pages, so nothing else is in reach.
 """
+import ast
 import datetime
 import fnmatch
 import json
@@ -234,14 +236,63 @@ def motion_lock(payload):
             raise Refused(f"Writing into {LOCK} is a person's to do, never an agent's.")
 
 
+def runs_inline(command):
+    """Whether Python is given its program on the line or its input."""
+    # Python as the command run, not a file name ending in .py (cat >> x.py <<EOF is no script)
+    run = r"(?:^|[\s;&|(])(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(?=\s|$)"
+    return re.search(run + r"[^;&|\n]*(\s-c\b|\s-\s|\s-$|<<|<\s*\S+\.py)", command, re.M) or \
+        re.search(r"\|\s*(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(\s+-\w+)*\s*(-\s*)?($|[;&|])", command, re.M)
+
+
+def inline_sources(command):
+    """Each inline program on the line, parsed. None when any of it cannot be picked out or is not Python as it
+    stands (the shell may change it first), so the words on the line decide as before."""
+    python = r"(?<![\w./-])(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(?=\s)"
+    here = re.compile(python + r"[^\n;&|]*?<<-?[ \t]*(['\"])(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|\)|$)", re.S)
+    found = [m[3] for m in here.finditer(command)]
+    rest = here.sub(" HEREDOC ", command)
+    short = re.compile(python + r"(?:\s+-[A-Za-z]+)*?\s+-c\s+(?:'([^'\n]*(?:\n[^']*)*)'|\"([^\"$`\\]*)\")(?=[\s;&|)]|$)")
+    found += [m[1] if m[1] is not None else m[2] for m in short.finditer(rest)]
+    rest = short.sub(" PROGRAM ", rest)
+    if not found or runs_inline(rest):        # one that was not picked out
+        return None
+    try:
+        return [ast.parse(s) for s in found]
+    except (SyntaxError, ValueError):
+        return None
+
+
+def uses_hardware(tree):
+    """Whether this program does anything with a hardware module but look at it. Its name inside a string (an edit
+    of a source file) is not an import, and importing one, then printing a value of it or reading its source, opens
+    nothing. Anything else of it (a call, another name for it, an import by its name as text) is use."""
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names |= {(a.asname or a.name).split(".")[0] for a in node.names if a.name.split(".")[0] in HARDWARE_MODULES}
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] in HARDWARE_MODULES:
+            return True
+        elif isinstance(node, (ast.Name, ast.Attribute)) and \
+                (node.id if isinstance(node, ast.Name) else node.attr) in ("__import__", "import_module", "exec", "eval", "run_module", "run_path", "modules"):
+            return True
+    looked = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and ast.unparse(node.func) in ("print", "inspect.getsource", "inspect.signature", "inspect.getfile"):
+            for given in node.args:
+                while isinstance(given, ast.Attribute):
+                    given = given.value
+                looked.add(id(given))
+    return any(isinstance(node, ast.Name) and node.id in names and id(node) not in looked for node in ast.walk(tree))
+
+
 def no_inline_hardware(payload):
     if payload.get("tool_name") not in SHELL_TOOLS:
         return
     command = payload.get("tool_input", {}).get("command", "")
-    # Python as the command run, not a file name ending in .py (cat >> x.py <<EOF is no script)
-    run = r"(?:^|[\s;&|(])(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(?=\s|$)"
-    inline = re.search(run + r"[^;&|\n]*(\s-c\b|\s-\s|\s-$|<<|<\s*\S+\.py)", command, re.M) or \
-        re.search(r"\|\s*(?:[\w./-]*/)?(?:python3?|py)(?:\.exe)?(\s+-\w+)*\s*(-\s*)?($|[;&|])", command, re.M)
+    inline = runs_inline(command)
+    sources = inline_sources(command) if inline else None
+    if sources and not any(uses_hardware(s) for s in sources):
+        return
     imports = re.search(r"\b(import|from)\s+(" + "|".join(HARDWARE_MODULES) + r")\b|"
                         r"(__import__|import_module)\(\s*['\"](" + "|".join(HARDWARE_MODULES) + r")['\"]", command)
     if inline and imports:

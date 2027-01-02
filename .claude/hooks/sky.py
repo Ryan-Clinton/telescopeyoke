@@ -184,7 +184,8 @@ def main():
         prompt = json.load(sys.stdin).get("prompt") or ""
     except ValueError:
         return
-    if not WORDS.search(prompt):
+    # Text pasted in is not the person asking about the sky: 430 of 806 briefings in six weeks came of a paste alone.
+    if not WORDS.search(re.sub(r"<pasted_content\b.*?(?:</pasted_content\b[^>]*>|\Z)", " ", prompt, flags=re.S)):
         return
     root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path(__file__).resolve().parents[2])
     sys.path.insert(0, str(root / "scripts" if (root / "scripts" / "policy.py").is_file() else root))
@@ -214,7 +215,7 @@ def main():
     lines += _kit()
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "UserPromptSubmit",
-        "additionalContext": ("The user's message is about the sky. The satellite, every nearby airport, the "
+        "additionalContext": ("The user's message has a word for the sky in it. If it is about code, a test or a pretend sky, leave all of this out: nothing there waits for the weather. The satellite, every nearby airport, the "
                               "telescope's own looks, the security camera's (its own view only) and the radar, "
                               "as last saved (./ty clouds --approach, skywatch, ./ty skycam --show, ./ty rain). Use all of it: where they disagree, say so and go by "
                               "the camera and the airports. What to observe is planned without the weather "
